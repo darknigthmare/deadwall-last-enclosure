@@ -41,8 +41,8 @@ test('besoin de bois : une destination qui a encore du bois, jamais une destinat
   assert.deepEqual(wood.places.map(p=>p.scale),['abords','secteurs','secteurs']);
   assert.deepEqual(wood.places.map(p=>p.amount),[40,65,900]);assert.ok(wood.places[1].distance<wood.places[2].distance);
   assert.equal(wood.places[0].text,'Gisement · Les abords — encore 40 bois ; 1 point à récolter, le plus proche à 10 m au nord du centre de D-17.');
-  assert.match(wood.places[2].text,/^Quartier · Les secteurs — encore 900 bois ; poste à établir, à \d+ m .+ du centre de D-17\.$/);
-  assert.match(wood.places[1].text,/^Halte d’expédition · Les secteurs — encore 65 bois ; voiture requise, à \d+ m /);
+  assert.match(wood.places[2].text,/^Quartier · Les routes — encore 900 bois ; poste à établir, à \d+ m .+ du centre de D-17\.$/);
+  assert.match(wood.places[1].text,/^Halte d’expédition · Les routes — encore 65 bois ; voiture requise, à \d+ m /);
   assert.deepEqual(wood.places.map(p=>p.entry),[{kind:'fieldView',id:'recon'},{kind:'control',id:'expOpen'},{kind:'fieldView',id:'territories'}]);
   for(const p of wood.places)assert.equal(p.button,'OUVRIR');
   // Chaque lieu se vide pour de bon : il sort des propositions, sans jamais revenir.
@@ -212,7 +212,7 @@ test('carnet : chaque besoin affiche ses lieux, un quartier voilé par l’âge 
   assert.deepEqual(rows('stock-wood').map(r=>r.dataset.place),['gisement:wood','quartier:housing']);
   assert.deepEqual(rows('stock-fuel').map(r=>r.dataset.place.split(':')[0]).filter(k=>k==='halte'),['halte','halte'],'l’âge venu, les haltes repérées reparaissent');
   assert.equal(rows('stock-ammo')[0].dataset.place,'quartier:checkpoint');
-  assert.match(rows('stock-ammo')[0].children[1].textContent,/^Quartier · Les secteurs — encore 680 munitions ; poste à établir, à \d+ m /);
+  assert.match(rows('stock-ammo')[0].children[1].textContent,/^Quartier · Les routes — encore 680 munitions ; poste à établir, à \d+ m /);
   let quarters=0;tab('territories').addEventListener('click',()=>quarters++);
   rows('stock-ammo')[0].children[2].click();assert.equal(quarters,1);
 });

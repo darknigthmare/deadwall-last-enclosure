@@ -18,12 +18,12 @@
  const SCALES=freeze([
   {id:'abords',order:1,name:'Les abords',text:'À pied depuis la porte, retour avant la nuit.',entries:[
    {kind:'fieldView',id:'operations',label:'Sorties'},
-   {kind:'fieldView',id:'sectors',label:'Vestiges des six secteurs'},
+   {kind:'fieldView',id:'sectors',label:'Vestiges des abords'},
    {kind:'fieldView',id:'world125',label:'Plan de D-17 et de ses environs'},
    {kind:'pack',id:'forage193',label:'Cueillette et ramassage'},
    {kind:'pack',id:'wildlife190',label:'Chasse et pêche'},
    {kind:'pack',id:'exploration',label:'Trajets et récupération'}]},
-  {id:'secteurs',order:2,name:'Les secteurs',text:'Postes tenus et lignes de fourgons.',entries:[
+  {id:'secteurs',order:2,name:'Les routes',text:'Postes tenus et lignes de fourgons.',entries:[
    {kind:'fieldView',id:'territories',label:'Quartiers tenus et fourgons'},
    {kind:'control',id:'expOpen',label:'Expéditions et voiture'}]},
   {id:'region',order:3,name:'La région',text:'Carte lointaine, voyages longs.',entries:[
@@ -34,7 +34,7 @@
  ]);
  const SCALE_BY_ID=freeze(Object.fromEntries(SCALES.map(s=>[s.id,s])));
  // Où chercher chaque ressource : les abords donnent les ressources de tous les jours (§7.9) ;
- // carburant, munitions et médicaments viennent des secteurs tenus et des haltes d'expédition.
+ // carburant, munitions et médicaments viennent des quartiers tenus et des haltes d'expédition.
  const RESOURCE_SCALE=freeze({wood:'abords',scrap:'abords',stone:'abords',food:'abords',fuel:'secteurs',ammo:'secteurs',medicine:'secteurs'});
  const core=()=>root.DeadwallCore||(typeof require==='function'?require('./core.js'):null);
  const whole=value=>Math.max(0,Math.floor(Number(value)||0));
@@ -145,7 +145,7 @@
     for(const [entry,b]of nodes.buttons){const on=scale.entries.includes(entry);if(b.hidden!==!on)b.hidden=!on;}
     nodes.empty.hidden=scale.entries.length>0;
    }
-   const needs=cityNeeds(g).map(need=>({need,where:need.scale?SCALE_BY_ID[need.scale].name+(open.find(o=>o.id===need.scale)?.entries.length?'':' · pas encore ouverts dans votre carnet'):'Dans l’enceinte'}));
+   const needs=cityNeeds(g).map(need=>({need,where:need.scale?SCALE_BY_ID[need.scale].name+(open.find(o=>o.id===need.scale)?.entries.length?'':' · rien d’ouvert pour l’instant'):'Dans l’enceinte'}));
    // Deuxième tranche : les lieux connus qui répondent à chaque besoin, lus par le module voisin s'il est chargé.
    const isOpen=entry=>open.some(scale=>scale.entries.some(e=>e.kind===entry.kind&&e.id===entry.id));
    const places=root.DeadwallExplorationNeeds217?.proposals(g,needs.map(n=>n.need),{offered:isOpen})||[];

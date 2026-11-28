@@ -47,7 +47,7 @@ test('165 wildlife and infected Guide uses actual regional profiles and states t
   assert.ok(wildlife.layout.includes(display(species.speed)+' m/s'));
   if(species.bankRange)assert.ok(wildlife.layout.includes(species.name+' à '+display(species.bankRange)+' m'));
  }
- for(const profile of Object.values(C.BiomeRules135.enemies))assert.ok(infected.layout.includes(profile.name+' : '+display(profile.health)+' PV, '+display(profile.speed)+' m/s'));
+ for(const profile of Object.values(C.BiomeRules135.enemies))assert.ok(infected.layout.includes((C.Clarity218Rules.contactNames[profile.id]||profile.name)+' : '+display(profile.health)+' PV, '+display(profile.speed)+' m/s'));
  assert.match(wildlife.access,/oiseaux restent au sol/);assert.match(wildlife.access,/aucun vol ni nage/);assert.match(wildlife.risks,/n’attaquent pas/);
  assert.match(wildlife.supplies,/Pas d’élevage, de capture ni d’économie de chasse/);assert.match(wildlife.interactions,/blessures et les morts/);
  assert.match(infected.supplies,/aucun budget de horde supplémentaire/);assert.match(infected.interactions,/réellement observés par un allié/);

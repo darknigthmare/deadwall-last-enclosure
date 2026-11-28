@@ -1996,7 +1996,7 @@ C.SAVE_VERSION=20;C.SAVE_KEY='deadwall-save-v20';C.SAVE_BACKUP_KEY='deadwall-sav
  profiles:Object.freeze({
  commander:Object.freeze({name:'Commandant',description:'Le premier commandant de D-17.',health:100,speed:1,capacity:36,construction:1}),
  scout:Object.freeze({name:'Éclaireuse',description:'Une volontaire habituée aux longues reconnaissances.',health:90,speed:1.08,capacity:32,construction:1,advantages:['Déplacement à pied +8 %'],tradeoffs:['90 points de vie','Sac de 32 portions']}),
- porter:Object.freeze({name:'Manutentionnaire',description:'Un réfugié rompu au transport des charges et aux allers-retours du dépôt.',health:100,speed:.94,capacity:44,construction:1,advantages:['Sac de 44 portions'],tradeoffs:['Déplacement à pied −6 %']}),
+ porter:Object.freeze({name:'Manutentionnaire',description:'Une réfugiée rompue au transport des charges et aux allers-retours du dépôt.',health:100,speed:.94,capacity:44,construction:1,advantages:['Sac de 44 portions'],tradeoffs:['Déplacement à pied −6 %']}),
  builder:Object.freeze({name:'Bâtisseuse',description:'Une ouvrière du refuge capable de reprendre les chantiers interrompus.',health:100,speed:.98,capacity:38,construction:1.15,advantages:['Construction manuelle +15 %','Sac de 38 portions'],tradeoffs:['Déplacement à pied −2 %']})
  })
 });})(globalThis);
@@ -3887,6 +3887,12 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
     names:Object.freeze(['Alex','Alix','Andréa','Ange','Ariel','Camille','Candide','Céleste','Charlie','Clarence','Claude','Dany','Dominique','Eden','Élie','Gaby','Jo','Jude','Kim','Lior','Loïs','Lou','Louison','Maé','Mahé','Marley','Maxime','Morgan','Noa','Noor','Robin','Sacha','Swann','Valéry','Yaël','Yannick']),
     trades:Object.freeze({worker:Object.freeze(['manœuvre','ébéniste','machiniste','cariste']),soldier:Object.freeze(['sentinelle','garde','vigie']),
      medic:Object.freeze(['secouriste','herboriste']),engineer:Object.freeze(['géomètre','mécano','topographe'])})})});
+  // Objectifs d'âge (GAME_BIBLE §6.1 et §6.3), nouvelles campagnes seulement : `perAge` objectifs courts au plus par âge,
+  // `shown` affichés à la fois ; un objectif cesse d'être proposé `keepAges` âges après le sien. Aucune récompense.
+  C.AgeGoals218Rules=Object.freeze({version:1,perAge:3,shown:3,keepAges:1});
+  // Vocabulaire affiché (GAME_BIBLE §2.8 et §3.4) : un contact de région qui tient le rôle d'un profil de D-17 en porte le
+  // nom dans les textes. Affichage seulement : identifiants, profils, valeurs et noms générés de `BiomeRules135` inchangés.
+  C.Clarity218Rules=Object.freeze({version:1,contactNames:Object.freeze({armored:'Infecté protégé',breacher:'Briseur',stalker:'Traqueur'})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

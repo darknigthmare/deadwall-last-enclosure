@@ -4,11 +4,11 @@ const C=require('../src/core.js'),Reveal=require('../src/age-reveal.js');
 const {bootDocument134}=require('../scripts/qa-startup134.cjs');
 const root=path.join(__dirname,'..');
 test('révélation par âge : la table est déclarative, bornée et sans effet sur les règles',()=>{
-  const R=Reveal.rules(C);assert.equal(R.version,1);assert.ok(Object.isFrozen(R.entries));
+  const R=Reveal.rules(C);assert.equal(R.version,2);assert.ok(Object.isFrozen(R.entries));
   assert.equal(new Set(R.entries.map(entry=>entry.key)).size,R.entries.length);
   for(const entry of R.entries){
     assert.ok(Number.isInteger(entry.age)&&entry.age>=1&&entry.age<C.CITY_TIERS.length,entry.key);
-    assert.ok(entry.ids.length+entry.fieldViews.length>0,entry.key);assert.ok(entry.label.length>2);
+    assert.ok(entry.ids.length+entry.fieldViews.length+entry.packs.length>0,entry.key);assert.ok(entry.label.length>2);
   }
   assert.equal(R.entries.find(entry=>entry.key==='soldiers').age,C.SURVIVORS.soldier.tier,'le menu suit le prérequis réel du fusilier');
   assert.equal(R.entries.find(entry=>entry.key==='specialists').age,C.SURVIVORS.medic.tier);
@@ -84,4 +84,60 @@ test('révélation par âge : l’ouverture de la filière des corps est annonc�
   assert.equal(fresh.said.length,1);assert.ok(fresh.said[0].startsWith(name.charAt(0)+name.slice(1).toLowerCase()+' : la filière des corps s’ouvre.'));assert.match(fresh.said[0],/Corps et salubrité/);
   assert.equal(fresh.again,1,'la reprise ne répète pas l’annonce');
   assert.equal(run(true).said.length,0,'ancienne campagne : la filière reste fermée, rien n’est annoncé');
+});
+
+test('révélation par âge, tranche 2 : fiches, circuits et districts suivent l’âge lu dans les données',()=>{
+  const R=Reveal.rules(C),by=key=>R.entries.find(entry=>entry.key===key);
+  assert.equal(by('corpses').age,C.CorpseChain217Rules.startAge);assert.equal(by('outposts').age,C.Outposts217Rules.startAge);
+  assert.equal(by('water').age,C.CityWater215Rules.startAge);assert.equal(by('laws').age,C.CityLaws217Rules.startAge);assert.equal(by('works').age,C.GreatWorks217Rules.startAge);
+  assert.equal(by('districts').age,5);assert.equal(by('circuits').age,5);assert.deepEqual([...by('districts').ids],['districtsList'],'le constat de fermeture reste visible');
+  // Par prudence, ces fiches servent avant leur ligne de la table ou sont exigées en tête de leur groupe : jamais masquées.
+  const packs=new Set(R.entries.flatMap(entry=>[...entry.packs]));
+  for(const id of ['weather193','water214','arsenal134','vertical175','factions217','cityRadio217','fallback217','forage193','lore131','balance217','breach217','ageGoals218'])assert.equal(packs.has(id),false,id);
+  const keys=R.entries.flatMap(entry=>[...entry.keys]);assert.equal(new Set(keys).size,keys.length,'une touche, un seul système');
+  for(const code of ['KeyV','KeyE','KeyM','KeyR','KeyB','KeyF','KeyL','Space','Digit1','Digit2','Digit3'])assert.equal(R.shortcut(code,0),null,code+' n’est jamais retenue');
+  assert.equal(R.shortcut('KeyG',0).key,'rally');assert.equal(R.shortcut('KeyG',1),null);assert.equal(R.shortcut('KeyG',0,true),null);
+  for(const code of C.SQUAD_RULES.keys){assert.equal(R.shortcut(code,2).key,'squads');assert.equal(R.shortcut(code,3),null);}
+  assert.equal(R.shortcut('KeyK',1).key,'linecare');assert.equal(R.shortcut('KeyK',2),null);
+});
+
+test('révélation par âge, tranche 2 : une fiche fermée quitte la liste des opérations, puis revient avec l’âge',()=>{
+  const {g,doc}=bootDocument134();Reveal.install(g,doc);g.startNew('standard','17117');g.campaignIntro132?.skip?.();
+  assert.equal(g.expansionUI.open('lore131'),true);g.updateUI();
+  const option=id=>{for(const group of doc.getElementById('playerOperationSelect196').children)for(const node of group.children||[])if(node.value===id)return node;return null;};
+  const veiled=node=>node.getAttribute(Reveal.ATTRIBUTE)==='true';
+  for(const id of ['cityLaws217','greatWorks217','cityWater215','corpseChain217','outposts217'])assert.equal(veiled(option(id)),true,id);
+  for(const id of ['lore131','forage193','weather193','water214','arsenal134','vertical175','ageGoals218'])assert.equal(veiled(option(id)),false,id);
+  for(const id of ['grid12CircuitsTitle','grid12Filters','grid12Circuits','grid12Pages','grid12CircuitsNote','districtsList'])assert.equal(veiled(doc.getElementById(id)),true,id);
+  for(const id of ['grid12City','powerGridStatus','grid12Batteries','districtsState','districtsLine'])assert.equal(veiled(doc.getElementById(id)),false,id);
+  const frozen=()=>JSON.stringify({...g.serialize(),timestamp:0}),before=frozen(),tier=g.tier;
+  g.tier=C.CITY_TIERS[C.CityWater215Rules.startAge];g.updateUI();
+  assert.equal(veiled(option('cityWater215')),false);assert.equal(veiled(option('corpseChain217')),false);assert.equal(veiled(option('cityLaws217')),true);
+  g.tier=C.CITY_TIERS[5];g.updateUI();assert.equal(veiled(doc.getElementById('grid12Circuits')),false);assert.equal(veiled(doc.getElementById('districtsList')),false);
+  g.tier=C.CITY_TIERS[C.GreatWorks217Rules.startAge];g.updateUI();assert.equal(veiled(option('cityLaws217')),false);assert.equal(veiled(option('greatWorks217')),false);
+  g.tier=tier;g.updateUI();assert.equal(veiled(option('greatWorks217')),true);
+  // Une fiche masquée reste ouvrable et lisible : seul son accès par la liste attend l'âge.
+  assert.equal(g.expansionUI.select('greatWorks217'),true);assert.equal(doc.getElementById('playerOperationSelect196').value,'greatWorks217');
+  g.settings.revealAll=true;g.ageReveal.apply();assert.equal(veiled(option('greatWorks217')),false);g.settings.revealAll=false;
+  g.expansionUI.select('lore131');g.tier=tier;
+  assert.equal(frozen(),before,'aucune donnée de campagne modifiée');
+});
+
+test('révélation par âge, tranche 2 : la touche d’un système masqué est retenue, sans rien changer d’autre',()=>{
+  const {g,doc}=bootDocument134();Reveal.install(g,doc);g.startNew('standard','17117');g.campaignIntro132?.skip?.();g.updateUI();
+  const notes=[],notify=g.notify.bind(g);g.notify=(text,tone)=>{notes.push(String(text));return notify(text,tone);};
+  const press=(code,extra={})=>{const event={code,stopped:0,prevented:0,stopPropagation(){this.stopped++;},preventDefault(){this.prevented++;},...extra};return[g.ageReveal.onKey(event),event];};
+  const frozen=()=>JSON.stringify({...g.serialize(),timestamp:0}),before=frozen();
+  let [held,event]=press('KeyG');assert.equal(held,true);assert.equal(event.stopped,1);assert.equal(event.prevented,1);
+  assert.equal(notes.length,1);assert.match(notes[0],/^Point de ralliement : ce raccourci s’ouvre à l’âge « Camp fortifié »\.$/);
+  press('KeyT');press(C.SQUAD_RULES.keys[0]);assert.equal(notes.length,1,'le rappel est espacé');
+  assert.equal(press('KeyG',{repeat:true})[0],true);
+  for(const code of ['KeyV','KeyE','KeyR','KeyM','Digit1','Space']){[held,event]=press(code);assert.equal(held,false,code);assert.equal(event.stopped,0);}
+  assert.equal(press('KeyG',{ctrlKey:true})[0],false,'les raccourcis du navigateur passent');
+  assert.equal(press('KeyG',{target:{closest:()=>({})}})[0],false,'la saisie dans un champ passe');
+  assert.equal(g.ageReveal.shortcutVeiled('KeyK').key,'linecare');
+  assert.equal(frozen(),before,'aucun état modifié par une touche retenue');
+  const tier=g.tier;g.tier=C.CITY_TIERS[1];assert.equal(press('KeyG')[0],false);assert.equal(press('KeyT')[0],false);assert.equal(press(C.SQUAD_RULES.keys[1])[0],true);
+  g.tier=C.CITY_TIERS[3];for(const code of [...C.SQUAD_RULES.keys,'KeyK','KeyG','KeyT'])assert.equal(press(code)[0],false,code);
+  g.tier=tier;g.settings.revealAll=true;assert.equal(press('KeyG')[0],false,'« tout afficher » rend les raccourcis');g.settings.revealAll=false;
 });

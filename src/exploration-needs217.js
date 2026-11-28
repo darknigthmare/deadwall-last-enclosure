@@ -27,7 +27,7 @@
   site:{label:'Site régional',plural:'Sites régionaux',scale:'region',entry:{kind:'fieldView',id:'recon'}}
  });
  const SCALE_ORDER=freeze(['abords','secteurs','region']);
- const SCALE_NAMES=freeze({abords:'Les abords',secteurs:'Les secteurs',region:'La région'});
+ const SCALE_NAMES=freeze({abords:'Les abords',secteurs:'Les routes',region:'La région'});
  const NONE='Aucune source connue : explorer plus loin.';
  const WATER='Aucun lieu connu ne fournit d’eau : elle se règle dans l’enceinte, par les récupérateurs et les citernes.';
  const STATUS=freeze({held:'poste tenu',contested:'poste disputé',neutral:'poste à établir',lost:'quartier perdu, à reprendre',evacuated:'poste évacué, à reprendre'});
