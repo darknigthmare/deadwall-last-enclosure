@@ -133,7 +133,8 @@ test('limites217 : sites à lecture paresseuse convertis sans avancer la créati
  // `world()` crée la région à la demande ; `view()` peut la demander aussi. Les précomparaisons restent en tête :
  // l'accesseur n'est lu qu'au moment où l'ancienne expression lisait `world().size` pour la première fois.
  const f=src('frontier.js'),a=src('atlas-view.js');
- assert.equal(count(f,'x<R.footRadius||y<R.footRadius||outside217(world(),x,y,R.footRadius)))return true;'),1);
+ // T5.5 : la précomparaison reste en tête ; un monde sans bord (cantons négatifs) ne la laisse pas trancher.
+ assert.equal(count(f,'(x<R.footRadius||y<R.footRadius)&&!world().unbounded||outside217(world(),x,y,R.footRadius)))return true;'),1);
  assert.ok(!f.includes('world().size'));
  assert.equal(count(a,'q.x>=0&&q.y>=0&&inside217(view().world,q.x,q.y)? '),1);assert.ok(!a.includes('view().world.size'));
  // même résultat, et le monde n'est pas demandé quand une précomparaison tranche.
