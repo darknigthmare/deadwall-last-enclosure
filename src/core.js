@@ -3856,6 +3856,12 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // reprise tiré par la crypto du navigateur, hors simulation) ; essais de l'invité (millisecondes, le dernier se répète) ;
   // l'hôte qui perd le relais réessaie pendant `hostRetrySeconds` avant de fermer sa cité.
   C.CoopResume217Rules=Object.freeze({version:1,graceSeconds:45,tokenChars:16,retryMs:Object.freeze([400,1000,2000,4000]),hostRetrySeconds:30,storageKey:'deadwall.coop217.resume'});
+  // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte au sol
+  // dans la cité laisse un corps. Chance et délai sont ceux de la réanimation ordinaire (SuccessionRules), lus ici et
+  // jamais recopiés. Un corps relevé est un marcheur de `risenHealth` points de vie au plus : la pression vient du
+  // nombre de morts, pas de sa robustesse. `carrySeconds` et `reach` (pixels) : le Commandant emporte un corps frais.
+  C.UnitRemains218Rules=Object.freeze({chance:root.DeadwallCore.SuccessionRules.reanimationChance,minSeconds:root.DeadwallCore.SuccessionRules.reanimationMin,maxSeconds:root.DeadwallCore.SuccessionRules.reanimationMax,
+   risenHealth:root.DeadwallCore.SuccessionRules.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

@@ -2120,6 +2120,8 @@
       this.zombies.push(new Zombie(this.nextId++,kind,x,y,this.difficulty,this.wave,this.local));return true;
     }
 
+    // Dépouille relevée (src/unit-remains218.js) : un marcheur ordinaire au point de chute, sans tirage de simulation.
+    raiseRemains218(x,y){if(!Number.isFinite(x)||!Number.isFinite(y)||this.zombies.length>=PERFORMANCE_LIMITS.zombies||this.nextId>=0x7ffffffe)return null;const z=new Zombie(this.nextId++,'walker',x,y,this.difficulty,this.wave,this.local);this.zombies.push(z);return z;}
     get remainingAssault(){return this.spawnQueue.length+spawnCount(this.pendingSpawns)+this.zombies.filter(z=>!z.dead).length;}
 
     stalkerScanClaims(dt){
