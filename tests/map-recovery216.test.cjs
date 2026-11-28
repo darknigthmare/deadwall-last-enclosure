@@ -57,3 +57,23 @@ test('216 les autres erreurs, les refus et les recettes de carte rejouées ne so
   const source=fs.readFileSync(path.join(__dirname,'../src/map-recovery216.js'),'utf8');
   for(const forbidden of ['Math.random','resources','localStorage','.nodes'])assert.equal(source.includes(forbidden),false,forbidden);
 });
+
+test('218 une campagne obtenue par reprise de carte se recharge à l’identique',{timeout:600000},()=>{
+  // Sauvegarde écrite par la reprise (carte de remplacement), puis relue alors que la graine
+  // refusée trouve désormais sa propre carte : la campagne garde sa carte de reprise.
+  const rows=g=>g.world.nodes.map(n=>[n.id,n.type,n.sceneryKind||'',n.x,n.y,n.amount,n.depleted?1:0]);
+  const {g}=bootDocument134(),field=g.fieldcraft;
+  g.freshMapSeed=()=>17117;saturate(g,UNFIT);
+  assert.notEqual(current(g,UNFIT[0]),false);g.campaignIntro132?.skip?.();
+  assert.equal(g.world.seed,17117);assert.deepEqual(g.mapRecovery216.last(),{refused:Number(UNFIT[0]),seed:17117,redraws:1});
+  const before=rows(g),runId=g.runId;
+  assert.equal(g.save(false),true);g.fieldcraft=field;g.returnToMenu();
+  assert.equal(g.load(),true);g.campaignIntro132?.skip?.();
+  assert.equal(g.state,'playing');assert.equal(g.runId,runId);assert.equal(g.world.seed,17117,'la carte de reprise est conservée');
+  assert.equal(g.exploration125.plan.seed,17117);
+  assert.deepEqual(rows(g),before,'Continuer ne replace aucun décor de la carte de reprise');
+  // Une nouvelle campagne sur la graine refusée prend désormais sa propre carte.
+  let drawn=0;g.freshMapSeed=()=>{drawn++;return 17117;};
+  assert.notEqual(current(g,UNFIT[0]),false);g.campaignIntro132?.skip?.();
+  assert.equal(g.world.seed,Number(UNFIT[0]));assert.equal(drawn,0);assert.equal(g.mapRecovery216.last(),null);
+});
