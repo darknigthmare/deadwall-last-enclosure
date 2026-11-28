@@ -800,7 +800,7 @@
     {
       "path": "src/frontier.js",
       "bytes": 55456,
-      "sha256": "53c67c33a9e7ecf6abc57513f997c59f38bc1258e452dfd4afcddd6b800f346b"
+      "sha256": "8b5f3c54fff0c84f4b470a3b536045897734c390b444a00f1b1854729f29de68"
     },
     {
       "path": "src/game.js",
@@ -2267,7 +2267,7 @@
     {
       "path": "src/frontier.js",
       "bytes": 55456,
-      "sha256": "53c67c33a9e7ecf6abc57513f997c59f38bc1258e452dfd4afcddd6b800f346b"
+      "sha256": "8b5f3c54fff0c84f4b470a3b536045897734c390b444a00f1b1854729f29de68"
     },
     {
       "path": "src/game.js",

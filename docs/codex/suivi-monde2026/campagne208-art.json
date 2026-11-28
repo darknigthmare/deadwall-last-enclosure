@@ -789,7 +789,7 @@
     {
       "path": "src/frontier.js",
       "bytes": 55456,
-      "sha256": "53c67c33a9e7ecf6abc57513f997c59f38bc1258e452dfd4afcddd6b800f346b"
+      "sha256": "8b5f3c54fff0c84f4b470a3b536045897734c390b444a00f1b1854729f29de68"
     },
     {
       "path": "src/game.js",
@@ -2226,7 +2226,7 @@
     {
       "path": "src/frontier.js",
       "bytes": 55456,
-      "sha256": "53c67c33a9e7ecf6abc57513f997c59f38bc1258e452dfd4afcddd6b800f346b"
+      "sha256": "8b5f3c54fff0c84f4b470a3b536045897734c390b444a00f1b1854729f29de68"
     },
     {
       "path": "src/game.js",
@@ -3663,7 +3663,7 @@
     {
       "path": "src/frontier.js",
       "bytes": 55456,
-      "sha256": "53c67c33a9e7ecf6abc57513f997c59f38bc1258e452dfd4afcddd6b800f346b"
+      "sha256": "8b5f3c54fff0c84f4b470a3b536045897734c390b444a00f1b1854729f29de68"
     },
     {
       "path": "src/game.js",
@@ -4686,6 +4686,6 @@
     "Four actual V01 source models supply the support rectangles. Activity clocks are explicitly prepared render inputs, not executed service transactions.",
     "No human campaign, physical phone frame rate or complete200model visual qualification is claimed. Transaction and world access proofs are separate."
   ],
-  "startedUtc": "2026-11-28T15:01:27.587Z",
-  "completedUtc": "2026-11-28T15:01:29.083Z"
+  "startedUtc": "2026-11-28T16:14:29.143Z",
+  "completedUtc": "2026-11-28T16:14:30.694Z"
 }
