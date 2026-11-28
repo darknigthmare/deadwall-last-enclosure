@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- Graines au décor saturé : mesure sur 5 012 graines (aucun échec, 0,5 % passent par le repli d'un demi-mètre) ; tests de démarrage, de jeu, de sauvegarde et de reprise sur leur propre carte ; une campagne issue de la reprise de carte se recharge à l'identique.
 - **Coopération : vues de l'invité, chef de sortie, reprise** : l'invité bascule entre 2,5D, FPS et vue de dessus (bouton VUE ou touche V) ; nouveau rôle « chef de sortie » qui explore la région, fouille et combat, son butin versé au dépôt de l'hôte ; reconnexion automatique pendant 45 s après une coupure, un onglet rechargé ou un relais redémarré ; trois invités vérifiés en navigateur. Image de l'hôte v2, ≈15,6 Ko sur 436 bâtiments et 700 infectés (borne 30 000). Correctif : la sauvegarde de l'hôte pendant le pas des infectés n'est plus refusée quand un invité est assis.
 - Monde sans bord (expérimental) — décor des six quartiers de la cité (maisons, étals, ruelles, parcelles constructibles libres), lu par le pas, le flux et la pose comme le décor existant ; nouvelles campagnes sans bord seulement.
 - Monde sans bord (expérimental) — nature des cantons : errants de canton, prédation, enclos et capture des animaux de canton, cueillette de canton, carnet « Nature des cantons » ; les anciennes campagnes ne changent pas.

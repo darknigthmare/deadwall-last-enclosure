@@ -3115,6 +3115,17 @@ Limites de la première correction du défaut de génération (§11.2) :
   saturée lancerait la même erreur et serait reprise par
   `src/map-recovery216.js`, qui reste le filet de sécurité.
 - Test `tests/seed-scenery217.test.cjs`.
+- **Mesure élargie (218)** : sur 5 012 graines (5 000 tirées, plus les
+  graines de référence et relevées), aucune ne lance plus « Décor métrique
+  sans parcelle libre ». 25 graines (0,5 %) ont besoin du repli 217 : toutes
+  au palier d'un demi-mètre, deux pièces au palier d'un mètre en bordure ;
+  le palier « contact » n'est jamais atteint. Sans le repli, les quatre
+  graines connues échouent encore à l'identique : c'est bien la cause. Carte
+  la plus serrée observée : 3782534468 (cinq pièces à un demi-mètre). Une
+  campagne déjà créée par la reprise de carte se recharge avec sa carte de
+  reprise ; une nouvelle campagne sur la même graine prend sa propre carte.
+  Tests `tests/metric-scenery-seeds218.test.cjs`, `tests/map-
+  recovery216.test.cjs`.
 - Une graine **saisie à la main** qui se révèle impraticable est remplacée
   elle aussi, avec l'annonce. Une **recette de carte rejouée** n'est jamais
   remplacée : l'erreur d'origine est conservée.
