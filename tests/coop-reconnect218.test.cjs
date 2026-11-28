@@ -149,3 +149,30 @@ test('C8 bout en bout par le vrai relais : coupure de l’invité, onglet rouver
  assert.equal(store.getItem(RS.storageKey),null);
  a2.leave();b.leave();
 });
+
+test('C8 revue : le rôle de sortie reste réservé pendant la grâce ; son titulaire le reprend',()=>{
+ const {g}=campaign();
+ const out=[],link={send:m=>out.push(JSON.parse(JSON.stringify(m))),close(){}};
+ assert.equal(g.coopHost217.open({link,code:CODE}).ok,true);g.coopHost217.receive({type:'hosting',protocol:P,code:CODE});
+ const reply=peer=>out.filter(m=>m.type==='send'&&m.peer===peer).map(m=>m.message);
+ const sam=S.createGuest({name:'Sam',role:'sortie'});g.coopHost217.receive({type:'relay',protocol:P,peer:1,message:sam.hello(CODE)});
+ const w=reply(1)[0];assert.equal(w.type,'welcome');
+ g.coopHost217.receive({type:'gone',protocol:P,peer:1});
+ const intrus=S.createGuest({name:'Zoé',role:'sortie'});g.coopHost217.receive({type:'relay',protocol:P,peer:2,message:intrus.hello(CODE)});
+ assert.equal(reply(2)[0].type,'refused','un second chef de sortie est refusé tant que le siège est gardé');assert.equal(reply(2)[0].reason,'role');
+ const sam2=S.createGuest({name:'Sam',role:'sortie'});g.coopHost217.receive({type:'relay',protocol:P,peer:3,message:sam2.hello(CODE,w.resume)});
+ assert.equal(reply(3)[0].type,'welcome');assert.equal(reply(3)[0].seat,w.seat);assert.equal(g.coopHost217.sorties().length,1);
+ g.coopHost217.close();
+});
+
+test('C8 revue : le délai de retour du relais s’applique aussi quand un socket reste en attente',t=>{
+ const {g}=campaign();
+ const made=[];class Stalled{constructor(){this.readyState=0;made.push(this);}send(){}close(){this.closed=true;}}
+ assert.equal(g.coopHost217.open({url:'ws://relais.invalid:1',WebSocket:Stalled,code:CODE}).ok,true);
+ made[0].readyState=1;made[0].onopen();g.coopHost217.receive({type:'hosting',protocol:P,code:CODE});
+ const now=performance.now.bind(performance);let shift=0;performance.now=()=>now()+shift;t.after(()=>{delete performance.now;});
+ made[0].onclose();assert.equal(g.coopHost217.overview().status,'reconnecting');
+ shift=RS.retryMs.at(-1)+10;g.coopHost217.watch();assert.equal(made.length,2,'nouvelle tentative, socket en attente');
+ shift=RS.hostRetrySeconds*1000+RS.retryMs.at(-1)+1000;g.coopHost217.watch();
+ assert.equal(g.coopHost217.overview().status,'idle','délai dépassé : la cité se ferme malgré le socket en attente');assert.equal(made[1].closed,true);
+});

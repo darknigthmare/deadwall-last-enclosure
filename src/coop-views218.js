@@ -187,7 +187,8 @@
   const f=-move.y,s=move.x;if(!f&&!s)return{x:0,y:0};
   const q=Math.PI*2/steps,a=Math.round(yaw/q)*q,c=Math.cos(a),n=Math.sin(a);
   let x=f*c-s*n,y=f*n+s*c;const l=Math.hypot(x,y)||1;x/=l;y/=l;
-  return{x:+x.toFixed(4)||0,y:+y.toFixed(4)||0};
+  // Tronqué vers zéro : la norme reste ≤ 1, borne exigée par `normalizeIntent`.
+  return{x:Math.trunc(x*1e4)/1e4||0,y:Math.trunc(y*1e4)/1e4||0};
  }
  function install(g){
   if(!g||g.coopViews218)return false;

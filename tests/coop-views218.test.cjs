@@ -164,6 +164,9 @@ test('C6.2 marche FPS : l’avant suit le regard ; intention toujours unitaire',
  const side=VW.turnMove({x:1,y:0},0);assert.ok(Math.abs(side.x)<1e-4&&Math.abs(side.y-1)<1e-4,'droite = +y à regard nul');
  assert.deepEqual(VW.turnMove({x:0,y:0},1),{x:0,y:0});
  for(let a=-3;a<=3;a+=.37){const m=VW.turnMove(UI.moveOf(new Set(['KeyW','KeyD'])),a);assert.ok(Math.abs(Math.hypot(m.x,m.y)-1)<1e-3);}
+ // Revue : chacune des 32 directions passe le validateur du protocole (norme ≤ 1).
+ const S217=require('../src/coop-session217.js');
+ for(let i=0;i<32;i++)for(const keys of [['KeyW'],['KeyW','KeyD'],['KeyS','KeyA']]){const m=VW.turnMove(UI.moveOf(new Set(keys)),i*Math.PI/16);assert.ok(Math.hypot(m.x,m.y)<=1+1e-9,'norme '+i);assert.ok(S217.normalizeIntent({type:'intent',protocol:217,seq:1,kind:'move',data:{x:m.x,y:m.y}},'district'),'intention acceptée '+i);}
 });
 
 test('C6.2 interface : vue 2,5D par défaut, bascule 2,5D → FPS → dessus, bouton et touche V annoncés',()=>{

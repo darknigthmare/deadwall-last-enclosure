@@ -176,7 +176,11 @@
   }
   // C7 : un seul chef de sortie à la fois, et seulement si la région se lit par les accesseurs de la bulle.
   function seatSortie(seat,name){
-   const L=Sortie();if(!L||!KS||sorties.size>=KS.maxSeats)return null;
+   // Un siège de sortie gardé pendant la grâce compte : seul son titulaire le reprend. En génération 12, les lieux de canton
+   // ne se fouillent pas encore par cette bulle : le rôle est refusé plutôt qu'admis sans butin possible.
+   const reserved=[...held].filter(([s,h])=>s!==seat&&h.role==='sortie').length;
+   let generation=0;try{generation=g.frontier?.position?.().generation||0;}catch(error){generation=0;}
+   const L=Sortie();if(!L||!KS||generation>=12||sorties.size+reserved>=KS.maxSeats)return null;
    let b=null;try{b=L.createBubble(g,{seat,name,pour:pourBag,tell});}catch(error){b=null;}
    if(b)sorties.set(seat,b);return b;
   }
@@ -268,8 +272,9 @@
    const delays=RS.retryMs,wait=delays[Math.min(retry.attempt,delays.length-1)];retry.attempt++;retry.at=wall()+wait;
   }
   function retryRelay(){
-   if(!retry||link||!session)return;
+   if(!retry||!session)return;
    const now=wall();if(now>retry.until){stop(false,'Relais perdu : la cité n’est plus ouverte.');return;}
+   if(link)return;
    if(now<retry.at)return;
    if(!connect())lost();
   }
