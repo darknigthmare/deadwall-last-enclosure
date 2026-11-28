@@ -3862,6 +3862,20 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // nombre de morts, pas de sa robustesse. `carrySeconds` et `reach` (pixels) : le Commandant emporte un corps frais.
   C.UnitRemains218Rules=Object.freeze({chance:root.DeadwallCore.SuccessionRules.reanimationChance,minSeconds:root.DeadwallCore.SuccessionRules.reanimationMin,maxSeconds:root.DeadwallCore.SuccessionRules.reanimationMax,
    risenHealth:root.DeadwallCore.SuccessionRules.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45});
+  // Habitants visibles et figures nommées (docs/GAME_BIBLE.md §7.4, src/citizens218.js), nouvelles campagnes seulement.
+  // `figures` : habitants nommés à la fois, pris parmi les unités réelles de la cité ; `registerMax` : pertes gardées au
+  // registre (le total reste compté au-delà). `drawn` : silhouettes de rue, simple dessin de la population réelle —
+  // `perInhabitant` silhouette par habitant, `max` au plus (`maxLow` en qualité légère), `walk` et `flee` en unités de
+  // monde par seconde, `cycle` : durée d'un trajet (bornes, secondes), `square` : profondeur de la place, en anneau autour du dépôt,
+  // `labelZoom` : zoom à partir duquel le prénom d'une figure se lit. Aucune de ces valeurs ne touche stock, dégât ou vague.
+  // `data` : prénoms épicènes et métiers par profil d'unité, PROVISOIRES (à valider) ; aucun n'est l'un de « ceux d'avant »
+  // (§2.6) ni un compagnon (§2.7).
+  C.Citizens218Rules=Object.freeze({version:1,figures:12,registerMax:200,
+   drawn:Object.freeze({perInhabitant:1,max:40,maxLow:16,walk:26,flee:58,cycle:Object.freeze([20,40]),square:70,labelZoom:.9}),
+   data:Object.freeze({provisoire:true,
+    names:Object.freeze(['Alex','Alix','Andréa','Ange','Ariel','Camille','Candide','Céleste','Charlie','Clarence','Claude','Dany','Dominique','Eden','Élie','Gaby','Jo','Jude','Kim','Lior','Loïs','Lou','Louison','Maé','Mahé','Marley','Maxime','Morgan','Noa','Noor','Robin','Sacha','Swann','Valéry','Yaël','Yannick']),
+    trades:Object.freeze({worker:Object.freeze(['manœuvre','ébéniste','machiniste','cariste']),soldier:Object.freeze(['sentinelle','garde','vigie']),
+     medic:Object.freeze(['secouriste','herboriste']),engineer:Object.freeze(['géomètre','mécano','topographe'])})})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),
