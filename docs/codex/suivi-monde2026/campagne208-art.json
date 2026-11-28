@@ -468,8 +468,8 @@
     },
     {
       "path": "src/coop-host217.js",
-      "bytes": 29926,
-      "sha256": "a9b61438eed2e78801a8a80dac0b65c2e3a58b5647c01a5b3fe0d2322843a0e6"
+      "bytes": 30389,
+      "sha256": "10e49c87cfce71dddd4d431c0350aa391c32a94331bbb03d3848955b83e5f395"
     },
     {
       "path": "src/coop-session217.js",
@@ -488,8 +488,8 @@
     },
     {
       "path": "src/coop-views218.js",
-      "bytes": 16310,
-      "sha256": "5057e558daef5fe1c0298d57939b100b2ba1852308a885dfa5cc1eae2af81ccb"
+      "bytes": 16412,
+      "sha256": "a7faeb7fa20d63ddf1d6ccba53b0cf6a321e7e76a79d865c4c81004711ea5bf3"
     },
     {
       "path": "src/coop.js",
@@ -1905,8 +1905,8 @@
     },
     {
       "path": "src/coop-host217.js",
-      "bytes": 29926,
-      "sha256": "a9b61438eed2e78801a8a80dac0b65c2e3a58b5647c01a5b3fe0d2322843a0e6"
+      "bytes": 30389,
+      "sha256": "10e49c87cfce71dddd4d431c0350aa391c32a94331bbb03d3848955b83e5f395"
     },
     {
       "path": "src/coop-session217.js",
@@ -1925,8 +1925,8 @@
     },
     {
       "path": "src/coop-views218.js",
-      "bytes": 16310,
-      "sha256": "5057e558daef5fe1c0298d57939b100b2ba1852308a885dfa5cc1eae2af81ccb"
+      "bytes": 16412,
+      "sha256": "a7faeb7fa20d63ddf1d6ccba53b0cf6a321e7e76a79d865c4c81004711ea5bf3"
     },
     {
       "path": "src/coop.js",
@@ -3342,8 +3342,8 @@
     },
     {
       "path": "src/coop-host217.js",
-      "bytes": 29926,
-      "sha256": "a9b61438eed2e78801a8a80dac0b65c2e3a58b5647c01a5b3fe0d2322843a0e6"
+      "bytes": 30389,
+      "sha256": "10e49c87cfce71dddd4d431c0350aa391c32a94331bbb03d3848955b83e5f395"
     },
     {
       "path": "src/coop-session217.js",
@@ -3362,8 +3362,8 @@
     },
     {
       "path": "src/coop-views218.js",
-      "bytes": 16310,
-      "sha256": "5057e558daef5fe1c0298d57939b100b2ba1852308a885dfa5cc1eae2af81ccb"
+      "bytes": 16412,
+      "sha256": "a7faeb7fa20d63ddf1d6ccba53b0cf6a321e7e76a79d865c4c81004711ea5bf3"
     },
     {
       "path": "src/coop.js",
@@ -4686,6 +4686,6 @@
     "Four actual V01 source models supply the support rectangles. Activity clocks are explicitly prepared render inputs, not executed service transactions.",
     "No human campaign, physical phone frame rate or complete200model visual qualification is claimed. Transaction and world access proofs are separate."
   ],
-  "startedUtc": "2026-11-28T14:44:36.601Z",
-  "completedUtc": "2026-11-28T14:44:38.153Z"
+  "startedUtc": "2026-11-28T15:01:27.587Z",
+  "completedUtc": "2026-11-28T15:01:29.083Z"
 }
