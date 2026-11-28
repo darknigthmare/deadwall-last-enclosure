@@ -1766,6 +1766,7 @@
         if(this.siege?.updateAssignedUnit(u,dt))continue;
         if(this.territories?.updateAssignedUnit(u,dt))continue;
         if(this.earthworks217?.updateAssignedUnit(u,dt))continue;
+        if(this.groundworks219?.updateAssignedUnit(u,dt))continue;
         const danger=this.nearestZombie(u.x,u.y,C.SURVIVORS[u.kind]?.specialist?C.NPC_RULES.dangerRange:105);
         if(u.kind==='worker'){
           if(danger){u.state='flee';this.moveUnitToward(u,core,dt,u.speed*1.25);continue;}
@@ -3757,7 +3758,7 @@
   }
   function overview(){reconcile();const bs=buildings(),list=engine.state.fires.map(f=>{const b=g.world.buildings.get(f.id);return{...f,name:b?.def.name||'Structure',health:b?.health||0};});
     return{fires:list,water:engine.state.tanks.reduce((n,t)=>n+t.water,0),tanks:engine.state.tanks.map(t=>({...t,name:g.world.buildings.get(t.id)?.def.name||'Citerne'})),crew:engine.state.crew.map(c=>({...c,job:jobs.get(c.id)?.state||'Prise de poste'})),slots:freeSlots(),tool,playerWater:engine.state.playerWater,lastWave:engine.state.lastWave,history:engine.state.history,stats:{...engine.state.stats},notice,
-      vulnerable:bs.filter(b=>operational(b)&&b.def.wall&&(b.health/b.maxHealth<.35||b.corpseLoad>15)).length};}
+      vulnerable:bs.filter(b=>operational(b)&&b.def.wall&&(b.health/b.maxHealth<.35||b.corpseLoad>15+(g.earthworks217?.rampBonus?.(b)||0))).length};}
   function assaultPattern(){ensure();const profile=engine.state.lastWave;return profile?.wave===g.wave?F.PROFILE_BY_ID[profile.id]?.frontPattern:undefined;}
   g.siege=Object.freeze({version:'1.3.0-candidate.1',playerDown:()=>{ensure();engine.playerDown();tool=false;},snapshot:()=>{reconcile();return engine.snapshot();},overview,assaultPattern,assign,release,toggleTool,selectBuilding,updateAssignedUnit,
     carriedWater199:()=>ensure().state.playerWater,

@@ -345,6 +345,8 @@
   function floodQuote(){
    const closed=gate();if(closed)return{ok:false,reason:closed};
    if(!watered())return{ok:false,reason:'Cette campagne ne suit pas l’eau de cité : pas de douve.'};
+   // Suite des travaux de terrain (src/groundworks219.js) : plus de mise en eau une fois l'alerte donnée.
+   if(sieged()&&g.groundworks219?.flooding?.())return{ok:false,reason:'Aucune mise en eau de l’alerte à la fin de l’assaut.'};
    if(g.cityWater215.stage()>0)return{ok:false,reason:'Pénurie d’eau : la population passe avant les douves.'};
    const d=nearest(state.ditches,floodable);if(!d)return{ok:false,reason:'Rejoignez à pied un fossé ouvert et sec.'};
    const line=run(d,floodable),water=g.cityWater215.reserve().water,count=Math.min(line.length,Math.floor((water+EPS)/M.fillWater));

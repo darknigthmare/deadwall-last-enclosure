@@ -3454,6 +3454,17 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   talus:Object.freeze({earth:2,buildSeconds:6,rampBonus:8,slowFactor:.85,maxBanks:256}),
   moat:Object.freeze({fillWater:4,upkeepPerSecond:.004,slowFactor:.4,flowCost:20,capacity:12}),
   backfill:Object.freeze({earth:1,stone:2,seconds:5})});
+ // Suite des travaux de terrain (GAME_BIBLE §7.13), nouvelles campagnes seulement (src/groundworks219.js). Valeurs non éprouvées en partie réelle.
+ // quarry (carrière) : âge requis, prix du chantier, secondes de travail, pierre du gisement fini, rayon du gisement (unités de
+ // la carte ; assez petit pour qu'un ouvrage posé sur la case voisine ne l'efface pas), nombre de carrières par campagne (épuisées comprises : la cicatrice reste), portée de travail.
+ // clearing (défrichage) : rayon du marquage autour du Commandant (cases), taille du registre, marge du couvert d'un arbre
+ // debout (unités) et distance sous laquelle un tireur de la cité voit quand même un infecté sous le couvert.
+ // cover (couvert du talus) : part des dégâts de contact reçus par un tireur posté sur un talus dressé, et distance à
+ // laquelle un infecté compte comme au contact.
+ C.Groundworks219Rules=Object.freeze({
+  quarry:Object.freeze({unlockTier:1,cost:Object.freeze({wood:10,scrap:6}),digSeconds:24,stone:220,radius:9,maxQuarries:3,workRange:48}),
+  clearing:Object.freeze({radiusTiles:6,maxMarked:64,canopyMargin:8,closeRange:160}),
+  cover:Object.freeze({damageFactor:.7,contactRange:48})});
  // Factions (GAME_BIBLE §4), première tranche, nouvelles campagnes seulement. Valeurs non éprouvées en partie réelle.
  // factions : bornes de réputation ; ententeAt / hostileAt : seuils des états affichés. reach : portée du dépôt.
  // raid (Les Rouleurs) : un fourgon compte comme « chargé » avec `minCargo` unités au coffre au-delà de `awayDistance`

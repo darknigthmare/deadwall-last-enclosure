@@ -55,10 +55,13 @@
    if(!(load>0)||!wall.def?.wall||!T.operational(wall))continue;
    if(view&&(wall.right+MARGIN<view.left||wall.left-MARGIN>view.right||wall.bottom+MARGIN<view.top||wall.top-MARGIN>view.bottom))continue;
    if(!groundWall(g,wall))continue;
-   const ratio=load/limit.first,crossed=crossable(g,wall,load,limit);
+   // Talus adossé (src/earthworks217.js) : le mur exige autant de corps de plus ; les deux seuils montent ensemble.
+   let bank=0;try{bank=Math.max(0,Number(g.earthworks217?.rampBonus?.(wall))||0);}catch(error){bank=0;}
+   const first=limit.first+bank,all=limit.all+bank;
+   const ratio=load/first,crossed=crossable(g,wall,load,limit);
    // Part des Infectés récents et Rampants qui passent déjà : leur seuil s'étale de `first` à `all`.
-   const span=limit.all-limit.first+1,share=crossed?clamp(Math.ceil(load-limit.first)/span,1/span,1):0;
-   list.push(Object.freeze({id:wall.id,type:wall.type,gate:!!wall.def.gate,load,threshold:limit.first,fullThreshold:limit.all,ratio,share,
+   const span=all-first+1,share=crossed?clamp(Math.ceil(load-first)/span,1/span,1):0;
+   list.push(Object.freeze({id:wall.id,type:wall.type,gate:!!wall.def.gate,load,threshold:first,fullThreshold:all,ratio,share,
     side:B.direction(core,wall),state:stateOf(ratio,crossed),left:wall.left,top:wall.top,right:wall.right,bottom:wall.bottom}));
   }
   return list.sort((a,b)=>b.ratio-a.ratio||a.id-b.id);

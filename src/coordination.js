@@ -28,7 +28,7 @@
       title: pattern === 'pincer' ? 'Prise en tenaille' : pattern === 'flank' ? 'Débordement latéral' : 'Arrivées de la nuit',
       observed: snapshot.observedContacts, inner: snapshot.innerContacts,
       fragile: walls.filter(b => b.health / b.maxHealth <= C.BATTLEFIELD_RULES.fragileWallRatio).length,
-      corpseRamps: walls.filter(b => (b.corpseLoad || 0) > C.LINECARE_RULES.rampMin).length,
+      corpseRamps: walls.filter(b => (b.corpseLoad || 0) > C.LINECARE_RULES.rampMin + (game.earthworks217?.rampBonus?.(b) || 0)).length,
       openGates: walls.filter(b => b.def.gate && b.gateMode === 'open').length,
       braces: braces.length, visible: warning || game.phase === 'assault' };
   }
