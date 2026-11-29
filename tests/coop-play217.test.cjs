@@ -146,7 +146,7 @@ test('C4 D4 : sauvegarde sans clé nouvelle, chargeur compté au dépôt ; dépa
  assert.equal(stamp(g.serialize()),stamp(seated),'départ : sac versé au dépôt, aucune perte ni duplication');
 });
 
-test('C4 : mort de l’avatar, retour au dépôt ; rôle de sortie refusé tant que C7 manque ; Commandant unique',()=>{
+test('C4 : mort de l’avatar, retour au dépôt ; un seul chef de sortie (C7), le second refusé ; Commandant unique',()=>{
  const {g}=campaign();const s=seatGuests(g);
  const av=()=>g.coopHost217.avatars()[0];
  g.damageUnit(g.coopHost217.avatars()[0],1);assert.equal(av().health,R.avatar.health,'invulnérable à l’arrivée');
@@ -160,11 +160,13 @@ test('C4 : mort de l’avatar, retour au dépôt ; rôle de sortie refusé tant 
  for(const z of g.zombies)z.dead=true;g.zombies.length=0;
  steps(g,Math.ceil(R.avatar.respawnSeconds*30)+4);
  const c=g.core();assert.equal(av().dead,false);assert.ok(Math.hypot(av().x-c.x,av().y-c.y)<200,'retour au dépôt');
- // Rôle `sortie` : refusé proprement (tranche C7) ; `commandant` : jamais admis.
+ // Rôle `sortie` (C7) : un seul chef de sortie à la fois ; le second est refusé proprement (`role`) ; `commandant` : jamais admis.
  const other=S.createGuest({name:'Sam',role:'sortie'});g.coopHost217.receive({type:'relay',protocol:P,peer:7,message:other.hello(CODE)});
- const reply=s.out.filter(m=>m.peer===7);assert.equal(reply[0].message.reason,'role');assert.deepEqual(reply[1],{type:'drop',protocol:P,peer:7});
+ assert.equal(s.out.filter(m=>m.peer===7)[0].message.type,'welcome','premier chef de sortie admis');
+ const third=S.createGuest({name:'Noé',role:'sortie'});g.coopHost217.receive({type:'relay',protocol:P,peer:10,message:third.hello(CODE)});
+ const reply=s.out.filter(m=>m.peer===10);assert.equal(reply[0].message.reason,'role');assert.deepEqual(reply[1],{type:'drop',protocol:P,peer:10});
  g.coopHost217.receive({type:'relay',protocol:P,peer:8,message:{type:'hello',protocol:P,code:CODE,name:'X',role:'commandant'}});
- assert.equal(s.out.filter(m=>m.peer===8)[0].message.reason,'invalid');assert.equal(g.coopHost217.overview().guests.length,1);
+ assert.equal(s.out.filter(m=>m.peer===8)[0].message.reason,'invalid');assert.equal(g.coopHost217.overview().guests.length,2);
 });
 
 test('C4 : trois invités dans le protocole, intentions appliquées dans l’ordre (siège, numéro), signal et district tenu',()=>{
@@ -272,4 +274,28 @@ test('C3/C6 interface : rejoindre dans le menu principal, ouvrir sa cité dans l
  assert.equal(g.coopHost217.open({url:'http://exemple'}).ok,false);assert.equal(g.coopHost217.overview().status,'error');
  // Aucune clé de sauvegarde, aucun module d'extension : la coopération est une session, pas une règle de campagne.
  assert.ok(!read('src/expansion-kit.js').includes('coop'));assert.ok(!read('src/coop-host217.js').includes('expansions.register'));
+});
+
+// ---------- Vues de l'invité (C6.2) : image v2, le peintre de dessus reste le repli ----------
+test('C6.2 : image v2 lue par les vues 2,5D et FPS ; le peintre de dessus la peint toujours',()=>{
+ const {createCanvas}=require('@napi-rs/canvas');
+ const {g}=campaign();const s=seatGuests(g);g.spawnZombie('walker');steps(g,20);s.deliver();
+ const view=g.coopHost217.view(1);assert.equal(view.v,2);
+ for(const k of ['seed','e','w','u','ukinds','decks'])assert.ok(k in view,k);
+ assert.ok(Buffer.byteLength(JSON.stringify(view))<=R.relay.hostChars);
+ const cur=UI.decode(s.guests[0].guest.view());assert.ok(Array.isArray(cur.units)&&Array.isArray(cur.decks));
+ assert.ok(cur.zombies.every(z=>Number.isFinite(z.facing)&&Number.isFinite(z.hp)));
+ const canvas=createCanvas(200,120);assert.equal(UI.paint(canvas.getContext('2d'),{prev:null,cur,t:1,self:cur.self,width:200,height:120}),true);
+ // L'interface propose les trois vues ; la 2,5D d'abord.
+ assert.equal(g.coopUI217.view(),'iso');
+});
+
+test('C6.2 (vu en navigateur) : une sauvegarde pendant le pas des infectés ne garde pas l’avatar prêté à `units`',()=>{
+ const {g}=campaign();seatGuests(g);
+ const before=stamp(g.serialize());
+ // Même situation que pendant `updateZombies` : l'avatar est dans `units` le temps du pas.
+ const av=g.coopHost217.avatars()[0];g.units.push(av);
+ try{const d=g.serialize();assert.ok(!d.units.some(u=>u.kind==='guest217'));assert.equal(stamp(d),before);
+  g.save(false);assert.notEqual(g.lastSaveStatus?.code,'invalid-state','la sauvegarde passe la validation');}
+ finally{g.units.splice(g.units.indexOf(av),1);}
 });

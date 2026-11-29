@@ -3636,7 +3636,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
  // Session de vraie coopération (specs/cooperation/, tranche C1) : un hôte autoritaire, au plus trois
  // invités qui n'envoient que des intentions. Budgets de protocole, sans effet sur la simulation solo.
  C.CoopSession217Rules=Object.freeze({protocol:217,maxGuests:3,codeChars:Object.freeze([6,12]),nameChars:24,maxPending:32,perStep:8,maxSeq:2147483647,maxTick:2147483647,
-  roles:Object.freeze({district:Object.freeze(['move','aim','fire','ping','hold']),sortie:Object.freeze(['move','aim','fire','ping'])}),
+  roles:Object.freeze({district:Object.freeze(['move','aim','fire','ping','hold']),sortie:Object.freeze(['move','aim','fire','ping','search'])}),
   view:Object.freeze({radius:900,maxZombies:240,maxBuildings:400,maxDistricts:16})});
   // Coopération en jeu (specs/cooperation, tranches C2–C5, décisions D1–D7 du 23 novembre 2026) : budgets du relais 217,
   // image envoyée à 8 Hz (D7), avatar d'invité tireur sur le stock de l'hôte (D5-A), temps continu et onglet caché (D3).
@@ -3804,6 +3804,58 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // évalués par appel (préparation étalée), plans gardés ; `range` : rayon d'action du véhicule, détour routier supposé ;
   // `detailed` : l'itinéraire borné du monde (même objet que `WorldOpen217Rules.route`), premier tronçon détaillé du GPS.
   C.OpenAtlas217Rules=Object.freeze({version:1,generation:12,window:Object.freeze({margin:1,max:15}),rasters:8,summaries:256,places:1024,macro:Object.freeze({margin:4,maxSpan:160,maxNodes:24000,perCall:6,plans:4}),range:Object.freeze({detour:1.25}),detailed:C.WorldOpen217Rules.route});
+  // Coopération, vues de l'invité (specs/cooperation, tranche C6.2) : champs d'image ajoutés (équipe et étages de citadelle
+  // du rayon, au plus), vues proposées dans l'ordre de bascule, caméra 2,5D, regard FPS (radians par pixel, tangage borné
+  // d'affichage seul), directions de marche en FPS (pas angulaire de l'intention), signal posé devant soi en FPS (pixels).
+  C.CoopViews217Rules=Object.freeze({version:1,frame:Object.freeze({maxUnits:48,maxDecks:64}),views:Object.freeze(['iso','fps','top']),
+   iso:Object.freeze({zoom:1}),fps:Object.freeze({turn:.0045,pitch:.004,pitchLimit:.6,moveSteps:32,pingAhead:240})});
+  // Faune des cantons, suite (T5.5, src/openlife218.js) : contacts naturels, prédation, enclos, cueillette et écologie des cantons
+  // d'une campagne sans bord NEUVE. Densités, profils, dérives et plafonds : ceux de la région finie (`BiomePopulation165Rules`,
+  // `Husbandry191Rules`, `Forage193Rules`), lus et non recopiés. `contact` / `forage` : genre d'identifiant de canton
+  // (`K<cx>_<cy>:errant:<n>`, `K<cx>_<cy>:cueil:<n>`) ; `contact.bank` : distance (m) à l'eau sous laquelle un errant est « des
+  // berges » (même seuil que la région finie) ; `strictCantons` : cantons vérifiés contre la graine à la reprise (forme seule
+  // au-delà) ; `ecology` : écologie de la région finie (aucun renouvellement des morts ni des cueillettes) — `depleted` : part des
+  // animaux d'un canton abattus au-delà de laquelle le carnet le dit « épuisé », `rows` : cantons chassés listés au carnet.
+  C.OpenLife218Rules=Object.freeze({version:1,generation:12,contact:Object.freeze({kind:'errant',bank:50}),forage:Object.freeze({kind:'cueil'}),strictCantons:16,ecology:Object.freeze({depleted:.5,rows:6})});
+  // Décor des six quartiers de la cité de terrain (génération 12, src/quarter-decor218.js) : maisons, étals, ruelles et
+  // parcelles constructibles libres, fonction pure de la graine et du terrain (hachage, aucun flux de génération). Mètres
+  // (une case = un mètre). `square` : demi-côté de la place laissée libre au cœur de chaque quartier ; `clear` : anneau autour
+  // d'une pièce pleine, atteint depuis le centre, à sec, du palier du quartier et hors rampe ; `gap` : ruelle minimale entre
+  // deux pièces pleines ; `roadMargin`, `fixtureMargin` : écart aux routes et aux lieux déjà posés (cœur, haltes, chantiers
+  // de jour, repères de quartier) et à l'emprise des gisements ; `centreClear`, `borderClear`, `passageClear` : distances minimales au centre,
+  // au bord de la cité et aux passages obligés des côtés ; `search` / `parcelSearch` : portée de la recherche autour de la
+  // place voulue ; `alley` : largeur et longueur maximale d'une ruelle peinte ; `parcel` : emprises libres réservées, de la
+  // plus grande à la plus petite (12 × 10 m, ou 10 × 8 m : une maison dans le sens de la place), et nombre visé par quartier. `kinds` : pièces (largeur le long de la place,
+  // profondeur, hauteur peinte) ; `themes` : recette de chaque quartier (pièce, décalage le long de la place, décalage vers
+  // l'extérieur de la cité, mètres depuis le cœur du quartier).
+  C.QuarterDecor218Rules=Object.freeze({version:1,generation:12,square:4,clear:2,gap:2,roadMargin:1,fixtureMargin:2,depositMargin:0,centreClear:22,borderClear:10,passageClear:12,search:14,parcelSearch:16,
+   alley:Object.freeze({width:2,reach:26}),parcel:Object.freeze({sizes:Object.freeze([Object.freeze([12,10]),Object.freeze([10,8])]),count:2,offsets:Object.freeze([Object.freeze([0,-17]),Object.freeze([0,18]),Object.freeze([-19,0]),Object.freeze([19,0])])}),
+   kinds:Object.freeze({
+    pavillon:Object.freeze({name:'Pavillon aux volets clos',w:7,h:6,height:5.5}),appentis:Object.freeze({name:'Appentis',w:3,h:3,height:2.6}),
+    arcade:Object.freeze({name:'Galerie à arcades',w:14,h:4,height:6}),etal:Object.freeze({name:'Étal renversé',w:3,h:2,height:2.2}),
+    tente:Object.freeze({name:'Tente de veille',w:4,h:3,height:2.6}),mirador:Object.freeze({name:'Mirador de planches',w:3,h:3,height:6.5}),
+    citerne:Object.freeze({name:'Citerne rouillée',w:5,h:5,height:5}),hangar:Object.freeze({name:'Hangar de pompage',w:9,h:7,height:5}),
+    abri:Object.freeze({name:'Abri de quai',w:5,h:2,height:2.8}),carcasse:Object.freeze({name:'Carcasse d’autocar brûlé',w:11,h:3,height:3.2}),kiosque:Object.freeze({name:'Kiosque fermé',w:3,h:3,height:3}),
+    guerite:Object.freeze({name:'Guérite',w:2,h:2,height:2.6}),blocs:Object.freeze({name:'Blocs de béton',w:6,h:1,height:1.1}),baraque:Object.freeze({name:'Baraque de contrôle',w:6,h:4,height:3})}),
+   themes:Object.freeze({
+    housing:Object.freeze([['pavillon',-9,-6],['pavillon',9,-6],['pavillon',-9,7],['pavillon',9,7],['appentis',0,-10],['etal',0,8]].map(Object.freeze)),
+    market:Object.freeze([['arcade',0,-8],['etal',-7,4],['etal',0,6],['etal',7,4],['kiosque',-12,4]].map(Object.freeze)),
+    aid:Object.freeze([['tente',-8,-6],['tente',8,-6],['tente',-8,6],['mirador',8,6],['etal',0,-9]].map(Object.freeze)),
+    industry:Object.freeze([['citerne',-8,-7],['citerne',0,-9],['hangar',10,4],['appentis',-9,6],['etal',0,8]].map(Object.freeze)),
+    transit:Object.freeze([['carcasse',0,-8],['abri',-8,5],['abri',8,5],['kiosque',11,-3],['etal',-11,-3]].map(Object.freeze)),
+    checkpoint:Object.freeze([['baraque',0,-8],['guerite',-6,5],['guerite',6,5],['blocs',-9,8],['blocs',9,8],['etal',-10,-3]].map(Object.freeze))})});
+  // Coopération, chef de sortie (specs/cooperation, tranche C7, décision D1-B ; sac versé au dépôt, D4) : une seule seconde
+  // bulle régionale à la fois ; avatar en mètres de région (marche, chargeur pris au stock de l'hôte, sac, fouille) ; bulle
+  // (rayon d'apparition et d'oubli des contacts, budget de contacts propre, pas de flux de faune) ; retour : à moins de
+  // `homeReach` mètres de l'emprise de D-17 ; image : rayon, lieux et contacts au plus, échelle du peintre de l'invité.
+  C.CoopSortie217Rules=Object.freeze({version:1,maxSeats:1,
+   avatar:Object.freeze({health:100,walk:3.5,magazine:15,reload:2,fireRate:3,damage:34,range:24,aimWidth:.55,carry:40,lootRate:3,lootReach:6,clearRange:5.5,respawnSeconds:8,invulnerable:2,homeReach:6}),
+   bubble:Object.freeze({stream:130,spawnReach:80,despawn:180,maxEnemies:24,spawnEvery:.25,shotNoise:42,workNoise:11,pulse:.8}),
+   frame:Object.freeze({radius:70,maxSites:24,maxEnemies:48,maxShots:12,shotSeconds:.25,scale:12})});
+  // Coopération, reprise après coupure (tranche C8) : siège et rôle gardés `graceSeconds` après la perte d'un invité (jeton de
+  // reprise tiré par la crypto du navigateur, hors simulation) ; essais de l'invité (millisecondes, le dernier se répète) ;
+  // l'hôte qui perd le relais réessaie pendant `hostRetrySeconds` avant de fermer sa cité.
+  C.CoopResume217Rules=Object.freeze({version:1,graceSeconds:45,tokenChars:16,retryMs:Object.freeze([400,1000,2000,4000]),hostRetrySeconds:30,storageKey:'deadwall.coop217.resume'});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),
