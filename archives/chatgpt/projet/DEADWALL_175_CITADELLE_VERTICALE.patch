@@ -1,0 +1,1034 @@
+diff --git a/desktop/policy.cjs b/desktop/policy.cjs
+index d06ccd4..29c10fe 100644
+--- a/desktop/policy.cjs
++++ b/desktop/policy.cjs
+@@ -30,7 +30,7 @@ function resolvePublicFile(root, value) {
+     const url = new URL(value);
+     if (url.protocol !== 'deadwall:' || url.host !== 'game' || url.username || url.password) return null;
+     const pathname = decodeURIComponent(url.pathname);
+-    if (!/^\/(?:index\.html|(?:styles|settings|command|content|narrative|squads|finish|exploration-125|night-gear|world-codex|expansion-ui|loadout129|command-presentation129|departure130|chronicles131|campaign-intro132|presentation132|succession-ui133|arsenal134|interventions134|barricades134|hud135|city-catalogue150)\.css|manifest\.json|src\/[a-z0-9_-]+\.js|assets\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:png|webp|jpg|jpeg|svg|ico|woff2|ogg|wav|json))$/i.test(pathname)) return null;
++    if (!/^\/(?:index\.html|(?:styles|settings|command|content|narrative|squads|finish|exploration-125|night-gear|world-codex|expansion-ui|loadout129|command-presentation129|departure130|chronicles131|campaign-intro132|presentation132|succession-ui133|arsenal134|interventions134|barricades134|hud135|city-catalogue150|vertical-citadel175)\.css|manifest\.json|src\/[a-z0-9_-]+\.js|assets\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:png|webp|jpg|jpeg|svg|ico|woff2|ogg|wav|json))$/i.test(pathname)) return null;
+     const filename = path.resolve(root, `.${pathname}`);
+     return isWithin(root, filename) ? filename : null;
+   } catch { return null; }
+diff --git a/docs/vertical175/README.md b/docs/vertical175/README.md
+new file mode 100644
+index 0000000..bff7805
+--- /dev/null
++++ b/docs/vertical175/README.md
+@@ -0,0 +1,47 @@
++# DEADWALL — Les Enceintes du Ciel
++
++## Livraison 175 — tranche jouable, PR en brouillon
++
++Base auditée : `main` 5b8f0ade7f7e93d3fc3ea23f762cac93ded43d90 (1.60/G10), 14 octobre 2026. Branche `feat/vertical-citadel-175`, PR #6, sans fusion de main ni de la PR métrique #5. Les murs béton, plusieurs enceintes et le contrôle au sol de tourelles existaient ; l'ensemble cité élevée / murs parcourables / FPS perspective n'existait pas.
++
++### Contenu raccordé au jeu
++
++| Support | Âge requis | Hauteur | Pierre / ferraille | Charge |
++|---|---|---:|---:|---:|
++| Rempart de veille | Forteresse (3) | 12 m | 220 / 100 | 160 |
++| Grande enceinte | Métropole (6) | 24 m | 500 / 240 | 220 |
++| Muraille ultime | Mégaville I (8) | 48 m | 1000 / 500 | 320 |
++| Fondation habitée | Ville (4) | 6 m | 280 / 140 | 300 |
++| Fondation profonde | Métropole (6) | 12 m | 600 / 260 | 480 |
++
++Les valeurs font autorité dans `core.js`, objet `VerticalCitadel175`. Les supports utilisent le placement et le chantier natifs. Une dalle supplémentaire coûte 180 pierres et 90 ferrailles, prend 35 secondes actives, ajoute 6 m et 30 de charge. Six paliers au total : fondation 6 m jusqu'à 36 m, fondation 12 m jusqu'à 42 m. La muraille ultime a son chemin de ronde à 48 m. Les remparts ne superposent pas de dalles. La charge est une unité d'équilibrage, pas une grandeur d'ingénierie certifiée.
++
++Chaque palier réserve quatre emplacements et un passage central. Modules : logements suspendus (+12 places), réserve d'étage (+600 de stockage), serre, atelier de munitions, projecteur et quatre affûts : mitrailleuse, mitrailleuse lourde, précision anti-colosse, canon de barrage. Les modules achevés participent à l'économie native : logement, stockage, énergie, production, consommation et signature. Aucun double compteur de cité ni ressource gratuite au chargement.
++
++### Accès et commandes
++
++Rejoindre à pied l'entrée du support achevé puis **MONTER**. L'escalier est une traversée intérieure temporisée, avec interpolation d'altitude, et non un intérieur où chaque marche est librement parcourable. Un ascenseur financé et achevé consomme 5 énergie ; sa panne interrompt le trajet au dernier palier sûr. Les escaliers restent disponibles. Pause et modales suspendent les déplacements d'étage.
++
++Le dossier **Citadelle verticale** sert à financer dalles et modules depuis le palier central. Les travaux interrompus conservent leur avancement et ne sont pas payés deux fois. Il faut ensuite rejoindre physiquement l'affût pour le ravitailler depuis les munitions du sac, puis le contrôler. **V / VUE FPS** change de caméra ; **I / QUITTER L'AFFÛT** rend le contrôle automatique. Souris : viser et tirer ; tactile : glisser pour viser et maintenir TIR.
++
++Les deux vues partagent ennemis, orientation, chaleur, cadence, munitions et dégâts. Le tir utilise les mêmes intersections 3D avec les volumes du monde, et conserve la réduction frontale des porte-boucliers. Acquisition automatique limitée à douze candidats prioritaires, indépendante de la cadence de tir, avec occlusion et luminosité. Pas de certification de performance extrême.
++
++### Siège, destruction et sauvegarde
++
++Trois mutants autorisés par la demande : Porte-faille (6 m), Porte-charniers (12 m), Colosse de siège (20 m). Attaques annoncées, récupération, points faibles tête/jambes. Apparitions rares à partir de la vague 25, tous les cinq assauts, selon âge et rempart construit ; trois géants maximum. Un géant vivant empêche la fin prématurée d'un assaut. Le plafond natif de 720 infectés reste inchangé. Le seuil de pression de corps des nouveaux murs augmente avec leur hauteur.
++
++Le registre optionnel `expansions127.modules.vertical175` sauvegarde supports, paliers, modules, stocks, chaleur, timers des géants et palier du joueur. Il refuse avant mutation les données non finies, supports orphelins, doublons, charges et hauteurs impossibles. Le transit est sauvegardé au dernier palier sûr ; travaux et possession sont transitoires. Détruire un support retire ses étages et capacités, libère le contrôle et traite la chute. Déplacer/pivoter un support est interdit pour préserver ses attaches.
++
++### Validation et limites
++
++Local : **23/23 tests ciblés passent**, syntaxe et build **341 fichiers publics** passent. Le banc Chromium hors réseau charge les 159 scripts réels dans un DOM en mémoire : bouton de montée, construction, ravitaillement, possession et sauvegarde ; pas d'erreur JavaScript observée ni de débordement horizontal à 390 × 844. WebGL est indisponible dans ce banc ; seul son repli classique y est validé. Aucun succès de rendu FPS local n'est revendiqué.
++
++`npm run check` local n'est pas validé : module `@napi-rs/canvas` absent et fixtures historiques `reports/` exclues de l'archive reçue. La CI utilise le dépôt complet et `npm ci`, puis `scripts/qa-vertical175.mjs` pour une qualification WebGL réelle. Seuls ses résultats publiés pour le commit testé font foi, pas le vert d'un ancien commit.
++
++Le rendu FPS est un vrai rendu perspective WebGL avec profondeur, mais sa géométrie est procédurale et simplifiée. Restent à développer : pyramides vivantes de hordes et ascension physique des remparts ; géantes portes/angles/bastions/passerelles ; intérieurs libres et cabines visibles ; navigation multiniveau des PNJ et fret ; libre placement des bâtiments historiques ; effondrement par piliers/dalles ; art, animations, audio et lighting finaux ; longs essais de campagne et équilibrage. Cette tranche n'est pas l'extension massive entièrement terminée ni un port artistique 3D intégral.
++
++### Reproduction et provenance
++
++`npm ci`, `node --test tests/vertical-citadel175.test.cjs`, `npm run check`, puis `npm start`. Pour le navigateur : `npx playwright install chromium` puis `node scripts/qa-vertical175.mjs`.
++
++`scripts/integrate-vertical175.cjs` matérialise dix modifications relues avec empreintes SHA256 avant/après, contrôle aussi six sources nouvelles, et refuse toute divergence. Il est idempotent ; il ne génère aucun code nouveau. Le workflow est limité à cette branche et effectue un push normal, jamais forcé ni vers main. Aucun asset tiers nouveau n'est importé ; les primitives graphiques sont originales et provisoires.
+diff --git a/docs/vertical175/offline-browser-result.json b/docs/vertical175/offline-browser-result.json
+new file mode 100644
+index 0000000..d3723ef
+--- /dev/null
++++ b/docs/vertical175/offline-browser-result.json
+@@ -0,0 +1,70 @@
++{
++  "mode": "offline DOM injection, actual source scripts; network blocked; historical image assets not loaded",
++  "scripts": 159,
++  "checks": [
++    {
++      "menu": true
++    },
++    {
++      "fixture": {
++        "tier": 10,
++        "support": 6,
++        "canEnter": true,
++        "state": "playing",
++        "overlay": null
++      }
++    },
++    {
++      "stairs": {
++        "x": 1408,
++        "y": 1984,
++        "z": 6,
++        "site": 6,
++        "level": 0,
++        "travel": null
++      }
++    },
++    {
++      "gun": {
++        "built": true,
++        "supply": true,
++        "control": true,
++        "ammo": 35,
++        "hp": 72
++      }
++    },
++    {
++      "webgl": {
++        "view": "classic",
++        "visible": false,
++        "webgl": false,
++        "canvas": [
++          300,
++          150
++        ]
++      }
++    },
++    {
++      "shot": {
++        "ammo": 34,
++        "hp": 72
++      }
++    },
++    {
++      "mobile": {
++        "width": 390,
++        "overflow": false,
++        "visible": false
++      }
++    },
++    {
++      "save": {
++        "height": 6,
++        "control": null,
++        "ammoBefore": 34,
++        "ammoAfter": 34
++      }
++    }
++  ],
++  "errors": []
++}
+\ No newline at end of file
+diff --git a/index.html b/index.html
+index 9709b54..86e4ac7 100644
+--- a/index.html
++++ b/index.html
+@@ -31,6 +31,7 @@
+ <link rel="stylesheet" href="barricades134.css">
+ <link rel="stylesheet" href="hud135.css">
+ <link rel="stylesheet" href="city-catalogue150.css">
++  <link rel="stylesheet" href="vertical-citadel175.css">
+ </head>
+ <body data-phase="menu">
+   <canvas id="game" aria-label="Zone de jeu DEADWALL"></canvas>
+@@ -228,6 +229,7 @@
+ <script src="src/essential-state.js"></script>
+ <script src="src/world-evolution-state.js"></script>
+ <script src="src/core.js"></script>
++  <script src="src/vertical-citadel175-state.js"></script>
+ <script src="src/biomes135.js"></script>
+ <script src="src/geography135.js"></script>
+ <script src="src/world-spawns131.js"></script>
+@@ -336,6 +338,7 @@
+ <script src="src/player-pack131.js"></script>
+ <script src="src/world-pack131.js"></script>
+ <script src="src/context-operations160.js"></script>
++  <script src="src/vertical-citadel175.js"></script>
+ <script src="src/chronicles131-data.js"></script>
+ <script src="src/chronicles131.js"></script>
+ <script src="src/chronicles131-ui.js"></script>
+@@ -356,6 +359,8 @@
+ <script src="src/barricades134.js"></script>
+ <script src="src/barricades-ui134.js"></script>
+ <script src="src/hud135.js"></script>
++  <script src="src/vertical-citadel175-render.js"></script>
++  <script src="src/vertical-citadel175-ui.js"></script>
+ 
+ 
+   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+diff --git a/scripts/build.mjs b/scripts/build.mjs
+index 7efd8d9..c479eff 100644
+--- a/scripts/build.mjs
++++ b/scripts/build.mjs
+@@ -12,8 +12,8 @@ const compileContexts=spawnSync(process.execPath,[path.join(root,'scripts/compil
+ if(compileContexts.status!==0)throw Error('Compilation source des contextes G10 échouée.');
+ const require = createRequire(import.meta.url);
+ const { ASSETS } = require('../src/art.js');
+-const scripts = ['src/frontier-specialists.js','src/frontier-places.js','src/settlement-plans.js','src/frontier-geometry.js','src/seed-detail157.js','src/world-variants158.js','src/trap-art159.js','src/structure-art159.js','src/equipment-art159.js','src/actor-actions159.js','src/post-art159.js','src/expedition-sprites159.js','src/seed-detail-art157.js','src/codex3000-live-data.js','src/codex3000-runtime.js','src/region-roadkit.js','src/region-settlements.js','src/codex-context160-data.js','src/codex-context160.js','src/codex-geometry160.js','src/frontier-world.js','src/frontier-state.js','src/frontier-logistics.js','src/field-atlas-state.js','src/essential-content.js','src/essential-state.js','src/world-evolution-state.js','src/core.js','src/biomes135.js','src/geography135.js','src/world-spawns131.js','src/world-stream131.js','src/scenarios.js','src/squads.js','src/battlefield.js','src/narrative.js','src/save.js','src/tactics.js','src/profile.js','src/assets136.js','src/building-variants157.js','src/d17-extended-variants157.js','src/d17-art149.js','src/d17-art150.js','src/d17-art152.js','src/vehicle-art152.js','src/render-cache153.js','src/display-quality153.js','src/nature-art153.js','src/world-props-art153.js','src/interior-art153.js','src/context-art160.js','src/art.js','src/world-content.js','src/salvage.js','src/urban.js','src/urban-art.js','src/nightwatch.js','src/power-grid.js','src/power-grid-art.js','src/expeditions.js','src/expedition-art.js','src/fieldcraft.js','src/atlas-projection.js','src/field-atlas-art.js','src/atlas-render.js','src/frontier-routing.js','src/frontier-survey.js','src/frontier.js','src/ground135.js','src/frontier-art.js','src/frontier-care.js','src/return-routes.js','src/field-atlas.js','src/essential-ops.js','src/essential-art.js','src/world-evolution.js','src/world-evolution-art.js','src/coop.js','src/game.js','src/ui.js','src/command-ui.js','src/content-ui.js','src/narrative-ui.js','src/scenario-ui.js','src/squad-ui.js','src/battlefield-ui.js','src/coordination.js','src/coordination-ui.js','src/linecare.js','src/linecare-ui.js','src/recon-art.js','src/recon.js','src/recon-ui.js','src/salvage-ui.js','src/urban-ui.js','src/city-catalogue150.js','src/city-catalogue-ui150.js','src/power-grid-ui.js','src/expeditions-ui.js','src/fieldcraft-ui.js','src/atlas-view.js','src/frontier-ui.js','src/frontier-care-ui.js','src/return-routes-ui.js','src/field-atlas-ui.js','src/essential-ui.js','src/world-evolution-ui.js','src/night-gear.js','src/exploration-125.js','src/visibility146.js','src/actor-presentation.js','src/operations-art.js','src/world-codex-nature.js','src/world-codex-habitat.js','src/road-profiles133.js','src/world-codex-activites.js','src/world-codex-systemes.js','src/equipment-codex134.js','src/biomes-codex135.js','src/world-codex-seed157.js','src/world-codex-3000.js','src/world-codex-actions159.js','src/world-codex.js','src/expansion-kit.js','src/exploration-pack.js','src/survival-pack.js','src/fortification-pack.js','src/companions-pack.js','src/campaign-pack.js','src/defense-pack131.js','src/exploration-pack131.js','src/player-pack131.js','src/world-pack131.js','src/context-operations160.js','src/chronicles131-data.js','src/chronicles131.js','src/chronicles131-ui.js','src/expansion-ui.js','src/loadout129.js','src/loadout-ui129.js','src/command-presentation129.js','src/departure130.js','src/campaign-intro132.js','src/presentation132.js','src/hero-actions133.js','src/succession133.js','src/succession-ui133.js','src/arsenal134.js','src/arsenal-ui134.js','src/interventions134.js','src/interventions-ui134.js','src/barricades134.js','src/barricades-ui134.js','src/hud135.js'];
+-const styles = ['styles.css','settings.css','command.css','content.css','narrative.css','squads.css','finish.css','exploration-125.css','night-gear.css','world-codex.css','expansion-ui.css','loadout129.css','command-presentation129.css','departure130.css','chronicles131.css','campaign-intro132.css','presentation132.css','succession-ui133.css','arsenal134.css','interventions134.css','barricades134.css','hud135.css','city-catalogue150.css'];
++const scripts = ['src/frontier-specialists.js','src/frontier-places.js','src/settlement-plans.js','src/frontier-geometry.js','src/seed-detail157.js','src/world-variants158.js','src/trap-art159.js','src/structure-art159.js','src/equipment-art159.js','src/actor-actions159.js','src/post-art159.js','src/expedition-sprites159.js','src/seed-detail-art157.js','src/codex3000-live-data.js','src/codex3000-runtime.js','src/region-roadkit.js','src/region-settlements.js','src/codex-context160-data.js','src/codex-context160.js','src/codex-geometry160.js','src/frontier-world.js','src/frontier-state.js','src/frontier-logistics.js','src/field-atlas-state.js','src/essential-content.js','src/essential-state.js','src/world-evolution-state.js','src/core.js','src/vertical-citadel175-state.js','src/biomes135.js','src/geography135.js','src/world-spawns131.js','src/world-stream131.js','src/scenarios.js','src/squads.js','src/battlefield.js','src/narrative.js','src/save.js','src/tactics.js','src/profile.js','src/assets136.js','src/building-variants157.js','src/d17-extended-variants157.js','src/d17-art149.js','src/d17-art150.js','src/d17-art152.js','src/vehicle-art152.js','src/render-cache153.js','src/display-quality153.js','src/nature-art153.js','src/world-props-art153.js','src/interior-art153.js','src/context-art160.js','src/art.js','src/world-content.js','src/salvage.js','src/urban.js','src/urban-art.js','src/nightwatch.js','src/power-grid.js','src/power-grid-art.js','src/expeditions.js','src/expedition-art.js','src/fieldcraft.js','src/atlas-projection.js','src/field-atlas-art.js','src/atlas-render.js','src/frontier-routing.js','src/frontier-survey.js','src/frontier.js','src/ground135.js','src/frontier-art.js','src/frontier-care.js','src/return-routes.js','src/field-atlas.js','src/essential-ops.js','src/essential-art.js','src/world-evolution.js','src/world-evolution-art.js','src/coop.js','src/game.js','src/ui.js','src/command-ui.js','src/content-ui.js','src/narrative-ui.js','src/scenario-ui.js','src/squad-ui.js','src/battlefield-ui.js','src/coordination.js','src/coordination-ui.js','src/linecare.js','src/linecare-ui.js','src/recon-art.js','src/recon.js','src/recon-ui.js','src/salvage-ui.js','src/urban-ui.js','src/city-catalogue150.js','src/city-catalogue-ui150.js','src/power-grid-ui.js','src/expeditions-ui.js','src/fieldcraft-ui.js','src/atlas-view.js','src/frontier-ui.js','src/frontier-care-ui.js','src/return-routes-ui.js','src/field-atlas-ui.js','src/essential-ui.js','src/world-evolution-ui.js','src/night-gear.js','src/exploration-125.js','src/visibility146.js','src/actor-presentation.js','src/operations-art.js','src/world-codex-nature.js','src/world-codex-habitat.js','src/road-profiles133.js','src/world-codex-activites.js','src/world-codex-systemes.js','src/equipment-codex134.js','src/biomes-codex135.js','src/world-codex-seed157.js','src/world-codex-3000.js','src/world-codex-actions159.js','src/world-codex.js','src/expansion-kit.js','src/exploration-pack.js','src/survival-pack.js','src/fortification-pack.js','src/companions-pack.js','src/campaign-pack.js','src/defense-pack131.js','src/exploration-pack131.js','src/player-pack131.js','src/world-pack131.js','src/context-operations160.js','src/vertical-citadel175.js','src/chronicles131-data.js','src/chronicles131.js','src/chronicles131-ui.js','src/expansion-ui.js','src/loadout129.js','src/loadout-ui129.js','src/command-presentation129.js','src/departure130.js','src/campaign-intro132.js','src/presentation132.js','src/hero-actions133.js','src/succession133.js','src/succession-ui133.js','src/arsenal134.js','src/arsenal-ui134.js','src/interventions134.js','src/interventions-ui134.js','src/barricades134.js','src/barricades-ui134.js','src/hud135.js','src/vertical-citadel175-render.js','src/vertical-citadel175-ui.js'];
++const styles = ['styles.css','settings.css','command.css','content.css','narrative.css','squads.css','finish.css','exploration-125.css','night-gear.css','world-codex.css','expansion-ui.css','loadout129.css','command-presentation129.css','departure130.css','chronicles131.css','campaign-intro132.css','presentation132.css','succession-ui133.css','arsenal134.css','interventions134.css','barricades134.css','hud135.css','city-catalogue150.css','vertical-citadel175.css'];
+ const images = ['assets/deadwall-keyart-v2.webp','assets/intro-road132.webp','assets/intro-bastion132.webp','assets/command-room132.webp','assets/loadout-character129.png','assets/loadout-items129.png', ...Object.values(ASSETS).map(asset => asset.url)];
+ const publicFiles = ['index.html',...styles,'manifest.json','sw.js',...scripts,'assets/icon.svg','assets/icon-192.png','assets/icon-512.png',...images];
+ // Fixed build output, verified inside this repository before recursive replacement.
+diff --git a/scripts/integrate-vertical175.cjs b/scripts/integrate-vertical175.cjs
+new file mode 100644
+index 0000000..0bfa659
+--- /dev/null
++++ b/scripts/integrate-vertical175.cjs
+@@ -0,0 +1,26 @@
++'use strict';
++// Apply only the exact reviewed integration edits; preflight every byte before writing.
++const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
++const root=path.resolve(process.argv[2]||path.join(__dirname,'..'));
++const recipe=JSON.parse(fs.readFileSync(path.join(__dirname,'vertical175-integration.json'),'utf8'));
++const allowed=['desktop/policy.cjs','index.html','scripts/build.mjs','scripts/server.mjs','src/core.js','src/expansion-kit.js','src/expansion-ui.js','src/fieldcraft.js','src/game.js','sw.js'];
++const sources=['src/vertical-citadel175-state.js','src/vertical-citadel175.js','src/vertical-citadel175-render.js','src/vertical-citadel175-ui.js','vertical-citadel175.css','tests/vertical-citadel175.test.cjs'];
++const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
++function read(name){const full=path.join(root,name);if(fs.realpathSync(full)!==full||!fs.statSync(full).isFile())throw Error('Not a regular in-root file: '+name);return fs.readFileSync(full);}
++if(recipe.version!==1||recipe.offsetUnit!=='utf8-bytes'||recipe.baseMain!=='5b8f0ade7f7e93d3fc3ea23f762cac93ded43d90')throw Error('Unexpected integration recipe');
++if(JSON.stringify(recipe.files.map(f=>f.path))!==JSON.stringify(allowed)||JSON.stringify(Object.keys(recipe.requiredSources))!==JSON.stringify(sources))throw Error('Unexpected integration paths');
++for(const name of sources)if(digest(read(name))!==recipe.requiredSources[name])throw Error('Reviewed source mismatch: '+name);
++const prepared=[];
++for(const item of recipe.files){
++ const input=read(item.path),hash=digest(input);
++ if(hash===item.after){prepared.push({path:item.path,before:hash,after:hash,changed:false});continue;}
++ if(hash!==item.before)throw Error('Refusing unreviewed baseline: '+item.path);
++ let end=0;
++ for(const [a,b,text]of item.edits){if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<end||b<a||b>input.length||typeof text!=='string')throw Error('Invalid edit: '+item.path);end=b;}
++ let output=input;
++ for(const [a,b,text]of [...item.edits].reverse())output=Buffer.concat([output.subarray(0,a),Buffer.from(text,'utf8'),output.subarray(b)]);
++ if(digest(output)!==item.after)throw Error('Reviewed output mismatch: '+item.path);
++ prepared.push({path:item.path,before:hash,after:item.after,changed:true,output});
++}
++for(const item of prepared)if(item.changed)fs.writeFileSync(path.join(root,item.path),item.output);
++console.log(JSON.stringify({baseMain:recipe.baseMain,files:prepared.map(({output,...entry})=>entry),requiredSources:recipe.requiredSources},null,2));
+diff --git a/scripts/qa-vertical175-offline.py b/scripts/qa-vertical175-offline.py
+new file mode 100644
+index 0000000..f96b2cf
+--- /dev/null
++++ b/scripts/qa-vertical175-offline.py
+@@ -0,0 +1,44 @@
++from pathlib import Path
++from playwright.sync_api import sync_playwright
++import re,json,time
++import os
++root=Path(__file__).resolve().parents[1]; out=Path(os.environ.get('DEADWALL_QA_OUT',str(root/'artifacts/qa/vertical175-offline')));out.mkdir(parents=True,exist_ok=True)
++html=(root/'index.html').read_text(); scripts=re.findall(r'<script[^>]+src="([^"]+)"[^>]*></script>',html)
++html=re.sub(r'<script[^>]+src="[^"]+"[^>]*></script>','',html)
++html=re.sub(r'<link[^>]+href="([^"]+\.css)[^"]*"[^>]*>',lambda m:'<style>'+ (root/m[1].split('?')[0]).read_text()+'</style>',html)
++report={'mode':'offline DOM injection, actual source scripts; network blocked; historical image assets not loaded','scripts':len(scripts),'checks':[],'errors':[]}
++with sync_playwright() as p:
++ browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader'])
++ page=browser.new_page(viewport={'width':1440,'height':900});page.on('pageerror',lambda e:report['errors'].append(str(e)))
++ page.set_content(html,wait_until='domcontentloaded')
++ # Stop requestAnimationFrame only in this declared fixture: active simulation advances by explicit production update calls.
++ page.evaluate('window.requestAnimationFrame = () => 0')
++ for script in scripts:page.add_script_tag(content=(root/script.split('?')[0]).read_text())
++ report['checks'].append({'menu':page.evaluate('!!DEADWALL && !!DEADWALL.vertical175')})
++ page.screenshot(path=str(out/'01-menu.png'))
++ fixture=page.evaluate('''() => {const g=DEADWALL,C=DeadwallCore,S=DeadwallVertical175State,V=g.vertical175;
++ g.startNew('standard','17117');let d=g.serialize();d.urban.peakScore=2200;d.urban.progression151={version:1,age:10};d.resources={wood:3000,scrap:3000,stone:3000,food:3000,fuel:2000,ammo:3000,medicine:50};g.restoreSave(d);g.paused=false;g.activeOverlay=null;g.state='playing';g.gameOver=false;
++ for(const el of document.querySelectorAll('.overlay'))el.hidden=true;
++ let b=null; for(let x=38;x<85&&!b;x+=2)for(let y=38;y<85&&!b;y+=2)if(g.world.placement(C.BUILDINGS.verticalFoundation6,x,y,0).valid){if(g.placeOne('verticalFoundation6',x,y)){b=g.world.atCell(x,y);b.progress=1;b.health=b.maxHealth;}}
++ if(!b)throw Error('no support');g.refreshMetrics(true);Object.assign(g.player,V.entrance(b));window.__fixture={b:b.id};
++ g.camera.x=b.x;g.camera.y=b.y;g.camera.zoom=1;g.render();return {tier:g.tier.id,support:b.id,canEnter:V.accessQuote(b.id).ok,state:g.state,overlay:g.activeOverlay};}''')
++ report['checks'].append({'fixture':fixture})
++ # Use the actual contextual access button, then active simulation time.
++ page.locator('#vertical175access').click(timeout=4000)
++ report['checks'].append({'stairs':page.evaluate('''()=>{const g=DEADWALL;for(let i=0;i<80;i++)g.vertical175.step(.1);g.render();return g.vertical175.pose();}''')})
++ page.screenshot(path=str(out/'02-foundation-6m.png'))
++ build=page.evaluate('''()=>{const g=DEADWALL,V=g.vertical175,S=DeadwallVertical175State,b=g.world.buildings.get(__fixture.b);
++ const a=V.buildModule('sentry',0);if(!a.ok)throw Error(a.reason);for(let i=0;i<300;i++)V.step(.1);const m=V.presentation().sites[0].decks[0].modules[0],p=S.slots(b)[0];g.player.x=p.x*32+45;g.player.y=p.y*32;g.player.carry.ammo=35;const supply=V.reload(m.id);for(let i=0;i<50;i++)V.step(.1);const control=V.possess(m.id);if(!control.ok)throw Error(control.reason);
++ g.spawnZombie('walker');const z=g.zombies.at(-1),from=V.muzzle(V.moduleRef(m.id));z.x=from.x*32;z.y=(from.y-35)*32;g.rebuildBuckets();const a2=S.lookAt(from,{x:z.x/32,y:z.y/32,z:.9});V.aim(a2.yaw,a2.pitch);g.daylight=()=>1;g.render();__fixture.gun=m.id;__fixture.z=z.id;return {built:a.ok,supply:supply.ok,control:control.ok,ammo:m.ammo,hp:z.health};}''')
++ report['checks'].append({'gun':build});page.locator('#vertical175view').click(timeout=4000)
++ page.evaluate('DEADWALL.render()');page.screenshot(path=str(out/'03-first-person.png'))
++ report['checks'].append({'webgl':page.evaluate('''()=>({view:DEADWALL.vertical175.presentation().view,visible:!document.getElementById('vertical175fps').hidden,webgl:!!document.getElementById('vertical175canvas').getContext('webgl'),canvas:[vertical175canvas.width,vertical175canvas.height]})''')})
++ page.locator('#vertical175fire').dispatch_event('pointerdown',{'pointerId':1,'pointerType':'touch'})
++ report['checks'].append({'shot':page.evaluate('''()=>{const g=DEADWALL;g.vertical175.step(.04);g.render();return {ammo:g.vertical175.moduleRef(__fixture.gun).m.ammo,hp:g.zombies.find(z=>z.id===__fixture.z).health};}''')})
++ page.locator('#vertical175fire').dispatch_event('pointerup',{'pointerId':1,'pointerType':'touch'})
++ page.set_viewport_size({'width':390,'height':844});page.evaluate('DEADWALL.resize(); DEADWALL.render()');page.screenshot(path=str(out/'04-mobile-fps.png'))
++ report['checks'].append({'mobile':page.evaluate('''()=>({width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,visible:!vertical175fps.hidden})''')})
++ # Full save/reload releases control and retains physical floor and finite buffers.
++ report['checks'].append({'save':page.evaluate('''()=>{const g=DEADWALL,d=g.serialize(),a=g.vertical175.moduleRef(__fixture.gun).m.ammo;g.restoreSave(d);g.paused=false;g.render();return {height:g.vertical175.pose().z,control:g.vertical175.presentation().controlled,ammoBefore:a,ammoAfter:g.vertical175.moduleRef(__fixture.gun).m.ammo};}''')})
++ browser.close()
++(out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2));print(json.dumps(report,ensure_ascii=False,indent=2))
+diff --git a/scripts/qa-vertical175.mjs b/scripts/qa-vertical175.mjs
+new file mode 100644
+index 0000000..562ab4c
+--- /dev/null
++++ b/scripts/qa-vertical175.mjs
+@@ -0,0 +1,43 @@
++import assert from 'node:assert/strict';
++import {mkdir,writeFile} from 'node:fs/promises';
++import {resolve} from 'node:path';
++import {chromium} from 'playwright';
++import {createGameServer} from './server.mjs';
++const out=resolve(process.env.VERTICAL175_QA_OUT||'/tmp/vertical175-qa');await mkdir(out,{recursive:true});
++const report={scope:'Declared advanced save, native paid foundation placement with instant base completion. Production controllers advance by explicit time steps; RAF is disabled only in this test fixture. Native contextual access, camera and firing buttons are exercised. This is not a full human campaign or physical-device benchmark.',checks:[],errors:[]};
++const server=createGameServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
++try{
++ browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
++ const page=await browser.newPage({viewport:{width:1440,height:900},hasTouch:true});
++ page.on('pageerror',e=>report.errors.push(String(e)));
++ await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
++ await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load',timeout:120000});
++ await page.waitForFunction(()=>window.DEADWALL?.vertical175&&window.DEADWALL?.vertical175UI);
++ await page.screenshot({path:out+'/01-native-menu.png'});
++ report.checks.push({menu:true});
++ const setup=await page.evaluate(()=>{const g=DEADWALL,C=DeadwallCore,V=g.vertical175;
++  g.startNew('standard','17117');const d=g.serialize();d.urban.peakScore=2200;d.urban.progression151={version:1,age:10};d.resources={wood:3000,scrap:3000,stone:3000,food:3000,fuel:2000,ammo:3000,medicine:50};g.restoreSave(d);g.paused=false;g.activeOverlay=null;g.state='playing';g.gameOver=false;
++  for(const el of document.querySelectorAll('.overlay'))el.hidden=true;
++  let b=null;for(let x=38;x<85&&!b;x+=2)for(let y=38;y<85&&!b;y+=2)if(g.world.placement(C.BUILDINGS.verticalFoundation6,x,y,0).valid&&g.placeOne('verticalFoundation6',x,y)){b=g.world.atCell(x,y);b.progress=1;b.health=b.maxHealth;}
++  if(!b)throw Error('No legal paid support');g.refreshMetrics(true);Object.assign(g.player,V.entrance(b));window.__verticalFixture={base:b.id};g.camera.x=b.x;g.camera.y=b.y;g.camera.zoom=1;g.render();return{tier:g.tier.id,canEnter:V.accessQuote(b.id).ok};
++ });assert.equal(setup.canEnter,true);report.checks.push({setup});
++ await page.locator('#vertical175access').click();
++ const stairs=await page.evaluate(()=>{const g=DEADWALL;for(let i=0;i<80;i++)g.vertical175.step(.1);g.render();return g.vertical175.pose();});assert.equal(stairs.z,6);assert.equal(stairs.level,0);report.checks.push({stairs});
++ await page.screenshot({path:out+'/02-native-foundation.png'});
++ const gun=await page.evaluate(()=>{const g=DEADWALL,V=g.vertical175,S=DeadwallVertical175State,b=g.world.buildings.get(__verticalFixture.base);
++  let result=V.buildModule('sentry',0);if(!result.ok)throw Error(result.reason);for(let i=0;i<300;i++)V.step(.1);const m=V.presentation().sites[0].decks[0].modules[0],p=S.slots(b)[0];g.player.x=p.x*32+45;g.player.y=p.y*32;g.player.carry.ammo=35;
++  result=V.reload(m.id);if(!result.ok)throw Error(result.reason);for(let i=0;i<50;i++)V.step(.1);result=V.possess(m.id);if(!result.ok)throw Error(result.reason);
++  g.spawnZombie('walker');const z=g.zombies.at(-1),from=V.muzzle(V.moduleRef(m.id));z.x=from.x*32;z.y=(from.y-35)*32;g.rebuildBuckets();const a=S.lookAt(from,{x:z.x/32,y:z.y/32,z:.9});V.aim(a.yaw,a.pitch);g.daylight=()=>1;
++  __verticalFixture.gun=m.id;__verticalFixture.enemy=z.id;g.render();return{ammo:m.ammo,health:z.health};
++ });assert.equal(gun.ammo,35);report.checks.push({gun});
++ await page.locator('#vertical175view').click();await page.evaluate(()=>DEADWALL.render());
++ const fps=await page.evaluate(()=>{const c=document.getElementById('vertical175canvas'),gl=c.getContext('webgl');return{view:DEADWALL.vertical175.presentation().view,visible:!document.getElementById('vertical175fps').hidden,webgl:!!gl,width:c.width,height:c.height,error:gl?.getError(),vendor:gl?.getParameter(gl.VENDOR),renderer:gl?.getParameter(gl.RENDERER)};});report.checks.push({fps});
++ await page.screenshot({path:out+(fps.view==='fps'?'/03-native-fps.png':'/03-classic-fallback.png')});
++ assert.equal(fps.webgl,true,'WebGL unavailable: FPS visual qualification not achieved');assert.equal(fps.view,'fps');assert.equal(fps.visible,true);assert.equal(fps.error,0);
++ const fire=await page.locator('#vertical175fire').boundingBox();assert.ok(fire);await page.mouse.move(fire.x+fire.width/2,fire.y+fire.height/2);await page.mouse.down();
++ const shot=await page.evaluate(()=>{const g=DEADWALL;g.vertical175.step(.04);g.render();return{ammo:g.vertical175.moduleRef(__verticalFixture.gun).m.ammo,health:g.zombies.find(z=>z.id===__verticalFixture.enemy).health};});await page.mouse.up();assert.equal(shot.ammo,gun.ammo-1);assert.equal(shot.health,gun.health-32);report.checks.push({nativeFpsShot:shot});
++ await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{DEADWALL.resize();DEADWALL.render();});
++ const mobile=await page.evaluate(()=>({width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,view:DEADWALL.vertical175.presentation().view,visible:!document.getElementById('vertical175fps').hidden}));assert.equal(mobile.overflow,false);assert.equal(mobile.view,'fps');report.checks.push({mobile});await page.screenshot({path:out+'/04-native-mobile-fps.png'});
++ const saved=await page.evaluate(()=>{const g=DEADWALL,d=g.serialize(),ammo=g.vertical175.moduleRef(__verticalFixture.gun).m.ammo;g.restoreSave(d);g.paused=false;g.render();return{height:g.vertical175.pose().z,controlled:g.vertical175.presentation().controlled,before:ammo,after:g.vertical175.moduleRef(__verticalFixture.gun).m.ammo};});assert.equal(saved.height,6);assert.equal(saved.controlled,null);assert.equal(saved.before,saved.after);report.checks.push({saved});assert.deepEqual(report.errors,[]);report.status='passed';
++}catch(error){report.status='failed';report.failure=String(error.stack||error);process.exitCode=1;}
++finally{await writeFile(out+'/browser-result.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser?.close();await new Promise(r=>server.close(r));}
+diff --git a/scripts/server.mjs b/scripts/server.mjs
+index 435f76d..8079fb7 100644
+--- a/scripts/server.mjs
++++ b/scripts/server.mjs
+@@ -4,7 +4,7 @@ import { extname, isAbsolute, relative, resolve } from 'node:path';
+ import { fileURLToPath, pathToFileURL } from 'node:url';
+ 
+ const defaultRoot = fileURLToPath(new URL('..', import.meta.url));
+-const publicFiles = new Set(['index.html', 'styles.css', 'settings.css', 'command.css', 'content.css', 'narrative.css', 'squads.css', 'finish.css', 'exploration-125.css','night-gear.css','world-codex.css','expansion-ui.css','loadout129.css','command-presentation129.css','departure130.css','chronicles131.css','campaign-intro132.css','presentation132.css','succession-ui133.css','arsenal134.css','interventions134.css','barricades134.css','hud135.css','city-catalogue150.css', 'manifest.json', 'sw.js', 'src/frontier-specialists.js','src/frontier-places.js','src/settlement-plans.js','src/frontier-geometry.js','src/seed-detail157.js','src/world-variants158.js','src/trap-art159.js','src/structure-art159.js','src/equipment-art159.js','src/actor-actions159.js','src/post-art159.js','src/expedition-sprites159.js','src/seed-detail-art157.js','src/codex3000-live-data.js','src/codex3000-runtime.js','src/region-roadkit.js','src/region-settlements.js','src/codex-context160-data.js','src/codex-context160.js','src/codex-geometry160.js','src/frontier-world.js','src/frontier-state.js','src/frontier-logistics.js','src/field-atlas-state.js','src/essential-content.js','src/essential-state.js','src/world-evolution-state.js','src/core.js','src/biomes135.js','src/geography135.js','src/world-spawns131.js','src/world-stream131.js', 'src/scenarios.js', 'src/squads.js', 'src/battlefield.js', 'src/narrative.js', 'src/save.js', 'src/assets136.js','src/building-variants157.js','src/d17-extended-variants157.js','src/d17-art149.js','src/d17-art150.js','src/d17-art152.js','src/vehicle-art152.js','src/render-cache153.js','src/display-quality153.js','src/nature-art153.js','src/world-props-art153.js','src/interior-art153.js','src/context-art160.js','src/art.js', 'src/tactics.js', 'src/profile.js', 'src/world-content.js', 'src/salvage.js','src/urban.js','src/urban-art.js','src/nightwatch.js','src/power-grid.js','src/power-grid-art.js','src/expeditions.js','src/expedition-art.js','src/fieldcraft.js','src/atlas-projection.js','src/field-atlas-art.js','src/atlas-render.js','src/frontier-routing.js','src/frontier-survey.js','src/frontier.js','src/ground135.js','src/frontier-art.js','src/frontier-care.js','src/return-routes.js','src/field-atlas.js','src/essential-ops.js','src/essential-art.js','src/world-evolution.js','src/world-evolution-art.js','src/coop.js','src/game.js', 'src/ui.js', 'src/command-ui.js', 'src/content-ui.js', 'src/narrative-ui.js', 'src/scenario-ui.js', 'src/squad-ui.js', 'src/battlefield-ui.js','src/coordination.js','src/coordination-ui.js','src/linecare.js','src/linecare-ui.js','src/recon-art.js','src/recon.js','src/recon-ui.js','src/salvage-ui.js','src/urban-ui.js','src/city-catalogue150.js','src/city-catalogue-ui150.js','src/power-grid-ui.js','src/expeditions-ui.js','src/fieldcraft-ui.js','src/atlas-view.js','src/frontier-ui.js','src/frontier-care-ui.js','src/return-routes-ui.js','src/field-atlas-ui.js','src/essential-ui.js','src/world-evolution-ui.js','src/night-gear.js','src/exploration-125.js','src/visibility146.js','src/actor-presentation.js','src/operations-art.js','src/world-codex-nature.js','src/world-codex-habitat.js','src/road-profiles133.js','src/world-codex-activites.js','src/world-codex-systemes.js','src/equipment-codex134.js','src/biomes-codex135.js','src/world-codex-seed157.js','src/world-codex-3000.js','src/world-codex-actions159.js','src/world-codex.js','src/expansion-kit.js','src/exploration-pack.js','src/survival-pack.js','src/fortification-pack.js','src/companions-pack.js','src/campaign-pack.js','src/defense-pack131.js','src/exploration-pack131.js','src/player-pack131.js','src/world-pack131.js','src/context-operations160.js','src/chronicles131-data.js','src/chronicles131.js','src/chronicles131-ui.js','src/expansion-ui.js','src/loadout129.js','src/loadout-ui129.js','src/command-presentation129.js','src/departure130.js','src/campaign-intro132.js','src/presentation132.js','src/hero-actions133.js','src/succession133.js','src/succession-ui133.js','src/arsenal134.js','src/arsenal-ui134.js','src/interventions134.js','src/interventions-ui134.js','src/barricades134.js','src/barricades-ui134.js','src/hud135.js']);
++const publicFiles = new Set(['index.html', 'styles.css', 'settings.css', 'command.css', 'content.css', 'narrative.css', 'squads.css', 'finish.css', 'exploration-125.css','night-gear.css','world-codex.css','expansion-ui.css','loadout129.css','command-presentation129.css','departure130.css','chronicles131.css','campaign-intro132.css','presentation132.css','succession-ui133.css','arsenal134.css','interventions134.css','barricades134.css','hud135.css','city-catalogue150.css','vertical-citadel175.css', 'manifest.json', 'sw.js', 'src/frontier-specialists.js','src/frontier-places.js','src/settlement-plans.js','src/frontier-geometry.js','src/seed-detail157.js','src/world-variants158.js','src/trap-art159.js','src/structure-art159.js','src/equipment-art159.js','src/actor-actions159.js','src/post-art159.js','src/expedition-sprites159.js','src/seed-detail-art157.js','src/codex3000-live-data.js','src/codex3000-runtime.js','src/region-roadkit.js','src/region-settlements.js','src/codex-context160-data.js','src/codex-context160.js','src/codex-geometry160.js','src/frontier-world.js','src/frontier-state.js','src/frontier-logistics.js','src/field-atlas-state.js','src/essential-content.js','src/essential-state.js','src/world-evolution-state.js','src/core.js','src/vertical-citadel175-state.js','src/biomes135.js','src/geography135.js','src/world-spawns131.js','src/world-stream131.js', 'src/scenarios.js', 'src/squads.js', 'src/battlefield.js', 'src/narrative.js', 'src/save.js', 'src/assets136.js','src/building-variants157.js','src/d17-extended-variants157.js','src/d17-art149.js','src/d17-art150.js','src/d17-art152.js','src/vehicle-art152.js','src/render-cache153.js','src/display-quality153.js','src/nature-art153.js','src/world-props-art153.js','src/interior-art153.js','src/context-art160.js','src/art.js', 'src/tactics.js', 'src/profile.js', 'src/world-content.js', 'src/salvage.js','src/urban.js','src/urban-art.js','src/nightwatch.js','src/power-grid.js','src/power-grid-art.js','src/expeditions.js','src/expedition-art.js','src/fieldcraft.js','src/atlas-projection.js','src/field-atlas-art.js','src/atlas-render.js','src/frontier-routing.js','src/frontier-survey.js','src/frontier.js','src/ground135.js','src/frontier-art.js','src/frontier-care.js','src/return-routes.js','src/field-atlas.js','src/essential-ops.js','src/essential-art.js','src/world-evolution.js','src/world-evolution-art.js','src/coop.js','src/game.js', 'src/ui.js', 'src/command-ui.js', 'src/content-ui.js', 'src/narrative-ui.js', 'src/scenario-ui.js', 'src/squad-ui.js', 'src/battlefield-ui.js','src/coordination.js','src/coordination-ui.js','src/linecare.js','src/linecare-ui.js','src/recon-art.js','src/recon.js','src/recon-ui.js','src/salvage-ui.js','src/urban-ui.js','src/city-catalogue150.js','src/city-catalogue-ui150.js','src/power-grid-ui.js','src/expeditions-ui.js','src/fieldcraft-ui.js','src/atlas-view.js','src/frontier-ui.js','src/frontier-care-ui.js','src/return-routes-ui.js','src/field-atlas-ui.js','src/essential-ui.js','src/world-evolution-ui.js','src/night-gear.js','src/exploration-125.js','src/visibility146.js','src/actor-presentation.js','src/operations-art.js','src/world-codex-nature.js','src/world-codex-habitat.js','src/road-profiles133.js','src/world-codex-activites.js','src/world-codex-systemes.js','src/equipment-codex134.js','src/biomes-codex135.js','src/world-codex-seed157.js','src/world-codex-3000.js','src/world-codex-actions159.js','src/world-codex.js','src/expansion-kit.js','src/exploration-pack.js','src/survival-pack.js','src/fortification-pack.js','src/companions-pack.js','src/campaign-pack.js','src/defense-pack131.js','src/exploration-pack131.js','src/player-pack131.js','src/world-pack131.js','src/context-operations160.js','src/vertical-citadel175.js','src/chronicles131-data.js','src/chronicles131.js','src/chronicles131-ui.js','src/expansion-ui.js','src/loadout129.js','src/loadout-ui129.js','src/command-presentation129.js','src/departure130.js','src/campaign-intro132.js','src/presentation132.js','src/hero-actions133.js','src/succession133.js','src/succession-ui133.js','src/arsenal134.js','src/arsenal-ui134.js','src/interventions134.js','src/interventions-ui134.js','src/barricades134.js','src/barricades-ui134.js','src/hud135.js','src/vertical-citadel175-render.js','src/vertical-citadel175-ui.js']);
+ const publicAssetTypes = new Set(['.png', '.webp', '.svg', '.jpg', '.jpeg', '.avif', '.woff', '.woff2']);
+ const mime = {
+   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+diff --git a/scripts/vertical175-integration.json b/scripts/vertical175-integration.json
+new file mode 100644
+index 0000000..3cf88a4
+--- /dev/null
++++ b/scripts/vertical175-integration.json
+@@ -0,0 +1 @@
++{"version":1,"offsetUnit":"utf8-bytes","baseMain":"5b8f0ade7f7e93d3fc3ea23f762cac93ded43d90","files":[{"path":"desktop/policy.cjs","before":"e135e755d97517ec3ee7d975ece01f6fd883fadaff45968141df29e24d8b16f1","after":"98dc7e7ed1796964d2e512479d90d370b4f18e025d2a864935b443f8acf6a187","edits":[[1735,1735,"|vertical-citadel175"]]},{"path":"index.html","before":"7f347376ca02ba394378f1a198360ca0afba031d9863a296106ea38e5f64201a","after":"76e9f3822b3f5c9b9ff299155df9bc0160177658830e34ac734624158684cd8e","edits":[[1647,1647,"  <link rel=\"stylesheet\" href=\"vertical-citadel175.css\">\n"],[28086,28086,"  <script src=\"src/vertical-citadel175-state.js\"></script>\n"],[32978,32978,"  <script src=\"src/vertical-citadel175.js\"></script>\n"],[33904,33904,"  <script src=\"src/vertical-citadel175-render.js\"></script>\n  <script src=\"src/vertical-citadel175-ui.js\"></script>\n"]]},{"path":"scripts/build.mjs","before":"7914bba7a4d98d87168a3848a13374a653309092a78db3e2a1200b1a900aaaff","after":"da880b4748113018fdf7a1210f73d7da00c190b42f4d5abfa4c157aaaf0d5c58","edits":[[1550,1550,"e.js','src/vertical-citadel175-stat"],[4001,4001,"vertical-citadel175.js','src/"],[4481,4481,",'src/vertical-citadel175-render.js','src/vertical-citadel175-ui.js'"],[4925,4925,",'vertical-citadel175.css'"]]},{"path":"scripts/server.mjs","before":"d4860b3d4bb151ca68a6dd5efeaa9df7cff77bf3fffafda70b866bae306d20bd","after":"5fa9db9948c7d7693b1d27a1f5c199f7a8fd85441e9dec0ad375338ce0f81c80","edits":[[766,766,".css','vertical-citadel175"],[1523,1523,"e.js','src/vertical-citadel175-stat"],[3991,3991,"vertical-citadel175.js','src/"],[4471,4471,",'src/vertical-citadel175-render.js','src/vertical-citadel175-ui.js'"]]},{"path":"src/core.js","before":"e7f6ea8729d083f2235c842402d584fc125c95e581e2ecce79dabf4e13787902","after":"451716683d76a440a2abed5258d67b6a0febfc8a967f2c0c006a9b4c06c446cd","edits":[[256512,256512,"\n/* Vertical citadel: optional, additive campaign content; authoritative gameplay values. */\n(function(root){'use strict';\n const C=root.DeadwallCore,freeze=o=>{for(const v of Object.values(o))if(v&&typeof v==='object')freeze(v);return Object.freeze(o);};\n const base=(id,name,height,size,tier,cost,health,capacity,wall=false)=>({id,name,height,size,unlockTier:tier,cost,health,capacity,wall,\n  category:wall?'defense':'colony',icon:wall?'▥':'▤',symbol:wall?'ENCEINTE':'SOCLE',description:height+' m · accès intérieur, cheminement supérieur et emplacements équipables.',\n  buildTime:height*3+30,score:wall?height/3:16,defense:wall,color:'#60665e',roof:'#9a9d8a',vertical175:true});\n C.VerticalCitadel175=freeze({version:1,tile:32,maxSites:128,maxModules:768,maxDecks:6,maxHeight:48,deckRise:6,deckMass:30,\n  workReach:70,workMoveTolerance:12,step:.1,stairSpeed:2,liftSpeed:5,landingSeconds:1.5,liftPower:5,eyeHeight:1.65,\n  maxShotRange:180,fallDamagePerMetre:3,projectedHeight:6,climbLoadPerMetre:16,heatRecovery:18,heatLimit:100,heatResume:35,\n  muzzleHeight:1.5,structureHeight:4,playerSpeed:136,scanInterval:.3,targetCandidates:12,nightSight:12,traceLife:.12,maxTraces:96,reloadSeconds:4,\n  deck:{name:'Dalle porteuse +6 m',seconds:35,cost:{stone:180,scrap:90},health:1800},\n  lift:{name:'Ascenseur intérieur',seconds:25,cost:{scrap:160,stone:50,fuel:12}},\n  bases:{\n   rampart12:base('rampart12','Rempart de veille — 12 m',12,[12,6],3,{stone:220,scrap:100},3600,160,true),\n   rampart24:base('rampart24','Grande enceinte — 24 m',24,[12,6],6,{stone:500,scrap:240},6200,220,true),\n   rampart48:base('rampart48','Muraille ultime — 48 m',48,[16,8],8,{stone:1000,scrap:500},10500,320,true),\n   verticalFoundation6:base('verticalFoundation6','Fondation habitée — 6 m',6,[12,12],4,{stone:280,scrap:140},4000,300),\n   verticalFoundation12:base('verticalFoundation12','Fondation profonde — 12 m',12,[16,16],6,{stone:600,scrap:260},6500,480)\n  },\n  modules:{\n   sentry:{name:'Affût de mitrailleuse',tier:3,seconds:18,cost:{scrap:85,stone:20},mass:12,health:450,size:[1.4,1.4],powerUse:2,range:70,damage:32,rate:5,capacity:160,ammoPerShot:1,heat:4},\n   heavy:{name:'Mitrailleuse de rempart',tier:4,seconds:25,cost:{scrap:150,stone:40},mass:24,health:700,size:[1.8,1.8],powerUse:4,range:100,damage:52,rate:4,capacity:220,ammoPerShot:1,heat:7},\n   precision:{name:'Affût de précision anti-colosse',tier:6,seconds:30,cost:{scrap:210,stone:65},mass:30,health:620,size:[1.8,1.8],powerUse:3,range:160,damage:150,rate:.7,capacity:60,ammoPerShot:3,heat:16},\n   cannon:{name:'Canon de barrage',tier:7,seconds:40,cost:{scrap:300,stone:120},mass:42,health:950,size:[2,2],powerUse:8,range:130,damage:100,rate:1.2,capacity:160,ammoPerShot:5,heat:20,splash:3.2},\n   quarters:{name:'Logements suspendus',tier:4,seconds:26,cost:{wood:120,scrap:75,stone:45},mass:26,health:800,size:[2.5,2.5],housing:12,powerUse:1,score:6},\n   storage:{name:'Réserve d’étage',tier:4,seconds:20,cost:{wood:85,scrap:65},mass:30,health:700,size:[2.5,2.5],storage:600,score:5},\n   greenhouse:{name:'Serre suspendue',tier:5,seconds:30,cost:{wood:100,scrap:120,stone:50},mass:22,health:500,size:[2.5,2.5],powerUse:4,production:{food:.32},score:8},\n   ammunition:{name:'Atelier de munitions d’étage',tier:6,seconds:35,cost:{scrap:180,stone:70},mass:34,health:750,size:[2.5,2.5],powerUse:6,production:{ammo:.55},consumes:{scrap:.10},score:10},\n   spotlight:{name:'Projecteur de rempart',tier:3,seconds:14,cost:{scrap:45,fuel:4},mass:5,health:260,size:[1,1],powerUse:2,light:360,score:2}\n  },\n  siege:{maxGiants:3,telegraph:2.4,interval:6,damageRadius:2.8,spawnDistance:34,spawnWaveInterval:5,firstWave:25,maxClimbers:24,climbSpeed:1.4,\n   kinds:{\n    breaker:{name:'Porte-faille',height:6,radius:1.2,health:700,speed:1.1,reach:3,damage:150,tier:6,weakDamage:2.2},\n    carrier:{name:'Porte-charniers',height:12,radius:1.8,health:1000,speed:.8,reach:4,damage:200,tier:8,weakDamage:2.5},\n    colossus:{name:'Colosse de siège',height:20,radius:2.6,health:1500,speed:.6,reach:6,damage:300,tier:10,weakDamage:3}\n   }\n  }\n });\n})(globalThis);\n"]]},{"path":"src/expansion-kit.js","before":"2e5e1ee80fe9115c1f656d7d83c792d124323a62bdaafadb31528e935ba2e20c","after":"96057bcbb828249c793a5ceaae4c757ec31de3480e5174d99e77902d0fe2f9bf","edits":[[1953,1953,"','vertical175"]]},{"path":"src/expansion-ui.js","before":"7cf29c65b4795fe56b52af0bfd947e091372ac9be9e330112ac2aeef6614c183","after":"48ca150c66b8d7fe99ee803dde388875c70b233141ed410ec715914f07746f53","edits":[[565,565,"','vertical175"],[755,755,"','vertical175"],[1108,1108,"vertical175:'vertical175',"],[1375,1375," vertical175:\"Citadelle verticale\","]]},{"path":"src/fieldcraft.js","before":"bcd56eabbcec6b67bae8db67af03018c3f13e5186b6d5902c05551adfed05d75","after":"d73f5a3fd0fd27ebb2b984925e1e3f7802323daa297d08a0c8bc9c7975d8c408","edits":[[13950,13950,"||b.def.vertical175"],[13971,13974,","],[13986,13986,"e"],[13987,13987," les supports v"],[13989,13990,"t"],[13991,13995,"c"]]},{"path":"src/game.js","before":"8b365a2bc67c7a136d94e76b1b455d24a89b930f79b0e129e0b7d14cd991f1b8","after":"62cb80c9db2813bb5d5ce455a623d5326255a6d2e1730f5cbbb53c8aa9df4a85","edits":[[126617,126617,")&&!this.vertical175?.hasActiveSiege("]]},{"path":"sw.js","before":"3099bf203396d87862e4cabc1db5aa52def48a20a9d8c0eaf1c09e6a08a40f22","after":"e8478ee89da8eeb7febce7bd820d7dc2a946869ed3cffc26245b85bc5a905f95","edits":[[36,36,"verti"],[37,39,"al-ci"],[40,45,""],[46,47,""],[48,51,""],[53,63,"175"],[520,520,".css\",\"vertical-citadel175"],[1266,1266,"e.js\",\"src/vertical-citadel175-stat"],[3247,3247,"vertical-citadel175.js\",\"src/"],[3723,3723,".js\",\"src/vertical-citadel175-render.js\",\"src/vertical-citadel175-ui"]]}],"requiredSources":{"src/vertical-citadel175-state.js":"a6ca70ddfcf9389f8fe996a35e1de693c76ec9f366741b469f5bebcbcdf26eca","src/vertical-citadel175.js":"61a8bc0229a1aed8e436cbf7dc4e4907806a1bda9d7f41076612b777d802f33c","src/vertical-citadel175-render.js":"ad7ec9e31a16deafed3b12f30b093b7097240e7839728a5a28b003a6157ba802","src/vertical-citadel175-ui.js":"fc305eb7128dd5e35b90111dbb1fbfef43129a0eced7267a9afbaf45463dfac7","vertical-citadel175.css":"e439fd5bbf9a6a7d6c5dfa54394e3c4e6294cb5a7e90c70c4915ba23f911a9a6","tests/vertical-citadel175.test.cjs":"221da836f9e8e40b078754c43c2e2313646128a57b698f7e6a607af81920e3b2"}}
+diff --git a/src/core.js b/src/core.js
+index 18ee4e5..7cc70c8 100644
+--- a/src/core.js
++++ b/src/core.js
+@@ -2211,3 +2211,43 @@ C.FortificationPackRules=Object.freeze({...C.FortificationPackRules,
+   }});
+  C.ContextGeometryRules160=freeze({attemptLimit:96,frontSetback:26,roadWidth:8,walkWidth:3.2,bridgeWidth:10,wallThickness:.28,contextBandWidth:8,gateWidth:3.2,terrainClearance:1,clusterBlockWidth:18,clusterBlockHeight:14,clusterGap:12});
+ })(globalThis);
++
++/* Vertical citadel: optional, additive campaign content; authoritative gameplay values. */
++(function(root){'use strict';
++ const C=root.DeadwallCore,freeze=o=>{for(const v of Object.values(o))if(v&&typeof v==='object')freeze(v);return Object.freeze(o);};
++ const base=(id,name,height,size,tier,cost,health,capacity,wall=false)=>({id,name,height,size,unlockTier:tier,cost,health,capacity,wall,
++  category:wall?'defense':'colony',icon:wall?'▥':'▤',symbol:wall?'ENCEINTE':'SOCLE',description:height+' m · accès intérieur, cheminement supérieur et emplacements équipables.',
++  buildTime:height*3+30,score:wall?height/3:16,defense:wall,color:'#60665e',roof:'#9a9d8a',vertical175:true});
++ C.VerticalCitadel175=freeze({version:1,tile:32,maxSites:128,maxModules:768,maxDecks:6,maxHeight:48,deckRise:6,deckMass:30,
++  workReach:70,workMoveTolerance:12,step:.1,stairSpeed:2,liftSpeed:5,landingSeconds:1.5,liftPower:5,eyeHeight:1.65,
++  maxShotRange:180,fallDamagePerMetre:3,projectedHeight:6,climbLoadPerMetre:16,heatRecovery:18,heatLimit:100,heatResume:35,
++  muzzleHeight:1.5,structureHeight:4,playerSpeed:136,scanInterval:.3,targetCandidates:12,nightSight:12,traceLife:.12,maxTraces:96,reloadSeconds:4,
++  deck:{name:'Dalle porteuse +6 m',seconds:35,cost:{stone:180,scrap:90},health:1800},
++  lift:{name:'Ascenseur intérieur',seconds:25,cost:{scrap:160,stone:50,fuel:12}},
++  bases:{
++   rampart12:base('rampart12','Rempart de veille — 12 m',12,[12,6],3,{stone:220,scrap:100},3600,160,true),
++   rampart24:base('rampart24','Grande enceinte — 24 m',24,[12,6],6,{stone:500,scrap:240},6200,220,true),
++   rampart48:base('rampart48','Muraille ultime — 48 m',48,[16,8],8,{stone:1000,scrap:500},10500,320,true),
++   verticalFoundation6:base('verticalFoundation6','Fondation habitée — 6 m',6,[12,12],4,{stone:280,scrap:140},4000,300),
++   verticalFoundation12:base('verticalFoundation12','Fondation profonde — 12 m',12,[16,16],6,{stone:600,scrap:260},6500,480)
++  },
++  modules:{
++   sentry:{name:'Affût de mitrailleuse',tier:3,seconds:18,cost:{scrap:85,stone:20},mass:12,health:450,size:[1.4,1.4],powerUse:2,range:70,damage:32,rate:5,capacity:160,ammoPerShot:1,heat:4},
++   heavy:{name:'Mitrailleuse de rempart',tier:4,seconds:25,cost:{scrap:150,stone:40},mass:24,health:700,size:[1.8,1.8],powerUse:4,range:100,damage:52,rate:4,capacity:220,ammoPerShot:1,heat:7},
++   precision:{name:'Affût de précision anti-colosse',tier:6,seconds:30,cost:{scrap:210,stone:65},mass:30,health:620,size:[1.8,1.8],powerUse:3,range:160,damage:150,rate:.7,capacity:60,ammoPerShot:3,heat:16},
++   cannon:{name:'Canon de barrage',tier:7,seconds:40,cost:{scrap:300,stone:120},mass:42,health:950,size:[2,2],powerUse:8,range:130,damage:100,rate:1.2,capacity:160,ammoPerShot:5,heat:20,splash:3.2},
++   quarters:{name:'Logements suspendus',tier:4,seconds:26,cost:{wood:120,scrap:75,stone:45},mass:26,health:800,size:[2.5,2.5],housing:12,powerUse:1,score:6},
++   storage:{name:'Réserve d’étage',tier:4,seconds:20,cost:{wood:85,scrap:65},mass:30,health:700,size:[2.5,2.5],storage:600,score:5},
++   greenhouse:{name:'Serre suspendue',tier:5,seconds:30,cost:{wood:100,scrap:120,stone:50},mass:22,health:500,size:[2.5,2.5],powerUse:4,production:{food:.32},score:8},
++   ammunition:{name:'Atelier de munitions d’étage',tier:6,seconds:35,cost:{scrap:180,stone:70},mass:34,health:750,size:[2.5,2.5],powerUse:6,production:{ammo:.55},consumes:{scrap:.10},score:10},
++   spotlight:{name:'Projecteur de rempart',tier:3,seconds:14,cost:{scrap:45,fuel:4},mass:5,health:260,size:[1,1],powerUse:2,light:360,score:2}
++  },
++  siege:{maxGiants:3,telegraph:2.4,interval:6,damageRadius:2.8,spawnDistance:34,spawnWaveInterval:5,firstWave:25,maxClimbers:24,climbSpeed:1.4,
++   kinds:{
++    breaker:{name:'Porte-faille',height:6,radius:1.2,health:700,speed:1.1,reach:3,damage:150,tier:6,weakDamage:2.2},
++    carrier:{name:'Porte-charniers',height:12,radius:1.8,health:1000,speed:.8,reach:4,damage:200,tier:8,weakDamage:2.5},
++    colossus:{name:'Colosse de siège',height:20,radius:2.6,health:1500,speed:.6,reach:6,damage:300,tier:10,weakDamage:3}
++   }
++  }
++ });
++})(globalThis);
+diff --git a/src/expansion-kit.js b/src/expansion-kit.js
+index 77c342f..9756872 100644
+--- a/src/expansion-kit.js
++++ b/src/expansion-kit.js
+@@ -23,7 +23,7 @@ function install(g){
+  const ownValidators=()=>new Map([...registry].map(([id,d])=>[id,d.validate]));
+  const canAct=()=>g.state==='playing'&&!g.gameOver&&!!g.player&&!g.player.dead&&g.player.health>0&&g.canIssueCommand()&&(!g.activeOverlay||g.activeOverlay===g.ui.commandModal);
+  function register(d){
+-  if(!d||!['exploration','survival','fortification','companions','campaign','defense131','exploration131','player131','world131','lore131','arsenal134','interventions134','barricades134','context160'].includes(d.id)||registry.has(d.id)||typeof d.title!=='string'||['overview','actions','validate','snapshot','restore','reset'].some(k=>typeof d[k]!=='function'))throw Error('Module d’opérations invalide ou dupliqué.');
++  if(!d||!['exploration','survival','fortification','companions','campaign','defense131','exploration131','player131','world131','lore131','arsenal134','interventions134','barricades134','context160','vertical175'].includes(d.id)||registry.has(d.id)||typeof d.title!=='string'||['overview','actions','validate','snapshot','restore','reset'].some(k=>typeof d[k]!=='function'))throw Error('Module d’opérations invalide ou dupliqué.');
+   d.validate(undefined);registry.set(d.id,Object.freeze({...d}));known.set(d.id,d.validate);return true;
+  }
+  function snapshot(){const modules={};for(const [id,d]of registry)modules[id]=copy(d.snapshot());return{version:1,modules};}
+diff --git a/src/expansion-ui.js b/src/expansion-ui.js
+index 076aad2..ddd9c62 100644
+--- a/src/expansion-ui.js
++++ b/src/expansion-ui.js
+@@ -10,10 +10,10 @@
+   }
+ })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+   'use strict';
+-  const ORDER = ['arsenal134','interventions134','barricades134','defense131','fortification','exploration131','exploration','player131','survival','companions','world131','context160','campaign','lore131'];
+-  const GROUPS=[{id:'defense',name:'D-17',ids:['defense131','fortification','barricades134']},{id:'exploration',name:'EXPÉDITIONS',ids:['exploration131','exploration']},{id:'player',name:'ÉQUIPEMENT',ids:['arsenal134','player131','survival','companions']},{id:'world',name:'RÉGION',ids:['interventions134','world131','context160','campaign']},{id:'lore',name:'ARCHIVES',ids:['lore131']}];
+-  const API_NAMES={arsenal134:'arsenal134',interventions134:'interventions134',barricades134:'barricades134',defense131:'defense131',exploration131:'travel131',player131:'playerOps131',world131:'worldOps131',context160:'contextOperations160',lore131:'chronicles131'};
+-  const LABELS = { arsenal134:'Armurerie',interventions134:'Interventions',barricades134:'Ouvertures', exploration: 'Exploration', survival: 'Survie', fortification: 'Fortifications', companions: 'Équipe', campaign: 'Missions', defense131:'Préparatifs',exploration131:'Longs trajets',player131:'Commandant',world131:'Relais lointains',context160:'Ouvrages & services',lore131:'Chroniques' };
++  const ORDER = ['arsenal134','interventions134','barricades134','defense131','vertical175','fortification','exploration131','exploration','player131','survival','companions','world131','context160','campaign','lore131'];
++  const GROUPS=[{id:'defense',name:'D-17',ids:['defense131','vertical175','fortification','barricades134']},{id:'exploration',name:'EXPÉDITIONS',ids:['exploration131','exploration']},{id:'player',name:'ÉQUIPEMENT',ids:['arsenal134','player131','survival','companions']},{id:'world',name:'RÉGION',ids:['interventions134','world131','context160','campaign']},{id:'lore',name:'ARCHIVES',ids:['lore131']}];
++  const API_NAMES={vertical175:'vertical175',arsenal134:'arsenal134',interventions134:'interventions134',barricades134:'barricades134',defense131:'defense131',exploration131:'travel131',player131:'playerOps131',world131:'worldOps131',context160:'contextOperations160',lore131:'chronicles131'};
++  const LABELS = { vertical175:"Citadelle verticale", arsenal134:'Armurerie',interventions134:'Interventions',barricades134:'Ouvertures', exploration: 'Exploration', survival: 'Survie', fortification: 'Fortifications', companions: 'Équipe', campaign: 'Missions', defense131:'Préparatifs',exploration131:'Longs trajets',player131:'Commandant',world131:'Relais lointains',context160:'Ouvrages & services',lore131:'Chroniques' };
+   function install(g, doc) {
+     if (!g?.expansions || !doc || g.expansionUI) return false;
+     const field = doc.getElementById('commandPanel-field'), modal = g.ui.commandModal;
+diff --git a/src/fieldcraft.js b/src/fieldcraft.js
+index 699241f..72e3e32 100644
+--- a/src/fieldcraft.js
++++ b/src/fieldcraft.js
+@@ -101,7 +101,7 @@ function attach(g){
+  function proposal(b,x,y,rotation,kind='move'){
+   const no=reason=>({ok:false,reason});
+   if(!allowed()||!b||!live(b)||!b.completed||!workAt(g.player,b,rules.range))return no('Approchez une structure achevée et accessible.');
+-  if(['core','sectorPost'].includes(b.type))return no('Le centre et les postes territoriaux restent ancrés.');
++  if(['core','sectorPost'].includes(b.type)||b.def.vertical175)return no('Le centre, les postes et les supports verticaux restent ancrés.');
+   if(g.phase!=='calm'||b.underAttack>0||b.siegeOffline||mounted===b.id)return no('Réimplantation au calme, sans feu ni attaque.');
+   if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(rotation)||rotation<0||rotation>3)return no('Coordonnées invalides.');
+   if(x===b.gx&&y===b.gy&&rotation===b.rotation)return no('Emplacement inchangé.');
+diff --git a/src/game.js b/src/game.js
+index ffd1f2e..f7cbc7e 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -1605,7 +1605,7 @@
+         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
+         while((this.spawnQueue.length||spawnCount(this.pendingSpawns))&&this.spawnTimer<=0&&this.zombies.length<PERFORMANCE_LIMITS.zombies){this.refillSpawnQueue();this.spawnZombie(this.spawnQueue.pop());this.spawnTimer+=this.wavePlan?.spawnInterval||.3;}
+         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
+-        if(!this.spawnQueue.length&&!spawnCount(this.pendingSpawns)&&!this.zombies.some(z=>!z.dead)){this.phase='aftermath';this.phaseTime=8;this.stats.wavesSurvived++;this.research.insight=Math.min(C.RESEARCH_INSIGHT_MAX,this.research.insight+1+(this.wave%5===0?1:0));this.notify(`Vague ${this.wave} repoussée. Sécurisation du périmètre.`,'good');this.save(false);}
++        if(!this.spawnQueue.length&&!spawnCount(this.pendingSpawns)&&!this.zombies.some(z=>!z.dead)&&!this.vertical175?.hasActiveSiege()){this.phase='aftermath';this.phaseTime=8;this.stats.wavesSurvived++;this.research.insight=Math.min(C.RESEARCH_INSIGHT_MAX,this.research.insight+1+(this.wave%5===0?1:0));this.notify(`Vague ${this.wave} repoussée. Sécurisation du périmètre.`,'good');this.save(false);}
+       }else if(this.phase==='aftermath'&&this.phaseTime<=0){const completed=this.wave;this.wave++;this.phase='calm';this.phaseTime=Math.max(38,84-this.wave*1.15)*this.difficulty.calmTime;add(this.resources,{food:10+completed*1.5,ammo:12+completed*2,scrap:5+completed},this.storage);if(completed%2===0&&this.population<this.housing){const core=this.core();this.units.push(new Unit(this.nextId++,'worker',core.x+this.random.range(-40,40),core.y+this.random.range(-40,40)));this.notify('Des survivants ont rejoint la cité.','good');}if(this.random.chance(.35))this.weatherTarget=this.random.range(.3,1);this.refreshMetrics(true);}
+     }
+ 
+diff --git a/src/vertical-citadel175-render.js b/src/vertical-citadel175-render.js
+new file mode 100644
+index 0000000..1d505a8
+--- /dev/null
++++ b/src/vertical-citadel175-render.js
+@@ -0,0 +1,77 @@
++/* Procedural integration geometry. The FPS is WebGL with a depth buffer, not a zoomed 2D canvas. */
++(function(root){'use strict';
++ const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.VerticalCitadel175;
++ const S=root.DeadwallVertical175State||(typeof require==='function'?require('./vertical-citadel175-state.js'):null);
++ const alive=b=>b&&!b.dead&&b.health>0;
++ function install(g){if(!g.vertical175||g.vertical175Art)return;const V=g.vertical175;
++  function structure(ctx,b){const state=V.presentation(),s=state.sites.find(s=>s.id===b.id),def=R.bases[b.type];if(!s||!b.completed)return false;
++   const q=S.bounds(b),w=q.w*R.tile,h=q.h*R.tile,p=V.pose(),cut=p.site===b.id?p.level:s.decks.length-1;
++   const top=Math.min(cut,s.decks.length-1),z=def.height+top*R.deckRise,H=z*R.projectedHeight,left=b.left,y=b.top-H;
++   ctx.save();ctx.fillStyle='rgba(0,0,0,.32)';ctx.fillRect(left+18,b.top+12,w+H*.4,h);
++   ctx.fillStyle='#414940';ctx.beginPath();ctx.moveTo(left,y+h);ctx.lineTo(left+w,y+h);ctx.lineTo(left+w,b.bottom);ctx.lineTo(left,b.bottom);ctx.closePath();ctx.fill();
++   ctx.strokeStyle='#252d28';ctx.lineWidth=3;ctx.stroke();
++   for(let k=0;k<Math.ceil(z/3);k++){const line=b.bottom-k*3*R.projectedHeight;ctx.strokeStyle=k%2?'#596053':'#353f36';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left,line);ctx.lineTo(left+w,line);ctx.stroke();}
++   if(!def.wall){ctx.fillStyle='#2b352e';for(let k=0;k<4;k++)ctx.fillRect(left+18+k*(w-48)/3,b.top-H+14,12,H+h-14);}
++   ctx.fillStyle='#b2aa90';ctx.fillRect(left,y,w,h);ctx.fillStyle='#8d907e';ctx.fillRect(left+7,y+7,w-14,h-14);
++   ctx.strokeStyle='#d2c7a0';ctx.lineWidth=5;ctx.strokeRect(left+5,y+5,w-10,h-10);
++   ctx.strokeStyle='#535e51';ctx.lineWidth=1;for(let j=24;j<h;j+=32){ctx.beginPath();ctx.moveTo(left+8,y+j);ctx.lineTo(left+w-8,y+j);ctx.stroke();}
++   const entry=V.entrance(b);ctx.fillStyle='#202a25';ctx.fillRect(b.x-16,b.y-H-20,32,40);ctx.strokeStyle='#dec475';ctx.lineWidth=2;ctx.strokeRect(b.x-16,b.y-H-20,32,40);
++   for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(b.x-14,b.y-H-17+i*6);ctx.lineTo(b.x+14,b.y-H-17+i*6);ctx.stroke();}
++   ctx.fillStyle='#c6b985';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(z+' m · '+(top+1)+' palier'+(top?'s':''),b.x,y-10);
++   if(p.site!==b.id&&Math.hypot(g.player.x-entry.x,g.player.y-entry.y)<180){ctx.fillStyle='#d8c17d';ctx.beginPath();ctx.arc(entry.x,entry.y,7,0,Math.PI*2);ctx.fill();ctx.fillText('ENTRÉE',entry.x,entry.y+20);}
++   for(const m of s.decks[top].modules){const d=R.modules[m.kind],box=S.moduleBox(b,m,z),x=box.x*R.tile,yy=box.y*R.tile-H,mw=box.w*R.tile,mh=box.h*R.tile;
++    ctx.globalAlpha=m.progress<1?.45:1;ctx.fillStyle=d.range?'#455449':m.kind==='greenhouse'?'#6b8e6b':m.kind==='spotlight'?'#d1bb73':'#626c59';ctx.fillRect(x,yy,mw,mh);ctx.strokeStyle='#303b32';ctx.lineWidth=3;ctx.strokeRect(x,yy,mw,mh);
++    if(d.range){const sx=x+mw/2,sy=yy+mh/2;ctx.fillStyle='#2e3831';ctx.beginPath();ctx.arc(sx,sy,mw*.34,0,Math.PI*2);ctx.fill();ctx.strokeStyle=state.controlled===m.id?'#f0d38b':'#9da894';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(m.yaw)*mw*.85,sy+Math.sin(m.yaw)*mw*.85);ctx.stroke();ctx.fillStyle='#d0bf92';ctx.font='10px sans-serif';ctx.fillText(m.ammo+' · '+Math.round(m.heat)+'°',sx,yy+mh+13);}
++    else{ctx.fillStyle='#d1c49d';ctx.font='10px sans-serif';ctx.fillText(d.name.split(' ')[0].toUpperCase(),x+mw/2,yy+mh/2);}
++    if(m.progress<1){ctx.fillStyle='#e1bb63';ctx.fillRect(x,yy+mh+4,mw*m.progress,3);}ctx.globalAlpha=1;
++   }
++   const next=s.decks[top+1];if(next&&next.progress<1){ctx.strokeStyle='#d5b567';ctx.setLineDash([9,6]);ctx.lineWidth=3;ctx.strokeRect(left+9,y-R.deckRise*R.projectedHeight+9,w-18,h-18);ctx.setLineDash([]);ctx.fillStyle='#e2c779';ctx.fillText('DALLE EN CHANTIER '+Math.round(next.progress*100)+' %',b.x,y-R.deckRise*R.projectedHeight-7);}
++   ctx.restore();return true;
++  }
++  const draw=g.drawBuilding.bind(g);g.drawBuilding=(ctx,b,...a)=>R.bases[b.type]&&structure(ctx,b)?undefined:draw(ctx,b,...a);
++  const player=g.drawPlayer.bind(g);g.drawPlayer=(ctx,...a)=>{const p=V.pose();if(p.z){ctx.save();ctx.translate(0,-p.z*R.projectedHeight);player(ctx,...a);ctx.restore();}else player(ctx,...a);};
++  const depth=g.depthEntries.bind(g);g.depthEntries=v=>{const entries=depth(v),p=V.pose();if(p.site){const b=g.world.buildings.get(p.site),entry=entries.find(e=>e.entity===g.player);if(b&&entry)entry.depth=b.bottom+.1;}
++   for(const e of V.presentation().giants){if(!g.visible(e.x,e.y,250,v))continue;entries.push({depth:e.y,id:e.id,kind:9,draw:ctx=>{const d=R.siege.kinds[e.kind],H=d.height*R.projectedHeight,w=d.radius*R.tile;ctx.save();ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(e.x,e.y,w*1.3,w*.45,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=e.windup?'#996b4b':'#665f4a';ctx.fillRect(e.x-w/2,e.y-H,w,H*.65);ctx.fillStyle='#918373';ctx.fillRect(e.x-w*.3,e.y-H-w*.4,w*.6,w*.5);ctx.fillStyle='#434b3c';ctx.fillRect(e.x-w/2,e.y-H*.4,w*.38,H*.4);ctx.fillRect(e.x+w*.12,e.y-H*.4,w*.38,H*.4);if(e.windup){ctx.strokeStyle='#e6b16b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,(d.reach+d.radius)*R.tile,0,Math.PI*2);ctx.stroke();}ctx.fillStyle='#dfc38b';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(d.name,e.x,e.y-H-w*.6);ctx.restore();}});}
++   entries.sort((a,b)=>a.depth-b.depth||a.kind-b.kind||a.id-b.id);return entries;};
++  const render=g.render.bind(g);g.render=(...a)=>{render(...a);const state=V.presentation();if(!state.traces.length||g.frontier?.active())return;const ctx=g.ctx;ctx.save();ctx.setTransform(g.dpr,0,0,g.dpr,0,0);ctx.translate(g.width/2,g.height/2);ctx.scale(g.camera.zoom,g.camera.zoom);ctx.translate(-g.camera.x,-g.camera.y);ctx.strokeStyle='#f1d09a';ctx.lineWidth=2;for(const t of state.traces){ctx.beginPath();ctx.moveTo(t.from.x*R.tile,t.from.y*R.tile-t.from.z*R.projectedHeight);ctx.lineTo(t.to.x*R.tile,t.to.y*R.tile-t.to.z*R.projectedHeight);ctx.stroke();}ctx.restore();};
++  g.vertical175Art={structure};
++ }
++ function createFPS(canvas){const gl=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:false});if(!gl)return null;
++  const vs=`attribute vec3 position; attribute vec3 color; uniform vec3 eye; uniform vec2 angles; uniform float aspect; varying vec3 tint; varying float distance;
++  void main(){float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.);vec3 forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p));vec3 up=cross(right,forward)*-1.;vec3 v=position-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);tint=color;distance=length(v);}`;
++  const fs=`precision mediump float; varying vec3 tint; varying float distance; uniform float light; void main(){vec3 fog=mix(vec3(.065,.08,.067),vec3(.31,.36,.31),light);gl_FragColor=vec4(mix(tint*(.28+light*.72),fog,clamp(distance/190.,0.,.9)),1.);}`;
++  const shader=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const log=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(log);}return s;};
++  let program,vertex,fragment;try{program=gl.createProgram();vertex=shader(gl.VERTEX_SHADER,vs);fragment=shader(gl.FRAGMENT_SHADER,fs);gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));}catch(e){if(program)gl.deleteProgram(program);return null;}finally{if(vertex)gl.deleteShader(vertex);if(fragment)gl.deleteShader(fragment);}
++  const buffer=gl.createBuffer(),position=gl.getAttribLocation(program,'position'),color=gl.getAttribLocation(program,'color'),eye=gl.getUniformLocation(program,'eye'),angles=gl.getUniformLocation(program,'angles'),aspect=gl.getUniformLocation(program,'aspect'),light=gl.getUniformLocation(program,'light');let lost=false;
++  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});
++  function cube(out,box,tint){const {x,y,z,w,h,d}=box,pts=[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],[x,y,z+d],[x+w,y,z+d],[x+w,y+h,z+d],[x,y+h,z+d]],faces=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]];
++   faces.forEach((face,i)=>{const shade=[.5,1,.68,.83,.6,.75][i];for(const k of [0,1,2,0,2,3])out.push(...pts[face[k]],...tint.map(c=>c*shade));});
++  }
++  function humanoid(out,x,y,H,r,yaw,time,telegraph=false){const skin=telegraph?[.56,.30,.20]:[.39,.42,.31],stride=Math.sin(time*3+x)*r*.3;
++   cube(out,{x:x-r*.65,y:y-r*.45,z:H*.35,w:r*1.3,h:r*.9,d:H*.45},skin);
++   cube(out,{x:x-r*.42,y:y-r*.42,z:H*.82,w:r*.84,h:r*.84,d:H*.18},[.60,.56,.43]);
++   cube(out,{x:x-r*.6,y:y-r*.25+stride,z:0,w:r*.43,h:r*.5,d:H*.38},[.22,.27,.21]);cube(out,{x:x+r*.17,y:y-r*.25-stride,z:0,w:r*.43,h:r*.5,d:H*.38},[.22,.27,.21]);
++   for(const s of [-1,1])cube(out,{x:x+s*r*.85-r*.16,y:y-r*.2,z:telegraph?H*.7:H*.38,w:r*.32,h:r*.4,d:H*.4},skin);
++  }
++  function draw(g){if(lost)return false;const V=g.vertical175,state=V.presentation(),q=V.moduleRef(state.controlled);if(!q)return false;
++   const rect=canvas.getBoundingClientRect(),scale=Math.min(root.devicePixelRatio||1,1.5),w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
++   gl.viewport(0,0,w,h);const day=g.nightwatch?.isBlackout?.()?0:(g.daylight?.()??.6);gl.clearColor(.16*day+.04,.20*day+.04,.18*day+.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(program);
++   const camera=V.muzzle(q),out=[];gl.uniform3f(eye,camera.x,camera.y,camera.z+.15);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);
++   cube(out,{x:0,y:0,z:-.2,w:C.WORLD_SIZE/R.tile,h:C.WORLD_SIZE/R.tile,d:.2},[.27,.31,.23]);
++   for(const b of V.geometry()){if(b.module===q.m.id)continue;const tint=b.type==='deck'?[.60,.59,.48]:b.type==='module'?[.35,.42,.34]:[.50,.52,.43];cube(out,b,tint);}
++   for(const s of state.sites){const b=g.world.buildings.get(s.id);if(!alive(b)||!b.completed)continue;const box=S.bounds(b);for(let i=0;i<s.decks.length;i++){if(s.decks[i].progress<1)continue;const z=R.bases[b.type].height+i*R.deckRise;
++     cube(out,{x:box.x,y:box.y,z:z+.8,w:box.w,h:.12,d:.15},[.68,.64,.47]);cube(out,{x:box.x,y:box.y+box.h-.12,z:z+.8,w:box.w,h:.12,d:.15},[.68,.64,.47]);
++     cube(out,{x:box.x,y:box.y,z:z+.8,w:.12,h:box.h,d:.15},[.68,.64,.47]);cube(out,{x:box.x+box.w-.12,y:box.y,z:z+.8,w:.12,h:box.h,d:.15},[.68,.64,.47]);
++     for(let k=0;k<=box.w;k+=2){cube(out,{x:box.x+k-.05,y:box.y,z,w:.1,h:.1,d:.9},[.47,.48,.37]);cube(out,{x:box.x+k-.05,y:box.y+box.h-.1,z,w:.1,h:.1,d:.9},[.47,.48,.37]);}
++    }}
++   const visible=V.sightQuery(camera,q.def.range,q.m.id);
++   for(const e of g.zombies)if(visible(e))humanoid(out,e.x/R.tile,e.y/R.tile,e.kind==='crawler'?.6:1.8,e.radius/R.tile,e.facing||0,g.elapsed);
++   for(const e of state.giants){if(!visible(e))continue;const d=R.siege.kinds[e.kind];humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,g.elapsed,e.windup>0);}
++   for(const u of g.units)if(alive(u))humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,0,0);
++   for(const n of g.world.nodes)if(!n.depleted&&n.amount>0){const x=n.x/R.tile,y=n.y/R.tile;if(n.type==='wood'){cube(out,{x:x-.12,y:y-.12,z:0,w:.24,h:.24,d:2.5},[.35,.27,.17]);cube(out,{x:x-.8,y:y-.8,z:1.8,w:1.6,h:1.6,d:2.2},[.18,.28,.16]);}else cube(out,{x:x-.5,y:y-.5,z:0,w:1,h:1,d:.7},[.40,.42,.34]);}
++   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(out),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,out.length/6);return !gl.isContextLost();
++  }
++  return{draw,dispose(){gl.deleteBuffer(buffer);gl.deleteProgram(program);},get lost(){return lost;}};
++ }
++ const api={install,createFPS};root.DeadwallVertical175Render=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root.DEADWALL&&root.document)install(root.DEADWALL);
++})(globalThis);
+diff --git a/src/vertical-citadel175-state.js b/src/vertical-citadel175-state.js
+new file mode 100644
+index 0000000..184ed09
+--- /dev/null
++++ b/src/vertical-citadel175-state.js
+@@ -0,0 +1,68 @@
++/* Persistent state and shared metric geometry for both citadel cameras. */
++(function(root){'use strict';
++ const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.VerticalCitadel175;
++ const copy=x=>JSON.parse(JSON.stringify(x)),finite=(x,a=0,b=Number.MAX_SAFE_INTEGER)=>Number.isFinite(x)&&x>=a&&x<=b;
++ const integer=(x,a=0,b=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
++ const initial=()=>({version:1,sites:[],actor:null,giants:[],lastSiegeWave:0,nextId:1});
++ function register(){for(const [id,d]of Object.entries(R.bases)){if(C.BUILDINGS[id]&&!C.BUILDINGS[id].vertical175)throw Error('Construction verticale en conflit : '+id);C.BUILDINGS[id]={...d};}}
++ register();
++ const height=(site,level,base)=>base.height+level*R.deckRise;
++ const siteInitial=id=>({id,lift:0,decks:[{progress:1,health:R.deck.health,modules:[]}]});
++ function bounds(b){const d=R.bases[b.type]||C.BUILDINGS[b.type],swap=(b.rotation||0)%2,w=d.size[swap?1:0],h=d.size[swap?0:1];return{x:b.gx,y:b.gy,w,h};}
++ const slots=b=>{const q=bounds(b);return [[.23,.23],[.77,.23],[.23,.77],[.77,.77]].map(([x,y])=>({x:q.x+q.w*x,y:q.y+q.h*y}));};
++ function moduleBox(b,m,z){const p=slots(b)[m.slot],d=R.modules[m.kind];return {x:p.x-d.size[0]/2,y:p.y-d.size[1]/2,z,w:d.size[0],h:d.size[1],d:d.range?1.5:2.6};}
++ const mass=s=>s.decks.reduce((v,d,i)=>v+(i?R.deckMass:0)+d.modules.reduce((n,m)=>n+R.modules[m.kind].mass,0),0);
++ function normalize(raw,full){
++  if(raw===undefined){const empty=initial();if(full?.buildings)empty.sites=full.buildings.filter(b=>R.bases[b.type]).map(b=>siteInitial(b.id));return normalize(empty,full);}
++  const bad=why=>{throw Error('Cité verticale invalide : '+why);};
++  const fields=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&Object.keys(o).every(k=>keys.includes(k));
++  if(!fields(raw,['version','sites','actor','giants','lastSiegeWave','nextId'])||raw.version!==1||!Array.isArray(raw.sites)||raw.sites.length>R.maxSites||!integer(raw.nextId,1)||!integer(raw.lastSiegeWave))bad('format');
++  const native=new Map((full?.buildings||[]).map(b=>[b.id,b])),ids=new Set(),moduleIds=new Set();let count=0;
++  for(const s of raw.sites){
++   if(!fields(s,['id','lift','decks'])||!integer(s.id,1)||ids.has(s.id)||!finite(s.lift,0,1)||!Array.isArray(s.decks)||s.decks.length<1||s.decks.length>R.maxDecks)bad('support');ids.add(s.id);
++   const b=native.get(s.id),base=b&&R.bases[b.type];if(full&&(!base||b.health<=0))bad('support absent');
++   if(base&&(height(s,s.decks.length-1,base)>R.maxHeight||base.wall&&s.decks.length>1))bad('hauteur');
++   s.decks.forEach((d,i)=>{
++    if(!fields(d,['progress','health','modules'])||!finite(d.progress,0,1)||i===0&&d.progress!==1||!finite(d.health,Number.EPSILON,R.deck.health)||!Array.isArray(d.modules)||d.modules.length>4||i>0&&s.decks[i-1].progress!==1)bad('dalle');
++    const used=new Set();
++    for(const m of d.modules){
++     const def=R.modules[m.kind];count++;
++     if(!fields(m,['id','kind','slot','progress','health','ammo','yaw','pitch','heat','cooldown','overheated'])||!def||!integer(m.id,1,raw.nextId-1)||moduleIds.has(m.id)||!integer(m.slot,0,3)||used.has(m.slot)||!finite(m.progress,0,1)||!finite(m.health,Number.EPSILON,def.health)||!integer(m.ammo,0,def.capacity||0)||!finite(m.yaw,-Math.PI,Math.PI)||!finite(m.pitch,-1.45,1.1)||!finite(m.heat,0,R.heatLimit)||!finite(m.cooldown,0,10)||typeof m.overheated!=='boolean'||d.progress!==1)bad('équipement');
++     moduleIds.add(m.id);used.add(m.slot);
++    }
++   });
++   if(base&&mass(s)>base.capacity)bad('charge portante');
++  }
++  if(count>R.maxModules)bad('capacité du registre');
++  if(full&&[...native.values()].filter(b=>R.bases[b.type]).some(b=>!ids.has(b.id)))bad('support non enregistré');
++  if(raw.actor!==null){const a=raw.actor,s=raw.sites.find(v=>v.id===a.site);
++   if(!fields(a,['site','level'])||!s||!integer(a.level,0,s.decks.length-1)||s.decks[a.level].progress!==1)bad('palier du joueur');
++   if(full){const b=native.get(a.site),q=bounds(b),p=full.player,x=p.x/R.tile,y=p.y/R.tile,r=.26;
++    if(full.frontier?.active||p.dead||x<q.x+r||x>q.x+q.w-r||y<q.y+r||y>q.y+q.h-r)bad('position du joueur');
++    for(const m of s.decks[a.level].modules){const box=moduleBox(b,m,0);if(x+r>box.x&&x-r<box.x+box.w&&y+r>box.y&&y-r<box.y+box.h)bad('joueur dans un équipement');}
++   }
++  }
++  if(!Array.isArray(raw.giants)||raw.giants.length>R.siege.maxGiants)bad('siège');
++  const giantIds=new Set();for(const e of raw.giants){const d=R.siege.kinds[e.kind];
++   if(!fields(e,['id','kind','x','y','health','cooldown','windup','target','yaw'])||!d||!integer(e.id,1,raw.nextId-1)||moduleIds.has(e.id)||giantIds.has(e.id)||!finite(e.x,0,C.WORLD_SIZE)||!finite(e.y,0,C.WORLD_SIZE)||!finite(e.health,Number.EPSILON,d.health)||!finite(e.cooldown,0,R.siege.interval)||!finite(e.windup,0,R.siege.telegraph)||!finite(e.yaw,-Math.PI,Math.PI)||(e.target!==null&&!integer(e.target,1)))bad('colosse');giantIds.add(e.id);
++  }
++  return copy(raw);
++ }
++ /* Ray/box intersection, distances in metres. Origins inside a solid are blocked. */
++ function rayBox(origin,direction,box,max=Infinity){
++  let near=0,far=max;
++  for(const [axis,span]of [['x','w'],['y','h'],['z','d']]){
++   const lo=box[axis],hi=lo+box[span],v=direction[axis],p=origin[axis];
++   if(Math.abs(v)<1e-9){if(p<lo||p>hi)return null;continue;}
++   let a=(lo-p)/v,b=(hi-p)/v;if(a>b)[a,b]=[b,a];near=Math.max(near,a);far=Math.min(far,b);if(near>far)return null;
++  }
++  return near<=max?near:null;
++ }
++ function direction(yaw,pitch){return{x:Math.cos(yaw)*Math.cos(pitch),y:Math.sin(yaw)*Math.cos(pitch),z:Math.sin(pitch)};}
++ function lookAt(from,to){const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z;return{yaw:Math.atan2(dy,dx),pitch:Math.atan2(dz,Math.hypot(dx,dy))};}
++ function totals(s){const out={housing:0,storage:0,powerUse:s.lift===1?R.liftPower:0,score:0,light:0,production:{},consumes:{}};
++  for(const d of s.decks)if(d.progress===1)for(const m of d.modules)if(m.progress===1&&m.health>0){const v=R.modules[m.kind];for(const k of ['housing','storage','powerUse','score'])out[k]+=v[k]||0;out.light=Math.max(out.light,v.light||0);for(const k of ['production','consumes'])for(const [r,n]of Object.entries(v[k]||{}))out[k][r]=(out[k][r]||0)+n;}
++  return out;
++ }
++ const api={initial,siteInitial,normalize,register,bounds,slots,moduleBox,mass,height,rayBox,direction,lookAt,totals};root.DeadwallVertical175State=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
++})(globalThis);
+diff --git a/src/vertical-citadel175-ui.js b/src/vertical-citadel175-ui.js
+new file mode 100644
+index 0000000..43a79d2
+--- /dev/null
++++ b/src/vertical-citadel175-ui.js
+@@ -0,0 +1,33 @@
++(function(root){'use strict';
++ function install(g,doc=root.document){if(!g?.vertical175||!doc||g.vertical175UI)return;const V=g.vertical175,R=root.DeadwallCore.VerticalCitadel175;
++  const element=(tag,text)=>{const n=doc.createElement(tag);if(text)n.textContent=text;return n;};
++  const bar=element('div');bar.id='vertical175bar';bar.hidden=true;bar.setAttribute('aria-label','Accès à la citadelle verticale');
++  const label=element('span'),access=element('button','MONTER'),dossier=element('button','CITADELLE'),view=element('button','VUE FPS'),leave=element('button','QUITTER L’AFFÛT');
++  access.id='vertical175access';dossier.id='vertical175dossier';view.id='vertical175view';leave.id='vertical175leave';for(const n of [label,access,dossier,view,leave])bar.appendChild(n);doc.body.appendChild(bar);
++  const panel=element('div');panel.id='vertical175fps';panel.hidden=true;const canvas=element('canvas'),cross=element('div'),status=element('output'),fire=element('button','TIR');canvas.id='vertical175canvas';cross.className='v175-cross';status.id='vertical175status';fire.id='vertical175fire';canvas.setAttribute('aria-label','Vue 3D depuis l’affût ; glissez pour viser');for(const n of [canvas,cross,status,fire])panel.appendChild(n);doc.body.appendChild(panel);
++  let renderer=null,drag=null,lastText='',active=false;
++  const open=()=>g.expansionUI?.open('vertical175');dossier.addEventListener('click',open);
++  access.addEventListener('click',()=>{const b=V.target();if(!b)return;const p=V.pose();V.access(b.id,p.site?(p.level>0?p.level-1:-1):0);});
++  leave.addEventListener('click',()=>V.release());
++  function release(){drag=null;g.input.mouseDown=false;g.input.touchFire=false;panel.hidden=true;if(doc.pointerLockElement===canvas)doc.exitPointerLock?.();}
++  function toggleView(){const state=V.presentation();if(state.controlled===null)return false;if(state.view==='fps'){V.setView('classic');release();return true;}
++   if(!renderer)renderer=root.DeadwallVertical175Render.createFPS(canvas);if(!renderer||renderer.lost){g.notify('WebGL indisponible : la vue classique reste jouable.','danger');return false;}return V.setView('fps');
++  }
++  view.addEventListener('click',toggleView);
++  canvas.addEventListener('pointerdown',e=>{if(V.presentation().view!=='fps')return;e.preventDefault();e.stopPropagation();canvas.setPointerCapture?.(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};if(e.pointerType==='mouse')g.input.mouseDown=true;});
++  canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const q=V.moduleRef(V.presentation().controlled);if(!q)return;V.aim(q.m.yaw+(e.clientX-drag.x)*.004,q.m.pitch-(e.clientY-drag.y)*.004);drag.x=e.clientX;drag.y=e.clientY;});
++  const end=()=>{drag=null;g.input.mouseDown=false;};for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,end);
++  fire.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fire.setPointerCapture?.(e.pointerId);g.input.touchFire=true;});for(const event of ['pointerup','pointercancel','lostpointercapture'])fire.addEventListener(event,()=>{g.input.touchFire=false;});
++  root.addEventListener('blur',end);
++  const render=g.render.bind(g);g.render=(...args)=>{const result=render(...args),state=V.presentation(),b=V.target(),shown=g.state==='playing'&&!g.paused&&!g.activeOverlay&&!g.gameOver&&!g.frontier?.active()&&g.player&&!g.player.dead;
++   bar.hidden=!shown||!b&&state.controlled===null;const p=V.pose();label.textContent=p.site?p.z.toFixed(0)+' m · PALIER '+(p.level+1):'ACCÈS INTÉRIEUR';access.textContent=p.site?'DESCENDRE':'MONTER';access.hidden=state.controlled!==null;view.hidden=leave.hidden=state.controlled===null;view.textContent=state.view==='fps'?'VUE CLASSIQUE':'VUE FPS';
++   active=shown&&state.controlled!==null&&state.view==='fps';panel.hidden=!active;bar.classList.toggle('is-fps',active);
++   if(active){if(!renderer?.draw(g)){V.setView('classic');release();g.notify('Contexte 3D perdu : retour à la vue classique.','danger');return result;}
++    const q=V.moduleRef(state.controlled),text=q.def.name+' · '+q.m.ammo+'/'+q.def.capacity+' cartouches · '+Math.round(q.m.heat)+' % chaleur'+(q.m.overheated?' · REFROIDISSEMENT':'')+' · '+p.z.toFixed(0)+' m';if(text!==lastText){status.textContent=text;lastText=text;}
++   }else if(drag)end();return result;
++  };
++  g.vertical175UI={toggleView,release,open};
++ }
++ const api={install};root.DeadwallVertical175UI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
++ if(root.DEADWALL&&root.document)install(root.DEADWALL);
++})(globalThis);
+diff --git a/src/vertical-citadel175.js b/src/vertical-citadel175.js
+new file mode 100644
+index 0000000..6d2c025
+--- /dev/null
++++ b/src/vertical-citadel175.js
+@@ -0,0 +1,236 @@
++/* One authoritative citadel owner. Cameras read this state; neither creates targets or ammunition. */
++(function(root){'use strict';
++ const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.VerticalCitadel175;
++ const S=root.DeadwallVertical175State||(typeof require==='function'?require('./vertical-citadel175-state.js'):null);
++ const copy=o=>JSON.parse(JSON.stringify(o)),live=o=>o&&!o.dead&&o.health>0,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
++ const angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=C.clamp;
++ function install(g){
++  if(g.vertical175)return g.vertical175;if(!g.expansions)return null;S.register();
++  let state=S.initial(),job=null,travel=null,controlled=null,view='classic',notice='',scanClock=0,personalShot=false;
++  const autoTargets=new Map(),wired=new WeakSet(),traces=[],wrap=(key,fn)=>{if(typeof g[key]==='function'){const old=g[key].bind(g);g[key]=(...args)=>fn(old,...args);}};
++  const site=id=>state.sites.find(s=>s.id===id),building=id=>g.world?.buildings.get(id),base=b=>b&&R.bases[b.type];
++  const online=b=>live(b)&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&!b.gridOffline&&!b.dayOffline&&(!b.def.powerUse||b.powered);
++  const can=()=>g.expansions.canAct()&&!g.frontier?.active()&&!g.expeditions?.driving()&&!g.expansions.busy('vertical175')&&!g.fieldcraft?.context().mounted;
++  const busy=()=>!!job||!!travel||controlled!==null;
++  const no=reason=>({ok:false,reason}),say=q=>{notice=q.reason||'';g.notify?.(notice,q.ok?'good':'danger');return q;};
++  const ok=reason=>({ok:true,reason});
++  function release(){controlled=null;view='classic';g.releaseInputs?.();g.vertical175UI?.release?.();}
++  function stop(reason='Travail interrompu ; l’avancement financé est conservé.'){job=null;travel=null;release();notice=reason;return ok(reason);}
++  function moduleRef(id){for(const s of state.sites)for(let level=0;level<s.decks.length;level++){const m=s.decks[level].modules.find(m=>m.id===id);if(m)return{s,b:building(s.id),level,m,def:R.modules[m.kind]};}return null;}
++  function wire(b){if(!base(b)||wired.has(b))return;wired.add(b);
++   Object.defineProperty(b,'def',{configurable:true,get(){const d=C.BUILDINGS[this.type],s=site(this.id);if(!s||!R.bases[this.type])return d;const n=S.totals(s);return{...d,housing:(d.housing||0)+n.housing,storage:(d.storage||0)+n.storage,powerUse:n.powerUse,score:d.score+n.score,light:n.light,production:n.production,consumes:n.consumes};}});
++  }
++  function ensure(){for(const b of g.world?.buildings.values()||[])if(base(b)&&live(b)){if(!site(b.id)){if(state.sites.length>=R.maxSites)continue;state.sites.push(S.siteInitial(b.id));}wire(b);}}
++  function pose(){const a=state.actor,b=a&&building(a.site),s=a&&site(a.site);const z=b&&s?S.height(s,a.level,base(b)):0;
++   const visibleZ=travel?travel.fromZ+(travel.toZ-travel.fromZ)*Math.min(1,travel.elapsed/travel.seconds):z;
++   return{x:g.player?.x||0,y:g.player?.y||0,z:visibleZ,site:a?.site??null,level:a?.level??-1,travel:travel?{kind:travel.kind,progress:travel.elapsed/travel.seconds}:null};
++  }
++  function entrance(b){const q=S.bounds(b),r=(b.rotation||0)%4,offset=1.1;
++   const p=r===0?{x:q.x+q.w/2,y:q.y+q.h+offset}:r===1?{x:q.x-offset,y:q.y+q.h/2}:r===2?{x:q.x+q.w/2,y:q.y-offset}:{x:q.x+q.w+offset,y:q.y+q.h/2};return{x:p.x*R.tile,y:p.y*R.tile};
++  }
++  const target=()=>state.actor?building(state.actor.site):base(g.selectedBuilding)?g.selectedBuilding:[...g.world.buildings.values()].filter(b=>base(b)&&live(b)&&dist(g.player,entrance(b))<R.workReach).sort((a,b)=>dist(g.player,a)-dist(g.player,b))[0]||null;
++  function surfaceAt(x,y,z){for(const s of state.sites){const b=building(s.id);if(!live(b)||!b.completed)continue;const q=S.bounds(b);
++   if(x<q.x*R.tile||x>=(q.x+q.w)*R.tile||y<q.y*R.tile||y>=(q.y+q.h)*R.tile)continue;
++   const level=s.decks.findIndex((d,i)=>d.progress===1&&Math.abs(S.height(s,i,base(b))-z)<.001);if(level>=0)return{s,b,level};
++  }return null;}
++  function clearAt(x,y,z,r=g.player.radius*.78){
++   if(![x,y,z,r].every(Number.isFinite)||r<0)return false;
++   for(const [dx,dy]of [[0,0],[-r,0],[r,0],[0,-r],[0,r],[-r*.71,-r*.71],[r*.71,r*.71]])if(!surfaceAt(x+dx,y+dy,z))return false;
++   for(const s of state.sites){const b=building(s.id);if(!live(b))continue;const i=s.decks.findIndex((d,k)=>d.progress===1&&Math.abs(S.height(s,k,base(b))-z)<.001);if(i<0)continue;
++    for(const m of s.decks[i].modules){const box=S.moduleBox(b,m,z);if(x+r>box.x*R.tile&&x-r<(box.x+box.w)*R.tile&&y+r>box.y*R.tile&&y-r<(box.y+box.h)*R.tile)return false;}
++   }return true;
++  }
++  function accessQuote(id,level=0,kind='stairs'){
++   const b=building(id),s=site(id);if(!can()||busy()||g.player.reload>0)return no('Libérez vos mains et terminez le rechargement.');
++   if(!live(b)||!b.completed||!s||!Number.isInteger(level)||level<-1||level>=s.decks.length||level>=0&&s.decks[level].progress!==1||!['stairs','lift'].includes(kind))return no('Palier inexistant ou chantier inachevé.');
++   if(state.actor&&state.actor.site!==id)return no('Rejoignez la cage intérieure de ce support.');
++   if(!state.actor&&level<0||state.actor?.level===level)return no('Vous êtes déjà sur ce palier.');
++   const anchor=state.actor?{x:b.x,y:b.y}:entrance(b);
++   if(dist(g.player,anchor)>R.workReach||!state.actor&&!g.workerCanWorkAt(g.player,anchor,R.workReach))return no('Rejoignez l’entrée intérieure, ou le palier central.');
++   if(kind==='lift'&&(s.lift!==1||!online(b)))return no('Ascenseur inachevé ou hors tension : utilisez les escaliers.');
++   const to=level<0?entrance(b):{x:b.x,y:b.y};if(level<0&&!groundClear(g.player,to.x,to.y)||level>=0&&!clearAt(to.x,to.y,S.height(s,level,base(b))))return no('Le palier de sortie est obstrué.');
++   const fromZ=pose().z,toZ=level<0?0:S.height(s,level,base(b));return{ok:true,b,s,level,kind,fromZ,toZ,to,seconds:Math.abs(toZ-fromZ)/(kind==='lift'?R.liftSpeed:R.stairSpeed)+R.landingSeconds};
++  }
++  function access(id,level=0,kind='stairs'){const q=accessQuote(id,level,kind);if(!q.ok)return say(q);
++   travel={...q,elapsed:0,world:g.world,health:g.player.health};g.cancelPlacement();g.releaseInputs();notice=(kind==='lift'?'Ascenseur':'Escalier intérieur')+' : progression vers '+q.toZ+' m.';return ok(notice);
++  }
++  function currentWorkSite(id){const b=building(id),s=site(id);if(!can()||busy()||g.player.reload>0)return no('Une autre action occupe vos mains.');
++   if(!live(b)||!b.completed||!s)return no('Achevez le support porteur.');
++   if(!state.actor||state.actor.site!==id)return no('Montez sur le support avant de lancer ses travaux.');
++   if(dist(g.player,{x:b.x,y:b.y})>R.workReach)return no('Rejoignez le palier central pour travailler.');return{ok:true,b,s,level:state.actor.level};
++  }
++  function moduleQuote(kind,slot,id=state.actor?.site){const q=currentWorkSite(id),d=R.modules[kind];if(!q.ok)return q;
++   if(!d||!Number.isInteger(slot)||slot<0||slot>3)return no('Équipement ou emplacement inconnu.');
++   if(g.tier.id<d.tier)return no('Âge requis : '+C.CITY_TIERS[d.tier].name+'.');
++   if(q.s.decks[q.level].modules.some(m=>m.slot===slot))return no('Cet emplacement est déjà occupé.');
++   if(state.sites.reduce((n,s)=>n+s.decks.reduce((v,d)=>v+d.modules.length,0),0)>=R.maxModules||state.nextId>=Number.MAX_SAFE_INTEGER)return no('Limite de construction atteinte.');
++   if(S.mass(q.s)+d.mass>base(q.b).capacity)return no('Charge portante dépassée : utilisez une fondation plus profonde.');
++   if(!C.canAfford(g.resources,d.cost))return no('Matériaux manquants au dépôt : '+C.resourceText(d.cost));return{...q,kind,slot,def:d,cost:d.cost};
++  }
++  function launchJob(q,kind,object,seconds){job={kind,object,id:q.b.id,level:q.level,seconds,x:g.player.x,y:g.player.y,health:g.player.health,world:g.world,elapsed:0};g.releaseInputs();notice='Travaux en cours : restez au palier central.';g.refreshMetrics(true);return ok(notice);}
++  function buildModule(kind,slot,id=state.actor?.site){const q=moduleQuote(kind,slot,id);if(!q.ok)return say(q);
++   const m={id:state.nextId++,kind,slot,progress:0,health:q.def.health,ammo:0,yaw:-Math.PI/2,pitch:0,heat:0,cooldown:0,overheated:false};C.spend(g.resources,q.cost);q.s.decks[q.level].modules.push(m);return launchJob(q,'module',m,q.def.seconds);
++  }
++  function deckQuote(id=state.actor?.site){const q=currentWorkSite(id);if(!q.ok)return q;const n=q.s.decks.length;
++   if(base(q.b).wall)return no('Les remparts portent leur chemin de ronde ; les quartiers superposés nécessitent des fondations.');
++   if(q.level!==n-1||q.s.decks.some(d=>d.progress<1))return no('Rejoignez la dernière dalle achevée.');
++   if(n>=R.maxDecks||S.height(q.s,n,base(q.b))>R.maxHeight||S.mass(q.s)+R.deckMass>base(q.b).capacity)return no('Limite de hauteur ou de charge portante atteinte.');
++   if(!C.canAfford(g.resources,R.deck.cost))return no('Matériaux requis : '+C.resourceText(R.deck.cost));return q;
++  }
++  function buildDeck(id=state.actor?.site){const q=deckQuote(id);if(!q.ok)return say(q);const d={progress:0,health:R.deck.health,modules:[]};C.spend(g.resources,R.deck.cost);q.s.decks.push(d);return launchJob(q,'deck',d,R.deck.seconds);}
++  function buildLift(id=state.actor?.site){const q=currentWorkSite(id);if(!q.ok)return say(q);if(q.s.lift!==0)return say(no('Ascenseur déjà construit ou en chantier.'));if(!C.canAfford(g.resources,R.lift.cost))return say(no('Matériaux requis : '+C.resourceText(R.lift.cost)));C.spend(g.resources,R.lift.cost);q.s.lift=Number.EPSILON;return launchJob(q,'lift',q.s,R.lift.seconds);}
++  function resume(id=state.actor?.site){const q=currentWorkSite(id);if(!q.ok)return say(q);
++   const m=q.s.decks[q.level].modules.find(m=>m.progress<1);if(m)return launchJob(q,'module',m,R.modules[m.kind].seconds);
++   const d=q.s.decks[q.level+1];if(d&&d.progress<1)return launchJob(q,'deck',d,R.deck.seconds);
++   if(q.s.lift>0&&q.s.lift<1)return launchJob(q,'lift',q.s,R.lift.seconds);return say(no('Aucun chantier à reprendre à ce palier.'));
++  }
++  function nearModule(ref){if(!ref||!online(ref.b)||ref.m.progress!==1||!state.actor||state.actor.site!==ref.s.id||state.actor.level!==ref.level)return false;
++   const p=S.slots(ref.b)[ref.m.slot];return Math.hypot(g.player.x-p.x*R.tile,g.player.y-p.y*R.tile)<=R.workReach;
++  }
++  function reload(id){const q=moduleRef(id);if(!can()||busy()||!nearModule(q)||!q.def.range||g.player.reload>0)return say(no('Rejoignez l’affût, hors tir et rechargement.'));
++   const n=Math.min(q.def.capacity-q.m.ammo,Math.floor(g.player.carry.ammo||0));if(n<=0)return say(no('Chargeur plein, ou aucune munition dans votre sac.'));
++   job={kind:'reload',id:q.s.id,level:q.level,object:q.m,seconds:R.reloadSeconds,elapsed:0,amount:n,bag:g.player.carry,x:g.player.x,y:g.player.y,health:g.player.health,world:g.world};g.releaseInputs();return ok('Ravitaillement depuis le sac : restez auprès de l’affût.');
++  }
++  function possess(id){if(controlled===id){release();return ok('Contrôle automatique rétabli.');}const q=moduleRef(id);
++   if(!can()||busy()||g.player.reload>0||!nearModule(q)||!q.def.range)return say(no('Rejoignez à pied un affût opérationnel sur ce palier.'));
++   controlled=id;view='classic';g.cancelPlacement();g.releaseInputs();return say(ok('Affût contrôlé : viser et tirer ; V change la vue, I rend le contrôle.'));
++  }
++  function setView(next){if(controlled===null||!['classic','fps'].includes(next))return false;view=next;g.input.mouseDown=false;g.input.touchFire=false;return true;}
++  function aim(yaw,pitch){const q=moduleRef(controlled);if(!q||![yaw,pitch].every(Number.isFinite))return false;q.m.yaw=angle(yaw);q.m.pitch=clamp(pitch,-1.45,1.1);return true;}
++  function muzzle(q){const p=S.slots(q.b)[q.m.slot],z=S.height(q.s,q.level,base(q.b))+R.muzzleHeight;return{x:p.x,y:p.y,z};}
++  function geometry(){const boxes=[];
++   for(const b of g.world.buildings.values())if(live(b)&&b.completed){const q=S.bounds(b),s=site(b.id),v=base(b),h=v?.height||(b.def.wall?3:R.structureHeight);
++    if(b.def.gate&&b.gateMode==='open')continue;
++    boxes.push({...q,z:0,d:h,owner:b.id,type:'structure'});
++    if(s)for(let i=0;i<s.decks.length;i++){const d=s.decks[i],z=S.height(s,i,v);if(i&&d.progress===1)boxes.push({...q,z:z-.4,d:.4,owner:b.id,type:'deck'});
++     for(const m of d.modules)boxes.push({...S.moduleBox(b,m,z),owner:b.id,module:m.id,type:'module'});
++    }
++   }return boxes;
++  }
++  function giantBox(e){const d=R.siege.kinds[e.kind];return{x:e.x/R.tile-d.radius,y:e.y/R.tile-d.radius,z:0,w:d.radius*2,h:d.radius*2,d:d.height};}
++  function aimPoint(e){return{x:e.x/R.tile,y:e.y/R.tile,z:R.siege.kinds[e.kind]?R.siege.kinds[e.kind].height*.86:e.kind==='crawler'?.3:.9};}
++  function sightQuery(origin,range,ignoreModule=null,boxes=geometry()){
++   const blackout=g.nightwatch?.isBlackout?.(),day=blackout?0:clamp(g.daylight?.()??1,0,1),lights=[];
++   const clear=(from,to,ignoredOwner=null,ignoredModule=ignoreModule)=>{const a=S.lookAt(from,to),direction=S.direction(a.yaw,a.pitch),distance=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z);return boxes.every(box=>box.owner===ignoredOwner||box.module===ignoredModule||S.rayBox(from,direction,box,Math.max(0,distance-.02))===null);};
++   if(day<1){
++    for(const l of g.nightwatch?.sources?.(false)||[])if(l.r>0)lights.push({x:l.x/R.tile,y:l.y/R.tile,z:R.eyeHeight,range:l.r/R.tile,owner:l.id??null,angle:l.angle||0,half:l.half??Math.PI});
++    for(const s of state.sites){const b=building(s.id);if(!online(b))continue;for(let level=0;level<s.decks.length;level++)for(const m of s.decks[level].modules)if(m.kind==='spotlight'&&m.progress===1){const p=S.slots(b)[m.slot];lights.push({x:p.x,y:p.y,z:S.height(s,level,base(b))+R.muzzleHeight,range:R.modules.spotlight.light/R.tile,owner:null,module:m.id,half:Math.PI});}}
++   }
++   return e=>{if(!live(e))return false;const to=aimPoint(e),distance=Math.hypot(to.x-origin.x,to.y-origin.y,to.z-origin.z);if(distance>range||!clear(origin,to))return false;
++    if(distance<=Math.max(R.nightSight,range*day))return true;
++    return lights.some(l=>Math.hypot(to.x-l.x,to.y-l.y,to.z-l.z)<=l.range&&Math.abs(angle(Math.atan2(to.y-l.y,to.x-l.x)-(l.angle||0)))<=l.half&&clear(l,to,l.owner,l.module??null));
++   };
++  }
++  function raycast(origin,yaw,pitch,range,ignoreModule=null,boxes=geometry()){
++   const dir=S.direction(yaw,pitch);let best={distance:range,type:'miss',entity:null};
++   if(dir.z<0){const d=-origin.z/dir.z;if(d>=0&&d<best.distance)best={distance:d,type:'ground',entity:null};}
++   for(const box of boxes){if(box.module===ignoreModule)continue;const d=S.rayBox(origin,dir,box,best.distance);if(d!==null&&d<best.distance)best={distance:d,type:box.type,entity:box};}
++   for(const e of g.zombies){if(!live(e))continue;const h=e.kind==='crawler'?.6:1.8,r=e.radius/R.tile,box={x:e.x/R.tile-r,y:e.y/R.tile-r,z:0,w:2*r,h:2*r,d:h};const d=S.rayBox(origin,dir,box,best.distance);if(d!==null&&d<best.distance)best={distance:d,type:'zombie',entity:e};}
++   for(const e of state.giants){const d=S.rayBox(origin,dir,giantBox(e),best.distance);if(d!==null&&d<best.distance)best={distance:d,type:'giant',entity:e};}
++   return{...best,origin,point:{x:origin.x+dir.x*best.distance,y:origin.y+dir.y*best.distance,z:origin.z+dir.z*best.distance}};
++  }
++  function hit(result,damage){if(result.type==='zombie'&&live(result.entity)){const from={x:result.origin.x*R.tile,y:result.origin.y*R.tile},applied=g.zombieBulletDamage?.(result.entity,damage,from)??damage;if(applied<damage)result.entity.shieldImpact=.12;result.entity.health-=applied;if(result.entity.health<=0)g.killZombie(result.entity,false);}
++   if(result.type==='giant'){const e=result.entity,d=R.siege.kinds[e.kind],weak=result.point.z<d.height*.18||result.point.z>d.height*.84;e.health-=damage*(weak?d.weakDamage:1);if(e.health<=0){state.giants=state.giants.filter(v=>v!==e);g.stats.kills++;notice=d.name+' abattu ; les infectés ordinaires restent actifs.';}}
++  }
++  function shoot(q){if(!online(q.b)||q.m.progress!==1||q.m.ammo<q.def.ammoPerShot||q.m.cooldown>0||q.m.overheated)return false;
++   const origin=muzzle(q),result=raycast(origin,q.m.yaw,q.m.pitch,q.def.range,q.m.id);q.m.ammo-=q.def.ammoPerShot;q.m.cooldown=1/q.def.rate;q.m.heat=Math.min(R.heatLimit,q.m.heat+q.def.heat);if(q.m.heat>=R.heatLimit)q.m.overheated=true;hit(result,q.def.damage);
++   if(q.def.splash&&result.type!=='miss')for(const e of [...g.zombies,...state.giants]){if(!live(e)||e===result.entity)continue;const to={x:e.x/R.tile,y:e.y/R.tile,z:1},d=Math.hypot(to.x-result.point.x,to.y-result.point.y,to.z-result.point.z);if(d>q.def.splash)continue;
++    const start={...result.point,z:result.point.z+.06},a=S.lookAt(start,to),r=raycast(start,a.yaw,a.pitch,d+.05,q.m.id);if(r.entity===e)hit(r,q.def.damage*(1-d/q.def.splash));
++   }
++   traces.push({from:origin,to:result.point,life:R.traceLife});if(traces.length>R.maxTraces)traces.shift();g.audio?.shoot?.('rifle');return true;
++  }
++  function fire(){const q=moduleRef(controlled);return !!q&&can()&&!g.paused&&!g.activeOverlay&&nearModule(q)&&shoot(q);}
++  function dropSite(id,height){autoTargets.clear();state.sites=state.sites.filter(s=>s.id!==id);if(job?.id===id)job=null;if(travel?.b.id===id)travel=null;
++   if(state.actor?.site!==id)return;release();state.actor=null;let point={x:g.player.x,y:g.player.y};
++   if(!groundClear(g.player,point.x,point.y)){let found=false;for(let r=R.tile;r<R.tile*12&&!found;r+=R.tile)for(let i=0;i<16;i++){const p={x:point.x+Math.cos(i*Math.PI/8)*r,y:point.y+Math.sin(i*Math.PI/8)*r};if(groundClear(g.player,p.x,p.y)){point=p;found=true;break;}}}
++   g.player.x=point.x;g.player.y=point.y;g.damagePlayer(height*R.fallDamagePerMetre);notice='Support perdu : effondrement des étages et perte de leurs équipements.';
++  }
++  function workStep(dt){if(!job)return;const j=job,b=building(j.id);if(!live(b)||g.world!==j.world||g.player.health<j.health||g.player.reload>0||dist(g.player,j)>R.workMoveTolerance||!state.actor||state.actor.site!==j.id||state.actor.level!==j.level||g.frontier?.active()||g.input.mouseDown||g.input.touchFire){job=null;notice='Travail interrompu ; chantier conservé.';return;}
++   if(j.kind==='reload'){const q=moduleRef(j.object.id);if(!nearModule(q)||g.player.carry!==j.bag){job=null;return;}j.elapsed+=dt;if(j.elapsed>=j.seconds){const n=Math.min(j.amount,Math.floor(j.bag.ammo||0),q.def.capacity-q.m.ammo);j.bag.ammo-=n;q.m.ammo+=n;job=null;notice='Ravitaillement terminé : '+n+' cartouches transférées.';}return;}
++   const key=j.kind==='lift'?'lift':'progress';j.object[key]=Math.min(1,j.object[key]+dt/j.seconds);if(j.object[key]===1){job=null;g.refreshMetrics(true);notice='Chantier achevé : '+(j.kind==='module'?R.modules[j.object.kind].name:j.kind==='deck'?R.deck.name:R.lift.name);}
++  }
++  function travelStep(dt){if(!travel)return;const t=travel;if(!live(t.b)||g.world!==t.world||!live(g.player)||g.player.health<t.health){travel=null;notice='Accès interrompu : retour au dernier palier sûr.';return;}
++   if(t.kind==='lift'&&!online(t.b)){travel=null;notice='Coupure de courant : accès interrompu. Les escaliers restent disponibles.';return;}
++   t.elapsed+=dt;if(t.elapsed<t.seconds)return;
++   if(t.level<0&&!groundClear(g.player,t.to.x,t.to.y)||t.level>=0&&!clearAt(t.to.x,t.to.y,t.toZ)){travel=null;notice='Palier devenu obstrué : trajet annulé.';return;}
++   state.actor=t.level<0?null:{site:t.b.id,level:t.level};g.player.x=t.to.x;g.player.y=t.to.y;g.player.vx=g.player.vy=0;travel=null;g.releaseInputs();notice='Palier rejoint : '+t.toZ+' m.';
++  }
++  function spawnSiege(){if(g.phase!=='assault'||g.wave<R.siege.firstWave||g.wave%R.siege.spawnWaveInterval||state.lastSiegeWave===g.wave||state.giants.length>=R.siege.maxGiants)return;
++   const wall=state.sites.map(s=>building(s.id)).find(b=>live(b)&&b.completed&&base(b).wall);if(!wall||g.tier.id<6)return;
++   state.lastSiegeWave=g.wave;const kind=g.tier.id>=10?'colossus':g.tier.id>=8?'carrier':'breaker',d=R.siege.kinds[kind],m=(d.radius+2)*R.tile,W=C.WORLD_SIZE;
++   const points=[{x:m,y:W*.25},{x:W-m,y:W*.75},{x:W*.75,y:m},{x:W*.25,y:W-m}];
++   for(let i=0;i<4;i++){const p=points[(i+g.wave)%4],probe={...p,radius:d.radius*R.tile,kind:'walker'};if(g.hostilePositionClear(probe,p.x,p.y)&&!g.visible(p.x,p.y,120,g.viewBounds())){state.giants.push({id:state.nextId++,kind,...p,health:d.health,cooldown:R.siege.interval,windup:0,target:null,yaw:0});notice=d.name+' repéré sur le front extérieur.';break;}}
++  }
++  function giantStep(dt){spawnSiege();for(const e of [...state.giants]){const d=R.siege.kinds[e.kind];let target=building(e.target);e.cooldown=Math.max(0,e.cooldown-dt);
++   if(e.windup>0){e.windup=Math.max(0,e.windup-dt);if(e.windup===0&&live(target)){const near=Math.hypot(e.x-clamp(e.x,target.left,target.right),e.y-clamp(e.y,target.top,target.bottom))/R.tile;if(near<=d.reach+d.radius){g.damageBuilding(target,d.damage*g.difficulty.enemyDamage);if(dist(g.player,e)<(d.radius+R.siege.damageRadius)*R.tile&&pose().z<=d.height)g.damagePlayer(d.damage*.3);}}continue;}
++   if(!live(target)){target=state.sites.map(s=>building(s.id)).filter(b=>live(b)&&b.completed).sort((a,b)=>dist(e,a)-dist(e,b))[0]||g.core();e.target=target?.id??null;}if(!live(target))continue;
++   const dx=target.x-e.x,dy=target.y-e.y,len=Math.hypot(dx,dy)||1;e.yaw=Math.atan2(dy,dx);
++   const reach=Math.hypot(e.x-clamp(e.x,target.left,target.right),e.y-clamp(e.y,target.top,target.bottom))/R.tile;
++   if(reach<=d.reach+d.radius){if(e.cooldown<=0){e.windup=R.siege.telegraph;e.cooldown=R.siege.interval;}continue;}
++   const step=d.speed*R.tile*dt,nx=e.x+dx/len*step,ny=e.y+dy/len*step,block=g.world.at(nx+dx/len*d.radius*R.tile,ny+dy/len*d.radius*R.tile);
++   if(block&&!block.dead&&block!==target){e.target=block.id;continue;}
++   if(g.hostilePositionClear({x:e.x,y:e.y,radius:d.radius*R.tile,kind:'walker'},nx,ny)){e.x=nx;e.y=ny;}
++  }}
++  function step(dt){if(!Number.isFinite(dt)||dt<=0||g.paused||g.activeOverlay||g.state!=='playing'||g.gameOver)return;
++   const delta=Math.min(dt,R.step);ensure();if(!live(g.player)){state.actor=null;stop('');}
++   for(const s of [...state.sites])if(!live(building(s.id)))dropSite(s.id,pose().z);
++   travelStep(delta);workStep(delta);scanClock-=delta;let boxes=null;
++   for(const s of state.sites){const b=building(s.id);if(!live(b))continue;for(let level=0;level<s.decks.length;level++)for(const m of s.decks[level].modules){const def=R.modules[m.kind];if(!def.range||m.progress!==1)continue;
++    m.cooldown=Math.max(0,m.cooldown-delta);m.heat=Math.max(0,m.heat-R.heatRecovery*delta);if(m.overheated&&m.heat<=R.heatResume)m.overheated=false;
++    const q={b,s,level,m,def};if(m.id===controlled){if(!nearModule(q)){release();continue;}if(view==='classic'){const p=muzzle(q),to={x:g.input.mouseWorldX/R.tile,y:g.input.mouseWorldY/R.tile,z:.9},a=S.lookAt(p,to);aim(a.yaw,a.pitch);}if(g.input.mouseDown||g.input.touchFire)fire();}
++    else if(online(b)&&m.ammo>=def.ammoPerShot){boxes??=geometry();const origin=muzzle(q);let enemy=autoTargets.get(m.id);
++     if(scanClock<=0){const visible=sightQuery(origin,def.range,m.id,boxes),candidates=[];
++      for(const e of [...g.zombies,...state.giants]){if(!live(e))continue;const p=aimPoint(e),distance=Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z);if(distance>def.range)continue;let index=candidates.findIndex(v=>v.distance>distance);if(index<0)index=candidates.length;if(index>=R.targetCandidates)continue;candidates.splice(index,0,{e,distance});if(candidates.length>R.targetCandidates)candidates.pop();}
++      enemy=candidates.find(v=>visible(v.e))?.e;autoTargets.set(m.id,enemy);
++     }
++     if(live(enemy)&&m.cooldown<=0&&!m.overheated){const a=S.lookAt(origin,aimPoint(enemy));m.yaw=a.yaw;m.pitch=clamp(a.pitch,-1.45,1.1);shoot(q);}
++    }
++   }}
++   if(scanClock<=0)scanClock=R.scanInterval;for(let i=traces.length-1;i>=0;i--){traces[i].life-=delta;if(traces[i].life<=0)traces.splice(i,1);}giantStep(delta);
++  }
++  const groundClear=g.friendlyPositionClear.bind(g);
++  wrap('friendlyPositionClear',(old,e,x,y)=>e===g.player&&state.actor?clearAt(x,y,pose().z,e.radius*.78):old(e,x,y));
++  wrap('moveFriendly',(old,e,dx,dy)=>{if(e!==g.player||!state.actor)return old(e,dx,dy);if(travel||controlled!==null)return;const z=pose().z,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(e.radius*.5)));for(let i=0;i<n;i++){if(clearAt(e.x+dx/n,e.y,z))e.x+=dx/n;if(clearAt(e.x,e.y+dy/n,z))e.y+=dy/n;}const s=surfaceAt(e.x,e.y,z);if(s)state.actor={site:s.s.id,level:s.level};});
++  wrap('workerCanWorkAt',(old,e,t,...args)=>e===g.player&&state.actor?false:old(e,t,...args));
++  wrap('hostileLineClear',(old,a,b,...args)=>{if((a===g.player||b===g.player)&&pose().z>2)return false;return old(a,b,...args);});
++  wrap('zombieCanClimb',(old,e,b)=>base(b)?(b.corpseLoad>base(b).height*R.climbLoadPerMetre&&old(e,b)):old(e,b));
++  wrap('selectBuild',(old,...args)=>state.actor?say(no('Redescendez au sol pour placer une nouvelle fondation.')):old(...args));
++  wrap('placeOne',(old,type,...args)=>{if(base({type})&&state.sites.length>=R.maxSites)return false;const result=old(type,...args);if(result&&R.bases[type]){ensure();g.refreshMetrics(true);}return result;});
++  wrap('updateInteraction',(old,dt)=>{if(!state.actor&&!travel)return old(dt);g.interactionText=notice||'CITÉ VERTICALE — E : accès intérieur · Préparatifs : équipements et dalles';if(g.input.pressed.has('KeyE')&&!busy()){const b=target();if(b)access(b.id,state.actor?.level>0?state.actor.level-1:-1);}});
++  wrap('updatePlayer',(old,dt)=>{if(travel||controlled!==null){g.player.shootCooldown=Math.max(0,g.player.shootCooldown-dt);g.player.meleeCooldown=Math.max(0,g.player.meleeCooldown-dt);g.player.invulnerable=Math.max(0,g.player.invulnerable-dt);g.player.vx=g.player.vy=0;
++    if(g.input.pressed.has('KeyI'))release();if(controlled!==null&&g.input.pressed.has('KeyV'))g.vertical175UI?.toggleView?.();if(!live(g.player)){state.actor=null;stop('');return old(dt);}return;}
++   return old(dt);
++  });
++  wrap('shootPlayer',(old,...args)=>{personalShot=!!state.actor;try{return old(...args);}finally{personalShot=false;}});
++  wrap('fireFriendly',(old,x,y,yaw,damage,range,...args)=>{if(!personalShot)return old(x,y,yaw,damage,range,...args);const p={x:g.player.x/R.tile,y:g.player.y/R.tile,z:pose().z+R.eyeHeight},to={x:g.input.mouseWorldX/R.tile,y:g.input.mouseWorldY/R.tile,z:.9},a=S.lookAt(p,to),result=raycast(p,a.yaw,a.pitch,range/R.tile);hit(result,damage);traces.push({from:p,to:result.point,life:R.traceLife});if(traces.length>R.maxTraces)traces.shift();});
++  wrap('updateProjectiles',(old,dt)=>{if(state.giants.length)for(const p of g.projectiles){if(p.dead||p.owner!=='friendly')continue;const speed=Math.hypot(p.vx,p.vy),origin={x:p.x/R.tile,y:p.y/R.tile,z:R.eyeHeight},result=raycast(origin,Math.atan2(p.vy,p.vx),0,speed*dt/R.tile);if(result.type==='giant'){hit(result,p.damage);p.dead=true;}}return old(dt);});
++  wrap('destroyBuilding',(old,b,...args)=>{const z=state.actor?.site===b.id?pose().z:0,result=old(b,...args);if(base(b)&&b.dead){dropSite(b.id,z);g.refreshMetrics(true);}return result;});
++  wrap('structureActionStatus',(old,action,b,...args)=>{if(base(b)&&site(b.id)&&(site(b.id).decks.length>1||site(b.id).decks.some(d=>d.modules.length)||site(b.id).lift||state.actor?.site===b.id)&&['demolish','upgrade'].includes(action))return no('Support occupé : ses étages ne peuvent pas être démontés par l’outil au sol.');return old(action,b,...args);});
++  wrap('update',(old,dt)=>{const result=old(dt);step(dt);return result;});
++  wrap('returnToMenu',(old,...args)=>{stop('');return old(...args);});
++  wrap('onEscape',(old,...args)=>{if(busy()){stop();return;}return old(...args);});
++  function overview(){const b=target(),s=b&&site(b.id),p=pose();return{summary:'Remparts, fondations et équipements reliés aux stocks et à l’électricité de D-17.',message:notice,
++   rows:[{label:'Altitude',value:p.z.toFixed(1)+' m'},{label:'Support',value:b?.def.name||'Approchez une entrée ou sélectionnez une fondation'},{label:'Charge',value:s?S.mass(s)+' / '+base(b).capacity:'—'},{label:'Paliers',value:s?s.decks.filter(d=>d.progress===1).length:'—'},{label:'Accès',value:s?.lift===1?'Escalier + ascenseur alimenté selon le réseau':'Escalier intérieur'},{label:'Travail',value:job?job.kind:travel?travel.kind:controlled!==null?'Affût manuel':'Aucun'}]};}
++  function actions(){const b=target(),s=b&&site(b.id),result=[];if(!s)return result;
++   const add=(id,label,run,description='')=>result.push({id,label,run,description,close:true});
++   if(!state.actor)add('up','Monter par l’escalier intérieur',()=>access(b.id,0));
++   else{
++    add('down','Descendre au palier inférieur',()=>access(b.id,state.actor.level>0?state.actor.level-1:-1));
++    if(s.decks[state.actor.level+1]?.progress===1)add('next','Monter au palier supérieur',()=>access(b.id,state.actor.level+1));
++    if(s.lift===1){add('lift-ground','Ascenseur : rez-de-chaussée',()=>access(b.id,-1,'lift'));if(s.decks[state.actor.level+1]?.progress===1)add('lift-up','Ascenseur : palier supérieur',()=>access(b.id,state.actor.level+1,'lift'));}
++    add('deck','Financer une dalle supplémentaire (+6 m)',()=>buildDeck(b.id),C.resourceText(R.deck.cost));add('lift','Installer l’ascenseur',()=>buildLift(b.id),C.resourceText(R.lift.cost));add('resume','Reprendre le chantier financé',()=>resume(b.id));
++    const deck=s.decks[state.actor.level],free=[0,1,2,3].find(slot=>!deck.modules.some(m=>m.slot===slot));
++    if(free!==undefined)for(const [kind,d]of Object.entries(R.modules))add('build-'+kind,'Installer : '+d.name,()=>buildModule(kind,free,b.id),C.resourceText(d.cost)+' · '+d.mass+' charge · emplacement '+(free+1));
++    for(const m of deck.modules)if(R.modules[m.kind].range&&m.progress===1){add('control-'+m.id,'Contrôler : '+R.modules[m.kind].name,()=>possess(m.id),'Rejoignez physiquement son emplacement.');add('reload-'+m.id,'Ravitailler : '+R.modules[m.kind].name,()=>reload(m.id),m.ammo+' cartouches · transfert depuis le sac.');}
++   }
++   if(busy())add('cancel','Interrompre / rendre le contrôle',()=>stop());return result;
++  }
++  const api={pose,entrance,target,surfaceAt,clearAt,accessQuote,access,moduleQuote,buildModule,deckQuote,buildDeck,buildLift,resume,reload,possess,release,setView,aim,fire,raycast,geometry,giantBox,step,overview,actions,busy,stop,sightQuery,aimPoint,
++   hasActiveSiege:()=>state.giants.length>0,snapshot:()=>copy(state),presentation:()=>({sites:state.sites,giants:state.giants,traces,controlled,view,job:job?{kind:job.kind,seconds:job.seconds,elapsed:job.elapsed}:null,notice}),moduleRef,muzzle};g.vertical175=Object.freeze(api);
++  g.expansions.register({id:'vertical175',title:'Citadelle verticale',validate:S.normalize,snapshot:api.snapshot,overview,actions,busy,
++   restore:raw=>{state=S.normalize(raw);autoTargets.clear();stop('');ensure();g.refreshMetrics(true);},reset:()=>{state=S.initial();stop('');traces.length=0;autoTargets.clear();scanClock=0;}});
++  wrap('restoreSave',(old,raw)=>{const p=raw?.player?{x:raw.player.x,y:raw.player.y}:null,result=old(raw);if(result!==false&&state.actor&&p){g.player.x=p.x;g.player.y=p.y;}return result;});
++  ensure();return api;
++ }
++ const api={install};root.DeadwallVerticalCitadel175=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root.DEADWALL&&root.document)install(root.DEADWALL);
++})(globalThis);
+diff --git a/sw.js b/sw.js
+index 2aafa28..541fec9 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,5 +1,5 @@
+-const CACHE = 'deadwall-v1.60.0-g10-contexts-and-field-services';
+-const ASSETS = ["./","index.html","styles.css","settings.css","command.css","content.css","narrative.css","squads.css","finish.css","exploration-125.css","night-gear.css","world-codex.css","expansion-ui.css","loadout129.css","command-presentation129.css","departure130.css","chronicles131.css","campaign-intro132.css","presentation132.css","succession-ui133.css","arsenal134.css","interventions134.css","barricades134.css","hud135.css","city-catalogue150.css","manifest.json","src/frontier-specialists.js","src/frontier-places.js","src/settlement-plans.js","src/frontier-geometry.js","src/seed-detail157.js","src/world-variants158.js","src/trap-art159.js","src/structure-art159.js","src/equipment-art159.js","src/actor-actions159.js","src/post-art159.js","src/expedition-sprites159.js","src/seed-detail-art157.js","src/codex3000-live-data.js","src/codex3000-runtime.js","src/region-roadkit.js","src/region-settlements.js","src/codex-context160-data.js","src/codex-context160.js","src/codex-geometry160.js","src/frontier-world.js","src/frontier-state.js","src/frontier-logistics.js","src/field-atlas-state.js","src/essential-content.js","src/essential-state.js","src/world-evolution-state.js","src/core.js","src/biomes135.js","src/geography135.js","src/world-spawns131.js","src/world-stream131.js","src/scenarios.js","src/squads.js","src/battlefield.js","src/narrative.js","src/save.js","src/assets136.js","src/building-variants157.js","src/d17-extended-variants157.js","src/d17-art149.js","src/d17-art150.js","src/d17-art152.js","src/vehicle-art152.js","src/render-cache153.js","src/display-quality153.js","src/nature-art153.js","src/world-props-art153.js","src/interior-art153.js","src/context-art160.js","src/art.js","src/tactics.js","src/profile.js","src/world-content.js","src/salvage.js","src/urban.js","src/urban-art.js","src/nightwatch.js","src/power-grid.js","src/power-grid-art.js","src/expeditions.js","src/expedition-art.js","src/fieldcraft.js","src/atlas-projection.js","src/field-atlas-art.js","src/atlas-render.js","src/frontier-routing.js","src/frontier-survey.js","src/frontier.js","src/ground135.js","src/frontier-art.js","src/frontier-care.js","src/return-routes.js","src/field-atlas.js","src/essential-ops.js","src/essential-art.js","src/world-evolution.js","src/world-evolution-art.js","src/coop.js","src/game.js","src/ui.js","src/command-ui.js","src/content-ui.js","src/narrative-ui.js","src/scenario-ui.js","src/squad-ui.js","src/battlefield-ui.js","src/night-gear.js","src/exploration-125.js","src/visibility146.js","src/actor-presentation.js","src/operations-art.js","src/world-codex-nature.js","src/world-codex-habitat.js","src/road-profiles133.js","src/world-codex-activites.js","src/world-codex-systemes.js","src/equipment-codex134.js","src/biomes-codex135.js","src/world-codex-seed157.js","src/world-codex-3000.js","src/world-codex-actions159.js","src/world-codex.js","src/expansion-kit.js","src/exploration-pack.js","src/survival-pack.js","src/fortification-pack.js","src/companions-pack.js","src/campaign-pack.js","src/defense-pack131.js","src/exploration-pack131.js","src/player-pack131.js","src/world-pack131.js","src/context-operations160.js","src/chronicles131-data.js","src/chronicles131.js","src/chronicles131-ui.js","src/expansion-ui.js","src/loadout129.js","src/loadout-ui129.js","src/command-presentation129.js","src/departure130.js","src/campaign-intro132.js","src/presentation132.js","src/hero-actions133.js","src/succession133.js","src/succession-ui133.js","src/arsenal134.js","src/arsenal-ui134.js","src/interventions134.js","src/interventions-ui134.js","src/barricades134.js","src/barricades-ui134.js","src/hud135.js","src/coordination.js","src/coordination-ui.js","src/linecare.js","src/linecare-ui.js","src/recon-art.js","src/recon.js","src/recon-ui.js","src/salvage-ui.js","src/urban-ui.js","src/city-catalogue150.js","src/city-catalogue-ui150.js","src/power-grid-ui.js","src/expeditions-ui.js","src/fieldcraft-ui.js","src/atlas-view.js","src/frontier-ui.js","src/frontier-care-ui.js","src/return-routes-ui.js","src/field-atlas-ui.js","src/essential-ui.js","src/world-evolution-ui.js","assets/icon.svg","assets/icon-192.png","assets/icon-512.png","assets/deadwall-keyart-v2.webp","assets/intro-road132.webp","assets/intro-bastion132.webp","assets/command-room132.webp","assets/buildings-atlas.webp","assets/props-atlas.webp","assets/survivors-atlas.webp","assets/commander-actions-atlas.png","assets/commander-pistol-atlas.png","assets/operations-atlas.png","assets/loadout-character129.png","assets/loadout-items129.png","assets/commander-rig130.png","assets/hero-harvest133.png","assets/hero-actions133.png","assets/infected-atlas.webp","assets/vfx-atlas.webp","assets/terrain-earth.webp","assets/defenses-atlas.webp","assets/infected-expansion-atlas.webp","assets/specialists-atlas.webp","assets/district-props-atlas.webp","assets/art136/oak.png","assets/art136/pine.png","assets/art136/willow.png","assets/art136/limestone.png","assets/art136/forest-floor.png","assets/art136/wet-ground.png","assets/art136/generator.png","assets/art136/electrical-panel.png","assets/art136/lock-chest.png","assets/art136/shotgun.png","assets/art136/crowbar.png","assets/art136/hatchet.png","assets/art136/hammer.png","assets/art136/machete.png","assets/art136/tripod.png","assets/art136/heavy-nest.png","assets/art136/bolt-nest.png","assets/art136/spike-frame.png","assets/art136/beech.png","assets/art136/birch.png","assets/art136/fir.png","assets/art136/poplar.png","assets/art136/alder.png","assets/art136/fruit.png","assets/art136/granite.png","assets/art136/schist.png","assets/art136/scree.png","assets/art137/survivor-crouch.png","assets/art137/survivor-prone.png","assets/art138/roof-metal.png","assets/art138/interior-concrete.png","assets/art139/bus.png","assets/art139/truck.png","assets/art140/van.png","assets/art140/buggy.png","assets/art141/reeds.png","assets/art141/fallen-branch.png","assets/art149/core-atlas.png","assets/art149/housing-atlas.png","assets/art149/industry-atlas.png","assets/art149/services-atlas.png","assets/art149/construction-atlas.png","assets/art149/working-yard.png","assets/art150/defense-atlas.png","assets/art150/medical-atlas.png","assets/art150/production-atlas.png","assets/art150/district-atlas.png","assets/art152/services-atlas.png","assets/art152/logistics-atlas.png","assets/art152/energy-atlas.png","assets/art152/lighting-atlas.png","assets/art152/vehicles-atlas.png","assets/art153/nature-trees-broad.png","assets/art153/nature-trees-conifer.png","assets/art153/nature-trees-wet.png","assets/art153/nature-rocks.png","assets/art153/nature-decor-green.png","assets/art153/nature-decor-forest.png","assets/art153/nature-spent.png","assets/art153/props-scenery.png","assets/art153/props-lights.png","assets/art153/props-kits.png","assets/art153/props-operations.png","assets/art153/props-resources.png","assets/art153/props-road.png","assets/art153/props-yard.png","assets/art153/interior-home-atlas.png","assets/art153/interior-service-atlas.png","assets/art153/interior-workshop-atlas.png","assets/art153/interior-utility-atlas.png","assets/art153/habitat-residential-atlas.png","assets/art153/habitat-services-atlas.png","assets/art153/habitat-ruins-atlas.png","assets/art153/interior-surfaces.svg","assets/art153/interior-vending.svg","assets/art157/roofs-atlas.png","assets/art157/yard-atlas.png","assets/art157/interior-atlas.png","assets/art157/d17-buildings-atlas.png","assets/art157/d17-alternates-a.png","assets/art157/d17-alternates-b.png","assets/art157/d17-apartment.png","assets/art157/d17-extended-c-atlas.png","assets/art157/d17-extended-d-atlas.png","assets/art157/d17-extended-e-atlas.png","assets/art158/actors-a.png","assets/art158/actors-b.png","assets/art158/actors-c.png","assets/art158/crawler.png","assets/art158/bloated.png","assets/art158/vehicles.png","assets/art158/heavy-vehicles.png","assets/art158/mechanisms.png","assets/art158/details.png","assets/art158/player-gear.png","assets/art159/traps-mechanisms-a.png","assets/art159/traps-mechanisms-b.png","assets/art159/traps-supplies-a.png","assets/art159/traps-supplies-b.png","assets/art159/structures.png","assets/art159/equipment-firearms-a.png","assets/art159/equipment-firearms-b.png","assets/art159/equipment-held-a.png","assets/art159/equipment-held-b.png","assets/art159/equipment-tools-a.png","assets/art159/equipment-tools-b.png","assets/art159/corpses.png","assets/art159/compat-allies-worker-build.png","assets/art159/compat-allies-worker-clear.png","assets/art159/compat-allies-soldier-shoot.png","assets/art159/compat-allies-soldier-melee.png","assets/art159/compat-allies-medic-heal.png","assets/art159/compat-allies-engineer-repair.png","assets/art159/compat-infected-walker.png","assets/art159/compat-infected-runner.png","assets/art159/compat-infected-armored.png","assets/art159/compat-infected-crawler-base.png","assets/art159/compat-infected-crawler-alt.png","assets/art159/compat-infected-howler.png","assets/art159/compat-infected-breacher.png","assets/art159/compat-infected-stalker.png","assets/art159/compat-infected-bloated.png","assets/art159/compat-infected-shielded.png","assets/art159/compat-infected-charger.png","assets/art159/posts-a.png","assets/art159/posts-b.png","assets/art159/expedition-sites.png"];
++const CACHE = 'deadwall-v1.60.0-g10-vertical-citadel175';
++const ASSETS = ["./","index.html","styles.css","settings.css","command.css","content.css","narrative.css","squads.css","finish.css","exploration-125.css","night-gear.css","world-codex.css","expansion-ui.css","loadout129.css","command-presentation129.css","departure130.css","chronicles131.css","campaign-intro132.css","presentation132.css","succession-ui133.css","arsenal134.css","interventions134.css","barricades134.css","hud135.css","city-catalogue150.css","vertical-citadel175.css","manifest.json","src/frontier-specialists.js","src/frontier-places.js","src/settlement-plans.js","src/frontier-geometry.js","src/seed-detail157.js","src/world-variants158.js","src/trap-art159.js","src/structure-art159.js","src/equipment-art159.js","src/actor-actions159.js","src/post-art159.js","src/expedition-sprites159.js","src/seed-detail-art157.js","src/codex3000-live-data.js","src/codex3000-runtime.js","src/region-roadkit.js","src/region-settlements.js","src/codex-context160-data.js","src/codex-context160.js","src/codex-geometry160.js","src/frontier-world.js","src/frontier-state.js","src/frontier-logistics.js","src/field-atlas-state.js","src/essential-content.js","src/essential-state.js","src/world-evolution-state.js","src/core.js","src/vertical-citadel175-state.js","src/biomes135.js","src/geography135.js","src/world-spawns131.js","src/world-stream131.js","src/scenarios.js","src/squads.js","src/battlefield.js","src/narrative.js","src/save.js","src/assets136.js","src/building-variants157.js","src/d17-extended-variants157.js","src/d17-art149.js","src/d17-art150.js","src/d17-art152.js","src/vehicle-art152.js","src/render-cache153.js","src/display-quality153.js","src/nature-art153.js","src/world-props-art153.js","src/interior-art153.js","src/context-art160.js","src/art.js","src/tactics.js","src/profile.js","src/world-content.js","src/salvage.js","src/urban.js","src/urban-art.js","src/nightwatch.js","src/power-grid.js","src/power-grid-art.js","src/expeditions.js","src/expedition-art.js","src/fieldcraft.js","src/atlas-projection.js","src/field-atlas-art.js","src/atlas-render.js","src/frontier-routing.js","src/frontier-survey.js","src/frontier.js","src/ground135.js","src/frontier-art.js","src/frontier-care.js","src/return-routes.js","src/field-atlas.js","src/essential-ops.js","src/essential-art.js","src/world-evolution.js","src/world-evolution-art.js","src/coop.js","src/game.js","src/ui.js","src/command-ui.js","src/content-ui.js","src/narrative-ui.js","src/scenario-ui.js","src/squad-ui.js","src/battlefield-ui.js","src/night-gear.js","src/exploration-125.js","src/visibility146.js","src/actor-presentation.js","src/operations-art.js","src/world-codex-nature.js","src/world-codex-habitat.js","src/road-profiles133.js","src/world-codex-activites.js","src/world-codex-systemes.js","src/equipment-codex134.js","src/biomes-codex135.js","src/world-codex-seed157.js","src/world-codex-3000.js","src/world-codex-actions159.js","src/world-codex.js","src/expansion-kit.js","src/exploration-pack.js","src/survival-pack.js","src/fortification-pack.js","src/companions-pack.js","src/campaign-pack.js","src/defense-pack131.js","src/exploration-pack131.js","src/player-pack131.js","src/world-pack131.js","src/context-operations160.js","src/vertical-citadel175.js","src/chronicles131-data.js","src/chronicles131.js","src/chronicles131-ui.js","src/expansion-ui.js","src/loadout129.js","src/loadout-ui129.js","src/command-presentation129.js","src/departure130.js","src/campaign-intro132.js","src/presentation132.js","src/hero-actions133.js","src/succession133.js","src/succession-ui133.js","src/arsenal134.js","src/arsenal-ui134.js","src/interventions134.js","src/interventions-ui134.js","src/barricades134.js","src/barricades-ui134.js","src/hud135.js","src/vertical-citadel175-render.js","src/vertical-citadel175-ui.js","src/coordination.js","src/coordination-ui.js","src/linecare.js","src/linecare-ui.js","src/recon-art.js","src/recon.js","src/recon-ui.js","src/salvage-ui.js","src/urban-ui.js","src/city-catalogue150.js","src/city-catalogue-ui150.js","src/power-grid-ui.js","src/expeditions-ui.js","src/fieldcraft-ui.js","src/atlas-view.js","src/frontier-ui.js","src/frontier-care-ui.js","src/return-routes-ui.js","src/field-atlas-ui.js","src/essential-ui.js","src/world-evolution-ui.js","assets/icon.svg","assets/icon-192.png","assets/icon-512.png","assets/deadwall-keyart-v2.webp","assets/intro-road132.webp","assets/intro-bastion132.webp","assets/command-room132.webp","assets/buildings-atlas.webp","assets/props-atlas.webp","assets/survivors-atlas.webp","assets/commander-actions-atlas.png","assets/commander-pistol-atlas.png","assets/operations-atlas.png","assets/loadout-character129.png","assets/loadout-items129.png","assets/commander-rig130.png","assets/hero-harvest133.png","assets/hero-actions133.png","assets/infected-atlas.webp","assets/vfx-atlas.webp","assets/terrain-earth.webp","assets/defenses-atlas.webp","assets/infected-expansion-atlas.webp","assets/specialists-atlas.webp","assets/district-props-atlas.webp","assets/art136/oak.png","assets/art136/pine.png","assets/art136/willow.png","assets/art136/limestone.png","assets/art136/forest-floor.png","assets/art136/wet-ground.png","assets/art136/generator.png","assets/art136/electrical-panel.png","assets/art136/lock-chest.png","assets/art136/shotgun.png","assets/art136/crowbar.png","assets/art136/hatchet.png","assets/art136/hammer.png","assets/art136/machete.png","assets/art136/tripod.png","assets/art136/heavy-nest.png","assets/art136/bolt-nest.png","assets/art136/spike-frame.png","assets/art136/beech.png","assets/art136/birch.png","assets/art136/fir.png","assets/art136/poplar.png","assets/art136/alder.png","assets/art136/fruit.png","assets/art136/granite.png","assets/art136/schist.png","assets/art136/scree.png","assets/art137/survivor-crouch.png","assets/art137/survivor-prone.png","assets/art138/roof-metal.png","assets/art138/interior-concrete.png","assets/art139/bus.png","assets/art139/truck.png","assets/art140/van.png","assets/art140/buggy.png","assets/art141/reeds.png","assets/art141/fallen-branch.png","assets/art149/core-atlas.png","assets/art149/housing-atlas.png","assets/art149/industry-atlas.png","assets/art149/services-atlas.png","assets/art149/construction-atlas.png","assets/art149/working-yard.png","assets/art150/defense-atlas.png","assets/art150/medical-atlas.png","assets/art150/production-atlas.png","assets/art150/district-atlas.png","assets/art152/services-atlas.png","assets/art152/logistics-atlas.png","assets/art152/energy-atlas.png","assets/art152/lighting-atlas.png","assets/art152/vehicles-atlas.png","assets/art153/nature-trees-broad.png","assets/art153/nature-trees-conifer.png","assets/art153/nature-trees-wet.png","assets/art153/nature-rocks.png","assets/art153/nature-decor-green.png","assets/art153/nature-decor-forest.png","assets/art153/nature-spent.png","assets/art153/props-scenery.png","assets/art153/props-lights.png","assets/art153/props-kits.png","assets/art153/props-operations.png","assets/art153/props-resources.png","assets/art153/props-road.png","assets/art153/props-yard.png","assets/art153/interior-home-atlas.png","assets/art153/interior-service-atlas.png","assets/art153/interior-workshop-atlas.png","assets/art153/interior-utility-atlas.png","assets/art153/habitat-residential-atlas.png","assets/art153/habitat-services-atlas.png","assets/art153/habitat-ruins-atlas.png","assets/art153/interior-surfaces.svg","assets/art153/interior-vending.svg","assets/art157/roofs-atlas.png","assets/art157/yard-atlas.png","assets/art157/interior-atlas.png","assets/art157/d17-buildings-atlas.png","assets/art157/d17-alternates-a.png","assets/art157/d17-alternates-b.png","assets/art157/d17-apartment.png","assets/art157/d17-extended-c-atlas.png","assets/art157/d17-extended-d-atlas.png","assets/art157/d17-extended-e-atlas.png","assets/art158/actors-a.png","assets/art158/actors-b.png","assets/art158/actors-c.png","assets/art158/crawler.png","assets/art158/bloated.png","assets/art158/vehicles.png","assets/art158/heavy-vehicles.png","assets/art158/mechanisms.png","assets/art158/details.png","assets/art158/player-gear.png","assets/art159/traps-mechanisms-a.png","assets/art159/traps-mechanisms-b.png","assets/art159/traps-supplies-a.png","assets/art159/traps-supplies-b.png","assets/art159/structures.png","assets/art159/equipment-firearms-a.png","assets/art159/equipment-firearms-b.png","assets/art159/equipment-held-a.png","assets/art159/equipment-held-b.png","assets/art159/equipment-tools-a.png","assets/art159/equipment-tools-b.png","assets/art159/corpses.png","assets/art159/compat-allies-worker-build.png","assets/art159/compat-allies-worker-clear.png","assets/art159/compat-allies-soldier-shoot.png","assets/art159/compat-allies-soldier-melee.png","assets/art159/compat-allies-medic-heal.png","assets/art159/compat-allies-engineer-repair.png","assets/art159/compat-infected-walker.png","assets/art159/compat-infected-runner.png","assets/art159/compat-infected-armored.png","assets/art159/compat-infected-crawler-base.png","assets/art159/compat-infected-crawler-alt.png","assets/art159/compat-infected-howler.png","assets/art159/compat-infected-breacher.png","assets/art159/compat-infected-stalker.png","assets/art159/compat-infected-bloated.png","assets/art159/compat-infected-shielded.png","assets/art159/compat-infected-charger.png","assets/art159/posts-a.png","assets/art159/posts-b.png","assets/art159/expedition-sites.png"];
+ self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
+ const OPTIONAL_ASSETS = ["assets/art160/civil-rail.png","assets/art160/water-port.png","assets/art160/shore-services.png"];
+ const CACHE_PREFIX = 'deadwall-v';
+diff --git a/tests/vertical-citadel175.test.cjs b/tests/vertical-citadel175.test.cjs
+new file mode 100644
+index 0000000..d9c09f9
+--- /dev/null
++++ b/tests/vertical-citadel175.test.cjs
+@@ -0,0 +1,42 @@
++'use strict';
++const test=require('node:test'),assert=require('node:assert/strict');
++const {boot127}=require('./helpers/expansions127.cjs');
++const C=require('../src/core.js'),S=require('../src/vertical-citadel175-state.js'),V=require('../src/vertical-citadel175.js'),R=C.VerticalCitadel175;
++const clone=o=>JSON.parse(JSON.stringify(o));
++const step=(g,t)=>{for(let n=0;n<t-.000001;n+=.1)g.vertical175.step(Math.min(.1,t-n));};
++const saved=g=>{const data=clone(g.serialize());delete data.timestamp;return data;};
++function boot(advanced=true){const {game:g}=boot127();V.install(g);g.startNew('standard','17117');if(advanced){const d=g.serialize();d.urban.peakScore=2200;d.urban.progression151={version:1,age:10};d.resources={wood:3000,scrap:3000,stone:3000,food:3000,fuel:2000,ammo:3000,medicine:50};assert.equal(g.restoreSave(d),true);}return g;}
++function support(g,type='verticalFoundation6'){
++ for(let x=38;x<85;x+=2)for(let y=38;y<85;y+=2)if(g.world.placement(C.BUILDINGS[type],x,y,0).valid){assert.equal(g.placeOne(type,x,y),true);const b=g.world.atCell(x,y);assert.equal(b.type,type);
++  // Declared fixture: native paid placement, followed by instant base completion.
++  // Upper construction, travel, ammo and damage use unmodified production controllers.
++  b.progress=1;b.health=b.maxHealth;g.refreshMetrics(true);const p=g.vertical175.entrance(b);g.player.x=p.x;g.player.y=p.y;assert.equal(g.friendlyPositionClear(g.player,p.x,p.y),true);return b;
++ }throw Error('No legal native support footprint in fixture');
++}
++function ascend(g,b,level=0){const q=g.vertical175.accessQuote(b.id,level);assert.equal(q.ok,true,q.reason);assert.equal(g.vertical175.access(b.id,level).ok,true);step(g,q.seconds+.1);assert.equal(g.vertical175.pose().level,level);}
++function gun(g,b,kind='sentry',slot=0){if(!g.vertical175.pose().site)ascend(g,b);g.player.x=b.x;g.player.y=b.y;assert.equal(g.vertical175.buildModule(kind,slot).ok,true);step(g,R.modules[kind].seconds+.1);const m=g.vertical175.snapshot().sites.find(s=>s.id===b.id).decks[g.vertical175.pose().level].modules.find(m=>m.slot===slot);const p=S.slots(b)[slot],d=R.modules[kind];g.player.x=p.x*32+(d.size[0]/2)*32+13;g.player.y=p.y*32;assert.equal(g.vertical175.clearAt(g.player.x,g.player.y,g.vertical175.pose().z),true);return m.id;}
++function target(g,q){g.spawnZombie('walker');const z=g.zombies.at(-1),origin=g.vertical175.muzzle(q);z.x=origin.x*32;z.y=(origin.y-35)*32;z.health=z.maxHealth;g.rebuildBuckets();return z;}
++
++test('175 legacy campaign round trip is additive and does not populate a citadel',()=>{const g=boot(false),before=saved(g);assert.deepEqual(g.vertical175.snapshot(),S.initial());assert.equal(g.restoreSave(g.serialize()),true);assert.deepEqual(saved(g),before);assert.equal(g.tier.id,0);});
++test('175 native age gate refuses a late wall without spending',()=>{const g=boot(false),before=clone(g.resources);assert.equal(g.placeOne('rampart48',38,56),false);assert.deepEqual(g.resources,before);assert.equal(g.vertical175.snapshot().sites.length,0);});
++test('175 quotes and renderable geometry do not mutate saved simulation',()=>{const g=boot(),b=support(g),before=saved(g);g.vertical175.accessQuote(b.id);g.vertical175.geometry();g.vertical175.overview();g.vertical175.actions();assert.deepEqual(saved(g),before);});
++test('175 remote access and unfinished supports cannot be used',()=>{const g=boot(),b=support(g);g.player.x+=300;assert.equal(g.vertical175.access(b.id).ok,false);const p=g.vertical175.entrance(b);Object.assign(g.player,p);b.progress=.5;assert.equal(g.vertical175.access(b.id).ok,false);});
++test('175 stairs take active time, stop in pause, and save at the last safe landing',()=>{const g=boot(),b=support(g);assert.equal(g.vertical175.access(b.id).ok,true);step(g,1);assert.ok(g.vertical175.pose().travel);const z=g.vertical175.pose().z;g.paused=true;step(g,20);assert.equal(g.vertical175.pose().z,z);g.paused=false;const checkpoint=g.serialize();assert.equal(checkpoint.expansions127.modules.vertical175.actor,null);assert.equal(g.restoreSave(checkpoint),true);assert.equal(g.vertical175.pose().z,0);ascend(g,g.world.buildings.get(b.id));assert.equal(g.vertical175.pose().z,6);assert.equal(g.restoreSave(g.serialize()),true);assert.equal(g.vertical175.pose().z,6);});
++test('175 upper-floor movement cannot fall across an unsupported edge or enter modules',()=>{const g=boot(),b=support(g);ascend(g,b);g.moveFriendly(g.player,5000,0);assert.ok(g.player.x<b.right);assert.ok(g.vertical175.clearAt(g.player.x,g.player.y,6));assert.equal(g.vertical175.clearAt(b.right+50,b.y,6),false);g.player.x=b.x;g.player.y=b.y;const id=gun(g,b),m=g.vertical175.moduleRef(id).m,p=S.slots(b)[m.slot];assert.equal(g.vertical175.clearAt(p.x*32,p.y*32,6),false);});
++test('175 financed construction keeps partial progress after interruption and pays once',()=>{const g=boot(),b=support(g);ascend(g,b);const before=clone(g.resources);assert.equal(g.vertical175.buildModule('quarters',0).ok,true);assert.equal(g.resources.wood,before.wood-R.modules.quarters.cost.wood);step(g,4);g.player.health--;step(g,.1);assert.equal(g.vertical175.busy(),false);const progress=g.vertical175.snapshot().sites[0].decks[0].modules[0].progress;assert.ok(progress>0&&progress<1);assert.equal(g.restoreSave(g.serialize()),true);assert.equal(g.vertical175.resume().ok,true);step(g,30);assert.equal(g.resources.wood,before.wood-R.modules.quarters.cost.wood);assert.equal(g.vertical175.snapshot().sites[0].decks[0].modules[0].progress,1);});
++test('175 completed elevated housing is counted by the existing economy exactly once',()=>{const g=boot(),b=support(g);ascend(g,b);const housing=g.housing;assert.equal(g.vertical175.buildModule('quarters',0).ok,true);g.refreshMetrics();assert.equal(g.housing,housing);step(g,30);g.refreshMetrics();assert.equal(g.housing,housing+12);g.refreshMetrics();assert.equal(g.housing,housing+12);assert.equal(g.restoreSave(g.serialize()),true);assert.equal(g.housing,housing+12);});
++test('175 extra floors are inaccessible before completion and independently walkable after',()=>{const g=boot(),b=support(g);ascend(g,b);assert.equal(g.vertical175.buildDeck().ok,true);assert.equal(g.vertical175.access(b.id,1).ok,false);step(g,36);ascend(g,b,1);assert.equal(g.vertical175.pose().z,12);assert.equal(g.vertical175.buildModule('storage',0).ok,true);step(g,22);assert.equal(g.restoreSave(g.serialize()),true);assert.equal(g.vertical175.pose().z,12);});
++test('175 an unfinished or unpowered elevator is refused; stairs remain available',()=>{const g=boot(),b=support(g);ascend(g,b);assert.equal(g.vertical175.access(b.id,-1,'lift').ok,false);assert.equal(g.vertical175.buildLift().ok,true);step(g,27);b.powered=false;assert.equal(g.vertical175.access(b.id,-1,'lift').ok,false);assert.equal(g.vertical175.accessQuote(b.id,-1,'stairs').ok,true);});
++test('175 a power failure interrupts lift travel without teleporting to the destination',()=>{const g=boot(),b=support(g);ascend(g,b);assert.equal(g.vertical175.buildLift().ok,true);step(g,26);assert.equal(g.vertical175.access(b.id,-1,'lift').ok,true);step(g,.5);b.powered=false;step(g,.1);assert.equal(g.vertical175.pose().z,6);assert.equal(g.vertical175.pose().travel,null);});
++test('175 empty guns do not fire and supply transfers finite rounds from the carried bag only',()=>{const g=boot(),b=support(g),id=gun(g,b);g.player.carry.ammo=31;const stock=g.resources.ammo;assert.equal(g.vertical175.possess(id).ok,true);assert.equal(g.vertical175.fire(),false);g.vertical175.release();assert.equal(g.vertical175.reload(id).ok,true);step(g,5);assert.equal(g.player.carry.ammo,0);assert.equal(g.vertical175.moduleRef(id).m.ammo,31);assert.equal(g.resources.ammo,stock);});
++test('175 FPS and classic use the same ammunition, ray obstruction and native enemy health',()=>{const g=boot(),b=support(g),id=gun(g,b),q=g.vertical175.moduleRef(id);q.m.ammo=30;const z=target(g,q),to={x:z.x/32,y:z.y/32,z:.9},a=S.lookAt(g.vertical175.muzzle(q),to);assert.equal(g.vertical175.possess(id).ok,true);g.vertical175.aim(a.yaw,a.pitch);const hp=z.health;assert.equal(g.vertical175.fire(),true);assert.equal(z.health,hp-R.modules.sentry.damage);assert.equal(q.m.ammo,29);assert.equal(g.vertical175.setView('fps'),true);q.m.cooldown=0;g.vertical175.aim(a.yaw,a.pitch);assert.equal(g.vertical175.fire(),true);assert.equal(q.m.ammo,28);assert.equal(z.health,hp-2*R.modules.sentry.damage);});
++test('175 heat and loss of power block the same possessed weapon',()=>{const g=boot(),b=support(g),id=gun(g,b),q=g.vertical175.moduleRef(id);q.m.ammo=100;assert.equal(g.vertical175.possess(id).ok,true);q.m.overheated=true;assert.equal(g.vertical175.fire(),false);q.m.overheated=false;b.powered=false;assert.equal(g.vertical175.fire(),false);assert.equal(q.m.ammo,100);});
++test('175 destroyed support removes its attachments, releases control and removes economic capacity',()=>{const g=boot(),b=support(g);ascend(g,b);const housing=g.housing;assert.equal(g.vertical175.buildModule('quarters',0).ok,true);step(g,28);assert.equal(g.housing,housing+12);const id=gun(g,b,'sentry',1);assert.equal(g.vertical175.possess(id).ok,true);g.destroyBuilding(b);assert.equal(g.vertical175.presentation().controlled,null);assert.equal(g.vertical175.pose().site,null);assert.equal(g.vertical175.snapshot().sites.length,0);assert.equal(g.housing,housing);assert.doesNotThrow(()=>S.normalize(g.vertical175.snapshot(),g.serialize()));});
++test('175 strict validation rejects orphan, duplicate-slot, nonfinite and unsupported saves transactionally',()=>{const g=boot(),b=support(g);gun(g,b);const good=clone(g.serialize()),before=saved(g);const variants=[d=>d.expansions127.modules.vertical175.sites[0].id=999999,d=>d.expansions127.modules.vertical175.actor.level=5,d=>d.expansions127.modules.vertical175.sites[0].decks[0].modules[0].ammo=Infinity,d=>d.expansions127.modules.vertical175.sites[0].decks[0].modules.push(clone(d.expansions127.modules.vertical175.sites[0].decks[0].modules[0]))];for(const mutate of variants){const d=clone(good);mutate(d);assert.throws(()=>g.restoreSave(d));assert.deepEqual(saved(g),before);}});
++test('175 shared ray geometry blocks another deck and handles parallel and inside-origin rays',()=>{const box={x:0,y:0,z:0,w:2,h:2,d:2};assert.equal(S.rayBox({x:-1,y:1,z:1},{x:1,y:0,z:0},box,10),1);assert.equal(S.rayBox({x:-1,y:3,z:1},{x:1,y:0,z:0},box,10),null);assert.equal(S.rayBox({x:1,y:1,z:1},{x:0,y:0,z:1},box,10),0);const floor={x:-5,y:-5,z:10,w:10,h:10,d:.4};assert.equal(S.rayBox({x:0,y:0,z:8},{x:0,y:0,z:1},floor,30),2);});
++test('175 a giant still alive prevents premature native assault completion',()=>{const g=boot(),b=support(g,'rampart12');const d=g.serialize(),v=d.expansions127.modules.vertical175;v.nextId=2;v.giants=[{id:1,kind:'breaker',x:600,y:600,health:700,cooldown:6,windup:0,target:b.id,yaw:0}];assert.equal(g.restoreSave(d),true);g.phase='assault';g.spawnQueue=[];g.pendingSpawns=C.normalizeSpawnCounts();g.zombies=[];g.updateDirector(.01);assert.equal(g.phase,'assault');assert.equal(g.vertical175.hasActiveSiege(),true);});
++test('175 anchored supports cannot be moved or rotated by ground fieldcraft',()=>{const g=boot(),b=support(g);assert.equal(g.fieldcraft.proposal(b,b.gx+2,b.gy,0).ok,false);assert.equal(g.fieldcraft.proposal(b,b.gx,b.gy,1,'rotate').ok,false);});
++test('175 shared sights respect darkness and structural occlusion without changing state',()=>{const g=boot(),b=support(g),id=gun(g,b),q=g.vertical175.moduleRef(id),z=target(g,q),from=g.vertical175.muzzle(q);const before=saved(g);assert.equal(g.vertical175.sightQuery(from,70,id,[])(z),true);g.daylight=()=>0;assert.equal(g.vertical175.sightQuery(from,70,id,[])(z),false);g.daylight=()=>1;const wall={x:from.x-2,y:from.y-10,z:0,w:4,h:1,d:20,owner:1000,type:'structure'};assert.equal(g.vertical175.sightQuery(from,70,id,[wall])(z),false);assert.deepEqual(saved(g),before);});
++test('175 direct upper-floor fire preserves the native front shield damage reduction',()=>{const g=boot(),b=support(g),id=gun(g,b),q=g.vertical175.moduleRef(id);q.m.ammo=10;g.spawnZombie('shielded');const z=g.zombies.at(-1),from=g.vertical175.muzzle(q);z.x=from.x*32;z.y=(from.y-35)*32;z.facing=Math.atan2(from.y*32-z.y,from.x*32-z.x);g.rebuildBuckets();const initial=z.health,a=S.lookAt(from,{x:z.x/32,y:z.y/32,z:.9});assert.equal(g.vertical175.possess(id).ok,true);g.vertical175.aim(a.yaw,a.pitch);assert.equal(g.vertical175.fire(),true);assert.equal(z.health,initial-R.modules.sentry.damage*C.ENEMY_RULES.shield.damageMultiplier);});
++test('175 automatic fire cadence is independent of target acquisition frequency',()=>{const g=boot(),b=support(g),id=gun(g,b),q=g.vertical175.moduleRef(id);q.m.ammo=100;const z=target(g,q);z.health=10000;step(g,.35);q.m.ammo=100;q.m.cooldown=0;for(let i=0;i<100;i++)g.vertical175.step(.01);assert.equal(q.m.ammo,95);});
++test('175 invalid automatic legacy support synthesis cannot exceed registry limits',()=>{const buildings=Array.from({length:R.maxSites+1},(_,i)=>({id:i+1,type:'rampart12',health:100,progress:1}));assert.throws(()=>S.normalize(undefined,{buildings}));});
+diff --git a/vertical-citadel175.css b/vertical-citadel175.css
+new file mode 100644
+index 0000000..606122b
+--- /dev/null
++++ b/vertical-citadel175.css
+@@ -0,0 +1 @@
++#vertical175bar{position:fixed;z-index:34;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));display:flex;gap:5px;align-items:center;max-width:calc(100vw - 24px);padding:6px 8px;border:1px solid #8a8765;border-radius:5px;background:rgba(19,28,23,.94);color:#e6dabb;font:600 11px system-ui;box-shadow:0 4px 18px #0008;pointer-events:auto}#vertical175bar[hidden],#vertical175fps[hidden],#vertical175bar button[hidden]{display:none!important}#vertical175bar button{min-height:34px;padding:5px 9px;background:#354438;color:#eee4c8;border:1px solid #788168;border-radius:3px;font:700 10px system-ui;white-space:nowrap}#vertical175bar span{white-space:nowrap;margin:0 5px}#vertical175bar button:focus-visible{outline:3px solid #ecce72;outline-offset:2px}#vertical175bar.is-fps{z-index:72;bottom:calc(18px + env(safe-area-inset-bottom))}#vertical175fps{position:fixed;inset:0;z-index:70;background:#111b15;touch-action:none}#vertical175canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}#vertical175status{position:absolute;top:calc(18px + env(safe-area-inset-top));left:20px;right:20px;color:#f4e5b5;background:#15261ce8;padding:12px 18px;border-left:3px solid #bfa669;font:600 13px system-ui;pointer-events:none}.v175-cross{position:absolute;left:50%;top:50%;width:22px;height:22px;border:1px solid #eedeb78c;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}.v175-cross:after,.v175-cross:before{content:'';position:absolute;background:#f3e5c3}.v175-cross:before{left:10px;top:-9px;width:1px;height:38px}.v175-cross:after{top:10px;left:-9px;height:1px;width:38px}#vertical175fire{position:absolute;right:24px;bottom:110px;border:2px solid #bca672;border-radius:50%;width:72px;height:72px;background:#273b2ece;color:#eddbb0;font:700 13px system-ui;touch-action:none}@media(max-width:600px){#vertical175bar{bottom:calc(176px + env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:center;width:max-content}#vertical175bar span{font-size:10px}#vertical175bar button{min-height:40px;font-size:10px}#vertical175status{font-size:11px;left:10px;right:10px;padding:9px}.v175-cross{width:18px;height:18px}}@media(max-height:480px){#vertical175bar:not(.is-fps){bottom:72px;left:auto;right:12px;transform:none}#vertical175fire{bottom:85px;width:58px;height:58px}}
+
+diff --git a/.github/workflows/vertical-citadel-175.yml b/.github/workflows/vertical-citadel-175.yml
+new file mode 100644
+index 0000000..93552e3
+--- /dev/null
++++ b/.github/workflows/vertical-citadel-175.yml
+@@ -0,0 +1,70 @@
++name: Vertical Citadel 175
++on:
++  push:
++    branches: [feat/vertical-citadel-175]
++concurrency:
++  group: vertical175-reviewed-integration
++  cancel-in-progress: false
++permissions:
++  contents: read
++jobs:
++  reviewed-integration:
++    if: github.repository == 'darknigthmare/deadwall-last-enclosure' && github.ref == 'refs/heads/feat/vertical-citadel-175'
++    runs-on: ubuntu-latest
++    timeout-minutes: 60
++    permissions:
++      contents: write
++    defaults:
++      run:
++        shell: bash
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          ref: ${{ github.sha }}
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 24
++      - name: Materialize only the hash-reviewed integration
++        run: |
++          mkdir -p /tmp/vertical175-qa
++          node scripts/integrate-vertical175.cjs | tee /tmp/vertical175-qa/integration.json
++          node --test tests/vertical-citadel175.test.cjs | tee /tmp/vertical175-qa/targeted-tests.log
++          npm run build | tee /tmp/vertical175-qa/build.log
++      - name: Commit exact integration to this feature branch only
++        env:
++          EXPECTED_HEAD: ${{ github.sha }}
++        run: |
++          set -euo pipefail
++          git add -- desktop/policy.cjs index.html scripts/build.mjs scripts/server.mjs src/core.js src/expansion-kit.js src/expansion-ui.js src/fieldcraft.js src/game.js sw.js
++          if ! git diff --cached --quiet; then
++            actual=$(git ls-remote origin refs/heads/feat/vertical-citadel-175 | cut -f1)
++            test "$actual" = "$EXPECTED_HEAD"
++            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'feat(citadel): connect hash-reviewed vertical runtime to native game'
++            git push origin HEAD:refs/heads/feat/vertical-citadel-175
++          fi
++          git rev-parse HEAD | tee /tmp/vertical175-qa/TESTED_HEAD.txt
++      - name: Install locked test prerequisites
++        env:
++          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
++        run: npm ci
++      - name: Install browser for actual WebGL qualification
++        run: npx playwright install --with-deps chromium
++      - name: Browser integration and FPS qualification
++        run: node scripts/qa-vertical175.mjs
++      - name: Preserve targeted and browser results before full checks
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: vertical175-browser-${{ github.sha }}
++          path: /tmp/vertical175-qa/
++          retention-days: 14
++      - name: Complete existing project checks
++        if: ${{ !cancelled() }}
++        run: npm run check 2>&1 | tee /tmp/vertical175-qa/full-check.log
++      - name: Preserve exact test results
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: vertical175-validation-${{ github.sha }}
++          path: /tmp/vertical175-qa/
++          retention-days: 14

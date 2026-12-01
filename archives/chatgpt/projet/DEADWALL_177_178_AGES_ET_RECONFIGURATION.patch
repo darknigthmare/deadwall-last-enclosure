@@ -1,0 +1,1170 @@
+diff --git a/docs/vertical175/AGES_177.md b/docs/vertical175/AGES_177.md
+new file mode 100644
+index 0000000..88542fe
+--- /dev/null
++++ b/docs/vertical175/AGES_177.md
+@@ -0,0 +1,117 @@
++# Les Enceintes du Ciel — tous les âges et maintenance 177
++
++## Source et périmètre
++
++Suite de la PR #6, branche `feat/vertical-citadel-175`, base `3bcd2bd9d91653e7048ee91509e80f3d5afaaa98`. La variante #7 reste indépendante. Aucune fusion de main ni mise en production. Les ajouts 175 et 176 sont conservés.
++
++**28 nouveaux supports et 22 nouveaux équipements**, soit **39 supports et 31 équipements** dans le catalogue vertical cumulatif. Chacun des onze âges possède des ouvrages constructibles et des équipements utilisables ; une page de catalogue ne débloque jamais un âge. Valeurs autoritaires : `src/core.js`, `VerticalCitadel175` et `VerticalAges177`.
++
++## Progression réelle
++
++| Âge | Plafond de financement de nouvelles dalles | Supports déblocables | Équipements déblocables |
++|---|---:|---:|---:|
++| 0 — REFUGE | 2 m | 1 | 2 |
++| 1 — CAMP FORTIFIÉ | 3 m | 4 | 2 |
++| 2 — AVANT-POSTE | 6 m | 4 | 2 |
++| 3 — FORTERESSE | 12 m | 4 | 4 |
++| 4 — VILLE | 18 m | 2 | 5 |
++| 5 — GRANDE VILLE | 24 m | 4 | 3 |
++| 6 — MÉTROPOLE | 30 m | 4 | 4 |
++| 7 — GRANDE MÉTROPOLE | 42 m | 4 | 3 |
++| 8 — MÉGAVILLE I | 48 m | 4 | 2 |
++| 9 — MÉGAVILLE II | 60 m | 4 | 2 |
++| 10 — MÉGAVILLE III | 72 m | 4 | 2 |
++
++Ces plafonds ne confisquent pas les paliers déjà construits dans une sauvegarde ancienne. La plateforme de récupération de 2 m et l'estrade de 3 m restent à un seul palier, sans ascenseur. Le socle d'atelier de 6 m et le socle de redoute de 12 m acceptent deux paliers. La fondation logistique accepte quatre paliers. Les fondations historiques gardent six paliers. La fondation finale de 36 m accepte sept paliers, jusqu'à 72 m, toujours sous contrainte de charge. Les remparts ont un chemin de ronde et ne superposent pas de quartiers.
++
++Les ascenseurs commencent à Ville, ou plus tard pour les supports avancés. Les escaliers restent utilisables avant ce déblocage et en cas de panne. Les grandes emprises exigent de déblayer les ressources ; aucune collision n'est supprimée pour imposer un placement.
++
++## Nouveaux supports
++
++| Identifiant | Ouvrage | Âge | Dimensions au sol | Charge | Coût |
++|---|---|---:|---|---:|---|
++| lookout2a177 | Plateforme de récupération — 2 m | 0 | 6 × 6 m | 35 | B 55 · F 15 |
++| rampart3a177 | Rempart de charpente — 3 m | 1 | 12 × 6 m | 65 | B 115 · F 35 |
++| gate3a177 | Porte de charpente — 3 m | 1 | 6 × 6 m | 65 | B 133 · F 41 |
++| bastion3a177 | Bastion de charpente — 3 m | 1 | 6 × 6 m | 85 | B 125 · F 38 |
++| timberDeck3a177 | Estrade de camp — 3 m | 1 | 8 × 8 m | 85 | B 110 · F 40 |
++| rampart6a177 | Rempart d’acier — 6 m | 2 | 12 × 6 m | 120 | F 135 · P 55 |
++| gate6a177 | Porte d’acier — 6 m | 2 | 6 × 6 m | 120 | F 156 · P 64 |
++| bastion6a177 | Bastion d’acier — 6 m | 2 | 6 × 6 m | 140 | F 146 · P 60 |
++| workDeck6a177 | Socle d’atelier — 6 m | 2 | 10 × 10 m | 160 | B 65 · F 160 · P 85 |
++| refugeDeck12a177 | Socle de redoute — 12 m | 3 | 12 × 12 m | 240 | F 180 · P 330 |
++| freightDeck12a177 | Fondation logistique — 12 m | 4 | 16 × 12 m | 380 | F 230 · P 420 |
++| rampart18a177 | Rempart de grande ville — 18 m | 5 | 12 × 6 m | 195 | F 195 · P 380 |
++| gate18a177 | Porte de grande ville — 18 m | 5 | 6 × 6 m | 195 | F 225 · P 437 |
++| bastion18a177 | Bastion de grande ville — 18 m | 5 | 6 × 6 m | 215 | F 211 · P 411 |
++| districtDeck12a177 | Fondation de quartier — 12 m | 5 | 16 × 16 m | 450 | F 280 · P 510 |
++| rampart36a177 | Rempart de grande métropole — 36 m | 7 | 12 × 6 m | 280 | F 380 · P 760 |
++| gate36a177 | Porte de grande métropole — 36 m | 7 | 6 × 6 m | 280 | F 437 · P 874 |
++| bastion36a177 | Bastion de grande métropole — 36 m | 7 | 6 × 6 m | 300 | F 411 · P 821 |
++| metroDeck18a177 | Fondation de grande métropole — 18 m | 7 | 16 × 16 m | 600 | F 450 · P 850 |
++| megaDeck24a177 | Fondation de mégaville — 24 m | 8 | 20 × 20 m | 720 | F 630 · P 1150 |
++| rampart60a177 | Rempart de mégaville II — 60 m | 9 | 16 × 8 m | 420 | F 760 · P 1450 |
++| gate60a177 | Porte de mégaville II — 60 m | 9 | 8 × 8 m | 420 | F 874 · P 1668 |
++| bastion60a177 | Bastion de mégaville II — 60 m | 9 | 8 × 8 m | 440 | F 821 · P 1566 |
++| megaDeck30a177 | Fondation de mégaville II — 30 m | 9 | 20 × 20 m | 900 | F 850 · P 1550 |
++| rampart72a177 | Rempart de mégaville III — 72 m | 10 | 16 × 8 m | 520 | F 1050 · P 1900 |
++| gate72a177 | Porte de mégaville III — 72 m | 10 | 8 × 8 m | 520 | F 1208 · P 2185 |
++| bastion72a177 | Bastion de mégaville III — 72 m | 10 | 8 × 8 m | 540 | F 1134 · P 2052 |
++| megaDeck36a177 | Fondation de mégaville III — 36 m | 10 | 24 × 24 m | 1120 | F 1150 · P 2100 |
++
++## Nouveaux équipements
++
++| Identifiant | Équipement | Âge | Charge | Coût | Usage réel |
++|---|---|---:|---:|---|---|
++| fieldCache177 | Caisse de récupération | 0 | 6 | B 25 · F 8 | +80 stockage/ressource |
++| handRifle177 | Affût de fusil manuel | 0 | 4 | B 20 · F 25 | manuel uniquement, sans courant, 45 m / 30 cartouches |
++| watchCabin177 | Abri de guetteurs | 1 | 10 | B 65 · F 25 | +4 logements |
++| handMachineGun177 | Mitrailleuse sur trépied | 1 | 10 | B 30 · F 65 | manuel uniquement, sans courant, 55 m / 75 cartouches |
++| steelLocker177 | Réserve métallique | 2 | 18 | B 35 · F 70 | +220 stockage/ressource |
++| handSupport177 | Affût lourd à manivelle | 2 | 18 | B 35 · F 110 · P 25 | manuel uniquement, sans courant, 70 m / 24 cartouches |
++| aidPost177 | Poste de secours de rempart | 3 | 20 | B 55 · F 75 · + 8 | 16 PV / 1 médicament(s) portés |
++| signalLamp177 | Feu de veille orienté | 3 | 4 | F 35 · C 3 | éclairage 260 unités locales |
++| freightReserve177 | Réserve de palier renforcée | 4 | 26 | B 75 · F 110 · P 35 | +450 stockage/ressource |
++| terraceGarden177 | Potager de terrasse | 4 | 16 | B 100 · F 65 · P 40 | production {"food":0.18} |
++| recyclingDeck177 | Atelier de récupération d’étage | 5 | 28 | F 140 · P 65 · C 12 | production {"scrap":0.22} |
++| handPrecision177 | Affût de précision manuel | 5 | 18 | F 175 · P 50 | manuel uniquement, sans courant, 130 m / 48 cartouches |
++| metroQuarters177 | Habitat de métropole | 6 | 52 | B 200 · F 170 · P 140 | +28 logements |
++| deepReserve177 | Réserve métropolitaine | 6 | 65 | B 150 · F 160 · P 110 | +1400 stockage/ressource |
++| hydroponic177 | Cultures de grande métropole | 7 | 46 | B 170 · F 240 · P 140 · C 25 | production {"food":0.8} |
++| crossBattery177 | Batterie de couverture rapprochée | 7 | 40 | F 265 · P 120 | automatique et contrôlable, 90 m / 320 cartouches |
++| armoredAid177 | Poste de triage blindé | 8 | 48 | F 230 · P 190 · + 22 | 40 PV / 2 médicament(s) portés |
++| longSearchlight177 | Projecteur de front | 8 | 16 | F 140 · P 60 · C 12 | éclairage 650 unités locales |
++| megaQuarters177 | Habitat de mégaville II | 9 | 85 | B 380 · F 350 · P 320 | +60 logements |
++| megaArsenal177 | Arsenal d’étage de mégaville II | 9 | 70 | F 420 · P 260 · C 45 | production {"ammo":1.2} |
++| megaFarm177 | Complexe nourricier supérieur | 10 | 90 | B 380 · F 440 · P 300 · C 50 | production {"food":1.3} |
++| siegeBattery177 | Batterie de siège de mégaville III | 10 | 70 | F 620 · P 360 · C 35 | automatique et contrôlable, 180 m / 240 cartouches |
++
++## Maintenance et soins
++
++Depuis **Citadelle → Entretien et soins**, approcher physiquement l'équipement sur son étage. La réparation rend au plus 250 PV en huit secondes actives et prélève à la fin les matériaux de construction au prorata des dégâts réparés. Déplacement, blessure, dommages sur l'équipement ou perte de support annulent le service sans paiement. Une pause suspend le délai ; une sauvegarde ne termine pas un service en cours.
++
++Le démontage exige une prévisualisation puis une confirmation. Un changement d'état ou de stock invalide la confirmation. Le démontage dure dix secondes actives ; il retire réellement capacités et occupation. La récupération de matériaux est de 35 % au prorata de l'intégrité, plafonnée à l'espace du dépôt après retrait. Les seules cartouches récupérables sont celles réellement contenues dans l'affût. Une réserve dont la suppression ferait perdre des stocks existants ne peut pas être démontée avant réduction des stocks. La destruction hostile n'accorde pas cette récupération.
++
++Le poste de secours et le triage blindé soignent le commandant présent, avec médicaments du sac et alimentation électrique. Pas de soin gratuit ni de résurrection ; une menace visible dans un rayon de 12 m bloque les soins. Ce service n'automatise pas les soins des PNJ à d'autres étages.
++
++Les quatre nouveaux affûts manuels ne tirent pas seuls et restent utilisables sans courant, y compris si d'autres équipements du support sont hors tension. Les affûts électriques peuvent être ravitaillés hors tension, mais pas activés. Les nouveaux projecteurs alimentent la visibilité d'étage par leurs propres valeurs, sans dépendre de l'identifiant de l'ancien projecteur.
++
++## Économie, lisibilité et compatibilité
++
++Les capacités de logement, stockage, énergie et production des modules achevés sont lues par les conditions de progression native. Le score diversifié et le décompte des modèles bâtis conservent leurs règles historiques : les modules ne deviennent pas une nouvelle source illimitée de crédit d'âge. Le tir manuel, les stocks et la santé restent partagés entre les deux caméras.
++
++Deux ateliers placés sur le même support calculent désormais leur production séparément : saturer la nourriture d'une serre n'arrête plus un atelier de munitions voisin. Les deux restent liés au réseau électrique du support et aux stocks communs ; ce n'est pas un réseau de fret indépendant.
++
++Le dossier se filtre en **Défenses et éclairage**, **Vie et production** et **Entretien et soins**. Les pages d'âge sont consultatives ; seuls les modules acquis sont proposés à la construction. Les constructions nouvelles ont des couleurs de charpente, acier ou béton dans le rendu procédural existant. La clé de cache PWA devient `deadwall-v1.60.0-g10-vertical-ages177` ; les sauvegardes ne sont pas effacées.
++
++## Vérifications reproductibles
++
++`node --test --test-concurrency=2 tests/vertical-citadel175.test.cjs tests/vertical-siege176.test.cjs tests/vertical-ages177.test.cjs`
++
++`npm run check` puis `node scripts/qa-vertical175.mjs`, `node scripts/qa-vertical176.mjs` et `node scripts/qa-vertical177.mjs`.
++
++Les fixtures déclarent les âges avancés, les supports achevés et, pour les grandes emprises, la récolte préalable des ressources sans crédit de butin. Les équipements, temps de trajet, coûts et services utilisent les contrôleurs de production. Le scénario navigateur vérifie les boutons, le tir manuel à 2 m, la réparation, la confirmation du démontage, les onze pages d'âge, la vue mobile et une sauvegarde à 72 m. Les reçus du commit réellement testé font foi, pas les résultats d'un ancien commit.
++
++## Chantiers encore ouverts
++
++Aucun nouveau réseau général de navigation verticale des PNJ ni fret automatisé n'est livré ici. Restent les intérieurs librement parcourables et cabines détaillées, passerelles suspendues entre supports, placement arbitraire des bâtiments historiques, démontage des dalles et ascenseurs, déplacement/reconfiguration des modules, effondrement progressif par piliers, pyramides de corps individuels, LOD de foules et art/audio/animations finaux. La limite de 720 infectés actifs et de 24 grimpeurs détaillés est inchangée. Les géants restent ceux de 175. Les paliers 60 et 72 m et la nouvelle économie doivent encore être équilibrés sur des campagnes longues, sans prétendre qu'une couverture de catalogue certifie chaque combinaison jouable.
+diff --git a/docs/vertical175/MAINTENANCE_178.md b/docs/vertical175/MAINTENANCE_178.md
+new file mode 100644
+index 0000000..4267073
+--- /dev/null
++++ b/docs/vertical175/MAINTENANCE_178.md
+@@ -0,0 +1,63 @@
++# Les Enceintes du Ciel — reconfiguration et entretien structurel 178
++
++## Base et périmètre
++
++Suite de la PR #6, `feat/vertical-citadel-175`, sur la source 177 `c97ab5abe898cf444dd919c9136345924b1f02c4`. Le commit `68ebe6c5f50b8e2e19d044d0cf02959458441b25` ajoute uniquement la conservation des sources de test. Aucune fusion dans main, aucune fusion avec la variante #7.
++
++La couverture 177 des onze âges est conservée : **39 supports et 31 équipements**, depuis la plateforme de récupération à 2 m jusqu'aux ouvrages de Mégaville III à 72 m. Cette passe ne gonfle pas ce catalogue par des doublons : elle complète les opérations applicables à ces constructions.
++
++## Commandes réellement raccordées
++
++Depuis le dossier **Citadelle verticale → Entretien et soins**, approcher le module pour le déplacer, ou rejoindre le palier central pour entretenir une dalle ou l'ascenseur.
++
++| Opération | Conditions | Travail actif et économie |
++|---|---|---|
++| Déplacer un équipement | Achevé, même palier, autre emplacement libre, emprise entièrement portée | 8 s + 0,12 s par unité de charge ; 8 % de son bois/ferraille/pierre d'origine, arrondi supérieur par ressource, payé à la fin |
++| Déposer un chantier de module | Inachevé, joueur à proximité, confirmation exacte | 8 s ; récupération à 35 % × progression × intégrité, arrondie inférieure et plafonnée au stockage |
++| Déposer la dalle supérieure | Dernière dalle additionnelle, vide de modules et chantiers ; joueur sur le palier immédiatement inférieur ; aucun infecté occupant la dalle | Confirmation, puis 20 s ; matériaux à 35 % × progression × intégrité ; dalle de base et chemin de ronde indissociables du support |
++| Déposer l'ascenseur | Ascenseur présent ou chantier commencé ; aucun trajet en cours ; palier central | Confirmation, puis 18 s ; récupération de 35 % × progression ; les escaliers et les paliers restent présents |
++| Réparer une dalle additionnelle | Dalle achevée, endommagée ; joueur sur son palier central | 12 s ; au plus 300 PV ; coût à 40 % des matériaux de dalle au prorata des PV rendus, arrondi supérieur |
++
++Les coefficients sont dans `src/core.js`, `VerticalMaintenance178`, et réutilisent les valeurs de récupération/réparation 177. Les contrôleurs ne possèdent pas un second stock.
++
++## Garanties de simulation
++
++Le déplacement conserve **le même objet, identifiant, santé, munitions et avancement**. Il réorganise les quatre emplacements du même palier à l'issue d'un travail temporisé. Il ne constitue pas une animation de manutention physique ni du fret entre étages. Pendant les travaux, l'arme déplacée n'effectue aucun tir automatique et un atelier concerné suspend sa production. Le logement et la capacité de stockage restent conservés : il n'y a pas de perte transitoire des biens existants.
++
++Une destination chevauchant un équipement, un chantier, le commandant ou un infecté est refusée avant paiement. La même vérification protège désormais la construction initiale d'un équipement : le joueur ne peut plus financer un volume autour de ses propres pieds. La géométrie est revalidée pendant le travail, pas seulement à l'ouverture du dossier.
++
++Déplacement du joueur, blessure, dommage sur le support ou la cible, tir, rechargement, changement de monde ou disparition de cible interrompent les travaux sans déplacement ni prélèvement partiel. La pause suspend l'avancement. Une confirmation de dépose devient périmée si l'état contrôlé ou les stocks changent. Le deuxième clic n'autorise pas une autre cible silencieusement.
++
++On ne dépose pas une dalle sous le joueur ni un étage intermédiaire portant d'autres niveaux. Une dalle contenant un équipement, même inachevé, doit d'abord être vidée. Une dépose d'ascenseur retire sa demande électrique, sans supprimer l'escalier de secours. Reconstruire ensuite reste soumis au coût, à la charge et au plafond de l'âge courant ; aucune connaissance ni hauteur supplémentaire n'est offerte.
++
++Toutes les récupérations sont arrondies vers le bas, plafonnées à l'espace disponible par ressource et réalisées une seule fois à la fin. La destruction hostile n'est pas une dépose et n'accorde pas ces remboursements.
++
++## Sauvegardes
++
++Le format vertical reste **version 2**. Le résultat est conservé dans les champs déjà validés : emplacement de module, liste de dalles, progression d'ascenseur, intégrité. La migration 175/176 reste intacte. Les travaux et confirmations sont transitoires : sauvegarder ne termine pas une intervention et reprendre ne la paie pas automatiquement.
++
++## Vérification
++
++```sh
++node --test --test-concurrency=2 tests/vertical-*.test.cjs
++node --test --test-concurrency=2 tests/core.test.cjs tests/urban-night.test.cjs tests/power-grid.test.cjs
++npm run check
++node scripts/qa-vertical175.mjs
++node scripts/qa-vertical176.mjs
++node scripts/qa-vertical177.mjs
++node scripts/qa-vertical178.mjs
++```
++
++La suite 178 ajoute **30 tests**, dont un scénario de déplacement payé pour chacun des onze âges. Le total vertical local est de **105 tests réussis**, sans échec ni test ignoré ; les 75 tests 175–177 sont inclus, pas additionnés à nouveau. La régression ciblée séparée du moteur, de l'urbanisation et de l'électricité passe ses **75 tests**. Ces scénarios ne constituent pas une campagne humaine complète.
++
++Le test navigateur 178 manipule les vrais boutons du dossier, puis vérifie déplacement, paiement final, pause, onze pages de catalogue consultatives, dépose d'une dalle depuis le dessous, dépose d'ascenseur, maintien des escaliers et sauvegarde. Il prépare explicitement les âges avancés, l'achèvement du support de départ et les stocks, puis avance les contrôleurs natifs. Les équipements et services sont financés par leurs vraies commandes. La vue 390 × 844 est une émulation de viewport, pas un téléphone physique.
++
++Le navigateur local a refusé la navigation sur le serveur par politique d'administration ; aucun contrôle visuel local réussi n'est revendiqué. Les preuves GitHub du commit effectivement testé font foi pour le navigateur et la suite générale. Les résultats détaillés sont consignés dans le rapport de validation associé, sans attribuer le vert d'une révision précédente à celle-ci.
++
++## Encore ouvert
++
++Restent les escaliers et cabines librement parcourables, le déplacement entre étages et supports distincts, les passerelles suspendues, la navigation générale verticale des PNJ et du fret, le placement arbitraire des bâtiments historiques sur dalles, les effondrements progressifs par piliers, les corps individuels et grandes foules avec niveaux de détail, ainsi que les modèles, textures, animations et sons finaux. Les limites de 720 infectés natifs et 24 occupants/grimpeurs détaillés ne changent pas. Les fonctions d'entretien ci-dessus ne doivent pas être présentées comme l'achèvement de ces chantiers.
++
++### Correctif révélé par le navigateur
++
++Le premier passage 178 a correctement déplacé l’affût et parcouru les onze âges, mais a révélé un arrondi binaire défavorable sur le remboursement de la dalle : `180 × 0,35` était évalué juste sous 63 puis arrondi à 62. Le calcul corrige uniquement cette imprécision avec une tolérance numérique de `10^-9`, avant l’arrondi inférieur et le plafonnement de stockage. Un test indépendant exige explicitement **63 pierres et 31 ferrailles** pour une dalle intégralement achevée et intacte. Les pourcentages et règles de récupération ne changent pas.
+diff --git a/docs/vertical175/README.md b/docs/vertical175/README.md
+index eb8f884..bf46d03 100644
+--- a/docs/vertical175/README.md
++++ b/docs/vertical175/README.md
+@@ -49,3 +49,11 @@ Le rendu FPS est un vrai rendu perspective WebGL avec profondeur, mais sa géom
+ ## Suite 176 — sièges sur les chemins de ronde
+ 
+ La suite de cette même PR ajoute les portes 12/24/48 m, les bastions, les grimpeurs natifs, les attaques des équipements d'étage et la cohérence de tir en altitude. Le registre de sauvegarde migre en version 2. Les commandes, bornes, contrôles et manquants actualisés sont dans [SIEGES_176.md](SIEGES_176.md). Les limites de la livraison 175 ci-dessus sont historiques : ne pas les utiliser comme liste de réception de la suite 176.
++
++## Suite 177 — couverture des onze âges et maintenance
++
++La suite 177 ajoute 28 supports et 22 équipements, les services de réparation/soins/démontage, le catalogue par âge et la production indépendante des ateliers. Elle conserve les sauvegardes et plafonds historiques des fondations existantes. Voir [AGES_177.md](AGES_177.md) pour les valeurs, commandes, tests et limites actualisés.
++
++## Suite 178 — reconfiguration et entretien structurel
++
++Les équipements achevés peuvent être déplacés entre emplacements d'un même palier contre matériaux et temps, sans recréer leurs stocks. Les chantiers inachevés, dernières dalles vides et ascenseurs disposent d'une dépose confirmée avec récupération bornée ; les dalles additionnelles endommagées sont réparables. Les onze âges, limites de charge et escaliers restent préservés. [MAINTENANCE_178.md](MAINTENANCE_178.md) détaille les commandes, garanties, tests et chantiers encore ouverts.
+diff --git a/scripts/qa-vertical177.mjs b/scripts/qa-vertical177.mjs
+new file mode 100644
+index 0000000..a2d6038
+--- /dev/null
++++ b/scripts/qa-vertical177.mjs
+@@ -0,0 +1,61 @@
++import assert from 'node:assert/strict';
++import {mkdir,writeFile} from 'node:fs/promises';
++import {resolve} from 'node:path';
++import {chromium} from 'playwright';
++import {createGameServer} from './server.mjs';
++const out=resolve(process.env.VERTICAL177_QA_OUT||'/tmp/vertical177-qa');await mkdir(out,{recursive:true});
++const report={scope:'Native server and UI. Explicit support completion and advanced-age fixtures; native traversal, costs, construction, maintenance and firing. No full human campaign or physical-device benchmark.',checks:[],errors:[]};
++const server=createGameServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
++try{
++ browser=await chromium.launch({headless:true,...(process.env.DEADWALL_BROWSER_EXECUTABLE?{executablePath:process.env.DEADWALL_BROWSER_EXECUTABLE}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
++ const page=await browser.newPage({viewport:{width:1440,height:900},hasTouch:true});page.on('pageerror',e=>report.errors.push(String(e)));
++ await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
++ await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load',timeout:120000});await page.waitForFunction(()=>window.DEADWALL?.vertical175UI);
++ await page.evaluate(()=>DEADWALL.startNew('standard','17117'));
++ await page.locator('#campaignIntro132Skip').click();
++ assert.equal(await page.evaluate(()=>DEADWALL.campaignIntro132.isOpen()),false);
++ report.checks.push({arrivalClosedThroughActualButton:true});
++ const setup=await page.evaluate(()=>{
++  const g=DEADWALL,C=DeadwallCore,V=g.vertical175;g.paused=false;g.activeOverlay=null;g.state='playing';g.gameOver=false;for(const el of document.querySelectorAll('.overlay'))el.hidden=true;
++  let b;for(let x=38;x<85&&!b;x+=2)for(let y=38;y<85&&!b;y+=2)if(g.world.placement(C.BUILDINGS.lookout2a177,x,y,0).valid&&g.placeOne('lookout2a177',x,y)){b=g.world.atCell(x,y);b.progress=1;b.health=b.maxHealth;}
++  if(!b)throw Error('No legal early support');g.refreshMetrics(true);Object.assign(g.player,V.entrance(b));g.camera.x=b.x;g.camera.y=b.y;g.camera.zoom=1;g.render();window.fixture177={base:b.id};
++  window.tick177=seconds=>{for(let x=0;x<seconds-1e-8;x+=.1)V.step(Math.min(.1,seconds-x));g.render();};
++  return{age:g.tier.id,entry:V.accessQuote(b.id).ok,reason:V.accessQuote(b.id).reason,stock:{...g.resources}};
++ });report.checks.push({earlySetup:setup});assert.equal(setup.age,0);assert.equal(setup.entry,true,setup.reason);
++ await page.locator('#vertical175access').click();await page.evaluate(()=>tick177(4));assert.equal(await page.evaluate(()=>DEADWALL.vertical175.pose().z),2);
++ await page.locator('#vertical175dossier').click();await page.evaluate(()=>DEADWALL.render());
++ await page.locator('#expansionAction-vertical175-build-handRifle177').click();await page.evaluate(()=>tick177(11));
++ const equipment=await page.evaluate(()=>{const g=DEADWALL,V=g.vertical175,b=g.world.buildings.get(fixture177.base),m=V.presentation().sites[0].decks[0].modules[0],p=DeadwallVertical175State.slots(b)[m.slot];fixture177.gun=m.id;g.moveFriendly(g.player,(p.x+.7)*32+13-g.player.x,p.y*32-g.player.y);g.player.carry.ammo=7;g.render();return{kind:m.kind,progress:m.progress,ammo:m.ammo};});assert.equal(equipment.kind,'handRifle177');assert.equal(equipment.progress,1);assert.equal(equipment.ammo,0);report.checks.push({physicalBuild:equipment});
++ await page.locator('#vertical175dossier').click();await page.locator('#expansionAction-vertical175-reload-'+await page.evaluate(()=>fixture177.gun)).click();await page.evaluate(()=>tick177(5));
++ const supply=await page.evaluate(()=>({loaded:DEADWALL.vertical175.moduleRef(fixture177.gun).m.ammo,carried:DEADWALL.player.carry.ammo}));assert.deepEqual(supply,{loaded:7,carried:0});report.checks.push({supply});
++ await page.locator('#vertical175dossier').click();await page.locator('#expansionAction-vertical175-control-'+await page.evaluate(()=>fixture177.gun)).click();
++ const gun=await page.evaluate(()=>{const g=DEADWALL,V=g.vertical175,q=V.moduleRef(fixture177.gun),from=V.muzzle(q);g.spawnZombie('walker');const z=g.zombies.at(-1);z.x=from.x*32;z.y=(from.y-25)*32;fixture177.enemy=z.id;g.rebuildBuckets();const a=DeadwallVertical175State.lookAt(from,V.aimPoint(z));V.aim(a.yaw,a.pitch);g.daylight=()=>1;g.render();return{health:z.health,ammo:q.m.ammo};});
++ await page.locator('#vertical175view').click();await page.evaluate(()=>DEADWALL.render());assert.equal(await page.evaluate(()=>DEADWALL.vertical175.presentation().view),'fps');
++ await page.screenshot({path:out+'/01-refuge-manual-fps.png'});
++ await page.locator('#vertical175fire').focus();await page.keyboard.down('Space');await page.evaluate(()=>{DEADWALL.vertical175.step(.04);DEADWALL.render();});await page.keyboard.up('Space');
++ const fired=await page.evaluate(()=>({ammo:DEADWALL.vertical175.moduleRef(fixture177.gun).m.ammo,health:DEADWALL.zombies.find(z=>z.id===fixture177.enemy).health}));assert.equal(fired.ammo,6);assert.equal(fired.health,gun.health-26);report.checks.push({manualShot:fired});
++ await page.locator('#vertical175leave').click();
++ const hp=await page.evaluate(()=>{const V=DEADWALL.vertical175;V.damageModule(fixture177.gun,100);DEADWALL.render();return V.moduleRef(fixture177.gun).m.health;});
++ await page.locator('#vertical175dossier').click();await page.locator('#expansionAction-vertical175-group-service').click();
++ await page.screenshot({path:out+'/02-maintenance-catalogue.png'});
++ await page.locator('#expansionAction-vertical175-repair-'+await page.evaluate(()=>fixture177.gun)).click();await page.evaluate(()=>tick177(9));
++ const repaired=await page.evaluate(()=>DEADWALL.vertical175.moduleRef(fixture177.gun).m.health);assert.equal(repaired,hp+100);report.checks.push({repair:repaired});
++ await page.locator('#vertical175dossier').click();const id=await page.evaluate(()=>fixture177.gun),ammoBefore=await page.evaluate(()=>DEADWALL.resources.ammo);
++ await page.locator('#expansionAction-vertical175-dismantle-'+id).click();assert.equal(await page.evaluate(()=>DEADWALL.vertical175.busy()),false);
++ await page.locator('#expansionAction-vertical175-dismantle-'+id).click();await page.evaluate(()=>tick177(11));
++ const dismantled=await page.evaluate(()=>({removed:DEADWALL.vertical175.moduleRef(fixture177.gun)===null,ammo:DEADWALL.resources.ammo}));assert.equal(dismantled.removed,true);assert.equal(dismantled.ammo,ammoBefore+6);report.checks.push({dismantled});
++ await page.locator('#vertical175dossier').click();const stock=await page.evaluate(()=>JSON.stringify(DEADWALL.resources));
++ for(let i=0;i<10;i++)await page.locator('#expansionAction-vertical175-catalogue-1').click();
++ assert.equal(await page.evaluate(()=>DEADWALL.tier.id),0);assert.equal(await page.evaluate(()=>JSON.stringify(DEADWALL.resources)),stock);report.checks.push({allElevenAgePages:true,ageUnchanged:true});
++ await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{DEADWALL.resize();DEADWALL.render();});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/03-mobile-age-catalogue.png'});
++ // Final-age fixture retains actual paid placement and timed access.
++ await page.setViewportSize({width:1440,height:900});const late=await page.evaluate(()=>{
++  const g=DEADWALL,C=DeadwallCore,V=g.vertical175;g.startNew('standard','17117');const d=g.serialize();d.urban.peakScore=2200;d.urban.progression151={version:1,age:10};d.resources={wood:3000,scrap:3000,stone:3000,food:3000,fuel:2000,ammo:3000,medicine:50};g.restoreSave(d);g.paused=false;g.activeOverlay=null;g.state='playing';g.gameOver=false;for(const el of document.querySelectorAll('.overlay'))el.hidden=true;
++  for(const n of g.world.nodes)n.harvest(n.amount);let b;for(let x=4;x<120&&!b;x+=2)for(let y=4;y<120&&!b;y+=2)if(g.world.placement(C.BUILDINGS.rampart72a177,x,y,0).valid&&g.placeOne('rampart72a177',x,y)){b=g.world.atCell(x,y);b.progress=1;b.health=b.maxHealth;}
++  if(!b)throw Error('No legal late wall');g.refreshMetrics(true);Object.assign(g.player,V.entrance(b));g.camera.x=b.x;g.camera.y=b.y-180;g.camera.zoom=.75;g.resize();g.render();return{age:g.tier.id,height:b.def.height,quote:V.accessQuote(b.id).ok};
++ });assert.equal(late.quote,true);assert.equal(late.height,72);
++ await page.locator('#vertical175access').click();await page.evaluate(()=>tick177(40));
++ const ending=await page.evaluate(()=>{const g=DEADWALL,d=g.serialize();const ok=g.restoreSave(d);g.paused=false;g.activeOverlay=null;g.render();return{ok,height:g.vertical175.pose().z,age:g.tier.id};});assert.deepEqual(ending,{ok:true,height:72,age:10});report.checks.push({lateSave:ending});await page.screenshot({path:out+'/04-megacity72-classic.png'});
++ assert.deepEqual(report.errors,[]);report.status='passed';
++}catch(e){report.status='failed';report.failure=String(e.stack||e);process.exitCode=1;}
++finally{await writeFile(out+'/browser177-result.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser?.close();await new Promise(r=>server.close(r));}
+diff --git a/scripts/qa-vertical178.mjs b/scripts/qa-vertical178.mjs
+new file mode 100644
+index 0000000..30df2b1
+--- /dev/null
++++ b/scripts/qa-vertical178.mjs
+@@ -0,0 +1,74 @@
++import assert from 'node:assert/strict';
++import {mkdir,writeFile} from 'node:fs/promises';
++import {resolve} from 'node:path';
++import {chromium} from 'playwright';
++import {createGameServer} from './server.mjs';
++const out=resolve(process.env.VERTICAL178_QA_OUT||'/tmp/vertical178-qa');
++await mkdir(out,{recursive:true});
++const report={scope:'Native server, real UI buttons, explicit age/support-completion/supply fixtures and controlled active time. No full natural campaign or physical mobile-device claim.',checks:[],errors:[]};
++const server=createGameServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
++try{
++ browser=await chromium.launch({headless:true,...(process.env.DEADWALL_BROWSER_EXECUTABLE?{executablePath:process.env.DEADWALL_BROWSER_EXECUTABLE}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
++ const page=await browser.newPage({viewport:{width:1440,height:900},hasTouch:true});
++ page.on('pageerror',e=>report.errors.push(String(e)));
++ await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
++ await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load',timeout:120000});
++ await page.waitForFunction(()=>window.DEADWALL?.vertical175UI);
++ const tick=async n=>page.evaluate(t=>{for(let x=0;x<t-1e-8;x+=.1)DEADWALL.vertical175.step(Math.min(.1,t-x));DEADWALL.render();},n);
++ const action=id=>page.locator('#expansionAction-vertical175-'+id).click();
++ const dossier=()=>page.locator('#vertical175dossier').click();
++ async function campaign(age,type){
++  await page.evaluate(()=>DEADWALL.startNew('standard','17117'));
++  await page.locator('#campaignIntro132Skip').click();
++  assert.equal(await page.evaluate(()=>DEADWALL.campaignIntro132.isOpen()),false);
++  const f=await page.evaluate(({age,type})=>{
++   const g=DEADWALL,C=DeadwallCore,V=g.vertical175;
++   if(age){const d=g.serialize();d.urban.peakScore=2200;d.urban.progression151={version:1,age};d.resources={wood:3000,scrap:3000,stone:3000,food:3000,fuel:2000,ammo:3000,medicine:50};g.restoreSave(d);}
++   g.paused=false;g.activeOverlay=null;g.state='playing';g.gameOver=false;
++   for(const el of document.querySelectorAll('.overlay'))el.hidden=true;
++   let b;for(let x=38;x<85&&!b;x+=2)for(let y=38;y<85&&!b;y+=2)if(g.world.placement(C.BUILDINGS[type],x,y,0).valid&&g.placeOne(type,x,y)){b=g.world.atCell(x,y);b.progress=1;b.health=b.maxHealth;}
++   if(!b)throw Error('No legal paid support');g.refreshMetrics(true);Object.assign(g.player,V.entrance(b));g.camera.x=b.x;g.camera.y=b.y;g.camera.zoom=1;g.render();window.fixture178={base:b.id};return{age:g.tier.id,base:b.id,entry:V.accessQuote(b.id).ok};
++  },{age,type});assert.equal(f.age,age);assert.equal(f.entry,true);await page.locator('#vertical175access').click();await tick(8);return f;
++ }
++ await campaign(0,'lookout2a177');await dossier();await action('build-handRifle177');await tick(11);
++ await page.evaluate(()=>{
++  const g=DEADWALL,V=g.vertical175,b=g.world.buildings.get(fixture178.base),m=V.presentation().sites[0].decks[0].modules[0],p=DeadwallVertical175State.slots(b)[m.slot];fixture178.gun=m.id;
++  g.moveFriendly(g.player,(p.x+.7)*32+13-g.player.x,p.y*32-g.player.y);g.player.carry.ammo=7;for(const k of DeadwallCore.RESOURCE_KEYS)g.resources[k]=100;g.render();
++ });
++ const gun=await page.evaluate(()=>fixture178.gun);await dossier();await action('reload-'+gun);await tick(5);
++ const before=await page.evaluate(()=>({ammo:DEADWALL.vertical175.moduleRef(fixture178.gun).m.ammo,stock:{...DEADWALL.resources}}));assert.equal(before.ammo,7);
++ await dossier();await action('group-service');await action('move-'+gun+'-1');await tick(2);
++ assert.equal(await page.evaluate(()=>DEADWALL.vertical175.moduleRef(fixture178.gun).m.slot),0);
++ await page.evaluate(()=>{DEADWALL.paused=true;});await tick(20);
++ assert.equal(await page.evaluate(()=>DEADWALL.vertical175.moduleRef(fixture178.gun).m.slot),0);
++ assert.deepEqual(await page.evaluate(()=>({...DEADWALL.resources})),before.stock);
++ await page.evaluate(()=>{DEADWALL.paused=false;});await tick(12);
++ const moved=await page.evaluate(()=>{const V=DEADWALL.vertical175,m=V.moduleRef(fixture178.gun).m;return{id:m.id,slot:m.slot,ammo:m.ammo,health:m.health,stock:{...DEADWALL.resources}};});
++ assert.equal(moved.id,gun);assert.equal(moved.slot,1);assert.equal(moved.ammo,7);assert.equal(moved.stock.wood,before.stock.wood-2);assert.equal(moved.stock.scrap,before.stock.scrap-2);report.checks.push({refugeRelocation:moved,pauseStopsWork:true});
++ await dossier();await page.screenshot({path:out+'/01-refuge-reconfiguration.png'});
++ const stock=await page.evaluate(()=>JSON.stringify(DEADWALL.resources));
++ for(let i=0;i<10;i++)await action('catalogue-1');
++ assert.equal(await page.evaluate(()=>DEADWALL.tier.id),0);assert.equal(await page.evaluate(()=>JSON.stringify(DEADWALL.resources)),stock);
++ const matrix=await page.evaluate(()=>Array.from({length:11},(_,i)=>{const c=DEADWALL.vertical175.catalogue(i);return{age:i,height:c.height,supports:c.supports.length,modules:c.modules.length};}));
++ assert.ok(matrix.every(a=>a.supports>0&&a.modules>0));report.checks.push({allAges:matrix,noUnlockOrDebitFromBrowsing:true});
++ await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{DEADWALL.resize();DEADWALL.render();});
++ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/02-mobile-age-and-service.png'});report.checks.push({mobileViewport:'390x844',overflow:false});
++ await page.setViewportSize({width:1440,height:900});await page.evaluate(()=>DEADWALL.expansionUI.close());
++ // Reconfigure the upper floor and lift through the same player-facing dossier.
++ await campaign(4,'verticalFoundation6');await dossier();await action('deck');await tick(36);await dossier();await action('lift');await tick(26);
++ await page.evaluate(()=>{for(const k of DeadwallCore.RESOURCE_KEYS)DEADWALL.resources[k]=20;DEADWALL.render();});
++ await dossier();await action('group-service');await page.screenshot({path:out+'/03-floor-and-lift-maintenance.png'});
++ const original=await page.evaluate(()=>({stock:{...DEADWALL.resources},height:DEADWALL.vertical175.pose().z,power:DEADWALL.world.buildings.get(fixture178.base).def.powerUse}));
++ await action('remove-top-deck');assert.equal(await page.evaluate(()=>DEADWALL.vertical175.busy()),false);
++ await action('remove-top-deck');await tick(4);assert.equal(await page.evaluate(()=>DEADWALL.vertical175.presentation().sites[0].decks.length),2);
++ await tick(18);const floor=await page.evaluate(()=>({count:DEADWALL.vertical175.presentation().sites[0].decks.length,stock:{...DEADWALL.resources},height:DEADWALL.vertical175.pose().z}));
++ assert.equal(floor.count,1);assert.equal(floor.height,6);assert.equal(floor.stock.stone,original.stock.stone+63);assert.equal(floor.stock.scrap,original.stock.scrap+31);report.checks.push({topFloorRemovedFromBelow:floor});
++ await dossier();await action('remove-lift');assert.equal(await page.evaluate(()=>DEADWALL.vertical175.busy()),false);await action('remove-lift');await tick(20);
++ const lift=await page.evaluate(()=>{const g=DEADWALL,V=g.vertical175,b=g.world.buildings.get(fixture178.base);return{lift:V.presentation().sites[0].lift,power:b.def.powerUse,stairs:V.accessQuote(b.id,-1,'stairs').ok,elevator:V.accessQuote(b.id,-1,'lift').ok};});
++ assert.equal(lift.lift,0);assert.equal(lift.power,original.power-5);assert.equal(lift.stairs,true);assert.equal(lift.elevator,false);report.checks.push({liftRemovedStairsPreserved:lift});
++ const save=await page.evaluate(()=>{const g=DEADWALL,d=g.serialize(),ok=g.restoreSave(d);return{ok,height:g.vertical175.pose().z,floors:g.vertical175.presentation().sites[0].decks.length,lift:g.vertical175.presentation().sites[0].lift};});
++ assert.deepEqual(save,{ok:true,height:6,floors:1,lift:0});report.checks.push({roundTrip:save});
++ await page.evaluate(()=>{DEADWALL.paused=false;DEADWALL.activeOverlay=null;DEADWALL.render();});await page.screenshot({path:out+'/04-reconfigured-foundation.png'});
++ assert.deepEqual(report.errors,[]);report.status='passed';
++}catch(e){report.status='failed';report.failure=String(e.stack||e);process.exitCode=1;}
++finally{await writeFile(out+'/browser178-result.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser?.close();await new Promise(r=>server.close(r));}
+diff --git a/src/core.js b/src/core.js
+index 7747e30..b1355c8 100644
+--- a/src/core.js
++++ b/src/core.js
+@@ -2265,3 +2265,92 @@ C.FortificationPackRules=Object.freeze({...C.FortificationPackRules,
+  maxClimbers:24,meleeReach:1.1,groundShotHeight:1.65,fallDamagePerMetre:8,
+  aimPickPixels:18,roofStep:.18,roofSpeed:1.4,positionTolerance:.03,pressureSteps:6
+ });})(globalThis);
++
++/* 177: all eleven city ages have paid, physically usable vertical choices. */
++(function(root){
++ 'use strict';
++ const C=root.DeadwallCore,P=C.VerticalCitadel175;
++ const freeze=o=>{for(const v of Object.values(o))if(v&&typeof v==='object')freeze(v);return Object.freeze(o);};
++ const ages=[
++  {height:2,theme:'Observer et abriter les premières réserves'},
++  {height:3,theme:'Relier les défenses en bois'},
++  {height:6,theme:'Passer aux supports métalliques'},
++  {height:12,theme:'Tenir un premier rempart et soigner les défenseurs'},
++  {height:18,theme:'Élever des quartiers et leurs réserves'},
++  {height:24,theme:'Recycler et défendre les axes à longue distance'},
++  {height:30,theme:'Densifier les quartiers de métropole'},
++  {height:42,theme:'Alimenter les fronts et les cultures supérieures'},
++  {height:48,theme:'Protéger les soins et éclairer plusieurs fronts'},
++  {height:60,theme:'Loger et ravitailler une mégaville verticale'},
++  {height:72,theme:'Défendre les derniers niveaux sans supprimer la logistique'}
++ ];
++ const bases={};
++ function support(id,name,z,size,tier,cost,health,capacity,wall=false,extra={}){
++  const d={...P.bases.rampart12,id,name,height:z,size,unlockTier:tier,cost,health,capacity,wall,
++   category:wall?'defense':'colony',defense:wall,icon:wall?'▥':'▤',symbol:wall?'ENCEINTE':'SOCLE',
++   score:tier<3?1+tier:8+tier*2,buildTime:12+tier*8+z,
++   description:name+' · accès intérieur, réserve de charge '+capacity+' ; aucune capacité avant achèvement.',
++   age177:true,color:tier<2?'#76583c':tier===2?'#4d6065':'#60665e',roof:tier<2?'#a28558':tier===2?'#9caeb2':'#9a9d8a',maxDecks:wall?1:6,liftTier:Math.max(4,tier),...extra};
++  bases[id]=d;return d;
++ }
++ function enclosure(z,tier,material,cost,hp,capacity){
++  const wide=z>=48?16:12,deep=z>=48?8:6,corner=z>=48?8:6;
++  support('rampart'+z+'a177','Rempart '+material+' — '+z+' m',z,[wide,deep],tier,cost,hp,capacity,true);
++  support('gate'+z+'a177','Porte '+material+' — '+z+' m',z,[corner,corner],tier,
++   Object.fromEntries(Object.entries(cost).map(([k,n])=>[k,Math.ceil(n*1.15)])),Math.round(hp*.72),capacity,true,
++   {gate:true,gateClearance:Math.min(5,z-.6)});
++  support('bastion'+z+'a177','Bastion '+material+' — '+z+' m',z,[corner,corner],tier,
++   Object.fromEntries(Object.entries(cost).map(([k,n])=>[k,Math.ceil(n*1.08)])),Math.round(hp*1.12),capacity+20,true);
++ }
++ support('lookout2a177','Plateforme de récupération — 2 m',2,[6,6],0,{wood:55,scrap:15},500,35,false,{maxDecks:1,liftTier:null,color:'#76583c',roof:'#a28558'});
++ enclosure(3,1,'de charpente',{wood:115,scrap:35},1000,65);
++ support('timberDeck3a177','Estrade de camp — 3 m',3,[8,8],1,{wood:110,scrap:40},950,85,false,{maxDecks:1,liftTier:null});
++ enclosure(6,2,'d’acier',{scrap:135,stone:55},2000,120);
++ support('workDeck6a177','Socle d’atelier — 6 m',6,[10,10],2,{wood:65,scrap:160,stone:85},2300,160,false,{maxDecks:2});
++ support('refugeDeck12a177','Socle de redoute — 12 m',12,[12,12],3,{stone:330,scrap:180},3600,240,false,{maxDecks:2});
++ support('freightDeck12a177','Fondation logistique — 12 m',12,[16,12],4,{stone:420,scrap:230},4700,380,false,{maxDecks:4});
++ enclosure(18,5,'de grande ville',{stone:380,scrap:195},5100,195);
++ support('districtDeck12a177','Fondation de quartier — 12 m',12,[16,16],5,{stone:510,scrap:280},5800,450);
++ enclosure(36,7,'de grande métropole',{stone:760,scrap:380},8400,280);
++ support('metroDeck18a177','Fondation de grande métropole — 18 m',18,[16,16],7,{stone:850,scrap:450},8500,600);
++ support('megaDeck24a177','Fondation de mégaville — 24 m',24,[20,20],8,{stone:1150,scrap:630},11000,720);
++ enclosure(60,9,'de mégaville II',{stone:1450,scrap:760},14200,420);
++ support('megaDeck30a177','Fondation de mégaville II — 30 m',30,[20,20],9,{stone:1550,scrap:850},14500,900);
++ enclosure(72,10,'de mégaville III',{stone:1900,scrap:1050},18000,520);
++ support('megaDeck36a177','Fondation de mégaville III — 36 m',36,[24,24],10,{stone:2100,scrap:1150},18500,1120,false,{maxDecks:7});
++ const module=(name,tier,cost,mass,health,size,extra={})=>({name,tier,cost,mass,health,size,seconds:10+tier*3,age177:true,...extra});
++ const manual=(name,tier,cost,mass,range,damage,rate,capacity,ammoPerShot,heat)=>module(name,tier,cost,mass,350+tier*100,[1.4,1.4],{manualOnly:true,powerUse:0,range,damage,rate,capacity,ammoPerShot,heat});
++ const modules={
++  fieldCache177:module('Caisse de récupération',0,{wood:25,scrap:8},6,240,[1.2,1.2],{storage:80,score:1}),
++  handRifle177:manual('Affût de fusil manuel',0,{wood:20,scrap:25},4,45,26,1.2,30,1,7),
++  watchCabin177:module('Abri de guetteurs',1,{wood:65,scrap:25},10,420,[1.6,1.6],{housing:4,score:2}),
++  handMachineGun177:manual('Mitrailleuse sur trépied',1,{wood:30,scrap:65},10,55,26,3.5,75,1,6),
++  steelLocker177:module('Réserve métallique',2,{scrap:70,wood:35},18,620,[1.8,1.8],{storage:220,score:3}),
++  handSupport177:manual('Affût lourd à manivelle',2,{scrap:110,wood:35,stone:25},18,70,70,.5,24,2,15),
++  aidPost177:module('Poste de secours de rempart',3,{wood:55,scrap:75,medicine:8},20,720,[2,2],{powerUse:1,score:5,medical:{heal:16,medicine:1,seconds:5}}),
++  signalLamp177:module('Feu de veille orienté',3,{scrap:35,fuel:3},4,240,[1,1],{powerUse:1,light:260,score:2}),
++  freightReserve177:module('Réserve de palier renforcée',4,{wood:75,scrap:110,stone:35},26,1000,[2.2,2.2],{storage:450,score:5}),
++  terraceGarden177:module('Potager de terrasse',4,{wood:100,scrap:65,stone:40},16,520,[2.5,2.5],{powerUse:1,production:{food:.18},score:5}),
++  recyclingDeck177:module('Atelier de récupération d’étage',5,{scrap:140,stone:65,fuel:12},28,920,[2.5,2.5],{powerUse:3,production:{scrap:.22},consumes:{fuel:.02},score:8}),
++  handPrecision177:manual('Affût de précision manuel',5,{scrap:175,stone:50},18,130,110,.65,48,2,15),
++  metroQuarters177:module('Habitat de métropole',6,{wood:200,scrap:170,stone:140},52,1500,[2.8,2.8],{housing:28,powerUse:4,score:14}),
++  deepReserve177:module('Réserve métropolitaine',6,{wood:150,scrap:160,stone:110},65,1400,[2.8,2.8],{storage:1400,score:12}),
++  hydroponic177:module('Cultures de grande métropole',7,{wood:170,scrap:240,stone:140,fuel:25},46,1100,[2.8,2.8],{powerUse:10,production:{food:.8},consumes:{fuel:.01},score:18}),
++  crossBattery177:module('Batterie de couverture rapprochée',7,{scrap:265,stone:120},40,1100,[2,2],{powerUse:7,range:90,damage:40,rate:8,capacity:320,ammoPerShot:1,heat:4}),
++  armoredAid177:module('Poste de triage blindé',8,{scrap:230,stone:190,medicine:22},48,1400,[2.5,2.5],{powerUse:6,score:18,medical:{heal:40,medicine:2,seconds:8}}),
++  longSearchlight177:module('Projecteur de front',8,{scrap:140,stone:60,fuel:12},16,600,[1.5,1.5],{powerUse:6,light:650,score:8}),
++  megaQuarters177:module('Habitat de mégaville II',9,{wood:380,scrap:350,stone:320},85,2000,[3,3],{housing:60,powerUse:8,score:28}),
++  megaArsenal177:module('Arsenal d’étage de mégaville II',9,{scrap:420,stone:260,fuel:45},70,1600,[3,3],{powerUse:12,production:{ammo:1.2},consumes:{scrap:.23,fuel:.025},score:25}),
++  megaFarm177:module('Complexe nourricier supérieur',10,{wood:380,scrap:440,stone:300,fuel:50},90,1800,[3,3],{powerUse:16,production:{food:1.3},consumes:{fuel:.035},score:30}),
++  siegeBattery177:module('Batterie de siège de mégaville III',10,{scrap:620,stone:360,fuel:35},70,1800,[2.4,2.4],{powerUse:12,range:180,damage:190,rate:.6,capacity:240,ammoPerShot:6,heat:25,splash:4.8})
++ };
++ C.VerticalAges177=freeze({ages,liftTier:4,repairFraction:.4,repairSeconds:8,repairHealth:250,salvageFraction:.35,dismantleSeconds:10,medicalDanger:12,defaultGroup:'defense'});
++ const inherited=Object.fromEntries(Object.entries(P.bases).map(([id,b])=>[id,{...b,maxDecks:b.wall?1:P.maxDecks}]));
++ C.VerticalCitadel175=freeze({...P,maxHeight:72,maxDecks:7,bases:{...inherited,...bases},modules:{...P.modules,...modules}});
++})(globalThis);
++
++/* 178: local reconfiguration and reversible floor/lift works, shared by every city age. */
++(function(root){'use strict';root.DeadwallCore.VerticalMaintenance178=Object.freeze({
++ materials:Object.freeze(['wood','scrap','stone']),moveCostFraction:.08,moveSeconds:8,moveSecondsPerMass:.12,refundEpsilon:1e-9,
++ cancelSeconds:8,deckDismantleSeconds:20,liftDismantleSeconds:18,deckRepairSeconds:12,deckRepairHealth:300
++});})(globalThis);
+diff --git a/src/game.js b/src/game.js
+index 4724289..bb46892 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -1919,11 +1919,16 @@
+         const crisisFactor=b.def.powerUse&&this.activeCrisis?.id==='blackout'&&this.activeCrisis.status==='resolved'&&this.activeCrisis.choice==='B'?.5:1;
+         const powerFactor=b.def.powerUse?(b.powered?1:b.powerShare*(this.hasResearch('grid')?.7:.35)):1;
+         if(powerFactor<=.05&&!this.powerGrid?.hasProduction(b.id))continue;
+-        const seconds=this.powerGrid?this.powerGrid.productionSeconds(b,dt,powerFactor,crisisFactor):dt*powerFactor*crisisFactor,fraction=productionFraction(this.resources,b.def.production,b.def.consumes,this.storage,seconds);
+-        if(fraction<=0)continue;
+-        activity.set(b,{at:this.elapsed,duration:Math.max(.25,dt),seconds:seconds*fraction});
+-        for(const [key,rate]of Object.entries(b.def.consumes||{}))this.resources[key]-=rate*seconds*fraction;
+-        for(const [key,rate]of Object.entries(b.def.production))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction);
++        const seconds=this.powerGrid?this.powerGrid.productionSeconds(b,dt,powerFactor,crisisFactor):dt*powerFactor*crisisFactor;
++        const plans=this.vertical175?.productionPlans(b)||[b.def];let activeSeconds=0;
++        for(const plan of plans){
++          const fraction=productionFraction(this.resources,plan.production,plan.consumes,this.storage,seconds);
++          if(fraction<=0)continue;
++          activeSeconds=Math.max(activeSeconds,seconds*fraction);
++          for(const [key,rate]of Object.entries(plan.consumes||{}))this.resources[key]-=rate*seconds*fraction;
++          for(const [key,rate]of Object.entries(plan.production||{}))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction);
++        }
++        if(activeSeconds>0)activity.set(b,{at:this.elapsed,duration:Math.max(.25,dt),seconds:activeSeconds});
+       }
+       for(const unit of this.units)unit.speed=(C.SURVIVORS[unit.kind]?.speed||60)*(this.morale<20?.82:1);
+       for(const key of RESOURCE_KEYS)this.resources[key]=clamp(this.resources[key],0,this.storage);
+diff --git a/src/urban.js b/src/urban.js
+index 349e028..06b53c9 100644
+--- a/src/urban.js
++++ b/src/urban.js
+@@ -7,7 +7,7 @@
+   function ensure(){if(world!==g.world){world=g.world;state=C.Urban.normalize(pending||undefined);pending=null;}return state;}
+   function facts(includePending=false){
+    const buildings=[...g.world.buildings.values()].map(b=>includePending&&live(b)&&!b.completed?{id:b.id,type:b.type,health:b.health,completed:true,priority:b.priority}:b).filter(D.done);
+-   const def=b=>C.BUILDINGS[b.type],online=b=>!b.siegeOffline&&!b.territoryOffline,enabled=b=>!def(b).powerUse||C.PowerGrid.enabled(g.powerGrid?.circuitMode(b.id)||'on',g.phase);
++   const def=b=>b.def||C.BUILDINGS[b.type],online=b=>!b.siegeOffline&&!b.territoryOffline,enabled=b=>!def(b).powerUse||C.PowerGrid.enabled(g.powerGrid?.circuitMode(b.id)||'on',g.phase);
+    const units=g.units.filter(live),outputs=C.makeBag(),annex=g.worldEvolution?.districtEffects()||{housing:0,storage:0,power:0};let consumption=C.makeBag(),thermalPower=0,thermalFuel=0;
+    const result={score:D.developmentScore(buildings),population:(live(g.player)?1:0)+units.length,waves:g.stats.wavesSurvived||0,
+     workers:units.filter(u=>u.kind==='worker').length,soldiers:units.filter(u=>u.kind==='soldier').length,specialists:units.filter(u=>u.kind==='medic'||u.kind==='engineer').length,
+diff --git a/src/vertical-citadel175-render.js b/src/vertical-citadel175-render.js
+index 07d9376..6921b84 100644
+--- a/src/vertical-citadel175-render.js
++++ b/src/vertical-citadel175-render.js
+@@ -8,11 +8,11 @@
+    const q=S.bounds(b),w=q.w*R.tile,h=q.h*R.tile,p=V.pose(),cut=p.site===b.id?p.level:s.decks.length-1;
+    const top=Math.min(cut,s.decks.length-1),z=def.height+top*R.deckRise,H=z*R.projectedHeight,left=b.left,y=b.top-H;
+    ctx.save();ctx.fillStyle='rgba(0,0,0,.32)';ctx.fillRect(left+18,b.top+12,w+H*.4,h);
+-   ctx.fillStyle='#414940';ctx.beginPath();ctx.moveTo(left,y+h);ctx.lineTo(left+w,y+h);ctx.lineTo(left+w,b.bottom);ctx.lineTo(left,b.bottom);ctx.closePath();ctx.fill();
++   ctx.fillStyle=def.age177?def.color:'#414940';ctx.beginPath();ctx.moveTo(left,y+h);ctx.lineTo(left+w,y+h);ctx.lineTo(left+w,b.bottom);ctx.lineTo(left,b.bottom);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#252d28';ctx.lineWidth=3;ctx.stroke();
+    for(let k=0;k<Math.ceil(z/3);k++){const line=b.bottom-k*3*R.projectedHeight;ctx.strokeStyle=k%2?'#596053':'#353f36';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left,line);ctx.lineTo(left+w,line);ctx.stroke();}
+    if(!def.wall){ctx.fillStyle='#2b352e';for(let k=0;k<4;k++)ctx.fillRect(left+18+k*(w-48)/3,b.top-H+14,12,H+h-14);}
+-   ctx.fillStyle='#b2aa90';ctx.fillRect(left,y,w,h);ctx.fillStyle='#8d907e';ctx.fillRect(left+7,y+7,w-14,h-14);
++   ctx.fillStyle=def.age177?def.roof:'#b2aa90';ctx.fillRect(left,y,w,h);ctx.fillStyle=def.age177?def.color:'#8d907e';ctx.fillRect(left+7,y+7,w-14,h-14);
+    ctx.strokeStyle='#d2c7a0';ctx.lineWidth=5;ctx.strokeRect(left+5,y+5,w-10,h-10);
+    ctx.strokeStyle='#535e51';ctx.lineWidth=1;for(let j=24;j<h;j+=32){ctx.beginPath();ctx.moveTo(left+8,y+j);ctx.lineTo(left+w-8,y+j);ctx.stroke();}
+    const entry=V.entrance(b);ctx.fillStyle='#202a25';ctx.fillRect(b.x-16,b.y-H-20,32,40);ctx.strokeStyle='#dec475';ctx.lineWidth=2;ctx.strokeRect(b.x-16,b.y-H-20,32,40);
+@@ -20,7 +20,7 @@
+    ctx.fillStyle='#c6b985';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(z+' m · '+(top+1)+' palier'+(top?'s':''),b.x,y-10);
+    if(p.site!==b.id&&Math.hypot(g.player.x-entry.x,g.player.y-entry.y)<180){ctx.fillStyle='#d8c17d';ctx.beginPath();ctx.arc(entry.x,entry.y,7,0,Math.PI*2);ctx.fill();ctx.fillText('ENTRÉE',entry.x,entry.y+20);}
+    for(const m of s.decks[top].modules){const d=R.modules[m.kind],box=S.moduleBox(b,m,z),x=box.x*R.tile,yy=box.y*R.tile-H,mw=box.w*R.tile,mh=box.h*R.tile;
+-    ctx.globalAlpha=m.progress<1?.45:1;ctx.fillStyle=d.range?'#455449':m.kind==='greenhouse'?'#6b8e6b':m.kind==='spotlight'?'#d1bb73':'#626c59';ctx.fillRect(x,yy,mw,mh);ctx.strokeStyle='#303b32';ctx.lineWidth=3;ctx.strokeRect(x,yy,mw,mh);
++    ctx.globalAlpha=m.progress<1?.45:1;ctx.fillStyle=d.range?'#455449':!!d.production?.food?'#6b8e6b':!!d.light?'#d1bb73':'#626c59';ctx.fillRect(x,yy,mw,mh);ctx.strokeStyle='#303b32';ctx.lineWidth=3;ctx.strokeRect(x,yy,mw,mh);
+     if(d.range){const sx=x+mw/2,sy=yy+mh/2;ctx.fillStyle='#2e3831';ctx.beginPath();ctx.arc(sx,sy,mw*.34,0,Math.PI*2);ctx.fill();ctx.strokeStyle=state.controlled===m.id?'#f0d38b':'#9da894';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(m.yaw)*mw*.85,sy+Math.sin(m.yaw)*mw*.85);ctx.stroke();ctx.fillStyle='#d0bf92';ctx.font='10px sans-serif';ctx.fillText(m.ammo+' · '+Math.round(m.heat)+'°',sx,yy+mh+13);}
+     else{ctx.fillStyle='#d1c49d';ctx.font='10px sans-serif';ctx.fillText(d.name.split(' ')[0].toUpperCase(),x+mw/2,yy+mh/2);}
+     if(m.progress<1){ctx.fillStyle='#e1bb63';ctx.fillRect(x,yy+mh+4,mw*m.progress,3);}ctx.globalAlpha=1;
+@@ -61,7 +61,7 @@
+    gl.viewport(0,0,w,h);const day=g.nightwatch?.isBlackout?.()?0:(g.daylight?.()??.6);gl.clearColor(.16*day+.04,.20*day+.04,.18*day+.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(program);
+    const camera=V.muzzle(q),out=[];gl.uniform3f(eye,camera.x,camera.y,camera.z+.15);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);
+    cube(out,{x:0,y:0,z:-.2,w:C.WORLD_SIZE/R.tile,h:C.WORLD_SIZE/R.tile,d:.2},[.27,.31,.23]);
+-   for(const b of V.geometry()){if(b.module===q.m.id)continue;const tint=b.type==='deck'?[.60,.59,.48]:b.type==='module'?[.35,.42,.34]:[.50,.52,.43];cube(out,b,tint);}
++   for(const b of V.geometry()){if(b.module===q.m.id)continue;const def=R.bases[g.world.buildings.get(b.owner)?.type];let tint=b.type==='deck'?[.60,.59,.48]:b.type==='module'?[.35,.42,.34]:[.50,.52,.43];if(def?.age177&&b.type==='structure')tint=[1,3,5].map(i=>parseInt(def.color.slice(i,i+2),16)/255);cube(out,b,tint);}
+    for(const s of state.sites){const b=g.world.buildings.get(s.id);if(!alive(b)||!b.completed)continue;const box=S.bounds(b);for(let i=0;i<s.decks.length;i++){if(s.decks[i].progress<1)continue;const z=R.bases[b.type].height+i*R.deckRise;
+      cube(out,{x:box.x,y:box.y,z:z+.8,w:box.w,h:.12,d:.15},[.68,.64,.47]);cube(out,{x:box.x,y:box.y+box.h-.12,z:z+.8,w:box.w,h:.12,d:.15},[.68,.64,.47]);
+      cube(out,{x:box.x,y:box.y,z:z+.8,w:.12,h:box.h,d:.15},[.68,.64,.47]);cube(out,{x:box.x+box.w-.12,y:box.y,z:z+.8,w:.12,h:box.h,d:.15},[.68,.64,.47]);
+diff --git a/src/vertical-citadel175-state.js b/src/vertical-citadel175-state.js
+index f49c7a0..6fe8dcc 100644
+--- a/src/vertical-citadel175-state.js
++++ b/src/vertical-citadel175-state.js
+@@ -23,13 +23,15 @@
+   for(const s of raw.sites){
+    if(!fields(s,['id','lift','decks'])||!integer(s.id,1)||ids.has(s.id)||!finite(s.lift,0,1)||!Array.isArray(s.decks)||s.decks.length<1||s.decks.length>R.maxDecks)bad('support');ids.add(s.id);
+    const b=native.get(s.id),base=b&&R.bases[b.type];if(full&&(!base||b.health<=0))bad('support absent');
+-   if(base&&(height(s,s.decks.length-1,base)>R.maxHeight||base.wall&&s.decks.length>1))bad('hauteur');
++   if(base&&(height(s,s.decks.length-1,base)>R.maxHeight||s.decks.length>(base.maxDecks??(base.wall?1:R.maxDecks))))bad('hauteur');
++   if(base&&base.liftTier===null&&s.lift!==0)bad('ascenseur incompatible');
+    s.decks.forEach((d,i)=>{
+     if(!fields(d,['progress','health','modules'])||!finite(d.progress,0,1)||i===0&&d.progress!==1||!finite(d.health,Number.EPSILON,R.deck.health)||!Array.isArray(d.modules)||d.modules.length>4||i>0&&s.decks[i-1].progress!==1)bad('dalle');
+     const used=new Set();
+     for(const m of d.modules){
+      const def=R.modules[m.kind];count++;
+      if(!fields(m,['id','kind','slot','progress','health','ammo','yaw','pitch','heat','cooldown','overheated'])||!def||!integer(m.id,1,raw.nextId-1)||moduleIds.has(m.id)||!integer(m.slot,0,3)||used.has(m.slot)||!finite(m.progress,0,1)||!finite(m.health,Number.EPSILON,def.health)||!integer(m.ammo,0,def.capacity||0)||!finite(m.yaw,-Math.PI,Math.PI)||!finite(m.pitch,-1.45,1.1)||!finite(m.heat,0,R.heatLimit)||!finite(m.cooldown,0,10)||typeof m.overheated!=='boolean'||d.progress!==1)bad('équipement');
++     if(base&&def.age177){const box=moduleBox(b,m,0),q=bounds(b);if(box.x<q.x||box.y<q.y||box.x+box.w>q.x+q.w||box.y+box.h>q.y+q.h)bad('équipement hors support');}
+      moduleIds.add(m.id);used.add(m.slot);
+     }
+    });
+diff --git a/src/vertical-citadel175.js b/src/vertical-citadel175.js
+index abb8667..daf99d0 100644
+--- a/src/vertical-citadel175.js
++++ b/src/vertical-citadel175.js
+@@ -1,22 +1,24 @@
+ /* One authoritative citadel owner. Cameras read this state; neither creates targets or ammunition. */
+ (function(root){'use strict';
+- const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.VerticalCitadel175;
++ const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.VerticalCitadel175,A=C.VerticalAges177;
+  const S=root.DeadwallVertical175State||(typeof require==='function'?require('./vertical-citadel175-state.js'):null);
+  const Siege=root.DeadwallVerticalSiege176||(typeof require==='function'?require('./vertical-siege176.js'):null);
+  const copy=o=>JSON.parse(JSON.stringify(o)),live=o=>o&&!o.dead&&o.health>0,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=C.clamp;
+  function install(g){
+   if(g.vertical175)return g.vertical175;if(!g.expansions)return null;S.register();
+-  let state=S.initial(),job=null,travel=null,controlled=null,view='classic',notice='',scanClock=0,personalShot=false;
++  let state=S.initial(),job=null,travel=null,controlled=null,view='classic',notice='',scanClock=0,personalShot=false,moduleGroup=A.defaultGroup,dismantleReview=null,catalogueAge=null,engineeringReview178=null;
+   const autoTargets=new Map(),wired=new WeakSet(),traces=[],wrap=(key,fn)=>{if(typeof g[key]==='function'){const old=g[key].bind(g);g[key]=(...args)=>fn(old,...args);}};
+   const site=id=>state.sites.find(s=>s.id===id),building=id=>g.world?.buildings.get(id),base=b=>b&&R.bases[b.type];
++  const structural=b=>live(b)&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline;
++  const operational=q=>q&&structural(q.b)&&(!(q.def.powerUse>0)||online(q.b));
+   const online=b=>live(b)&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&!b.gridOffline&&!b.dayOffline&&(!b.def.powerUse||b.powered);
+   const can=()=>g.expansions.canAct()&&!g.frontier?.active()&&!g.expeditions?.driving()&&!g.expansions.busy('vertical175')&&!g.fieldcraft?.context().mounted;
+   const busy=()=>!!job||!!travel||controlled!==null;
+   const no=reason=>({ok:false,reason}),say=q=>{notice=q.reason||'';g.notify?.(notice,q.ok?'good':'danger');return q;};
+   const ok=reason=>({ok:true,reason});
+   function release(){controlled=null;view='classic';g.releaseInputs?.();g.vertical175UI?.release?.();}
+-  function stop(reason='Travail interrompu ; l’avancement financé est conservé.'){job=null;travel=null;release();notice=reason;return ok(reason);}
++  function stop(reason='Travail interrompu ; l’avancement financé est conservé.'){dismantleReview=null;engineeringReview178=null;job=null;travel=null;release();notice=reason;return ok(reason);}
+   function moduleRef(id){for(const s of state.sites)for(let level=0;level<s.decks.length;level++){const m=s.decks[level].modules.find(m=>m.id===id);if(m)return{s,b:building(s.id),level,m,def:R.modules[m.kind]};}return null;}
+   function wire(b){if(!base(b)||wired.has(b))return;wired.add(b);
+    Object.defineProperty(b,'def',{configurable:true,get(){const d=C.BUILDINGS[this.type],s=site(this.id);if(!s||!R.bases[this.type])return d;const n=S.totals(s);return{...d,housing:(d.housing||0)+n.housing,storage:(d.storage||0)+n.storage,powerUse:n.powerUse,score:d.score+n.score,light:n.light,production:n.production,consumes:n.consumes};}});
+@@ -60,10 +62,175 @@
+    if(!state.actor||state.actor.site!==id)return no('Montez sur le support avant de lancer ses travaux.');
+    if(dist(g.player,{x:b.x,y:b.y})>R.workReach)return no('Rejoignez le palier central pour travailler.');return{ok:true,b,s,level:state.actor.level};
+   }
++
++  function catalogue(age=g.tier.id){
++   if(!Number.isInteger(age)||age<0||age>=C.CITY_TIERS.length)return null;
++   return {age,name:C.CITY_TIERS[age].name,theme:A.ages[age].theme,height:A.ages[age].height,
++    supports:Object.values(R.bases).filter(b=>b.unlockTier===age).map(b=>({id:b.id,name:b.name,height:b.height,cost:{...b.cost}})),
++    modules:Object.entries(R.modules).filter(([,d])=>d.tier===age).map(([id,d])=>({id,name:d.name,cost:{...d.cost},mass:d.mass,manualOnly:!!d.manualOnly}))};
++  }
++  function productionPlans(b){
++   const s=site(b.id);if(!s)return null;
++   return s.decks.filter(d=>d.progress===1).flatMap(d=>d.modules.filter(m=>m.progress===1&&m.health>0&&R.modules[m.kind].production&&!(job?.kind==='engineering178'&&job.object===m)).map(m=>R.modules[m.kind]));
++  }
++  function maintenanceQuote(id,kind){
++   const q=moduleRef(id);
++   if(!can()||busy()||g.player.reload>0||!nearModule(q))return no('Rejoignez cet équipement sur son palier et libérez vos mains.');
++   if(kind==='repair'){
++    const amount=Math.min(A.repairHealth,q.def.health-q.m.health);
++    if(amount<=0)return no('Intégrité complète.');
++    const cost=Object.fromEntries(Object.entries(q.def.cost).filter(([k])=>['wood','scrap','stone'].includes(k)).map(([k,n])=>[k,Math.ceil(n*A.repairFraction*amount/q.def.health)]));
++    if(!C.canAfford(g.resources,cost))return no('Matériaux manquants au dépôt : '+C.resourceText(cost));
++    return {...q,ok:true,kind,cost,amount,seconds:A.repairSeconds};
++   }
++   if(kind==='medical'){
++    const care=q.def.medical;
++    if(!care||!operational(q))return no('Poste de soins absent ou hors tension.');
++    if(g.player.health>=g.player.maxHealth)return no('Aucun soin nécessaire.');
++    if((g.player.carry.medicine||0)<care.medicine)return no('Médicaments requis dans le sac : '+care.medicine+'.');
++    const origin={x:g.player.x/R.tile,y:g.player.y/R.tile,z:pose().z+R.eyeHeight},visible=sightQuery(origin,A.medicalDanger,q.m.id);
++    if([...g.zombies,...state.giants].some(visible))return no('Menace visible trop proche : sécurisez le poste.');
++    return {...q,ok:true,kind,care,seconds:care.seconds};
++   }
++   if(kind==='dismantle'){
++    const capacity=Math.max(100,g.storage-(q.def.storage||0));
++    if(C.RESOURCE_KEYS.some(k=>g.resources[k]>capacity+.000001))return no('Réduisez les stocks avant de retirer cette réserve : capacité restante '+capacity+'.');
++    const wanted=Object.fromEntries(Object.entries(q.def.cost).map(([k,n])=>[k,wholeRefund178(n*A.salvageFraction*q.m.health/q.def.health)]));
++    wanted.ammo=(wanted.ammo||0)+q.m.ammo;
++    const refund=Object.fromEntries(Object.entries(wanted).map(([k,n])=>[k,Math.min(n,Math.max(0,capacity-(g.resources[k]||0)))]));
++    return {...q,ok:true,kind,capacity,refund,seconds:A.dismantleSeconds};
++   }
++   return no('Intervention inconnue.');
++  }
++  function beginMaintenance(q){
++   dismantleReview=null;
++   job={kind:q.kind,id:q.s.id,level:q.level,object:q.m,seconds:q.seconds,elapsed:0,
++    x:g.player.x,y:g.player.y,health:g.player.health,moduleHealth:q.m.health,world:g.world,bag:g.player.carry};
++   g.releaseInputs();notice='Intervention : '+q.def.name+'. Restez à proximité ; paiement seulement à la fin.';return ok(notice);
++  }
++  function repairModule(id){const q=maintenanceQuote(id,'repair');return q.ok?beginMaintenance(q):say(q);}
++  function useMedical(id){const q=maintenanceQuote(id,'medical');return q.ok?beginMaintenance(q):say(q);}
++  function dismantleModule(id,confirm=false){
++   const q=maintenanceQuote(id,'dismantle');if(!q.ok){dismantleReview=null;return say(q);}
++   const fingerprint=JSON.stringify([q.m,q.capacity,g.resources]);
++   if(!confirm||!dismantleReview||dismantleReview.id!==id||dismantleReview.fingerprint!==fingerprint||dismantleReview.world!==g.world){
++    dismantleReview={id,fingerprint,world:g.world};notice='Confirmer le démontage de '+q.def.name+' ? Capacités retirées ; récupération plafonnée : '+C.resourceText(q.refund)+'.';return {ok:false,confirmation:true,reason:notice};
++   }
++   return beginMaintenance(q);
++  }
++  function serviceStep(j,dt){
++   const current=moduleRef(j.object.id);
++   if(!current||current.m!==j.object||j.object.health<j.moduleHealth||g.player.carry!==j.bag){job=null;notice='Intervention interrompue ; aucune ressource débitée.';return;}
++   // The same pure quote is revalidated; it normally rejects our own active job.
++   job=null;let q;try{q=maintenanceQuote(j.object.id,j.kind);}finally{job=j;}
++   if(!q.ok){job=null;notice=q.reason;return;}
++   j.elapsed+=dt;if(j.elapsed+1e-8<j.seconds)return;
++   if(j.kind==='repair'){C.spend(g.resources,q.cost);q.m.health=Math.min(q.def.health,q.m.health+q.amount);}
++   else if(j.kind==='medical'){j.bag.medicine-=q.care.medicine;g.player.health=Math.min(g.player.maxHealth,g.player.health+q.care.heal);}
++   else{
++    q.s.decks[q.level].modules=q.s.decks[q.level].modules.filter(m=>m!==q.m);autoTargets.delete(q.m.id);g.refreshMetrics(true);
++    for(const [k,n]of Object.entries(q.refund))g.resources[k]+=Math.min(n,Math.max(0,g.storage-g.resources[k]));
++   }
++   job=null;notice=j.kind==='dismantle'?'Équipement démonté ; emplacement libéré.':j.kind==='repair'?'Réparation effectuée ; matériaux débités une seule fois.':'Soins terminés ; médicaments prélevés dans le sac.';g.audio?.build?.();g.refreshMetrics(true);
++  }
++  // Keep whole material counts at decimal boundaries (180 * .35 is not exact in binary).
++  const wholeRefund178=amount=>Math.floor(amount+C.VerticalMaintenance178.refundEpsilon);
++  function engineeringClear178(b,level,kind,slot,ignoreId=null){
++   const footprint=S.moduleBox(b,{kind,slot},S.height(site(b.id),level,base(b))),bounds=S.bounds(b);
++   if(footprint.x<bounds.x||footprint.y<bounds.y||footprint.x+footprint.w>bounds.x+bounds.w||footprint.y+footprint.h>bounds.y+bounds.h)return no('Équipement trop large pour ce support.');
++   const overlaps=box=>footprint.x<box.x+box.w&&footprint.x+footprint.w>box.x&&footprint.y<box.y+box.h&&footprint.y+footprint.h>box.y;
++   for(const m of site(b.id).decks[level].modules)if(m.id!==ignoreId&&(m.slot===slot||overlaps(S.moduleBox(b,m,footprint.z))))return no('Emplacement ou emprise déjà occupé.');
++   const actorBox=(e,r)=>({x:(e.x-r)/R.tile,y:(e.y-r)/R.tile,w:2*r/R.tile,h:2*r/R.tile});
++   if(Math.abs(pose().z-footprint.z)<.1&&overlaps(actorBox(g.player,g.player.radius*.78)))return no('Écartez-vous de la destination avant les travaux.');
++   for(const z of g.zombies)if(live(z)&&Math.abs(siege.enemyPose(z).z-footprint.z)<.1&&overlaps(actorBox(z,z.radius)))return no('Destination occupée par un infecté : sécurisez le palier.');
++   return ok('Emprise libre.');
++  }
++  function engineeringQuote178(kind,id,slot){
++   const E=C.VerticalMaintenance178;
++   if(!can()||busy()||g.player.reload>0)return no('Libérez vos mains avant l’intervention.');
++   let q,object,level,seconds,cost={},refund={},amount=0;
++   if(kind==='relocate'||kind==='cancelModule'){
++    q=moduleRef(id);
++    if(!q||!structural(q.b)||!state.actor||state.actor.site!==q.s.id||state.actor.level!==q.level)return no('Rejoignez l’équipement sur son palier.');
++    const p=S.slots(q.b)[q.m.slot];
++    if(Math.hypot(g.player.x-p.x*R.tile,g.player.y-p.y*R.tile)>R.workReach)return no('Approchez l’équipement à reconfigurer.');
++    object=q.m;level=q.level;
++    if(kind==='relocate'){
++     if(q.m.progress!==1||!Number.isInteger(slot)||slot<0||slot>3||slot===q.m.slot)return no('Choisissez un autre emplacement pour un équipement achevé.');
++     const clear=engineeringClear178(q.b,level,q.m.kind,slot,q.m.id);if(!clear.ok)return clear;
++     cost=Object.fromEntries(Object.entries(q.def.cost).filter(([k])=>E.materials.includes(k)).map(([k,n])=>[k,Math.ceil(n*E.moveCostFraction)]));
++     seconds=E.moveSeconds+q.def.mass*E.moveSecondsPerMass;
++    }else{
++     if(q.m.progress===1)return no('Équipement achevé : utilisez son démontage ordinaire.');
++     seconds=E.cancelSeconds;
++     refund=Object.fromEntries(Object.entries(q.def.cost).map(([k,n])=>[k,wholeRefund178(n*A.salvageFraction*q.m.progress*q.m.health/q.def.health)]));
++    }
++   }else{
++    q=currentWorkSite(id);if(!q.ok)return q;
++    if(!structural(q.b))return no('Support indisponible pour les travaux.');
++    level=q.level;
++    if(kind==='removeDeck'){
++     const top=q.s.decks.length-1;
++     if(top<=0||base(q.b).wall)return no('La dalle de base et les chemins de ronde sont indissociables du support.');
++     if(level!==top-1)return no('Redescendez sur le palier immédiatement inférieur pour déposer la dalle supérieure.');
++     object=q.s.decks[top];
++     if(object.modules.length)return no('Videz tous les équipements et chantiers de la dalle supérieure.');
++     const z=S.height(q.s,top,base(q.b));
++     if(g.zombies.some(e=>live(e)&&siege.enemyPose(e).site===id&&Math.abs(siege.enemyPose(e).z-z)<.1))return no('Un infecté occupe encore la dalle.');
++     seconds=E.deckDismantleSeconds;
++     refund=Object.fromEntries(Object.entries(R.deck.cost).map(([k,n])=>[k,wholeRefund178(n*A.salvageFraction*object.progress*object.health/R.deck.health)]));
++    }else if(kind==='removeLift'){
++     if(q.s.lift<=0)return no('Aucun ascenseur ni chantier à déposer.');
++     object=q.s;seconds=E.liftDismantleSeconds;
++     refund=Object.fromEntries(Object.entries(R.lift.cost).map(([k,n])=>[k,wholeRefund178(n*A.salvageFraction*q.s.lift)]));
++    }else if(kind==='repairDeck'){
++     if(level<=0)return no('Réparez le support au sol pour entretenir sa dalle de base.');
++     object=q.s.decks[level];amount=Math.min(E.deckRepairHealth,R.deck.health-object.health);
++     if(object.progress!==1||amount<=0)return no('Dalle inachevée ou intégrité complète.');
++     cost=Object.fromEntries(Object.entries(R.deck.cost).map(([k,n])=>[k,Math.ceil(n*A.repairFraction*amount/R.deck.health)]));
++     seconds=E.deckRepairSeconds;
++    }else return no('Opération de reconfiguration inconnue.');
++   }
++   if(!C.canAfford(g.resources,cost))return no('Matériaux manquants au dépôt : '+C.resourceText(cost));
++   // Capacity is unchanged: no occupied deck, completed warehouse or habitat is removed here.
++   refund=Object.fromEntries(Object.entries(refund).map(([k,n])=>[k,Math.min(n,Math.max(0,g.storage-(g.resources[k]||0)))]));
++   return {...q,ok:true,kind,object,level,slot,seconds,cost,refund,amount};
++  }
++  function engineering178(kind,id,slot,confirm=false){
++   const q=engineeringQuote178(kind,id,slot);if(!q.ok){engineeringReview178=null;return say(q);}
++   if(['removeDeck','removeLift','cancelModule'].includes(kind)){
++    const fingerprint=JSON.stringify([kind,id,slot,q.object,q.b.health,q.s.decks.length,g.resources]);
++    if(!confirm||engineeringReview178?.fingerprint!==fingerprint||engineeringReview178.world!==g.world){
++     engineeringReview178={kind,id,fingerprint,world:g.world};notice='Confirmer la dépose ? Les accès restants sont conservés. Récupération plafonnée : '+C.resourceText(q.refund)+'.';
++     return {ok:false,confirmation:true,reason:notice};
++    }
++   }
++   engineeringReview178=null;dismantleReview=null;
++   job={kind:'engineering178',operation:kind,requestedId:id,slot,object:q.object,id:q.s.id,level:q.level,seconds:q.seconds,elapsed:0,
++    x:g.player.x,y:g.player.y,health:g.player.health,targetHealth:q.object.health??q.b.health,supportHealth:q.b.health,world:g.world};
++   g.releaseInputs();notice='Reconfiguration en cours ; restez sur ce palier. Aucun paiement avant achèvement.';return ok(notice);
++  }
++  function engineeringStep178(j,dt){
++   job=null;let q;try{q=engineeringQuote178(j.operation,j.requestedId,j.slot);}finally{job=j;}
++   if(!q.ok||q.object!==j.object||(q.object.health??q.b.health)<j.targetHealth||q.b.health<j.supportHealth){job=null;notice=q.ok?'Travaux interrompus par des dégâts ; rien n’a été déplacé ni débité.':q.reason;return;}
++   j.elapsed+=dt;if(j.elapsed+1e-8<j.seconds)return;
++   C.spend(g.resources,q.cost);
++   if(j.operation==='relocate'){q.m.slot=j.slot;autoTargets.delete(q.m.id);}
++   else if(j.operation==='removeDeck')q.s.decks.pop();
++   else if(j.operation==='removeLift')q.s.lift=0;
++   else if(j.operation==='repairDeck')q.object.health=Math.min(R.deck.health,q.object.health+q.amount);
++   else if(j.operation==='cancelModule')q.s.decks[q.level].modules=q.s.decks[q.level].modules.filter(m=>m!==q.m);
++   job=null;g.refreshMetrics(true);
++   for(const [k,n]of Object.entries(q.refund))g.resources[k]+=Math.min(n,Math.max(0,g.storage-g.resources[k]));
++   notice=j.operation==='relocate'?'Équipement déplacé ; identité, intégrité et munitions conservées.':j.operation==='repairDeck'?'Dalle réparée ; matériaux débités.':'Dépose achevée ; matériaux récupérés dans la limite du stockage.';
++   g.audio?.build?.();
++  }
+   function moduleQuote(kind,slot,id=state.actor?.site){const q=currentWorkSite(id),d=R.modules[kind];if(!q.ok)return q;
+    if(!d||!Number.isInteger(slot)||slot<0||slot>3)return no('Équipement ou emplacement inconnu.');
+    if(g.tier.id<d.tier)return no('Âge requis : '+C.CITY_TIERS[d.tier].name+'.');
++   const clearance178=engineeringClear178(q.b,q.level,kind,slot);if(!clearance178.ok)return clearance178;
+    const footprint=S.moduleBox(q.b,{kind,slot},S.height(q.s,q.level,base(q.b)));
++   const bounds=S.bounds(q.b);if(footprint.x<bounds.x||footprint.y<bounds.y||footprint.x+footprint.w>bounds.x+bounds.w||footprint.y+footprint.h>bounds.y+bounds.h)return no('Équipement trop large pour ce support.');
+    if(g.zombies.some(z=>live(z)&&siege.enemyPose(z).site===id&&Math.abs(siege.enemyPose(z).z-footprint.z)<.1&&z.x+z.radius>footprint.x*R.tile&&z.x-z.radius<(footprint.x+footprint.w)*R.tile&&z.y+z.radius>footprint.y*R.tile&&z.y-z.radius<(footprint.y+footprint.h)*R.tile))return no('Emplacement occupé par un infecté : sécurisez le palier.');
+    if(q.s.decks[q.level].modules.some(m=>m.slot===slot))return no('Cet emplacement est déjà occupé.');
+    if(state.sites.reduce((n,s)=>n+s.decks.reduce((v,d)=>v+d.modules.length,0),0)>=R.maxModules||state.nextId>=Number.MAX_SAFE_INTEGER)return no('Limite de construction atteinte.');
+@@ -77,17 +244,18 @@
+   function deckQuote(id=state.actor?.site){const q=currentWorkSite(id);if(!q.ok)return q;const n=q.s.decks.length;
+    if(base(q.b).wall)return no('Les remparts portent leur chemin de ronde ; les quartiers superposés nécessitent des fondations.');
+    if(q.level!==n-1||q.s.decks.some(d=>d.progress<1))return no('Rejoignez la dernière dalle achevée.');
+-   if(n>=R.maxDecks||S.height(q.s,n,base(q.b))>R.maxHeight||S.mass(q.s)+R.deckMass>base(q.b).capacity)return no('Limite de hauteur ou de charge portante atteinte.');
++   if(S.height(q.s,n,base(q.b))>A.ages[g.tier.id].height)return no('Hauteur de chantier autorisée à cet âge : '+A.ages[g.tier.id].height+' m. Les anciens paliers restent accessibles.');
++   if(n>=(base(q.b).maxDecks??R.maxDecks)||S.height(q.s,n,base(q.b))>R.maxHeight||S.mass(q.s)+R.deckMass>base(q.b).capacity)return no('Limite de hauteur ou de charge portante atteinte.');
+    if(!C.canAfford(g.resources,R.deck.cost))return no('Matériaux requis : '+C.resourceText(R.deck.cost));return q;
+   }
+   function buildDeck(id=state.actor?.site){const q=deckQuote(id);if(!q.ok)return say(q);const d={progress:0,health:R.deck.health,modules:[]};C.spend(g.resources,R.deck.cost);q.s.decks.push(d);return launchJob(q,'deck',d,R.deck.seconds);}
+-  function buildLift(id=state.actor?.site){const q=currentWorkSite(id);if(!q.ok)return say(q);if(q.s.lift!==0)return say(no('Ascenseur déjà construit ou en chantier.'));if(!C.canAfford(g.resources,R.lift.cost))return say(no('Matériaux requis : '+C.resourceText(R.lift.cost)));C.spend(g.resources,R.lift.cost);q.s.lift=Number.EPSILON;return launchJob(q,'lift',q.s,R.lift.seconds);}
++  function buildLift(id=state.actor?.site){const q=currentWorkSite(id);if(!q.ok)return say(q);const tier=base(q.b).liftTier===undefined?A.liftTier:base(q.b).liftTier;if(tier===null||g.tier.id<tier)return say(no(tier===null?'Ce support léger ne peut pas porter un ascenseur.':'Ascenseur accessible à partir de '+C.CITY_TIERS[tier].name+'.'));if(q.s.lift!==0)return say(no('Ascenseur déjà construit ou en chantier.'));if(!C.canAfford(g.resources,R.lift.cost))return say(no('Matériaux requis : '+C.resourceText(R.lift.cost)));C.spend(g.resources,R.lift.cost);q.s.lift=Number.EPSILON;return launchJob(q,'lift',q.s,R.lift.seconds);}
+   function resume(id=state.actor?.site){const q=currentWorkSite(id);if(!q.ok)return say(q);
+    const m=q.s.decks[q.level].modules.find(m=>m.progress<1);if(m)return launchJob(q,'module',m,R.modules[m.kind].seconds);
+    const d=q.s.decks[q.level+1];if(d&&d.progress<1)return launchJob(q,'deck',d,R.deck.seconds);
+    if(q.s.lift>0&&q.s.lift<1)return launchJob(q,'lift',q.s,R.lift.seconds);return say(no('Aucun chantier à reprendre à ce palier.'));
+   }
+-  function nearModule(ref){if(!ref||!online(ref.b)||ref.m.progress!==1||!state.actor||state.actor.site!==ref.s.id||state.actor.level!==ref.level)return false;
++  function nearModule(ref){if(!ref||!structural(ref.b)||ref.m.progress!==1||!state.actor||state.actor.site!==ref.s.id||state.actor.level!==ref.level)return false;
+    const p=S.slots(ref.b)[ref.m.slot];return Math.hypot(g.player.x-p.x*R.tile,g.player.y-p.y*R.tile)<=R.workReach;
+   }
+   function reload(id){const q=moduleRef(id);if(!can()||busy()||!nearModule(q)||!q.def.range||g.player.reload>0)return say(no('Rejoignez l’affût, hors tir et rechargement.'));
+@@ -95,7 +263,7 @@
+    job={kind:'reload',id:q.s.id,level:q.level,object:q.m,seconds:R.reloadSeconds,elapsed:0,amount:n,bag:g.player.carry,x:g.player.x,y:g.player.y,health:g.player.health,world:g.world};g.releaseInputs();return ok('Ravitaillement depuis le sac : restez auprès de l’affût.');
+   }
+   function possess(id){if(controlled===id){release();return ok('Contrôle automatique rétabli.');}const q=moduleRef(id);
+-   if(!can()||busy()||g.player.reload>0||!nearModule(q)||!q.def.range)return say(no('Rejoignez à pied un affût opérationnel sur ce palier.'));
++   if(!can()||busy()||g.player.reload>0||!nearModule(q)||!q.def.range||!operational(q))return say(no('Rejoignez à pied un affût opérationnel sur ce palier.'));
+    controlled=id;view='classic';g.cancelPlacement();g.releaseInputs();return say(ok('Affût contrôlé : viser et tirer ; V change la vue, I rend le contrôle.'));
+   }
+   function setView(next){if(controlled===null||!['classic','fps'].includes(next))return false;view=next;g.input.mouseDown=false;g.input.touchFire=false;return true;}
+@@ -128,7 +296,7 @@
+    const clear=(from,to,ignoredOwner=null,ignoredModule=ignoreModule)=>{const a=S.lookAt(from,to),direction=S.direction(a.yaw,a.pitch),distance=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z);return boxes.every(box=>box.owner===ignoredOwner||box.module===ignoredModule||S.rayBox(from,direction,box,Math.max(0,distance-.02))===null);};
+    if(day<1){
+     for(const l of g.nightwatch?.sources?.(false)||[])if(l.r>0)lights.push({x:l.x/R.tile,y:l.y/R.tile,z:R.eyeHeight,range:l.r/R.tile,owner:l.id??null,angle:l.angle||0,half:l.half??Math.PI});
+-    for(const s of state.sites){const b=building(s.id);if(!online(b))continue;for(let level=0;level<s.decks.length;level++)for(const m of s.decks[level].modules)if(m.kind==='spotlight'&&m.progress===1){const p=S.slots(b)[m.slot];lights.push({x:p.x,y:p.y,z:S.height(s,level,base(b))+R.muzzleHeight,range:R.modules.spotlight.light/R.tile,owner:null,module:m.id,half:Math.PI});}}
++    for(const s of state.sites){const b=building(s.id);if(!online(b))continue;for(let level=0;level<s.decks.length;level++)for(const m of s.decks[level].modules)if(R.modules[m.kind].light>0&&m.progress===1){const p=S.slots(b)[m.slot];lights.push({x:p.x,y:p.y,z:S.height(s,level,base(b))+R.muzzleHeight,range:R.modules[m.kind].light/R.tile,owner:null,module:m.id,half:Math.PI});}}
+    }
+    return e=>{if(!live(e))return false;const to=aimPoint(e),distance=Math.hypot(to.x-origin.x,to.y-origin.y,to.z-origin.z);if(distance>range||!clear(origin,to))return false;
+     if(distance<=Math.max(R.nightSight,range*day))return true;
+@@ -146,9 +314,9 @@
+   function hit(result,damage){if(result.type==='zombie'&&live(result.entity)){const from={x:result.origin.x*R.tile,y:result.origin.y*R.tile},applied=g.zombieBulletDamage?.(result.entity,damage,from)??damage;if(applied<damage)result.entity.shieldImpact=.12;result.entity.health-=applied;if(result.entity.health<=0)g.killZombie(result.entity,false);}
+    if(result.type==='giant'){const e=result.entity,d=R.siege.kinds[e.kind],weak=result.point.z<d.height*.18||result.point.z>d.height*.84;e.health-=damage*(weak?d.weakDamage:1);if(e.health<=0){state.giants=state.giants.filter(v=>v!==e);g.stats.kills++;notice=d.name+' abattu ; les infectés ordinaires restent actifs.';}}
+   }
+-  function shoot(q){if(!online(q.b)||q.m.progress!==1||q.m.ammo<q.def.ammoPerShot||q.m.cooldown>0||q.m.overheated)return false;
++  function shoot(q){if(!operational(q)||q.m.progress!==1||q.m.ammo<q.def.ammoPerShot||q.m.cooldown>0||q.m.overheated)return false;
+    const origin=muzzle(q),result=raycast(origin,q.m.yaw,q.m.pitch,q.def.range,q.m.id);q.m.ammo-=q.def.ammoPerShot;q.m.cooldown=1/q.def.rate;q.m.heat=Math.min(R.heatLimit,q.m.heat+q.def.heat);if(q.m.heat>=R.heatLimit)q.m.overheated=true;hit(result,q.def.damage);
+-   if(q.def.splash&&result.type!=='miss')for(const e of [...g.zombies,...state.giants]){if(!live(e)||e===result.entity)continue;const to={x:e.x/R.tile,y:e.y/R.tile,z:1},d=Math.hypot(to.x-result.point.x,to.y-result.point.y,to.z-result.point.z);if(d>q.def.splash)continue;
++   if(q.def.splash&&result.type!=='miss')for(const e of [...g.zombies,...state.giants]){if(!live(e)||e===result.entity)continue;const to={x:e.x/R.tile,y:e.y/R.tile,z:aimPoint(e).z},d=Math.hypot(to.x-result.point.x,to.y-result.point.y,to.z-result.point.z);if(d>q.def.splash)continue;
+     const start={...result.point,z:result.point.z+.06},a=S.lookAt(start,to),r=raycast(start,a.yaw,a.pitch,d+.05,q.m.id);if(r.entity===e)hit(r,q.def.damage*(1-d/q.def.splash));
+    }
+    traces.push({from:origin,to:result.point,life:R.traceLife});if(traces.length>R.maxTraces)traces.shift();g.audio?.shoot?.('rifle');return true;
+@@ -160,8 +328,10 @@
+    g.player.x=point.x;g.player.y=point.y;g.damagePlayer(height*R.fallDamagePerMetre);notice='Support perdu : effondrement des étages et perte de leurs équipements.';
+   }
+   function workStep(dt){if(!job)return;const j=job,b=building(j.id);if(!live(b)||g.world!==j.world||g.player.health<j.health||g.player.reload>0||dist(g.player,j)>R.workMoveTolerance||!state.actor||state.actor.site!==j.id||state.actor.level!==j.level||g.frontier?.active()||g.input.mouseDown||g.input.touchFire){job=null;notice='Travail interrompu ; chantier conservé.';return;}
++   if(j.kind==='engineering178'){engineeringStep178(j,dt);return;}
++   if(['repair','medical','dismantle'].includes(j.kind)){serviceStep(j,dt);return;}
+    if(j.kind==='reload'){const q=moduleRef(j.object.id);if(!nearModule(q)||g.player.carry!==j.bag){job=null;return;}j.elapsed+=dt;if(j.elapsed>=j.seconds){const n=Math.min(j.amount,Math.floor(j.bag.ammo||0),q.def.capacity-q.m.ammo);j.bag.ammo-=n;q.m.ammo+=n;job=null;notice='Ravitaillement terminé : '+n+' cartouches transférées.';}return;}
+-   const key=j.kind==='lift'?'lift':'progress';j.object[key]=Math.min(1,j.object[key]+dt/j.seconds);if(j.object[key]===1){job=null;g.refreshMetrics(true);notice='Chantier achevé : '+(j.kind==='module'?R.modules[j.object.kind].name:j.kind==='deck'?R.deck.name:R.lift.name);}
++   j.elapsed+=dt;const key=j.kind==='lift'?'lift':'progress';j.object[key]=Math.min(1,j.object[key]+dt/j.seconds);if(j.object[key]===1){job=null;g.refreshMetrics(true);notice='Chantier achevé : '+(j.kind==='module'?R.modules[j.object.kind].name:j.kind==='deck'?R.deck.name:R.lift.name);}
+   }
+   function travelStep(dt){if(!travel)return;const t=travel;if(!live(t.b)||g.world!==t.world||!live(g.player)||g.player.health<t.health){travel=null;notice='Accès interrompu : retour au dernier palier sûr.';return;}
+    if(t.kind==='lift'&&!online(t.b)){travel=null;notice='Coupure de courant : accès interrompu. Les escaliers restent disponibles.';return;}
+@@ -192,7 +362,7 @@
+    for(const s of state.sites){const b=building(s.id);if(!live(b))continue;for(let level=0;level<s.decks.length;level++)for(const m of s.decks[level].modules){const def=R.modules[m.kind];if(!def.range||m.progress!==1)continue;
+     m.cooldown=Math.max(0,m.cooldown-delta);m.heat=Math.max(0,m.heat-R.heatRecovery*delta);if(m.overheated&&m.heat<=R.heatResume)m.overheated=false;
+     const q={b,s,level,m,def};if(m.id===controlled){if(!nearModule(q)){release();continue;}if(view==='classic'){const p=muzzle(q),to=screenAim(p),a=S.lookAt(p,to);aim(a.yaw,a.pitch);}if(g.input.mouseDown||g.input.touchFire)fire();}
+-    else if(online(b)&&m.ammo>=def.ammoPerShot){boxes??=geometry();const origin=muzzle(q);let enemy=autoTargets.get(m.id);
++    else if(!(job?.kind==='engineering178'&&job.object===m)&&!def.manualOnly&&operational(q)&&m.ammo>=def.ammoPerShot){boxes??=geometry();const origin=muzzle(q);let enemy=autoTargets.get(m.id);
+      if(scanClock<=0){const visible=sightQuery(origin,def.range,m.id,boxes),candidates=[];
+       for(const e of [...g.zombies,...state.giants]){if(!live(e))continue;const p=aimPoint(e),distance=Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z);if(distance>def.range)continue;let index=candidates.findIndex(v=>v.distance>distance);if(index<0)index=candidates.length;if(index>=R.targetCandidates)continue;candidates.splice(index,0,{e,distance});if(candidates.length>R.targetCandidates)candidates.pop();}
+       enemy=candidates.find(v=>visible(v.e))?.e;autoTargets.set(m.id,enemy);
+@@ -211,7 +381,7 @@
+   wrap('friendlyPositionClear',(old,e,x,y)=>e===g.player&&state.actor?clearAt(x,y,pose().z,e.radius*.78):old(e,x,y));
+   wrap('moveFriendly',(old,e,dx,dy)=>{if(e!==g.player||!state.actor)return old(e,dx,dy);if(travel||controlled!==null)return;const z=pose().z,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(e.radius*.5)));for(let i=0;i<n;i++){if(clearAt(e.x+dx/n,e.y,z))e.x+=dx/n;if(clearAt(e.x,e.y+dy/n,z))e.y+=dy/n;}const s=surfaceAt(e.x,e.y,z);if(s)state.actor={site:s.s.id,level:s.level};});
+   wrap('workerCanWorkAt',(old,e,t,...args)=>e===g.player&&state.actor?false:old(e,t,...args));
+-  wrap('hostileLineClear',(old,a,b,...args)=>{if(siege.enemyPose(a).z||siege.enemyPose(b).z||(a===g.player||b===g.player)&&pose().z>2)return siege.canMelee(a,b);return old(a,b,...args);});
++  wrap('hostileLineClear',(old,a,b,...args)=>{if(siege.enemyPose(a).z||siege.enemyPose(b).z||(a===g.player||b===g.player)&&pose().z>0)return siege.canMelee(a,b);return old(a,b,...args);});
+   wrap('zombieCanClimb',(old,e,b)=>base(b)?false:old(e,b));
+   wrap('selectBuild',(old,...args)=>state.actor?say(no('Redescendez au sol pour placer une nouvelle fondation.')):old(...args));
+   wrap('placeOne',(old,type,...args)=>{if(base({type})&&state.sites.length>=R.maxSites)return false;const result=old(type,...args);if(result&&R.bases[type]){ensure();g.refreshMetrics(true);}return result;});
+@@ -228,9 +398,11 @@
+   wrap('update',(old,dt)=>{const result=old(dt);step(dt);return result;});
+   wrap('returnToMenu',(old,...args)=>{stop('');return old(...args);});
+   wrap('onEscape',(old,...args)=>{if(busy()){stop();return;}return old(...args);});
+-  function overview(){const b=target(),s=b&&site(b.id),p=pose();return{summary:'Remparts, fondations et équipements reliés aux stocks et à l’électricité de D-17.',message:notice,
+-   rows:[{label:'Altitude',value:p.z.toFixed(1)+' m'},{label:'Support',value:b?.def.name||'Approchez une entrée ou sélectionnez une fondation'},{label:'Charge',value:s?S.mass(s)+' / '+base(b).capacity:'—'},{label:'Paliers',value:s?s.decks.filter(d=>d.progress===1).length:'—'},{label:'Grimpeurs',value:state.climbers.length+' / '+C.VerticalSiege176.maxClimbers},{label:'Accès',value:s?.lift===1?'Escalier + ascenseur alimenté selon le réseau':'Escalier intérieur'},{label:'Travail',value:job?job.kind:travel?travel.kind:controlled!==null?'Affût manuel':'Aucun'}]};}
+-  function actions(){const b=target(),s=b&&site(b.id),result=[];if(!s)return result;
++  function overview(){const b=target(),s=b&&site(b.id),p=pose(),c=catalogue(catalogueAge??g.tier.id);return{summary:A.ages[g.tier.id].theme+' · ouvrages reliés aux stocks et à l’électricité de D-17.',message:notice,
++   rows:[{label:'Catalogue consulté',value:c.name+' · '+c.height+' m'},{label:'Nouveaux ouvrages',value:c.supports.map(b=>b.name).join(' ; ')},{label:'Nouveaux équipements',value:c.modules.map(m=>m.name).join(' ; ')},{label:'Âge',value:C.CITY_TIERS[g.tier.id].name},{label:'Plafond des nouveaux étages',value:A.ages[g.tier.id].height+' m'},{label:'Dossier',value:moduleGroup},{label:'Altitude',value:p.z.toFixed(1)+' m'},{label:'Support',value:b?.def.name||'Approchez une entrée ou sélectionnez une fondation'},{label:'Charge',value:s?S.mass(s)+' / '+base(b).capacity:'—'},{label:'Paliers',value:s?s.decks.filter(d=>d.progress===1).length:'—'},{label:'Grimpeurs',value:state.climbers.length+' / '+C.VerticalSiege176.maxClimbers},{label:'Accès',value:s?.lift===1?'Escalier + ascenseur alimenté selon le réseau':'Escalier intérieur'},{label:'Travail',value:job?job.kind:travel?travel.kind:controlled!==null?'Affût manuel':'Aucun'}]};}
++  function actions(){const b=target(),s=b&&site(b.id),result=[],age=catalogueAge??g.tier.id;
++   for(const [dir,label]of [[-1,'Catalogue : âge précédent'],[1,'Catalogue : âge suivant']])if(age+dir>=0&&age+dir<C.CITY_TIERS.length)result.push({id:'catalogue-'+dir,label,close:false,run:()=>{catalogueAge=age+dir;return ok('Consultation uniquement ; aucun âge débloqué et aucune ressource dépensée.');}});
++   if(!s)return result;
+    const add=(id,label,run,description='')=>result.push({id,label,run,description,close:true});
+    if(!state.actor)add('up','Monter par l’escalier intérieur',()=>access(b.id,0));
+    else{
+@@ -238,16 +410,32 @@
+     if(s.decks[state.actor.level+1]?.progress===1)add('next','Monter au palier supérieur',()=>access(b.id,state.actor.level+1));
+     if(s.lift===1){add('lift-ground','Ascenseur : rez-de-chaussée',()=>access(b.id,-1,'lift'));if(s.decks[state.actor.level+1]?.progress===1)add('lift-up','Ascenseur : palier supérieur',()=>access(b.id,state.actor.level+1,'lift'));}
+     add('deck','Financer une dalle supplémentaire (+6 m)',()=>buildDeck(b.id),C.resourceText(R.deck.cost));add('lift','Installer l’ascenseur',()=>buildLift(b.id),C.resourceText(R.lift.cost));add('resume','Reprendre le chantier financé',()=>resume(b.id));
++    for(const [group,label]of [['defense','Défenses et éclairage'],['civil','Vie et production'],['service','Entretien et soins']])result.push({id:'group-'+group,label,close:false,run:()=>{moduleGroup=group;dismantleReview=null;return ok(label);}});
+     const deck=s.decks[state.actor.level],free=[0,1,2,3].find(slot=>!deck.modules.some(m=>m.slot===slot));
+-    if(free!==undefined)for(const [kind,d]of Object.entries(R.modules))add('build-'+kind,'Installer : '+d.name,()=>buildModule(kind,free,b.id),C.resourceText(d.cost)+' · '+d.mass+' charge · emplacement '+(free+1));
++    if(free!==undefined&&moduleGroup!=='service')for(const [kind,d]of Object.entries(R.modules).filter(([,d])=>d.tier<=g.tier.id&&(moduleGroup==='defense'?d.range||d.light:!d.range&&!d.light)))add('build-'+kind,'Installer : '+d.name,()=>buildModule(kind,free,b.id),C.resourceText(d.cost)+(d.manualOnly?' · manuel, sans courant':'')+' · '+d.mass+' charge · emplacement '+(free+1));
++    if(moduleGroup==='service'){
++     if(state.actor.level>0&&deck.health<R.deck.health)add('repair-deck','Réparer la dalle actuelle',()=>engineering178('repairDeck',b.id),'Paiement final ; aucune construction supplémentaire.');
++     const structureAction=(operation,id,label,description)=>result.push({id,label:engineeringReview178?.kind===operation&&engineeringReview178.id===b.id?'CONFIRMER : '+label:label,close:true,run:()=>engineering178(operation,b.id,undefined,engineeringReview178?.kind===operation&&engineeringReview178.id===b.id),description});
++     if(s.decks.length>1)structureAction('removeDeck','remove-top-deck','Déposer la dalle supérieure','Dalle vide uniquement ; opérer depuis le palier inférieur.');
++     if(s.lift>0)structureAction('removeLift','remove-lift','Déposer l’ascenseur','Les escaliers et tous les paliers restent utilisables.');
++     for(const m of deck.modules){
++      if(m.progress===1){for(let slot=0;slot<4;slot++)if(slot!==m.slot&&!deck.modules.some(other=>other.slot===slot))add('move-'+m.id+'-'+slot,'Déplacer : '+R.modules[m.kind].name+' → emplacement '+(slot+1),()=>engineering178('relocate',m.id,slot),'Même palier ; intégrité et stocks conservés ; matériaux payés à la fin.');}
++      else result.push({id:'cancel-project-'+m.id,label:engineeringReview178?.kind==='cancelModule'&&engineeringReview178.id===m.id?'CONFIRMER : déposer le chantier':'Déposer le chantier : '+R.modules[m.kind].name,close:true,run:()=>engineering178('cancelModule',m.id,undefined,engineeringReview178?.kind==='cancelModule'&&engineeringReview178.id===m.id),description:'Aucune capacité acquise ; récupération selon l’avancement réel.'});
++     }
++    }
++    if(moduleGroup==='service')for(const m of deck.modules)if(m.progress===1){
++     const d=R.modules[m.kind];if(m.health<d.health)add('repair-'+m.id,'Réparer : '+d.name,()=>repairModule(m.id),'Intervention sur place ; paiement final au dépôt.');
++     if(d.medical)add('medical-'+m.id,'Se soigner : '+d.name,()=>useMedical(m.id),d.medical.medicine+' médicament(s) du sac ; absence de menace.');
++     result.push({id:'dismantle-'+m.id,label:dismantleReview?.id===m.id?'CONFIRMER : '+d.name:'Démonter : '+d.name,close:true,run:()=>dismantleModule(m.id,dismantleReview?.id===m.id),description:'Retire les capacités ; récupération limitée par le stockage restant.'});
++    }
+     for(const m of deck.modules)if(R.modules[m.kind].range&&m.progress===1){add('control-'+m.id,'Contrôler : '+R.modules[m.kind].name,()=>possess(m.id),'Rejoignez physiquement son emplacement.');add('reload-'+m.id,'Ravitailler : '+R.modules[m.kind].name,()=>reload(m.id),m.ammo+' cartouches · transfert depuis le sac.');}
+    }
+    if(busy())add('cancel','Interrompre / rendre le contrôle',()=>stop());return result;
+   }
+-  const api={groundObstruction,screenAim,pose,entrance,target,surfaceAt,clearAt,accessQuote,access,moduleQuote,buildModule,deckQuote,buildDeck,buildLift,resume,reload,possess,release,setView,aim,fire,raycast,geometry,giantBox,step,overview,actions,busy,stop,sightQuery,aimPoint,
++  const api={engineeringQuote178,relocateModule:(id,slot)=>engineering178('relocate',id,slot),dismantleTopDeck:(id=state.actor?.site,confirm=false)=>engineering178('removeDeck',id,undefined,confirm),dismantleLift:(id=state.actor?.site,confirm=false)=>engineering178('removeLift',id,undefined,confirm),repairDeck:(id=state.actor?.site)=>engineering178('repairDeck',id),cancelModuleProject:(id,confirm=false)=>engineering178('cancelModule',id,undefined,confirm),catalogue,productionPlans,maintenanceQuote,repairModule,useMedical,dismantleModule,groundObstruction,screenAim,pose,entrance,target,surfaceAt,clearAt,accessQuote,access,moduleQuote,buildModule,deckQuote,buildDeck,buildLift,resume,reload,possess,release,setView,aim,fire,raycast,geometry,giantBox,step,overview,actions,busy,stop,sightQuery,aimPoint,
+    prepareSiege:siege.prepare,updateClimber:siege.update,enemyPose:siege.enemyPose,pressure:siege.pressure,damageModule,aboveGate:(e,b)=>(e===g.player?pose().z:siege.enemyPose(e).z)>=(base(b)?.gateClearance||Infinity),hasActiveSiege:()=>state.giants.length>0,snapshot:()=>copy(state),presentation:()=>({sites:state.sites,giants:state.giants,traces,controlled,view,job:job?{kind:job.kind,seconds:job.seconds,elapsed:job.elapsed}:null,notice}),moduleRef,muzzle};g.vertical175=Object.freeze(api);
+   g.expansions.register({id:'vertical175',title:'Citadelle verticale',validate:S.normalize,snapshot:api.snapshot,overview,actions,busy,
+-   restore:raw=>{state=S.normalize(raw);siege.reset();autoTargets.clear();stop('');ensure();g.refreshMetrics(true);},reset:()=>{state=S.initial();siege.reset();stop('');traces.length=0;autoTargets.clear();scanClock=0;}});
++   restore:raw=>{state=S.normalize(raw);siege.reset();autoTargets.clear();stop('');ensure();g.refreshMetrics(true);},reset:()=>{catalogueAge=null;moduleGroup=A.defaultGroup;state=S.initial();siege.reset();stop('');traces.length=0;autoTargets.clear();scanClock=0;}});
+   wrap('restoreSave',(old,raw)=>{const p=raw?.player?{x:raw.player.x,y:raw.player.y}:null,result=old(raw);if(result!==false&&state.actor&&p){g.player.x=p.x;g.player.y=p.y;}return result;});
+   ensure();return api;
+  }
+diff --git a/sw.js b/sw.js
+index 1391536..d3a2417 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,4 +1,4 @@
+-const CACHE = 'deadwall-v1.60.0-g10-vertical-siege176';
++const CACHE = 'deadwall-v1.60.0-g10-vertical-maintenance178';
+ const ASSETS = ["./","index.html","styles.css","settings.css","command.css","content.css","narrative.css","squads.css","finish.css","exploration-125.css","night-gear.css","world-codex.css","expansion-ui.css","loadout129.css","command-presentation129.css","departure130.css","chronicles131.css","campaign-intro132.css","presentation132.css","succession-ui133.css","arsenal134.css","interventions134.css","barricades134.css","hud135.css","city-catalogue150.css","vertical-citadel175.css","manifest.json","src/frontier-specialists.js","src/frontier-places.js","src/settlement-plans.js","src/frontier-geometry.js","src/seed-detail157.js","src/world-variants158.js","src/trap-art159.js","src/structure-art159.js","src/equipment-art159.js","src/actor-actions159.js","src/post-art159.js","src/expedition-sprites159.js","src/seed-detail-art157.js","src/codex3000-live-data.js","src/codex3000-runtime.js","src/region-roadkit.js","src/region-settlements.js","src/codex-context160-data.js","src/codex-context160.js","src/codex-geometry160.js","src/frontier-world.js","src/frontier-state.js","src/frontier-logistics.js","src/field-atlas-state.js","src/essential-content.js","src/essential-state.js","src/world-evolution-state.js","src/core.js","src/vertical-citadel175-state.js","src/biomes135.js","src/geography135.js","src/world-spawns131.js","src/world-stream131.js","src/scenarios.js","src/squads.js","src/battlefield.js","src/narrative.js","src/save.js","src/assets136.js","src/building-variants157.js","src/d17-extended-variants157.js","src/d17-art149.js","src/d17-art150.js","src/d17-art152.js","src/vehicle-art152.js","src/render-cache153.js","src/display-quality153.js","src/nature-art153.js","src/world-props-art153.js","src/interior-art153.js","src/context-art160.js","src/art.js","src/tactics.js","src/profile.js","src/world-content.js","src/salvage.js","src/urban.js","src/urban-art.js","src/nightwatch.js","src/power-grid.js","src/power-grid-art.js","src/expeditions.js","src/expedition-art.js","src/fieldcraft.js","src/atlas-projection.js","src/field-atlas-art.js","src/atlas-render.js","src/frontier-routing.js","src/frontier-survey.js","src/frontier.js","src/ground135.js","src/frontier-art.js","src/frontier-care.js","src/return-routes.js","src/field-atlas.js","src/essential-ops.js","src/essential-art.js","src/world-evolution.js","src/world-evolution-art.js","src/coop.js","src/game.js","src/ui.js","src/command-ui.js","src/content-ui.js","src/narrative-ui.js","src/scenario-ui.js","src/squad-ui.js","src/battlefield-ui.js","src/night-gear.js","src/exploration-125.js","src/visibility146.js","src/actor-presentation.js","src/operations-art.js","src/world-codex-nature.js","src/world-codex-habitat.js","src/road-profiles133.js","src/world-codex-activites.js","src/world-codex-systemes.js","src/equipment-codex134.js","src/biomes-codex135.js","src/world-codex-seed157.js","src/world-codex-3000.js","src/world-codex-actions159.js","src/world-codex.js","src/expansion-kit.js","src/exploration-pack.js","src/survival-pack.js","src/fortification-pack.js","src/companions-pack.js","src/campaign-pack.js","src/defense-pack131.js","src/exploration-pack131.js","src/player-pack131.js","src/world-pack131.js","src/context-operations160.js","src/vertical-siege176.js","src/vertical-citadel175.js","src/chronicles131-data.js","src/chronicles131.js","src/chronicles131-ui.js","src/expansion-ui.js","src/loadout129.js","src/loadout-ui129.js","src/command-presentation129.js","src/departure130.js","src/campaign-intro132.js","src/presentation132.js","src/hero-actions133.js","src/succession133.js","src/succession-ui133.js","src/arsenal134.js","src/arsenal-ui134.js","src/interventions134.js","src/interventions-ui134.js","src/barricades134.js","src/barricades-ui134.js","src/hud135.js","src/vertical-citadel175-render.js","src/vertical-citadel175-ui.js","src/coordination.js","src/coordination-ui.js","src/linecare.js","src/linecare-ui.js","src/recon-art.js","src/recon.js","src/recon-ui.js","src/salvage-ui.js","src/urban-ui.js","src/city-catalogue150.js","src/city-catalogue-ui150.js","src/power-grid-ui.js","src/expeditions-ui.js","src/fieldcraft-ui.js","src/atlas-view.js","src/frontier-ui.js","src/frontier-care-ui.js","src/return-routes-ui.js","src/field-atlas-ui.js","src/essential-ui.js","src/world-evolution-ui.js","assets/icon.svg","assets/icon-192.png","assets/icon-512.png","assets/deadwall-keyart-v2.webp","assets/intro-road132.webp","assets/intro-bastion132.webp","assets/command-room132.webp","assets/buildings-atlas.webp","assets/props-atlas.webp","assets/survivors-atlas.webp","assets/commander-actions-atlas.png","assets/commander-pistol-atlas.png","assets/operations-atlas.png","assets/loadout-character129.png","assets/loadout-items129.png","assets/commander-rig130.png","assets/hero-harvest133.png","assets/hero-actions133.png","assets/infected-atlas.webp","assets/vfx-atlas.webp","assets/terrain-earth.webp","assets/defenses-atlas.webp","assets/infected-expansion-atlas.webp","assets/specialists-atlas.webp","assets/district-props-atlas.webp","assets/art136/oak.png","assets/art136/pine.png","assets/art136/willow.png","assets/art136/limestone.png","assets/art136/forest-floor.png","assets/art136/wet-ground.png","assets/art136/generator.png","assets/art136/electrical-panel.png","assets/art136/lock-chest.png","assets/art136/shotgun.png","assets/art136/crowbar.png","assets/art136/hatchet.png","assets/art136/hammer.png","assets/art136/machete.png","assets/art136/tripod.png","assets/art136/heavy-nest.png","assets/art136/bolt-nest.png","assets/art136/spike-frame.png","assets/art136/beech.png","assets/art136/birch.png","assets/art136/fir.png","assets/art136/poplar.png","assets/art136/alder.png","assets/art136/fruit.png","assets/art136/granite.png","assets/art136/schist.png","assets/art136/scree.png","assets/art137/survivor-crouch.png","assets/art137/survivor-prone.png","assets/art138/roof-metal.png","assets/art138/interior-concrete.png","assets/art139/bus.png","assets/art139/truck.png","assets/art140/van.png","assets/art140/buggy.png","assets/art141/reeds.png","assets/art141/fallen-branch.png","assets/art149/core-atlas.png","assets/art149/housing-atlas.png","assets/art149/industry-atlas.png","assets/art149/services-atlas.png","assets/art149/construction-atlas.png","assets/art149/working-yard.png","assets/art150/defense-atlas.png","assets/art150/medical-atlas.png","assets/art150/production-atlas.png","assets/art150/district-atlas.png","assets/art152/services-atlas.png","assets/art152/logistics-atlas.png","assets/art152/energy-atlas.png","assets/art152/lighting-atlas.png","assets/art152/vehicles-atlas.png","assets/art153/nature-trees-broad.png","assets/art153/nature-trees-conifer.png","assets/art153/nature-trees-wet.png","assets/art153/nature-rocks.png","assets/art153/nature-decor-green.png","assets/art153/nature-decor-forest.png","assets/art153/nature-spent.png","assets/art153/props-scenery.png","assets/art153/props-lights.png","assets/art153/props-kits.png","assets/art153/props-operations.png","assets/art153/props-resources.png","assets/art153/props-road.png","assets/art153/props-yard.png","assets/art153/interior-home-atlas.png","assets/art153/interior-service-atlas.png","assets/art153/interior-workshop-atlas.png","assets/art153/interior-utility-atlas.png","assets/art153/habitat-residential-atlas.png","assets/art153/habitat-services-atlas.png","assets/art153/habitat-ruins-atlas.png","assets/art153/interior-surfaces.svg","assets/art153/interior-vending.svg","assets/art157/roofs-atlas.png","assets/art157/yard-atlas.png","assets/art157/interior-atlas.png","assets/art157/d17-buildings-atlas.png","assets/art157/d17-alternates-a.png","assets/art157/d17-alternates-b.png","assets/art157/d17-apartment.png","assets/art157/d17-extended-c-atlas.png","assets/art157/d17-extended-d-atlas.png","assets/art157/d17-extended-e-atlas.png","assets/art158/actors-a.png","assets/art158/actors-b.png","assets/art158/actors-c.png","assets/art158/crawler.png","assets/art158/bloated.png","assets/art158/vehicles.png","assets/art158/heavy-vehicles.png","assets/art158/mechanisms.png","assets/art158/details.png","assets/art158/player-gear.png","assets/art159/traps-mechanisms-a.png","assets/art159/traps-mechanisms-b.png","assets/art159/traps-supplies-a.png","assets/art159/traps-supplies-b.png","assets/art159/structures.png","assets/art159/equipment-firearms-a.png","assets/art159/equipment-firearms-b.png","assets/art159/equipment-held-a.png","assets/art159/equipment-held-b.png","assets/art159/equipment-tools-a.png","assets/art159/equipment-tools-b.png","assets/art159/corpses.png","assets/art159/compat-allies-worker-build.png","assets/art159/compat-allies-worker-clear.png","assets/art159/compat-allies-soldier-shoot.png","assets/art159/compat-allies-soldier-melee.png","assets/art159/compat-allies-medic-heal.png","assets/art159/compat-allies-engineer-repair.png","assets/art159/compat-infected-walker.png","assets/art159/compat-infected-runner.png","assets/art159/compat-infected-armored.png","assets/art159/compat-infected-crawler-base.png","assets/art159/compat-infected-crawler-alt.png","assets/art159/compat-infected-howler.png","assets/art159/compat-infected-breacher.png","assets/art159/compat-infected-stalker.png","assets/art159/compat-infected-bloated.png","assets/art159/compat-infected-shielded.png","assets/art159/compat-infected-charger.png","assets/art159/posts-a.png","assets/art159/posts-b.png","assets/art159/expedition-sites.png"];
+ self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
+ const OPTIONAL_ASSETS = ["assets/art160/civil-rail.png","assets/art160/water-port.png","assets/art160/shore-services.png"];
+diff --git a/tests/helpers/vertical177.cjs b/tests/helpers/vertical177.cjs
+new file mode 100644
+index 0000000..19ed660
+--- /dev/null
++++ b/tests/helpers/vertical177.cjs
+@@ -0,0 +1,22 @@
++'use strict';
++const assert=require('node:assert/strict');
++const {boot127}=require('./expansions127.cjs');
++const C=require('../../src/core.js'),S=require('../../src/vertical-citadel175-state.js'),V=require('../../src/vertical-citadel175.js');
++const R=C.VerticalCitadel175,clone=x=>JSON.parse(JSON.stringify(x));
++function tick(g,t){for(let x=0;x<t-1e-8;x+=.1)g.vertical175.step(Math.min(.1,t-x));}
++function boot(age=10){const {game:g}=boot127();V.install(g);g.startNew('standard','17117');const d=g.serialize();d.urban.peakScore=2200;d.urban.progression151={version:1,age};d.resources={wood:3000,scrap:3000,stone:3000,food:3000,fuel:2000,ammo:3000,medicine:50};assert.equal(g.restoreSave(d),true);assert.equal(g.tier.id,age);return g;}
++function build(g,type='verticalFoundation6'){
++ // Large late-age foundations need a cleared site; this fixture harvests native nodes without crediting loot.
++ const large=C.BUILDINGS[type].size.some(n=>n>=20);if(large)for(const node of g.world.nodes)node.harvest(node.amount);
++ for(let x=large?4:38;x<(large?120:85);x+=2)for(let y=large?4:38;y<(large?120:85);y+=2)if(g.world.placement(C.BUILDINGS[type],x,y,0).valid&&g.placeOne(type,x,y)){
++  const b=g.world.atCell(x,y);assert.equal(b.type,type);
++  // Explicit late-age fixture: only the native paid support is completed here.
++  b.progress=1;b.health=b.maxHealth;g.refreshMetrics(true);Object.assign(g.player,g.vertical175.entrance(b));return b;
++ }throw Error('No legal support in fixture: '+type);
++}
++function ascend(g,b,level=0){const q=g.vertical175.accessQuote(b.id,level);assert.ok(q.ok,q.reason);assert.ok(g.vertical175.access(b.id,level).ok);tick(g,q.seconds+.2);assert.equal(g.vertical175.pose().level,level);}
++function equip(g,b,kind,slot=0){if(!g.vertical175.pose().site)ascend(g,b);g.player.x=b.x;g.player.y=b.y;const q=g.vertical175.buildModule(kind,slot);assert.ok(q.ok,q.reason);tick(g,R.modules[kind].seconds+.2);const m=g.vertical175.presentation().sites.find(s=>s.id===b.id).decks[g.vertical175.pose().level].modules.find(m=>m.slot===slot);approach(g,b,m);return m;}
++function approach(g,b,m){const p=S.slots(b)[m.slot],d=R.modules[m.kind];g.player.x=(p.x+d.size[0]/2)*R.tile+13;g.player.y=p.y*R.tile;assert.ok(g.vertical175.clearAt(g.player.x,g.player.y,g.vertical175.pose().z));}
++function lowStock(g){for(const k of C.RESOURCE_KEYS)g.resources[k]=20;}
++function snapshot(g){const d=clone(g.serialize());delete d.timestamp;return d;}
++module.exports={C,S,R,V,clone,tick,boot,build,ascend,equip,approach,lowStock,snapshot};
+diff --git a/tests/vertical-ages177.test.cjs b/tests/vertical-ages177.test.cjs
+new file mode 100644
+index 0000000..6876387
+--- /dev/null
++++ b/tests/vertical-ages177.test.cjs
+@@ -0,0 +1,111 @@
++'use strict';
++const test=require('node:test'),assert=require('node:assert/strict');
++const {C,S,R,clone,tick,boot,build,ascend,equip,approach,lowStock,snapshot}=require('./helpers/vertical177.cjs');
++
++test('177 eleven ages contain paid supports and equipment, with bounded progression and no free arsenal',()=>{
++ assert.equal(C.CITY_TIERS.length,11);assert.equal(Object.keys(R.bases).length,39);assert.equal(Object.keys(R.modules).length,31);
++ for(const t of C.CITY_TIERS){assert.ok(Object.values(R.bases).some(d=>d.unlockTier===t.id));assert.ok(Object.values(R.modules).some(d=>d.tier===t.id));}
++ for(const d of [...Object.values(R.bases),...Object.values(R.modules)]){assert.ok(Object.values(d.cost).every(n=>Number.isFinite(n)&&n>0));assert.ok(d.health>0);}
++ assert.ok(Object.isFrozen(C.VerticalAges177.ages));assert.equal(R.maxHeight,72);
++});
++for(const t of C.CITY_TIERS)test('177 native placement, use and round trip at age '+t.id+' '+t.name,()=>{
++ const g=boot(t.id),defs=Object.values(R.bases).filter(d=>d.unlockTier===t.id),d=defs.find(d=>d.age177)||defs[0],before=clone(g.resources),b=build(g,d.id);
++ for(const [key,cost]of Object.entries(d.cost))assert.equal(g.resources[key],before[key]-cost);
++ ascend(g,b);assert.equal(g.vertical175.pose().z,d.height);const saved=g.serialize();assert.equal(g.restoreSave(saved),true);assert.equal(g.vertical175.pose().z,d.height);
++ if(t.id<10){const late=Object.values(R.bases).find(d=>d.unlockTier===t.id+1),stock=clone(g.resources);assert.equal(g.placeOne(late.id,38,38),false);assert.deepEqual(g.resources,stock);}
++});
++test('177 catalogue reads and browsing all ages never mutate the campaign or unlock content',()=>{
++ const g=boot(0),before=snapshot(g);
++ for(let age=0;age<=10;age++){const c=g.vertical175.catalogue(age);assert.equal(c.age,age);assert.ok(c.modules.length&&c.supports.length);c.modules[0].cost.wood=999;}
++ for(let i=0;i<10;i++){const a=g.vertical175.actions().find(a=>a.id==='catalogue-1');assert.ok(a);a.run();g.vertical175.overview();}
++ assert.equal(g.vertical175.catalogue(-1),null);assert.equal(g.vertical175.catalogue(NaN),null);assert.equal(g.tier.id,0);assert.deepEqual(snapshot(g),before);
++});
++test('177 light platforms never gain upper decks or lifts, even at the final age',()=>{
++ const g=boot(),b=build(g,'lookout2a177');ascend(g,b);const before=clone(g.resources);
++ assert.equal(g.vertical175.buildDeck().ok,false);assert.equal(g.vertical175.buildLift().ok,false);assert.deepEqual(g.resources,before);
++ const good=g.serialize();for(const corrupt of [d=>d.expansions127.modules.vertical175.sites[0].decks.push({progress:1,health:R.deck.health,modules:[]}),d=>d.expansions127.modules.vertical175.sites[0].lift=1]){const d=clone(good);corrupt(d);assert.throws(()=>g.restoreSave(d),/verticale/);}
++});
++test('177 lifts have age gates; stairs remain physically available before electricity',()=>{
++ const g=boot(2),b=build(g,'workDeck6a177');ascend(g,b);const stock=clone(g.resources);assert.equal(g.vertical175.buildLift().ok,false);assert.deepEqual(g.resources,stock);assert.equal(g.vertical175.accessQuote(b.id,-1).ok,true);
++});
++test('177 new deck financing stops at the current age ceiling before charging',()=>{
++ const g=boot(4),b=build(g);ascend(g,b);
++ for(const level of [1,2]){g.player.x=b.x;g.player.y=b.y;assert.equal(g.vertical175.buildDeck().ok,true);tick(g,36);ascend(g,b,level);}
++ const stock=clone(g.resources);assert.equal(g.vertical175.pose().z,18);assert.equal(g.vertical175.buildDeck().ok,false);assert.deepEqual(g.resources,stock);
++});
++test('177 previously constructed high decks remain valid even below new construction ceilings',()=>{
++ const g=boot(),b=build(g);ascend(g,b);
++ for(let level=1;level<=3;level++){assert.ok(g.vertical175.buildDeck().ok);tick(g,36);ascend(g,b,level);}
++ const d=g.serialize();d.urban.progression151.age=4;assert.equal(g.restoreSave(d),true);assert.equal(g.vertical175.pose().z,24);assert.equal(g.vertical175.accessQuote(b.id,2).ok,true);
++});
++test('177 manual weapon never auto-fires and can be possessed in an electrical blackout',()=>{
++ const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'handRifle177');g.player.carry.ammo=7;assert.ok(g.vertical175.reload(m.id).ok);tick(g,5);
++ g.spawnZombie('walker');const z=g.zombies.at(-1),from=g.vertical175.muzzle(g.vertical175.moduleRef(m.id));z.x=from.x*32;z.y=(from.y-25)*32;g.rebuildBuckets();tick(g,3);assert.equal(m.ammo,7);
++ b.gridOffline=true;b.powered=false;assert.ok(g.vertical175.possess(m.id).ok);const a=S.lookAt(from,g.vertical175.aimPoint(z));g.vertical175.aim(a.yaw,a.pitch);const hp=z.health;
++ assert.equal(g.vertical175.fire(),true);assert.equal(m.ammo,6);assert.equal(z.health,hp-R.modules.handRifle177.damage);
++});
++test('177 unpowered electric guns can be supplied but not controlled or fired',()=>{
++ const g=boot(),b=build(g),m=equip(g,b,'sentry');b.powered=false;g.player.carry.ammo=8;assert.ok(g.vertical175.reload(m.id).ok);tick(g,5);assert.equal(m.ammo,8);assert.equal(g.vertical175.possess(m.id).ok,false);assert.equal(g.vertical175.fire(),false);
++});
++test('177 repair is timed, final-paid, pause-safe and cannot be repeated for a gain',()=>{
++ const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'handRifle177');lowStock(g);m.health-=120;
++ const hp=m.health,q=g.vertical175.maintenanceQuote(m.id,'repair'),stock=clone(g.resources);assert.ok(q.ok);assert.ok(g.vertical175.repairModule(m.id).ok);tick(g,3);assert.deepEqual(g.resources,stock);assert.equal(m.health,hp);
++ g.paused=true;tick(g,20);assert.equal(m.health,hp);g.paused=false;tick(g,6);assert.equal(m.health,R.modules.handRifle177.health);
++ for(const [k,n]of Object.entries(q.cost))assert.equal(g.resources[k],stock[k]-n);
++ assert.equal(g.vertical175.repairModule(m.id).ok,false);const saved=g.serialize();assert.ok(g.restoreSave(saved));assert.equal(g.vertical175.moduleRef(m.id).m.health,R.modules.handRifle177.health);
++});
++test('177 injury to worker or repair target cancels without payment, save does not finish work',()=>{
++ const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'handRifle177');lowStock(g);m.health-=100;const stock=clone(g.resources);assert.ok(g.vertical175.repairModule(m.id).ok);tick(g,2);m.health--;tick(g,.2);assert.equal(g.vertical175.busy(),false);assert.deepEqual(g.resources,stock);
++ assert.ok(g.vertical175.repairModule(m.id).ok);tick(g,1);const d=g.serialize();assert.ok(g.restoreSave(d));tick(g,20);assert.equal(g.vertical175.moduleRef(m.id).m.health,m.health);assert.deepEqual(g.resources,stock);
++});
++test('177 dismantling requires an exact preview, frees the slot and returns only real stored rounds',()=>{
++ const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'handRifle177');lowStock(g);m.ammo=9;const before=clone(g.resources);
++ const preview=g.vertical175.dismantleModule(m.id,true);assert.equal(preview.confirmation,true);assert.equal(g.vertical175.busy(),false);const q=g.vertical175.maintenanceQuote(m.id,'dismantle');
++ assert.equal(g.vertical175.dismantleModule(m.id,true).ok,true);tick(g,11);assert.equal(g.vertical175.moduleRef(m.id),null);assert.equal(g.resources.ammo,before.ammo+9);
++ for(const [k,n]of Object.entries(q.refund))assert.equal(g.resources[k],before[k]+n);assert.equal(g.vertical175.dismantleModule(m.id,true).ok,false);assert.ok(g.restoreSave(g.serialize()));
++});
++test('177 changed stock invalidates demolition confirmation; destruction cannot pay twice',()=>{
++ const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'fieldCache177');lowStock(g);assert.equal(g.vertical175.dismantleModule(m.id).confirmation,true);g.resources.wood++;
++ assert.equal(g.vertical175.dismantleModule(m.id,true).confirmation,true);assert.equal(g.vertical175.busy(),false);assert.ok(g.vertical175.dismantleModule(m.id,true).ok);const stock=clone(g.resources);g.vertical175.damageModule(m.id,9999);tick(g,20);assert.deepEqual(g.resources,stock);
++});
++test('177 storage removal refuses any existing overflow instead of silently deleting reserves',()=>{
++ const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'fieldCache177');lowStock(g);g.resources.wood=g.storage;const before=snapshot(g);assert.equal(g.vertical175.dismantleModule(m.id).ok,false);assert.match(g.vertical175.maintenanceQuote(m.id,'dismantle').reason,/stocks/);assert.deepEqual(snapshot(g),before);
++});
++test('177 physical medical post costs carried medicine once and requires useful healing',()=>{
++ const g=boot(),b=build(g),m=equip(g,b,'aidPost177');g.player.health=40;g.player.carry.medicine=2;const dep=g.resources.medicine;
++ assert.ok(g.vertical175.useMedical(m.id).ok);tick(g,6);assert.equal(g.player.health,56);assert.equal(g.player.carry.medicine,1);assert.equal(g.resources.medicine,dep);
++ g.player.health=100;assert.equal(g.vertical175.useMedical(m.id).ok,false);assert.equal(g.player.carry.medicine,1);
++});
++test('177 medical interruption and power loss consume no medicine or free health',()=>{
++ const g=boot(),b=build(g),m=equip(g,b,'aidPost177');g.player.health=40;g.player.carry.medicine=2;assert.ok(g.vertical175.useMedical(m.id).ok);tick(g,2);b.powered=false;tick(g,6);assert.equal(g.player.health,40);assert.equal(g.player.carry.medicine,2);assert.equal(g.vertical175.busy(),false);
++});
++test('177 saturation of one workshop does not stop a different workshop on the same support',()=>{
++ const g=boot(),b=build(g);equip(g,b,'greenhouse',0);equip(g,b,'ammunition',1);lowStock(g);g.resources.food=g.storage;b.powered=true;b.powerShare=1;b.gridOffline=false;
++ const ammo=g.resources.ammo;g.economyTick(1);assert.ok(Math.abs(g.resources.ammo-ammo-.55)<1e-6);assert.ok(g.resources.food<=g.storage);assert.equal(g.vertical175.productionPlans(b).length,2);
++});
++test('177 completed modules contribute capacities and production to native age requirements',()=>{
++ const g=boot(),b=build(g),before=g.urban.facts();equip(g,b,'quarters',0);const after=g.urban.facts();assert.equal(after.housing,before.housing+12);
++ equip(g,b,'storage',1);assert.equal(g.urban.facts().storage,before.storage+600);const m=g.vertical175.presentation().sites[0].decks[0].modules.find(m=>m.kind==='storage');g.vertical175.damageModule(m.id,9999);assert.equal(g.urban.facts().storage,before.storage);
++});
++test('177 oversized equipment is rejected before payment on narrow supports',()=>{
++ const g=boot(),b=build(g,'lookout2a177');ascend(g,b);const stock=clone(g.resources);assert.equal(g.vertical175.buildModule('megaQuarters177',0).ok,false);assert.deepEqual(g.resources,stock);
++});
++test('177 every new module is accepted by strict snapshots without resetting finite stocks',()=>{
++ const g=boot(),b=build(g,'megaDeck36a177');ascend(g,b);
++ for(const [kind,d]of Object.entries(R.modules).filter(([,d])=>d.age177)){
++  const save=g.serialize(),v=save.expansions127.modules.vertical175;v.nextId=2;v.sites[0].decks[0].modules=[{id:1,kind,slot:0,progress:1,health:d.health,ammo:d.capacity?Math.min(3,d.capacity):0,yaw:0,pitch:0,heat:0,cooldown:0,overheated:false}];
++  save.player.x=b.x;save.player.y=b.y;assert.ok(g.restoreSave(save),kind);assert.equal(g.vertical175.moduleRef(1).m.ammo,d.capacity?Math.min(3,d.capacity):0);
++ }
++});
++
++test('177 final-age deep foundation reaches 72 m while historical foundation limits are preserved',()=>{
++ const g=boot(),b=build(g,'megaDeck36a177');ascend(g,b);g.resources.stone=3000;g.resources.scrap=3000;
++ for(let i=1;i<=6;i++){assert.ok(g.vertical175.buildDeck().ok);tick(g,36);ascend(g,b,i);}
++ assert.equal(g.vertical175.pose().z,72);assert.equal(g.vertical175.buildDeck().ok,false);assert.equal(R.bases.verticalFoundation6.maxDecks,6);assert.ok(g.restoreSave(g.serialize()));assert.equal(g.vertical175.pose().z,72);
++});
++
++test('177 impossible saved equipment footprint is refused transactionally',()=>{
++ const g=boot(),b=build(g,'citadelGate12');ascend(g,b);const valid=g.serialize(),before=snapshot(g),bad=clone(valid),v=bad.expansions127.modules.vertical175;
++ v.nextId=2;v.sites[0].decks[0].modules=[{id:1,kind:'megaQuarters177',slot:0,progress:1,health:R.modules.megaQuarters177.health,ammo:0,yaw:0,pitch:0,heat:0,cooldown:0,overheated:false}];
++ assert.throws(()=>g.restoreSave(bad),/hors support/);assert.deepEqual(snapshot(g),before);assert.ok(g.restoreSave(valid));
++});
+diff --git a/tests/vertical-maintenance178.test.cjs b/tests/vertical-maintenance178.test.cjs
+new file mode 100644
+index 0000000..05fb73a
+--- /dev/null
++++ b/tests/vertical-maintenance178.test.cjs
+@@ -0,0 +1,120 @@
++'use strict';
++const test=require('node:test'),assert=require('node:assert/strict');
++const {C,S,R,clone,tick,boot,build,ascend,equip,approach,lowStock,snapshot}=require('./helpers/vertical177.cjs');
++const E=C.VerticalMaintenance178;
++const centre=(g,b)=>{g.player.x=b.x;g.player.y=b.y;};
++function addFloor(g,b){centre(g,b);assert.ok(g.vertical175.buildDeck().ok);tick(g,R.deck.seconds+.2);}
++function confirm(g,method,id){assert.equal(g.vertical175[method](id,true).confirmation,true);const q=g.vertical175[method](id,true);assert.ok(q.ok,q.reason);}
++
++for(const tier of C.CITY_TIERS)test('178 reconfiguration works with native content at age '+tier.id+' '+tier.name,()=>{
++ const g=boot(tier.id),defs=Object.values(R.bases).filter(d=>d.unlockTier===tier.id).sort((a,b)=>b.size[0]*b.size[1]-a.size[0]*a.size[1]);
++ const d=defs[0],kind=Object.keys(R.modules).find(k=>{const m=R.modules[k];return m.tier===tier.id&&m.mass<d.capacity&&m.size[0]<=d.size[0]*.46&&m.size[1]<=d.size[1]*.46;}),b=build(g,d.id);
++ assert.ok(kind,'A physically fitting new module must exist at each age');const m=equip(g,b,kind);for(const k of C.RESOURCE_KEYS)g.resources[k]=100;m.health-=1;if(R.modules[kind].range)m.ammo=3;
++ const before=clone(m),q=g.vertical175.engineeringQuote178('relocate',m.id,1),stock=clone(g.resources),capacity=g.storage,housing=g.housing;
++ assert.ok(q.ok,q.reason);assert.ok(g.vertical175.relocateModule(m.id,1).ok);tick(g,q.seconds+.2);
++ assert.equal(m.slot,1);assert.equal(m.id,before.id);assert.equal(m.ammo,before.ammo);assert.equal(m.health,before.health);assert.equal(g.storage,capacity);assert.equal(g.housing,housing);
++ for(const [k,n]of Object.entries(q.cost))assert.equal(g.resources[k],stock[k]-n);
++ assert.ok(g.restoreSave(g.serialize()));assert.equal(g.vertical175.moduleRef(m.id).m.slot,1);
++});
++
++test('178 relocation is final-paid, paused with the game and preserves finite weapon state',()=>{
++ const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'handRifle177');lowStock(g);m.ammo=9;m.health-=40;m.yaw=.25;m.pitch=-.1;
++ const before=clone(m),stock=clone(g.resources),q=g.vertical175.engineeringQuote178('relocate',m.id,1);assert.ok(g.vertical175.relocateModule(m.id,1).ok);tick(g,2);assert.equal(m.slot,0);assert.deepEqual(g.resources,stock);
++ g.paused=true;tick(g,30);assert.equal(m.slot,0);assert.deepEqual(g.resources,stock);g.paused=false;tick(g,q.seconds);
++ assert.equal(m.slot,1);for(const key of ['id','kind','health','ammo','yaw','pitch'])assert.equal(m[key],before[key]);assert.equal(g.vertical175.busy(),false);
++});
++
++test('178 occupied slot, invalid slot, same slot and insufficient supplies refuse before payment',()=>{
++ const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'handRifle177');equip(g,b,'fieldCache177',1);approach(g,b,m);lowStock(g);const stock=clone(g.resources);
++ for(const slot of [0,1,-1,4,NaN,'2'])assert.equal(g.vertical175.relocateModule(m.id,slot).ok,false);
++ assert.deepEqual(g.resources,stock);g.resources.wood=0;g.resources.scrap=0;assert.equal(g.vertical175.relocateModule(m.id,2).ok,false);assert.equal(m.slot,0);
++});
++
++test('178 player destination overlap is rejected before native construction charges',()=>{
++ const g=boot(0),b=build(g,'lookout2a177');ascend(g,b);const p=S.slots(b)[0];g.player.x=p.x*R.tile+5;g.player.y=p.y*R.tile+5;const stock=clone(g.resources);
++ assert.equal(g.vertical175.buildModule('handRifle177',0).ok,false);assert.deepEqual(g.resources,stock);assert.equal(g.vertical175.presentation().sites[0].decks[0].modules.length,0);
++});
++
++test('178 movement, injury or target damage cancels relocation without payment or a duplicate',()=>{
++ for(const disturb of [(g,b,m)=>{g.player.x+=30;},g=>{g.player.health--;},(g,b,m)=>{m.health--;},(g,b)=>{b.health--;}]){
++  const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'handRifle177');lowStock(g);const stock=clone(g.resources);
++  assert.ok(g.vertical175.relocateModule(m.id,1).ok);tick(g,2);disturb(g,b,m);tick(g,12);assert.equal(m.slot,0);assert.equal(g.vertical175.busy(),false);assert.deepEqual(g.resources,stock);assert.equal(g.vertical175.presentation().sites[0].decks[0].modules.length,1);
++ }
++});
++
++test('178 save mid relocation keeps original slot and does not restart or pay for unfinished work',()=>{
++ const g=boot(0),b=build(g,'lookout2a177'),m=equip(g,b,'handRifle177');lowStock(g);const stock=clone(g.resources);assert.ok(g.vertical175.relocateModule(m.id,1).ok);tick(g,2);const d=g.serialize();assert.ok(g.restoreSave(d));tick(g,30);assert.equal(g.vertical175.moduleRef(m.id).m.slot,0);assert.deepEqual(g.resources,stock);assert.equal(g.vertical175.busy(),false);
++});
++
++test('178 moving a producing workshop suspends its output without dropping storage or housing',()=>{
++ const g=boot(),b=build(g),m=equip(g,b,'greenhouse');lowStock(g);assert.equal(g.vertical175.productionPlans(b).length,1);
++ assert.ok(g.vertical175.relocateModule(m.id,1).ok);assert.equal(g.vertical175.productionPlans(b).length,0);g.vertical175.stop();assert.equal(g.vertical175.productionPlans(b).length,1);
++});
++
++test('178 an automated weapon does not fire while being relocated',()=>{
++ const g=boot(),b=build(g),m=equip(g,b,'sentry');m.ammo=20;
++ const from=g.vertical175.muzzle(g.vertical175.moduleRef(m.id));g.spawnZombie('walker');const z=g.zombies.at(-1);z.x=from.x*32;z.y=(from.y-25)*32;g.rebuildBuckets();g.daylight=()=>1;
++ assert.ok(g.vertical175.relocateModule(m.id,1).ok);tick(g,4);assert.equal(m.ammo,20);assert.equal(m.slot,0);
++});
++
++test('178 empty top floor is dismantled from below after exact confirmation, once only',()=>{
++ const g=boot(),b=build(g);ascend(g,b);addFloor(g,b);lowStock(g);const q=g.vertical175.engineeringQuote178('removeDeck',b.id),stock=clone(g.resources);
++ assert.ok(q.ok,q.reason);confirm(g,'dismantleTopDeck',b.id);tick(g,3);assert.equal(g.vertical175.presentation().sites[0].decks.length,2);assert.deepEqual(g.resources,stock);tick(g,E.deckDismantleSeconds);
++ assert.equal(g.vertical175.presentation().sites[0].decks.length,1);assert.equal(g.vertical175.pose().z,6);for(const [k,n]of Object.entries(q.refund))assert.equal(g.resources[k],stock[k]+n);
++ const paid=clone(g.resources);assert.equal(g.vertical175.dismantleTopDeck(b.id,true).ok,false);assert.deepEqual(g.resources,paid);assert.ok(g.restoreSave(g.serialize()));
++});
++
++test('178 occupied top floor and actor standing on it prevent dismantling',()=>{
++ const g=boot(),b=build(g);ascend(g,b);addFloor(g,b);ascend(g,b,1);const stock=clone(g.resources);
++ assert.equal(g.vertical175.dismantleTopDeck(b.id).ok,false);equip(g,b,'quarters');centre(g,b);ascend(g,b,0);assert.equal(g.vertical175.dismantleTopDeck(b.id).ok,false);assert.equal(g.vertical175.presentation().sites[0].decks.length,2);assert.ok(g.resources.wood<stock.wood);
++});
++
++test('178 intermediate floors and structural base cannot be removed as an empty top floor',()=>{
++ const g=boot(),b=build(g);ascend(g,b);assert.equal(g.vertical175.dismantleTopDeck(b.id).ok,false);addFloor(g,b);ascend(g,b,1);addFloor(g,b);ascend(g,b,0);assert.equal(g.vertical175.dismantleTopDeck(b.id).ok,false);
++});
++
++test('178 interrupted floor project can be removed; refund follows built progress, never full construction cost',()=>{
++ const g=boot(),b=build(g);ascend(g,b);assert.ok(g.vertical175.buildDeck().ok);tick(g,10);g.vertical175.stop();lowStock(g);
++ const q=g.vertical175.engineeringQuote178('removeDeck',b.id);assert.ok(q.ok);assert.ok(q.refund.stone<R.deck.cost.stone*A_SALVAGE());confirm(g,'dismantleTopDeck',b.id);tick(g,E.deckDismantleSeconds+.2);assert.equal(g.vertical175.presentation().sites[0].decks.length,1);assert.ok(g.restoreSave(g.serialize()));
++});
++function A_SALVAGE(){return C.VerticalAges177.salvageFraction;}
++
++test('178 lift removal preserves stairs, floors and power accounting, also during blackout',()=>{
++ const g=boot(),b=build(g);ascend(g,b);assert.ok(g.vertical175.buildLift().ok);tick(g,R.lift.seconds+.2);const beforePower=b.def.powerUse;b.gridOffline=true;b.powered=false;lowStock(g);
++ confirm(g,'dismantleLift',b.id);tick(g,E.liftDismantleSeconds+.2);assert.equal(g.vertical175.presentation().sites[0].lift,0);assert.equal(b.def.powerUse,beforePower-R.liftPower);assert.ok(g.vertical175.accessQuote(b.id,-1,'stairs').ok);assert.equal(g.vertical175.accessQuote(b.id,-1,'lift').ok,false);assert.ok(g.restoreSave(g.serialize()));
++});
++
++test('178 construction ceiling remains enforced when a slab is rebuilt after dismantling',()=>{
++ const g=boot(4),b=build(g);ascend(g,b);addFloor(g,b);confirm(g,'dismantleTopDeck',b.id);tick(g,21);addFloor(g,b);ascend(g,b,1);addFloor(g,b);ascend(g,b,2);assert.equal(g.vertical175.pose().z,18);assert.equal(g.vertical175.buildDeck().ok,false);
++});
++
++test('178 repair upper slab is useful, timed, bounded and final-paid',()=>{
++ const g=boot(),b=build(g);ascend(g,b);assert.equal(g.vertical175.repairDeck(b.id).ok,false);addFloor(g,b);ascend(g,b,1);const d=g.vertical175.presentation().sites[0].decks[1];d.health-=200;lowStock(g);const q=g.vertical175.engineeringQuote178('repairDeck',b.id),stock=clone(g.resources);
++ assert.ok(g.vertical175.repairDeck(b.id).ok);tick(g,4);assert.equal(d.health,R.deck.health-200);assert.deepEqual(g.resources,stock);tick(g,E.deckRepairSeconds);assert.equal(d.health,R.deck.health);for(const [k,n]of Object.entries(q.cost))assert.equal(g.resources[k],stock[k]-n);assert.equal(g.vertical175.repairDeck(b.id).ok,false);assert.ok(g.restoreSave(g.serialize()));
++});
++
++test('178 unfinished equipment is removed only after confirmation and returns no invented rounds',()=>{
++ const g=boot(0),b=build(g,'lookout2a177');ascend(g,b);assert.ok(g.vertical175.buildModule('handRifle177',0).ok);tick(g,5);g.vertical175.stop();const m=g.vertical175.presentation().sites[0].decks[0].modules[0];approach(g,b,m);lowStock(g);const q=g.vertical175.engineeringQuote178('cancelModule',m.id),stock=clone(g.resources);
++ assert.ok(q.ok);confirm(g,'cancelModuleProject',m.id);tick(g,E.cancelSeconds+.2);assert.equal(g.vertical175.moduleRef(m.id),null);assert.equal(g.resources.ammo,stock.ammo);for(const [k,n]of Object.entries(q.refund))assert.equal(g.resources[k],stock[k]+n);assert.ok(g.restoreSave(g.serialize()));
++});
++
++test('178 stale confirmation, changed resources and destruction cannot remove or refund twice',()=>{
++ const g=boot(),b=build(g);ascend(g,b);addFloor(g,b);lowStock(g);
++ assert.equal(g.vertical175.dismantleTopDeck(b.id).confirmation,true);g.resources.wood++;assert.equal(g.vertical175.dismantleTopDeck(b.id,true).confirmation,true);assert.equal(g.vertical175.busy(),false);
++ assert.ok(g.vertical175.dismantleTopDeck(b.id,true).ok);const stock=clone(g.resources);g.destroyBuilding(b);tick(g,30);assert.deepEqual(g.resources,stock);assert.equal(g.vertical175.busy(),false);
++});
++
++test('178 saturated deposit never overflows when unused vertical works are salvaged',()=>{
++ const g=boot(),b=build(g);ascend(g,b);addFloor(g,b);for(const k of C.RESOURCE_KEYS)g.resources[k]=g.storage;const stock=clone(g.resources);confirm(g,'dismantleTopDeck',b.id);tick(g,21);assert.deepEqual(g.resources,stock);
++});
++
++test('178 views and service lists are read-only, and maintenance UI exposes all reconfiguration controls',()=>{
++ const g=boot(),b=build(g);ascend(g,b);addFloor(g,b);assert.ok(g.vertical175.buildLift().ok);tick(g,26);const m=equip(g,b,'handRifle177');g.vertical175.actions().find(a=>a.id==='group-service').run();const before=snapshot(g),ids=g.vertical175.actions().map(a=>a.id);
++ assert.ok(ids.includes('remove-top-deck'));assert.ok(ids.includes('remove-lift'));assert.ok(ids.includes('move-'+m.id+'-1'));g.vertical175.overview();g.vertical175.catalogue(10);assert.deepEqual(snapshot(g),before);
++});
++
++test('178 completed deck refunds exactly 63 stone and 31 scrap, without floating-point loss',()=>{
++ const g=boot(4),b=build(g);ascend(g,b);addFloor(g,b);lowStock(g);
++ const q=g.vertical175.engineeringQuote178('removeDeck',b.id);assert.equal(q.ok,true);assert.deepEqual(q.refund,{stone:63,scrap:31});
++ confirm(g,'dismantleTopDeck',b.id);tick(g,21);assert.equal(g.resources.stone,83);assert.equal(g.resources.scrap,51);
++});

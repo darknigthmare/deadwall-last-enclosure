@@ -1,0 +1,29 @@
+{
+  "version": "1.40.0",
+  "archive": "/workspace/scratch/001defc40d26/deliverables/DEADWALL_1.40.0_PARCOURS_ET_ATELIERS.zip",
+  "bytes": 409742322,
+  "sha256": "d7e8dfe178aafaa17d3b84041e1945a7e63d002c2028f9d8f6b19cb050aeaf49",
+  "verified_files": 4487,
+  "report": "/workspace/scratch/001defc40d26/deliverables/RAPPORT_CORRECTIONS_1.40.0.html",
+  "tests": {
+    "tests": 2301,
+    "pass": 2301,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "duration_ms": 659497.409101,
+  "original_codex_files": 1051,
+  "images_verified": 35,
+  "images_ready": 51,
+  "captures": 18,
+  "frozen_checked_files": 450,
+  "gates": [
+    "loop",
+    "vehicle"
+  ],
+  "distribution_files": 207,
+  "report_controls_verified": 4,
+  "report_check_method": "Report script in VM with simulated DOM; PNG data URLs checked"
+}

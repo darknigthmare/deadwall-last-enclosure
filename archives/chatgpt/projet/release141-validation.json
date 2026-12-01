@@ -1,0 +1,143 @@
+{
+  "version": "1.41.0",
+  "command": "DEADWALL_SOAK=1 npm run check",
+  "stats": {
+    "tests": 2364,
+    "pass": 2364,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "duration_ms": 751054.776462,
+  "gates": [
+    "loop",
+    "vehicle",
+    "campaign",
+    "gateways"
+  ],
+  "browser": false,
+  "assets_ready": 53,
+  "failed_assets": [],
+  "legacy_worlds_compared": 12,
+  "original_codex_files": 1051,
+  "individual_images_verified": 37,
+  "zip_file": "DEADWALL_1.41.0_TERRITOIRES_ET_EXPLORATION.zip",
+  "zip_bytes": 452594024,
+  "zip_sha256": "ca069af2e31a2234147b427c7e09fedb8f158836316b7b343b9856b5f2674a2d",
+  "manifest_files": 4651,
+  "report_file": "RAPPORT_CORRECTIONS_1.41.0.html",
+  "report_bytes": 16937405,
+  "all_archive_files_verified": true,
+  "interactive_report_controls": {
+    "status": "passed",
+    "source": "/workspace/scratch/001defc40d26/deliverables/RAPPORT_CORRECTIONS_1.41.0.html",
+    "method": "Node VM and minimal DOM stub; no real browser, CSS, touch or GPU claim.",
+    "browser": false,
+    "sceneButtons": 6,
+    "clicksVerified": 18,
+    "initialSceneVerified": true,
+    "onePressedButtonAfterEveryClick": true,
+    "pngImagesVerified": 12,
+    "uniquePngImages": 12,
+    "htmlSha256": "6704e037077c8fac5bfdc575f313427fef5fcbc95473c6bf6bb16840c64976c2",
+    "scenes": [
+      {
+        "index": 0,
+        "title": "Premier atlas — même carte G6",
+        "before": {
+          "bytes": 231332,
+          "width": 1280,
+          "height": 865,
+          "sha256": "6ec84a15ec90602987cf8f58001227c661e9f9fabefe926f445d24dd599404d1"
+        },
+        "after": {
+          "bytes": 467622,
+          "width": 1280,
+          "height": 865,
+          "sha256": "1d1f6173b05d727262a911ce6756615f6a5e681520b91f6639d534b1f6b65edb"
+        }
+      },
+      {
+        "index": 1,
+        "title": "Territoire G7 — nouvelle campagne",
+        "before": {
+          "bytes": 470477,
+          "width": 1280,
+          "height": 865,
+          "sha256": "0763662f1f1bb7755cfef7aa3aabd754e0e39bf86ea9b5886b9e5f26889e5195"
+        },
+        "after": {
+          "bytes": 497296,
+          "width": 1280,
+          "height": 865,
+          "sha256": "f62f18300ac0e0fce9e3da8099128410c73cf376a052b3225bce401a2555f274"
+        }
+      },
+      {
+        "index": 2,
+        "title": "D17 sur son biome — même G6",
+        "before": {
+          "bytes": 64962,
+          "width": 1280,
+          "height": 865,
+          "sha256": "b65b048bf66b492e7fe8fbee9d50b33eaa58bedffcaeb7fa61cd0facc31cc1e0"
+        },
+        "after": {
+          "bytes": 65752,
+          "width": 1280,
+          "height": 865,
+          "sha256": "649a68441ea53bdcc37dc39da5014ae5fc35cae8a9906d4e978537f42235fa33"
+        }
+      },
+      {
+        "index": 3,
+        "title": "Douze matières réelles",
+        "before": {
+          "bytes": 2195930,
+          "width": 1800,
+          "height": 1470,
+          "sha256": "2de249c874a4610b3909dd41e5c11cf3c13ae34c5360bb8c76c65d0f6989e126"
+        },
+        "after": {
+          "bytes": 2083758,
+          "width": 1800,
+          "height": 1470,
+          "sha256": "bb81889ffe0c428706cb3df17b60db2537415017b4e49827d9c45dc0ba375a73"
+        }
+      },
+      {
+        "index": 4,
+        "title": "Sous-bois de conifères",
+        "before": {
+          "bytes": 795503,
+          "width": 1600,
+          "height": 900,
+          "sha256": "953a3f5058ccc6b766d6391a36a3adaab65a428c9226260ee718a67331a22b41"
+        },
+        "after": {
+          "bytes": 1088151,
+          "width": 1600,
+          "height": 900,
+          "sha256": "c4186a6055f49eba02a3ea8234496f5e671bd608f469e8593428139990a831f5"
+        }
+      },
+      {
+        "index": 5,
+        "title": "Nature locale D17 — G6/G7",
+        "before": {
+          "bytes": 645190,
+          "width": 1440,
+          "height": 960,
+          "sha256": "698d44e245f8db1fd87776f33a2d8cea4944d9cd51dd78e98529c137a5396461"
+        },
+        "after": {
+          "bytes": 578524,
+          "width": 1440,
+          "height": 960,
+          "sha256": "00e2bc04aa650eed9f40dc6dd20e5b089876a0daf786b821fa877b6a84022e35"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,240 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEADWALL — Banc de réseaux isolé</title>
+<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#131b18;color:#eceddc;font:16px/1.55 system-ui,sans-serif}main{max-width:1150px;margin:auto;padding:24px}h1{font-size:clamp(24px,4vw,38px);line-height:1.2}h2{font-size:21px}p{max-width:85ch}.warning{border-left:4px solid #d3b46c;background:#29302a;padding:14px}section{border:1px solid #4b594f;border-radius:8px;padding:20px;margin:24px 0;background:#1c2721}label{display:inline-flex;flex-direction:column;gap:5px;margin:8px 12px 8px 0}select,button{font:inherit;padding:10px 13px;min-height:44px;background:#303d32;color:#f4edd3;border:1px solid #7b8869;border-radius:4px}button{cursor:pointer;margin:5px}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f0d17c;outline-offset:3px}canvas{display:block;background:#0d1714;width:100%;height:auto;border:1px solid #536253;margin:15px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101916;padding:14px;font:13px/1.6 monospace}.closures{display:flex;flex-wrap:wrap;gap:12px}.closures label{flex-direction:row;align-items:center;font-size:13px}input{min-width:22px;min-height:22px}small{color:#bbc5af}footer{color:#b6bfad;font-size:13px}@media(max-width:550px){main{padding:14px}section{padding:12px}label{display:flex}button{max-width:100%;white-space:normal}}</style>
+<main><h1>DEADWALL — Réseaux et ouvrages</h1><p class="warning"><strong>Banc d’essai isolé.</strong> Ces schémas ne sont pas des lieux de votre campagne. Aucune sauvegarde du jeu n’est lue ou modifiée. Les collisions, le terrain et les interactions du moteur restent à raccorder.</p>
+<section><h2>Circulation multi-niveaux</h2><label>Ouvrage<select id="kind"><option value="tunnel">Tunnel et refuge</option><option value="interchange">Échangeur à deux niveaux</option><option value="port">Port sur une côte déclarée</option></select></label><label>Déplacement<select id="mode"><option value="foot">À pied</option><option value="vehicle">Véhicule</option><option value="boat">Bateau</option></select></label><label>Départ<select id="from"></select></label><label>Arrivée<select id="to"></select></label><p><small>Cocher une liaison la ferme. Deux traits qui se croisent sans borne commune restent indépendants.</small></p><div id="closures" class="closures"></div><canvas id="map" width="1000" height="540" aria-label="Schéma des bornes et trajets explicitement reliés"></canvas><p id="route" role="status" aria-live="polite"></p></section>
+<section><h2>Circuit électrique à carburant fini</h2><p>Fixture de laboratoire : une réserve transportée de <strong>2 unités</strong>, un groupe vide, un tableau, une lampe prioritaire de 100 W et une pompe de 800 W. Aucun avancement automatique.</p><div><button id="refuel">Transférer 0,5 unité depuis la réserve</button><button id="generator">Allumer le groupe</button><button id="panel">Fermer le tableau</button><button id="lamp">Allumer la lampe</button><button id="pump">Allumer la pompe</button><button id="cable">Couper le câble de la pompe</button><button id="tick">Simuler une seconde</button><button id="reset">Réinitialiser la fixture</button></div><p id="powerStatus" role="status" aria-live="polite"></p><pre id="power"></pre><small>Le bouton de câble représente un événement du système propriétaire, pas une réparation joueur gratuite. La prévision affichée ne consomme rien ; seul « Simuler une seconde » avance cet essai.</small></section><footer>Modules locaux sans dépendance réseau. Le journal des tests joint est distinct de cette visualisation manuelle.</footer></main>
+<script>(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.DeadwallPrototypePower172=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+
+/**
+ * Finite radial electricity model for native Codex sites.
+ * No mutation, background tick, global world, save ownership or automatic fuel.
+ * This model is NOT wired into the historical G8 campaign by loading the module.
+ */
+const LIMITS = Object.freeze({ nodes: 256, edges: 255, dt: 60, fuel: 10000 });
+const TYPES = new Set(['source', 'junction', 'breaker', 'load']);
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function number(v, name, min = 0, max = Number.MAX_SAFE_INTEGER) {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) throw Error(name + ' invalide');
+  return v;
+}
+function ident(v) {
+  if (typeof v !== 'string' || !/^[A-Za-z][A-Za-z0-9:_-]{0,95}$/.test(v) || ['constructor', 'prototype', '__proto__'].includes(v)) throw Error('Identifiant invalide');
+  return v;
+}
+function freeze(v) { if (v && typeof v === 'object' && !Object.isFrozen(v)) { Object.values(v).forEach(freeze); Object.freeze(v); } return v; }
+function compile(spec) {
+  if (!spec || !Array.isArray(spec.nodes) || !spec.nodes.length || spec.nodes.length > LIMITS.nodes || !Array.isArray(spec.edges) || spec.edges.length > LIMITS.edges) throw Error('Circuit absent ou trop grand');
+  const ids = new Set(), nodes = spec.nodes.map(n => {
+    ident(n.id); if (ids.has(n.id) || !TYPES.has(n.kind)) throw Error('Nœud invalide ou répété'); ids.add(n.id);
+    const o = { id: n.id, kind: n.kind, level: n.level ?? 0 };
+    if (!Number.isSafeInteger(o.level) || Math.abs(o.level) > 32) throw Error('Niveau invalide');
+    if (n.kind === 'source') {
+      o.capacityW = number(n.capacityW, 'Puissance', 1, 1000000);
+      o.fuelPerKWh = number(n.fuelPerKWh, 'Consommation', .001, 1000);
+      o.idleFuelPerHour = number(n.idleFuelPerHour ?? 0, 'Consommation à vide', 0, 1000);
+      o.tankCapacity = number(n.tankCapacity, 'Réservoir', .001, LIMITS.fuel);
+    }
+    if (n.kind === 'load') { o.demandW = number(n.demandW, 'Demande', 1, 1000000); o.priority = number(n.priority ?? 0, 'Priorité', 0, 100); }
+    return o;
+  }).sort((a, b) => a.id.localeCompare(b.id));
+  const byId = new Map(nodes.map(n => [n.id, n])), incoming = new Map(), edgeIds = new Set();
+  const edges = spec.edges.map(e => {
+    ident(e.id); if (edgeIds.has(e.id)) throw Error('Câble répété'); edgeIds.add(e.id);
+    const a = byId.get(e.from), b = byId.get(e.to);
+    if (!a || !b || a.id === b.id || a.kind === 'load' || b.kind === 'source' || incoming.has(b.id)) throw Error('Réseau non radial ou borne inconnue');
+    if (a.level !== b.level && e.riser !== true) throw Error('Liaison verticale non déclarée');
+    const o = { id: e.id, from: a.id, to: b.id, capacityW: number(e.capacityW, 'Capacité du câble', 1, 1000000), riser: e.riser === true };
+    incoming.set(b.id, o); return o;
+  }).sort((a, b) => a.id.localeCompare(b.id));
+  const paths = {};
+  for (const n of nodes) {
+    const visited = new Set(), route = [], cables = []; let at = n;
+    while (at && at.kind !== 'source') {
+      if (visited.has(at.id)) throw Error('Boucle électrique interdite'); visited.add(at.id); route.push(at.id);
+      const e = incoming.get(at.id); if (!e) break; cables.push(e.id); at = byId.get(e.from);
+    }
+    if (n.kind === 'load') paths[n.id] = at?.kind === 'source' ? { source: at.id, nodes: route, edges: cables } : null;
+  }
+  return freeze({ version: 1, id: ident(spec.id), nodes, edges, paths });
+}
+function initial(net) {
+  const switches = {}, fuel = {}, intact = {};
+  for (const n of net.nodes) { if (n.kind !== 'junction') switches[n.id] = false; if (n.kind === 'source') fuel[n.id] = 0; }
+  for (const e of net.edges) intact[e.id] = true;
+  return { version: 1, network: net.id, switches, fuel, intact };
+}
+function normalize(net, raw) {
+  if (raw === undefined) return initial(net);
+  if (!raw || raw.version !== 1 || raw.network !== net.id) throw Error('Registre électrique incompatible');
+  const out = initial(net);
+  for (const key of ['switches', 'fuel', 'intact']) {
+    if (!raw[key] || typeof raw[key] !== 'object' || Array.isArray(raw[key]) || Object.keys(raw[key]).length !== Object.keys(out[key]).length || Object.keys(raw[key]).some(k => !own(out[key], k))) throw Error('Registre incomplet ou étranger');
+    for (const id of Object.keys(out[key])) {
+      if (key === 'fuel') out.fuel[id] = number(raw.fuel[id], 'Carburant', 0, net.nodes.find(n => n.id === id).tankCapacity);
+      else { if (typeof raw[key][id] !== 'boolean') throw Error('État non booléen'); out[key][id] = raw[key][id]; }
+    }
+  }
+  return out;
+}
+function switchNode(net, raw, id, enabled) {
+  const out = normalize(net, raw); if (!own(out.switches, id) || typeof enabled !== 'boolean') throw Error('Commande électrique invalide');
+  out.switches[id] = enabled; return out;
+}
+function cableState(net, raw, id, intact) {
+  const out = normalize(net, raw); if (!own(out.intact, id) || typeof intact !== 'boolean') throw Error('Câble inconnu');
+  out.intact[id] = intact; return out;
+}
+function transferFuel(net, raw, inventory, sourceId, request) {
+  const state = normalize(net, raw), source = net.nodes.find(n => n.id === sourceId && n.kind === 'source');
+  if (!source || !inventory || typeof inventory !== 'object' || Array.isArray(inventory)) throw Error('Source de carburant absente');
+  const reserve = number(inventory.fuel, 'Réserve transportée', 0), requested = number(request, 'Quantité', 0);
+  if (state.switches[sourceId]) throw Error('Éteindre le groupe avant ravitaillement');
+  const moved = Math.min(requested, reserve, Math.max(0, source.tankCapacity - state.fuel[sourceId]));
+  state.fuel[sourceId] += moved;
+  return { state, inventory: { ...inventory, fuel: reserve - moved }, moved };
+}
+function step(net, raw, dt, options = {}) {
+  number(dt, 'Pas électrique', 0, LIMITS.dt); const state = normalize(net, raw);
+  const edges = new Map(net.edges.map(e => [e.id, e])), usage = {}, sourceUsage = {}, remaining = {}, consumed = {}, loads = {};
+  for (const e of net.edges) usage[e.id] = 0;
+  for (const n of net.nodes.filter(n => n.kind === 'source')) { sourceUsage[n.id] = 0; consumed[n.id] = 0; remaining[n.id] = 0; }
+  // Pausing must neither consume energy nor claim a new delivered amount.
+  if (options.paused === true || dt === 0) return { state, loads, usage, sourceUsage, consumed, energyWh: 0, paused: options.paused === true };
+  for (const n of net.nodes.filter(n => n.kind === 'source')) {
+    if (!state.switches[n.id]) continue;
+    const idle = Math.min(state.fuel[n.id], n.idleFuelPerHour * dt / 3600);
+    state.fuel[n.id] -= idle; consumed[n.id] += idle;
+    remaining[n.id] = Math.min(n.capacityW, state.fuel[n.id] * 3600000 / (n.fuelPerKWh * dt));
+  }
+  for (const load of net.nodes.filter(n => n.kind === 'load').sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id))) {
+    const path = net.paths[load.id]; let reason = null;
+    if (!state.switches[load.id]) reason = 'load-off';
+    else if (!path) reason = 'no-source';
+    else if (!state.switches[path.source]) reason = 'source-off';
+    else if (path.nodes.some(id => own(state.switches, id) && !state.switches[id])) reason = 'breaker-open';
+    else if (path.edges.some(id => !state.intact[id])) reason = 'cable-broken';
+    else if (load.demandW > remaining[path.source] + 1e-9) reason = 'source-capacity-or-fuel';
+    else if (path.edges.some(id => usage[id] + load.demandW > edges.get(id).capacityW + 1e-9)) reason = 'cable-capacity';
+    const powered = reason === null; loads[load.id] = { powered, watts: powered ? load.demandW : 0, reason };
+    if (!powered) continue;
+    remaining[path.source] = Math.max(0, remaining[path.source] - load.demandW); sourceUsage[path.source] += load.demandW;
+    for (const id of path.edges) usage[id] += load.demandW;
+  }
+  let energyWh = 0;
+  for (const n of net.nodes.filter(n => n.kind === 'source')) {
+    const wh = sourceUsage[n.id] * dt / 3600, debit = wh * n.fuelPerKWh / 1000;
+    if (debit > state.fuel[n.id] + 1e-8) throw Error('Bilan énergétique incohérent');
+    state.fuel[n.id] = Math.max(0, state.fuel[n.id] - debit); consumed[n.id] += debit; energyWh += wh;
+  }
+  return { state, loads, usage, sourceUsage, consumed, energyWh, paused: false };
+}
+return Object.freeze({ LIMITS, compile, initial, normalize, switchNode, cableState, transferFuel, step });
+
+});
+
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.DeadwallPrototypeTransit172=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+
+/** Explicit multi-level transit graph. Crossed strokes never create a junction. */
+const MODES = new Set(['foot', 'vehicle', 'boat']);
+const KINDS = new Set(['road', 'ramp', 'stairs', 'portal', 'water', 'walkway']);
+const LEVEL_LINKS = new Set(['ramp', 'stairs', 'portal']);
+function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
+function id(v) { if (typeof v !== 'string' || !/^[A-Za-z][A-Za-z0-9:_-]{0,95}$/.test(v)) throw Error('Identifiant invalide'); return v; }
+function freeze(v) { if (v && typeof v === 'object' && !Object.isFrozen(v)) { Object.values(v).forEach(freeze); Object.freeze(v); } return v; }
+function compile(spec) {
+  if (!spec || !Array.isArray(spec.nodes) || !spec.nodes.length || spec.nodes.length > 512 || !Array.isArray(spec.edges) || spec.edges.length > 2048) throw Error('Réseau invalide');
+  const ids = new Set(), nodes = spec.nodes.map(n => { id(n.id); if (ids.has(n.id) || ![n.x, n.y].every(finite) || !Number.isInteger(n.level) || Math.abs(n.level) > 32) throw Error('Nœud invalide'); ids.add(n.id); return { id: n.id, x: n.x, y: n.y, level: n.level }; });
+  const byId = new Map(nodes.map(n => [n.id, n])), edgeIds = new Set();
+  const edges = spec.edges.map(e => {
+    id(e.id); if (!KINDS.has(e.kind || 'road') || (e.riseM !== undefined && (!finite(e.riseM) || e.riseM < 0))) throw Error('Type de liaison ou dénivelé invalide'); const a = byId.get(e.from), b = byId.get(e.to);
+    if (edgeIds.has(e.id) || !a || !b || a.id === b.id || !Array.isArray(e.modes) || !e.modes.length || e.modes.some(m => !MODES.has(m))) throw Error('Liaison invalide'); edgeIds.add(e.id);
+    if (a.level !== b.level && !LEVEL_LINKS.has(e.kind)) throw Error('Changement de niveau non explicite');
+    if (e.kind === 'stairs' && e.modes.some(m => m !== 'foot')) throw Error('Escalier non carrossable');
+    if (e.kind === 'water' && e.modes.some(m => m !== 'boat')) throw Error('Voie d’eau non carrossable');
+    const points = e.points ? e.points.map(p => { if (!Array.isArray(p) || p.length !== 2 || !p.every(finite)) throw Error('Tracé invalide'); return p.slice(); }) : [[a.x, a.y], [b.x, b.y]];
+    if (points.length < 2 || points.length > 128 || Math.hypot(points[0][0] - a.x, points[0][1] - a.y) > 1e-6 || Math.hypot(points.at(-1)[0] - b.x, points.at(-1)[1] - b.y) > 1e-6) throw Error('Extrémités du tracé incohérentes');
+    const length = points.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - points[i][0], p[1] - points[i][1]), 0);
+    if (length <= 0) throw Error('Liaison sans distance physique');
+    if (e.kind === 'ramp' && (!finite(e.riseM) || e.riseM <= 0 || e.riseM / length > .10)) throw Error('Pente de rampe non prise en charge');
+    return { id: e.id, from: a.id, to: b.id, modes: [...new Set(e.modes)].sort(), kind: e.kind || 'road', points, length, bidirectional: e.bidirectional !== false, riseM: e.riseM ?? 0 };
+  });
+  return freeze({ version: 1, id: id(spec.id), nodes, edges });
+}
+function route(net, from, to, mode = 'foot', closed = []) {
+  if (!MODES.has(mode) || !net.nodes.some(n => n.id === from) || !net.nodes.some(n => n.id === to) || !Array.isArray(closed) || closed.some(e => !net.edges.some(x => x.id === e))) throw Error('Demande de trajet invalide');
+  const banned = new Set(closed), adjacency = new Map(net.nodes.map(n => [n.id, []]));
+  for (const e of net.edges) if (!banned.has(e.id) && e.modes.includes(mode)) { adjacency.get(e.from).push({ to: e.to, edge: e, reverse: false }); if (e.bidirectional) adjacency.get(e.to).push({ to: e.from, edge: e, reverse: true }); }
+  const distance = new Map([[from, 0]]), prev = new Map(), settled = new Set();
+  for (let count = 0; count < net.nodes.length; count++) {
+    const next = [...distance].filter(([n]) => !settled.has(n)).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))[0];
+    if (!next) break; const [at, d] = next; settled.add(at); if (at === to) break;
+    for (const step of adjacency.get(at).sort((a, b) => a.edge.id.localeCompare(b.edge.id))) { const nd = d + step.edge.length; if (nd < (distance.get(step.to) ?? Infinity) - 1e-9) { distance.set(step.to, nd); prev.set(step.to, { from: at, ...step }); } }
+  }
+  if (!settled.has(to)) return null;
+  const steps = []; let at = to;
+  while (at !== from) { const p = prev.get(at); if (!p || steps.length >= net.nodes.length) throw Error('Chaîne de trajet incohérente'); steps.push({ edge: p.edge.id, from: p.from, to: at, kind: p.edge.kind, points: p.reverse ? p.edge.points.slice().reverse() : p.edge.points.map(p => p.slice()) }); at = p.from; }
+  steps.reverse(); return { from, to, mode, length: distance.get(to), steps };
+}
+function tunnel() {
+  return compile({ id: 'tunnel', nodes: [
+    { id: 'west', x: -180, y: 0, level: 0 }, { id: 'entry', x: -90, y: 0, level: -1 },
+    { id: 'exit', x: 90, y: 0, level: -1 }, { id: 'east', x: 180, y: 0, level: 0 },
+    { id: 'refuge', x: 0, y: 8, level: -1 }, { id: 'middle', x: 0, y: 0, level: -1 },
+    { id: 'surfaceNorth', x: 0, y: -180, level: 0 }, { id: 'surfaceSouth', x: 0, y: 180, level: 0 }
+  ], edges: [
+    { id: 'descent', from: 'west', to: 'entry', kind: 'ramp', riseM: 6, modes: ['foot', 'vehicle'] },
+    { id: 'galleryWest', from: 'entry', to: 'middle', modes: ['foot', 'vehicle'] },
+    { id: 'galleryEast', from: 'middle', to: 'exit', modes: ['foot', 'vehicle'] },
+    { id: 'ascent', from: 'exit', to: 'east', kind: 'ramp', riseM: 6, modes: ['foot', 'vehicle'] },
+    { id: 'shelterAccess', from: 'middle', to: 'refuge', modes: ['foot'] },
+    { id: 'unconnectedSurfaceRoad', from: 'surfaceNorth', to: 'surfaceSouth', modes: ['foot', 'vehicle'] }
+  ] });
+}
+function interchange() {
+  const modes = ['vehicle'];
+  return compile({ id: 'interchange', nodes: [
+    { id: 'west', x: -220, y: 0, level: 0 }, { id: 'westJunction', x: -140, y: 0, level: 0 },
+    { id: 'eastJunction', x: 140, y: 0, level: 0 }, { id: 'east', x: 220, y: 0, level: 0 },
+    { id: 'north', x: 0, y: -220, level: 1 }, { id: 'northJunction', x: 0, y: -140, level: 1 },
+    { id: 'southJunction', x: 0, y: 140, level: 1 }, { id: 'south', x: 0, y: 220, level: 1 }
+  ], edges: [
+    { id: 'westAccess', from: 'west', to: 'westJunction', modes }, { id: 'lowerDeck', from: 'westJunction', to: 'eastJunction', modes }, { id: 'eastAccess', from: 'eastJunction', to: 'east', modes },
+    { id: 'northAccess', from: 'north', to: 'northJunction', modes }, { id: 'upperDeck', from: 'northJunction', to: 'southJunction', modes }, { id: 'southAccess', from: 'southJunction', to: 'south', modes },
+    ...[['wn', 'westJunction', 'northJunction', [-140, 0], [-140, -140], [0, -140]], ['ws', 'westJunction', 'southJunction', [-140, 0], [-140, 140], [0, 140]], ['en', 'eastJunction', 'northJunction', [140, 0], [140, -140], [0, -140]], ['es', 'eastJunction', 'southJunction', [140, 0], [140, 140], [0, 140]]].map(([key, from, to, a, c, b]) => ({ id: 'ramp-' + key, from, to, points: [a, c, b], kind: 'ramp', riseM: 6, modes }))
+  ] });
+}
+function port(coast) {
+  if (!coast || !Array.isArray(coast.a) || !Array.isArray(coast.b) || coast.a.length !== 2 || coast.b.length !== 2 || ![...coast.a, ...coast.b].every(finite) || !['left', 'right'].includes(coast.waterSide)) throw Error('Côte réelle et côté eau requis');
+  const dx = coast.b[0] - coast.a[0], dy = coast.b[1] - coast.a[1], length = Math.hypot(dx, dy); if (length < 200) throw Error('Segment de côte insuffisant');
+  const ux = dx / length, uy = dy / length, sign = coast.waterSide === 'left' ? 1 : -1, nx = -uy * sign, ny = ux * sign;
+  const pos = (along, depth) => [coast.a[0] + along * ux + depth * nx, coast.a[1] + along * uy + depth * ny];
+  const defs = [['gate', 100, -55], ['yard', 100, -25], ['quayWest', 35, -5], ['quayEast', 165, -5], ['waterWest', 35, 35], ['waterEast', 165, 35]];
+  const nodes = defs.map(([key, along, depth]) => { const [x, y] = pos(along, depth); return { id: key, x, y, level: 0 }; });
+  const graph = compile({ id: 'port', nodes, edges: [
+    { id: 'yardAccess', from: 'gate', to: 'yard', modes: ['foot', 'vehicle'] },
+    { id: 'westQuayAccess', from: 'yard', to: 'quayWest', modes: ['foot', 'vehicle'] },
+    { id: 'eastQuayAccess', from: 'yard', to: 'quayEast', modes: ['foot', 'vehicle'] },
+    { id: 'watersideChannel', from: 'waterWest', to: 'waterEast', modes: ['boat'], kind: 'water' }
+  ] });
+  return freeze({ graph, coastline: { a: coast.a.slice(), b: coast.b.slice(), waterSide: coast.waterSide },
+    scope: 'isolated-topology-requires-approved-terrain-and-road-attachment',
+    requirements: ['terrain-footprint-validation', 'actual-road-connection', 'quay-and-water-colliders', 'loading-interaction'],
+    // Cargo transfer is an interaction, not a free pedestrian edge across water.
+    loadingPairs: [{ land: 'quayWest', water: 'waterWest' }, { land: 'quayEast', water: 'waterEast' }] });
+}
+return Object.freeze({ compile, route, tunnel, interchange, port });
+
+});
+
+const T=DeadwallPrototypeTransit172,P=DeadwallPrototypePower172,$=id=>document.getElementById(id);let graph,closed=new Set();
+function options(select,values){select.replaceChildren();for(const value of values){const o=document.createElement('option');o.value=value;o.textContent=value;select.appendChild(o);}}
+function build(){const kind=$('kind').value;graph=kind==='tunnel'?T.tunnel():kind==='interchange'?T.interchange():T.port({a:[-150,0],b:[150,0],waterSide:'left'}).graph;closed.clear();options($('from'),graph.nodes.map(n=>n.id));options($('to'),graph.nodes.map(n=>n.id));$('from').value=kind==='port'?'gate':'west';$('to').value=kind==='port'?'quayEast':'east';$('mode').value=kind==='port'||kind==='interchange'?'vehicle':'foot';$('closures').replaceChildren();for(const edge of graph.edges){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.addEventListener('change',()=>{i.checked?closed.add(edge.id):closed.delete(edge.id);draw();});l.append(i,document.createTextNode(edge.id));$('closures').appendChild(l);}draw();}
+function draw(){const r=T.route(graph,$('from').value,$('to').value,$('mode').value,[...closed]),selected=new Set(r?.steps.map(s=>s.edge)||[]),c=$('map').getContext('2d');c.clearRect(0,0,1000,540);const points=graph.edges.flatMap(e=>e.points),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys),s=Math.min(760/Math.max(1,maxx-minx),400/Math.max(1,maxy-miny)),tx=x=>120+(x-minx)*s,ty=y=>70+(y-miny)*s;for(const e of graph.edges){c.strokeStyle=closed.has(e.id)?'#e48176':selected.has(e.id)?'#edd580':e.kind==='water'?'#7bb1c7':'#748879';c.lineWidth=selected.has(e.id)?7:4;c.setLineDash(closed.has(e.id)?[8,7]:e.kind==='ramp'?[8,4]:[]);c.beginPath();e.points.forEach((p,i)=>i?c.lineTo(tx(p[0]),ty(p[1])):c.moveTo(tx(p[0]),ty(p[1])));c.stroke();}c.setLineDash([]);for(const n of graph.nodes){c.fillStyle='#e6eacf';c.beginPath();c.arc(tx(n.x),ty(n.y),6,0,Math.PI*2);c.fill();c.font='14px system-ui';c.fillText(n.id+' · niveau '+n.level,tx(n.x)+10,ty(n.y)-10);} $('route').textContent=r?'Trajet : '+r.length.toFixed(1)+' m · '+(r.steps.map(s=>s.edge).join(' → ')||'déjà sur place'):'Aucun trajet autorisé : il manque une liaison compatible et ouverte.';}
+$('kind').addEventListener('change',build);for(const id of ['from','to','mode'])$(id).addEventListener('change',draw);build();
+const net=P.compile({id:'bench-power',nodes:[{id:'generator',kind:'source',capacityW:1000,fuelPerKWh:.4,idleFuelPerHour:.1,tankCapacity:10},{id:'panel',kind:'breaker'},{id:'lamp',kind:'load',demandW:100,priority:10},{id:'pump',kind:'load',demandW:800,priority:1}],edges:[{id:'feed',from:'generator',to:'panel',capacityW:1000},{id:'light',from:'panel',to:'lamp',capacityW:1000},{id:'motor',from:'panel',to:'pump',capacityW:1000}]});let state=P.initial(net),inventory={fuel:2},seconds=0;
+function refresh(){const preview=P.step(net,state,1);$('power').textContent=JSON.stringify({secondesSimulees:seconds,reserveExterieure:inventory.fuel,reservoir:state.fuel.generator,interrupteurs:state.switches,cablePompeIntact:state.intact.motor,previsionChargesProchainPas:preview.loads,previsionWatts:preview.sourceUsage.generator},null,2);for(const id of ['generator','panel','lamp','pump'])$(id).textContent=(state.switches[id]?'Arrêter ':'Activer ')+({generator:'le groupe',panel:'le tableau',lamp:'la lampe',pump:'la pompe'}[id]);$('cable').textContent=state.intact.motor?'Couper le câble de la pompe':'Restaurer le câble (fixture)';}
+function action(fn){try{fn();$('powerStatus').textContent='État de la fixture actualisé.';}catch(e){$('powerStatus').textContent=e.message;}refresh();}
+for(const id of ['generator','panel','lamp','pump'])$(id).onclick=()=>action(()=>state=P.switchNode(net,state,id,!state.switches[id]));$('cable').onclick=()=>action(()=>state=P.cableState(net,state,'motor',!state.intact.motor));$('refuel').onclick=()=>action(()=>{const r=P.transferFuel(net,state,inventory,'generator',.5);state=r.state;inventory=r.inventory;});$('tick').onclick=()=>action(()=>{state=P.step(net,state,1).state;seconds++;});$('reset').onclick=()=>action(()=>{state=P.initial(net);inventory={fuel:2};seconds=0;});refresh();
+</script></html>

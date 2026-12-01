@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Préparer les sources DEADWALL</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#13201a;color:#eee5ca;font:17px/1.55 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:40px 22px}h1{font-size:clamp(28px,5vw,42px);line-height:1.2}p{color:#cad4bd}label{display:block;padding:22px;background:#203428;border:1px solid #647b59}input{display:block;max-width:100%;margin-top:12px;color:inherit;font:inherit}button,.download{display:inline-block;padding:12px 18px;background:#dbbd7e;color:#17231b;border:0;border-radius:4px;font:600 17px system-ui;cursor:pointer;text-decoration:none}button{margin:20px 0}button:disabled{opacity:.5;cursor:default}#status{white-space:pre-wrap;min-height:30px}#files{display:grid;gap:12px}.part{padding:16px;background:#203428;border:1px solid #647b59}.part p{margin:6px 0 14px;font-size:15px}.note{padding:16px;border-left:3px solid #dbbd7e;background:#203428}code{font-size:.9em}footer{margin-top:30px;color:#a7b59d;font-size:14px}</style></head>
+<body><main><p>DEADWALL · préparation de l’archive</p><h1>Envoyer les sources en petits ZIPs</h1><p>Choisis le ZIP complet 1.41 que tu as téléchargé. Cette page crée plusieurs archives de moins de 25 Mo, puis te permet de les télécharger une par une.</p><p class="note">Les sources, assets, tests, scripts, documentation et codex sont conservés. Seuls <code>reports/</code>, <code>dist/</code> et <code>DEADWALL_Standalone.html</code> sont écartés pour alléger l’envoi.</p><label>Archive complète DEADWALL 1.41<input id="input" type="file" accept=".zip,application/zip"></label><button id="prepare" disabled>Préparer les petits ZIPs</button><p id="status" role="status" aria-live="polite">Choisis l’archive pour commencer.</p><section id="files" aria-label="Archives à télécharger"></section><footer>Traitement sur ton appareil, sans envoi réseau. L’archive originale reste intacte. Joins ensuite tous les petits ZIPs produits à la conversation.</footer></main>
+<script>
+'use strict';
+(()=>{
+ const LIMIT=24_000_000;
+ const decoder=new TextDecoder('utf-8');
+ const u16=(v,o)=>v.getUint16(o,true),u32=(v,o)=>v.getUint32(o,true);
+ function view(bytes){return new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);}
+ async function bytes(file,start,end){return new Uint8Array(await file.slice(start,end).arrayBuffer());}
+ async function readArchive(file){
+  if(!file||file.size<22)throw Error('Le fichier est trop court pour être une archive ZIP complète.');
+  const start=Math.max(0,file.size-65557),tail=await bytes(file,start,file.size),tv=view(tail);let eocd=-1;
+  for(let i=tail.length-22;i>=0;i--)if(u32(tv,i)===0x06054b50&&i+22+u16(tv,i+20)===tail.length){eocd=i;break;}
+  if(eocd<0)throw Error('La fin du ZIP est introuvable. Choisis une archive complète.');
+  const count=u16(tv,eocd+10),size=u32(tv,eocd+12),offset=u32(tv,eocd+16);
+  if(u16(tv,eocd+4)||u16(tv,eocd+6)||u16(tv,eocd+8)!==count)throw Error('Utilise un ZIP complet, pas une partie d’archive découpée.');
+  if(count===65535||size===0xffffffff||offset===0xffffffff)throw Error('Cette page attend une archive ZIP standard de moins de 4 Go.');
+  if(offset+size>start+eocd)throw Error('Le sommaire du ZIP est incomplet.');
+  const central=await bytes(file,offset,offset+size),cv=view(central),entries=[];let p=0;
+  for(let n=0;n<count;n++){
+   if(p+46>central.length||u32(cv,p)!==0x02014b50)throw Error('Une entrée du sommaire est endommagée.');
+   const nameLength=u16(cv,p+28),extraLength=u16(cv,p+30),commentLength=u16(cv,p+32),end=p+46+nameLength+extraLength+commentLength;
+   if(end>central.length)throw Error('Un nom de fichier du sommaire est incomplet.');
+   const nameBytes=central.slice(p+46,p+46+nameLength),name=decoder.decode(nameBytes),flags=u16(cv,p+8),method=u16(cv,p+10),compressed=u32(cv,p+20),uncompressed=u32(cv,p+24),localOffset=u32(cv,p+42);
+   if(flags&1)throw Error('Choisis une archive sans mot de passe.');
+   if(![0,8].includes(method))throw Error('Un fichier utilise une compression ZIP non prise en charge.');
+   if([compressed,uncompressed,localOffset].includes(0xffffffff))throw Error('Un fichier dépasse le format ZIP standard.');
+   if(u16(cv,p+34))throw Error('Le ZIP contient une référence à une autre partie.');
+   const path=name.replace(/\\/g,'/');
+   if(path.startsWith('/')||/^[A-Za-z]:/.test(path)||path.split('/').includes('..'))throw Error('L’archive contient un chemin de fichier non valide.');
+   if(!path.endsWith('/'))entries.push({name:path,nameBytes,flags,method,compressed,uncompressed,localOffset,crc:u32(cv,p+16),time:u16(cv,p+12),date:u16(cv,p+14),made:u16(cv,p+4),needed:u16(cv,p+6),internal:u16(cv,p+36),external:u32(cv,p+38),centralOffset:offset});
+   p=end;
+  }
+  const first=entries[0]?.name.split('/')[0],prefix=first&&entries.every(e=>e.name.startsWith(first+'/'))?first+'/':'';
+  const selected=[],excluded=[];
+  for(const e of entries){const rel=prefix?e.name.slice(prefix.length):e.name;
+   if(rel.startsWith('reports/')||rel.startsWith('dist/')||rel==='DEADWALL_Standalone.html')excluded.push(e);else selected.push(e);
+  }
+  if(!selected.some(e=>/\/(?:src\/core\.js|package\.json)$/.test('/'+e.name)))throw Error('Cette archive ne contient pas les sources attendues du jeu.');
+  return{selected,excluded,entryCount:entries.length,prefix};
+ }
+ function contribution(e){return 76+2*e.nameBytes.length+e.compressed;}
+ function planParts(entries,limit=LIMIT){
+  const parts=[];let group=[],total=22;
+  for(const e of entries){const cost=contribution(e);
+   if(cost+22>limit)throw Error('Le fichier « '+e.name+' » dépasse seul la taille maximale. Envoie ce fichier séparément avec les sources.');
+   if(group.length&&(total+cost>limit||group.length===65534)){parts.push({entries:group,size:total});group=[];total=22;}
+   group.push(e);total+=cost;
+  }
+  if(group.length)parts.push({entries:group,size:total});
+  return parts;
+ }
+ function header(e,central,localOffset=0){
+  const out=new Uint8Array((central?46:30)+e.nameBytes.length),v=view(out),s16=(o,n)=>v.setUint16(o,n,true),s32=(o,n)=>v.setUint32(o,n,true),f=e.flags&~8;
+  if(central){s32(0,0x02014b50);s16(4,e.made);s16(6,e.needed);s16(8,f);s16(10,e.method);s16(12,e.time);s16(14,e.date);s32(16,e.crc);s32(20,e.compressed);s32(24,e.uncompressed);s16(28,e.nameBytes.length);s16(36,e.internal);s32(38,e.external);s32(42,localOffset);out.set(e.nameBytes,46);}
+  else{s32(0,0x04034b50);s16(4,e.needed);s16(6,f);s16(8,e.method);s16(10,e.time);s16(12,e.date);s32(14,e.crc);s32(18,e.compressed);s32(22,e.uncompressed);s16(26,e.nameBytes.length);out.set(e.nameBytes,30);}
+  return out;
+ }
+ async function buildPart(file,part){
+  if(!part.entries.length||part.entries.length>65534)throw Error('Le nombre de fichiers de cette partie dépasse le format ZIP standard.');
+  const body=[],directory=[];let offset=0,centralSize=0;
+  for(const e of part.entries){
+   const local=await bytes(file,e.localOffset,e.localOffset+30);
+   if(local.length!==30||u32(view(local),0)!==0x04034b50)throw Error('L’en-tête de « '+e.name+' » est incomplet.');
+   const lv=view(local),dataStart=e.localOffset+30+u16(lv,26)+u16(lv,28),dataEnd=dataStart+e.compressed;
+   if(dataEnd>e.centralOffset||dataEnd>file.size||u16(lv,8)!==e.method||(u16(lv,6)&1))throw Error('Les données de « '+e.name+' » sont incohérentes.');
+   const localName=await bytes(file,e.localOffset+30,e.localOffset+30+u16(lv,26));
+   if(localName.length!==e.nameBytes.length||localName.some((value,i)=>value!==e.nameBytes[i]))throw Error('Le nom de « '+e.name+' » diffère entre le fichier et le sommaire.');
+   const h=header(e,false),c=header(e,true,offset);body.push(h,file.slice(dataStart,dataEnd));directory.push(c);offset+=h.length+e.compressed;centralSize+=c.length;
+  }
+  const end=new Uint8Array(22),ev=view(end);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,part.entries.length,true);ev.setUint16(10,part.entries.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+  const blob=new Blob([...body,...directory,end],{type:'application/zip'});
+  if(blob.size!==part.size||blob.size>LIMIT)throw Error('Une archive dépasse la taille prévue.');
+  return blob;
+ }
+ const API={LIMIT,readArchive,planParts,buildPart};
+ if(typeof globalThis!=='undefined')globalThis.DeadwallSourcePrep=API;
+ if(typeof document==='undefined')return;
+ const input=document.getElementById('input'),prepare=document.getElementById('prepare'),status=document.getElementById('status'),files=document.getElementById('files');let urls=[];
+ function clear(){for(const u of urls)URL.revokeObjectURL(u);urls=[];files.replaceChildren();}
+ input.addEventListener('change',()=>{clear();prepare.disabled=!input.files.length;status.textContent=input.files.length?'Archive sélectionnée. Clique sur « Préparer les petits ZIPs ».':'Choisis l’archive pour commencer.';});
+ prepare.addEventListener('click',async()=>{
+  const file=input.files[0];if(!file)return;clear();prepare.disabled=true;input.disabled=true;
+  try{
+   status.textContent='Lecture du sommaire…';const info=await readArchive(file),parts=planParts(info.selected);
+   for(let i=0;i<parts.length;i++){
+    status.textContent='Préparation '+(i+1)+' / '+parts.length+'…';const blob=await buildPart(file,parts[i]),url=URL.createObjectURL(blob);urls.push(url);
+    const box=document.createElement('article');box.className='part';const title=document.createElement('strong');title.textContent='Archive '+(i+1)+' / '+parts.length;
+    const details=document.createElement('p');details.textContent=(blob.size/1000000).toFixed(1)+' Mo · '+parts[i].entries.length+' fichiers';
+    const a=document.createElement('a');a.className='download';a.href=url;a.download='DEADWALL_SOURCES_1.41_PART_'+String(i+1).padStart(2,'0')+'_SUR_'+String(parts.length).padStart(2,'0')+'.zip';a.textContent='Télécharger '+(i+1)+' / '+parts.length;box.append(title,details,a);files.appendChild(box);
+    await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   status.textContent='Prêt : '+info.selected.length+' fichiers conservés dans '+parts.length+' petits ZIPs.\nTélécharge-les puis joins-les tous à la conversation.';
+  }catch(error){clear();status.textContent='Préparation interrompue : '+error.message;}
+  finally{prepare.disabled=false;input.disabled=false;}
+ });
+})();
+</script></body></html>

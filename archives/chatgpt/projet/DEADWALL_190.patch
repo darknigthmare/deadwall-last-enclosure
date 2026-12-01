@@ -1,0 +1,980 @@
+diff --git a/.github/workflows/wildlife190.yml b/.github/workflows/wildlife190.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..68ed1914e8465266415f661f5178b70bc15397b0
+--- /dev/null
++++ b/.github/workflows/wildlife190.yml
+@@ -0,0 +1,51 @@
++name: Finite hunting and shore fishing 190
++on:
++  pull_request:
++    paths:
++      - 'src/**'
++      - 'index.html'
++      - 'sw.js'
++      - 'scripts/*190*'
++      - 'tests/*190*'
++      - 'tests/helpers/wildlife190.cjs'
++      - '.github/workflows/wildlife190.yml'
++  workflow_dispatch:
++permissions:
++  contents: read
++concurrency:
++  group: wildlife190-${{ github.head_ref || github.ref_name }}
++  cancel-in-progress: true
++jobs:
++  harvest:
++    runs-on: ubuntu-latest
++    timeout-minutes: 30
++    env:
++      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
++      DEADWALL_QA_ROOT: ${{ github.workspace }}/dist
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          persist-credentials: false
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 24
++          cache: npm
++      - run: npm ci
++      - run: npm run build
++      - name: Finite transactions, native projectiles and historical Guide
++        shell: bash
++        run: |
++          set -o pipefail
++          mkdir -p artifacts/qa/wildlife190
++          git rev-parse HEAD > artifacts/qa/wildlife190/commit.txt
++          node --test --test-concurrency=2 tests/audit190-*.test.cjs tests/world-codex.test.cjs tests/routes-codex133.test.cjs tests/codex-actions159.test.cjs tests/arsenal134.test.cjs tests/visibility146.test.cjs 2>&1 | tee artifacts/qa/wildlife190/contracts.log
++      - run: npx playwright install --with-deps chromium
++      - name: Actual desktop and touch controls on dist
++        run: node scripts/browser-wildlife190.mjs
++      - uses: actions/upload-artifact@v4
++        if: always()
++        with:
++          name: wildlife190-proof-${{ github.run_attempt }}
++          path: artifacts/qa/
++          retention-days: 14
++          if-no-files-found: error
+diff --git a/docs/AUDIT_FIXES_190.md b/docs/AUDIT_FIXES_190.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..d7bd8aac1fd2ff9de01692d353c8878f7e85586e
+--- /dev/null
++++ b/docs/AUDIT_FIXES_190.md
+@@ -0,0 +1,81 @@
++# Récoltes sauvages 190 — suite de la PR fusionnée #8
++
++## Base et publication
++
++Base distante lue le 17 octobre 2026 : `main` au commit `667de8bcf8a9d6252483aa82f6f13ce42f136458`, arbre `b0381a3d8e751fae7e19209f95e5482838c14beb`. La PR #8 a été fusionnée : cette passe est destinée à une nouvelle PR, pas à rouvrir l’ancienne. Le repère 190 est technique ; le numéro commercial reste 1.65.0.
++
++La connexion GitHub disponible pendant cette passe n’expose pas les actions d’écriture. Le correctif est donc fourni localement avec les sources, un patch basé sur cet arbre exact et ses reçus. Aucun push, nouvelle PR, fusion ou déploiement n’est annoncé.
++
++## Boucles raccordées
++
++### Chasse et préparation du gibier
++
++Les armes, projectiles et dégâts existants restent responsables de la chasse. Aucun animal factice n’est créé par l’opération. Une dépouille réellement enregistrée peut être préparée à pied et à portée, avec un couteau ou une machette porté et équipé. Ces outils sont ceux de l’armurerie existante, fabriqués contre ses coûts habituels ; le travail les use à son taux normal.
++
++La récupération se fait par portions plafonnées à quatre unités et par la place réellement libre dans le sac. La part restante demeure sur la dépouille. La nourriture n’est jamais ajoutée directement au dépôt distant. Il faut utiliser le transport et le dépôt ordinaires du jeu. Les carcasses épuisées ne redeviennent pas des ressources au rechargement.
++
++### Pêche depuis la berge
++
++L’action cible un poisson vivant et effectivement chargé par le générateur de la campagne. Le commandant doit être sur un sol praticable, hors de l’eau, avec une ligne libre de sept mètres au maximum. Les murs et les solides restent bloquants. Le joueur n’acquiert aucune capacité de nage. Un poisson déjà mort ne peut pas utiliser gratuitement cette portée de lancer : sa récupération est limitée à la portée courte de 2,2 mètres, toujours depuis une berge avec accès libre.
++
++Une ligne de fortune consomme immédiatement **1 bois, 1 ferraille et 0,5 nourriture** depuis le sac. Le matériel engagé n’est pas remboursé lors d’une interruption. Pendant les dix secondes de l’action, ce seul poisson est retenu à sa position réelle ; il n’est pas téléporté au bord. La canne simplifiée, la ligne et le flotteur sont dessinés dans le monde. La prise réussie tue ce poisson et transfère une quantité finie dans le sac. Une reprise interrompt la tâche et libère son accroche sans rembourser les dépenses déjà sauvegardées.
++
++Les quantités sont des unités abstraites de **provisions**, pas des kilogrammes ou un nouvel inventaire de viande crue. Cette passe n’ajoute pas de recettes de cuisson, de peau ou de cuir.
++
++### Quantités de jeu
++
++| Espèce | Maximum de provisions |
++|---|---:|
++| Chevreuil | 16 |
++| Sanglier | 14 |
++| Lièvre | 3 |
++| Canard | 2 |
++| Lapin | 2 |
++| Écureuil | 1 |
++| Chamois | 12 |
++| Mouflon | 12 |
++| Cerf élaphe | 22 |
++| Pigeon | 1 |
++| Faisan | 2 |
++| Perdrix | 1 |
++| Truite | 3 |
++| Carpe | 4 |
++| Mulet | 3 |
++
++Les onze autres espèces ont un rendement nul explicite. Le Guide indique « Observation seulement » plutôt que de promettre une récolte qui n’existe pas. Ce sont des choix d’équilibrage du jeu, pas une recommandation zoologique ou alimentaire.
++
++## Actions, interruptions et visibilité
++
++**FAUNE & RÉCOLTES** rejoint les commandes régionales et ouvre le panneau d’opérations existant. Il n’y a pas de deuxième système de fenêtres. Le panneau expose les prises proches, leurs prérequis, leur quantité restante et les motifs de refus. Les opérations partagent l’exclusion mutuelle avec les autres travaux.
++
++Un mouvement, un tir, une blessure, un changement d’outil, une menace proche, une ligne obstruée ou la perte du commandant interrompt l’opération. La pause et les fenêtres modales n’avancent pas le travail. Les valeurs de temps non finies sont refusées et les pas trop grands bornés. De brefs sons de travail utilisent l’audio existant ; il ne s’agit pas encore de cris propres aux espèces.
++
++Les carcasses récupérables sont rendues immobiles et atténuées, dans la même chaîne de profondeur que les animaux. Leur révélation utilise les observateurs, les lumières, les murs et les étages existants. La nouvelle lecture de visibilité de point n’assouplit pas la sélection des ennemis vivants. Les poses graphiques et consultations n’écrivent pas dans les propriétaires de sauvegarde.
++
++## Persistance et refus atomiques
++
++Le registre versionné est `expansions127.modules.wildlife190 = {version: 1, harvested: {id: quantité}}`. Son absence migre vers un registre vide. Les cartes anciennes ne sont pas regénérées ; les profils, routes, eaux et biomes existants ne sont pas modifiés. Les six espèces historiques peuvent utiliser la préparation lorsque leur campagne contient déjà la faune et l’hydrologie.
++
++Le validateur vérifie les identifiants canoniques, les nombres, le plafond de records, le profil de monde, l’existence réelle de l’espèce et un enregistrement de mort. Une quantité supérieure au rendement de cette espèce, un animal vivant, une fausse origine ou un profil incompatible sont refusés avant le remplacement de la campagne. Le carnet de prélèvement ne stocke pas les tâches temporaires. Les bornes du sac et les parts dépensées sont recontrôlées à l’achèvement.
++
++Les outils conservent leur usure et le matériel de pêche ses dépenses lors de la sauvegarde. Aucun bonus de morts de zombies, duplication de munitions, aliment à distance ou remboursement implicite n’est introduit.
++
++## Régressions héritées de 189 corrigées
++
++Deux tests comptaient encore le Guide avant les 43 entrées écologiques. Ils vérifient maintenant ces 43 identifiants et leur contenu séparément, tout en conservant le contrôle des collections historiques. Les fiches de peuplements et de profils reçoivent le champ d’interactions attendu. Les descriptions distinguent également les espèces récoltables de celles qui n’accordent pas de nourriture.
++
++Les deux nouveaux scripts publics figurent exactement une fois dans le manifeste HTML et le précache du worker. Le build, le serveur, le standalone et l’empreinte PWA utilisent leurs entrées ordinaires. Le bundle du Codex est recompilé à partir des sources modifiées ; aucun double chargement n’est ajouté.
++
++## Validation et portée des reçus
++
++Les tests `audit190-contracts` et `audit190-harvest` comprennent la validation négative, les portions partielles, les commandes du panneau dans le DOM de test, les outils payés et leur usure, la pêche de vrais descripteurs générés, les interruptions et les reprises. Un scénario tire de vrais projectiles, débite leurs munitions, abat un animal généré et rejoint sa dépouille avec les commandes de déplacement avant la préparation. Les dommages directs des autres scénarios sont des préparations déclarées, pas des chasses humaines présentées comme jouées.
++
++Les tests de rendu raster utilisent le moteur Canvas installé et des silhouettes originales. Ce sont des bancs de rendu, pas des captures d’une session navigateur. Les compteurs et résultats exacts sont dans les journaux joints ; les groupes se recouvrent et ne doivent pas être additionnés.
++
++Le parcours Playwright `scripts/browser-wildlife190.mjs` et le workflow `Finite hunting and shore fishing 190` sont fournis pour trois formats d’écran. Ils utilisent `dist` et les commandes d’interface. La navigation du navigateur local est refusée par `ERR_BLOCKED_BY_ADMINISTRATOR` ; cette passe ne contourne pas cette règle et ne déclare pas ce parcours réussi sans exécution.
++
++`DEADWALL_SOAK=1 npm run check` reste le contrôle natif global. Une affinité de trois processeurs borne sa concurrence, sans filtrer les fichiers ni les cas. Son résultat ou son interruption est enregistré distinctement des suites ciblées. La CI distante, les parcours navigateur, Windows et les conditions normales de revue restent nécessaires avant de qualifier une nouvelle PR pour la fusion.
++
++## Non terminés par cette passe
++
++Capture vivante, cages et élevage, reproduction, prédation, migrations longues, audio propre à chaque espèce, nouvelles animations spécifiques de dépeçage et art définitif. La préparation donne des provisions abstraites, pas un nouveau système complet de boucherie/cuisson. Les prédateurs ne deviennent pas agressifs. Les intérieurs librement parcourables, la vie civile exhaustive et la campagne multijoueur restent séparés. Aucune ancienne version exécutable n’est annoncée capable de lire les nouveaux registres.
+diff --git a/index.html b/index.html
+index 26ddbfe75b76e2782236ca573b15335cfb89ba56..92042e0672bbe6ca5cd697c954c07f44c9ec0842 100644
+--- a/index.html
++++ b/index.html
+@@ -360,6 +360,8 @@
+ <script src="src/succession-ui133.js"></script>
+ <script src="src/arsenal134.js"></script>
+ <script src="src/arsenal-ui134.js"></script>
++  <script src="src/wildlife-harvest190.js"></script>
++  <script src="src/wildlife-harvest190-ui.js"></script>
+ <script src="src/interventions134.js"></script>
+ <script src="src/interventions-ui134.js"></script>
+ <script src="src/barricades134.js"></script>
+diff --git a/scripts/browser-wildlife190.mjs b/scripts/browser-wildlife190.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7cb0d7941aa98ef4dcc782d91a17ffd4e56d0326
+--- /dev/null
++++ b/scripts/browser-wildlife190.mjs
+@@ -0,0 +1,62 @@
++import path from 'node:path';
++import {createHarness,recorder,ready,chooseCampaign} from './browser-qa-common142.mjs';
++import {activate,saveReloadContinue} from './browser-qa-common144.mjs';
++
++process.env.DEADWALL_QA_ROOT=path.resolve(process.env.DEADWALL_QA_ROOT||'dist');
++const h=await createHarness('wildlife190','Native operation controls on the built distribution, finite backpack transactions and save/menu/Continue. Equipment is crafted against actual depot stocks with explicit simulated preparation time. Regional positions are declared generated checkpoints. The carcass is prepared by a declared damage call, not a claim of human hunting. Harvest and fishing run on ordinary RAF time.');
++const {browser,base,report,output}=h;report.profiles=[];report.pass=false;report.root=process.env.DEADWALL_QA_ROOT;
++try{
++ for(const viewport of [{width:1366,height:768,touch:false},{width:390,height:844,touch:true},{width:844,height:390,touch:true}]){
++  const profile={viewport};report.profiles.push(profile);
++  const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},hasTouch:viewport.touch,isMobile:viewport.touch,serviceWorkers:'block'});
++  const page=await context.newPage();page.setDefaultTimeout(120000);const r=recorder(page,profile,output,viewport.width+'-');
++  try{
++   await page.goto(base,{waitUntil:'networkidle',timeout:120000});await ready(page);await chooseCampaign(page,'17117');await activate(page,'#campaignIntro132Skip',viewport.touch);
++   const equipment=await page.evaluate(()=>{
++    const g=DEADWALL,C=DeadwallCore,before={...g.resources};
++    const quote=g.arsenal134.preview('craft','knife');if(!quote.ok)throw Error(quote.reason);
++    const begun=g.arsenal134.begin('craft','knife');if(!begun.ok)throw Error(begun.reason);
++    for(let i=0;i<200&&g.arsenal134.busy();i++)g.arsenal134.step(.1);
++    const knife=g.arsenal134.snapshot().locker.find(i=>i.id==='knife');if(!knife)throw Error('Paid knife unavailable');
++    const paid=g.resources.scrap===before.scrap-C.Arsenal134Rules.catalog.knife.cost.scrap;
++    for(const action of [()=>g.arsenal134.transfer(knife.uid,'carried'),()=>g.arsenal134.equip(knife.uid),...['wood','scrap','food'].map(k=>()=>g.loadout.transfer('depot','sac',k,3))]){const q=action();if(!q.ok)throw Error(q.reason);}
++    return {paid,uid:knife.uid};
++   });r.check('Knife uses the real crafting cost and the carried armory',equipment.paid);
++   for(const kind of ['land','fish']){
++    const encounter=await page.evaluate(kind=>{
++     const g=DEADWALL,w=g.frontier.world(),P=DeadwallBiomePopulation165,R=DeadwallCore.WildlifeHarvest190Rules;let selected=null;
++     for(let cy=0;cy<96&&!selected;cy++)for(let cx=0;cx<96&&!selected;cx++)for(let i=0;i<8&&!selected;i++){
++      const q=P.animal(w,cx,cy,i);if(!q||!P.admitted(w,q)||kind==='land'&&(q.profile.mode!=='land'||R.yields[q.species]<8)||kind==='fish'&&q.profile.mode!=='swim')continue;
++      for(const distance of kind==='fish'?[1,2,3,4,5,6]:[1.4])for(let n=0;n<24&&!selected;n++){
++       const point={x:q.x+Math.cos(n/24*Math.PI*2)*distance,y:q.y+Math.sin(n/24*Math.PI*2)*distance};
++       if(w.blocked(point.x,point.y,.32,0,null)||w.hydrology.sample(point.x,point.y).water)continue;
++       if(!(kind==='fish'?w.wildlifeWaterLine(point,q,.04):w.movementLine(point,q,0,null,null,.05)))continue;
++       selected={id:q.id,point,species:q.species};
++      }
++     }
++     if(!selected)throw Error('No actual habitat for '+kind);
++     const saved=g.serialize();Object.assign(saved.frontier,{active:true,...selected.point,z:0,inside:null,a:0,anchor:{x:saved.player.x,y:saved.player.y}});
++     g.restoreSave(saved);g.campaignIntro132.skip();g.paused=false;g.activeOverlay=null;g.dayClock=.4;g.update(.1);
++     const animal=g.frontier.wildlife165().find(a=>a.id===selected.id);if(!animal)throw Error('Actual animal not streamed');
++     if(kind==='land'&&!g.frontier.hitWildlife165(selected.id,animal.profile.health))throw Error('Declared corpse preparation refused');
++     g.updateUI();g.render();return {...selected,preparedCheckpoint:true,preparedDamage:kind==='land',bag:{...g.player.carry},stocks:{...g.resources},taken:g.wildHarvest190.taken(selected.id)};
++    },kind);
++    await activate(page,'#wildHarvest190Open',viewport.touch);
++    const actionId='expansionAction-wildlife190-'+(kind==='fish'?'fish:':'harvest:')+encounter.id;
++    const action=page.locator('[id="'+actionId+'"]');await action.scrollIntoViewIfNeeded();r.check(kind+' operation is reachable and enabled',await action.isVisible()&&await action.isEnabled());
++    await r.screenshot(kind+'-offer');await activate(page,'[id="'+actionId+'"]',viewport.touch);
++    await page.waitForFunction(()=>!DEADWALL.wildHarvest190.busy(),null,{timeout:20000,polling:100});
++    const result=await page.evaluate(id=>({bag:{...DEADWALL.player.carry},stocks:{...DEADWALL.resources},taken:DEADWALL.wildHarvest190.taken(id),hp:DEADWALL.frontier.wildlifeStatus165(id).hp,hooked:DEADWALL.wildHarvest190.hooked(id),message:DEADWALL.wildHarvest190.overview().summary}),encounter.id);
++    const gained=result.taken-encounter.taken;r.check(kind+' grants only the recorded finite portion',gained>0&&Math.abs(result.bag.food-encounter.bag.food-gained+(kind==='fish'?.5:0))<1e-6);
++    r.check(kind+' does not send food directly to the remote depot',result.stocks.food<=encounter.stocks.food+1e-6);
++    if(kind==='fish')r.check('Fishing consumes the declared supplies and releases its finished hook',result.bag.wood===encounter.bag.wood-1&&result.bag.scrap===encounter.bag.scrap-1&&result.hp===0&&!result.hooked);
++    await r.screenshot(kind+'-finished');const recovery=await saveReloadContinue(page,viewport.touch);r.check(kind+' native recovery preserves all persistent owners',recovery.pass);
++    r.check(kind+' persisted counter and corpse survive the reload',await page.evaluate(({id,taken})=>DEADWALL.wildHarvest190.taken(id)===taken&&DEADWALL.frontier.wildlifeStatus165(id).hp===0,{id:encounter.id,taken:result.taken}));
++    profile[kind]={encounter,result,recovery};
++   }
++   r.check('No collected JavaScript, console or network error',r.errors()===0);
++  }finally{await context.close();}
++ }
++ report.pass=true;
++}catch(error){report.failure=String(error.stack||error);process.exitCode=1;}
++finally{await h.finish();await h.close();console.log(JSON.stringify({pass:report.pass,output,failure:report.failure}));}
+diff --git a/src/codex3000-live-data.js b/src/codex3000-live-data.js
+index 0ff66c4dbdf7bf5f1e5545407fbd1980abb21ead..6cffea4dab7f2754c7f0d5e709127530eefc761d 100644
+--- a/src/codex3000-live-data.js
++++ b/src/codex3000-live-data.js
+@@ -102,13 +102,13 @@
+ (function(root){'use strict';
+  const oval=(c,x,y,rx,ry,color)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,Math.max(.001,rx),Math.max(.001,ry),0,0,Math.PI*2);c.fill();};
+  const path=(c,points,color,width=0)=>{c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke();}else{c.closePath();c.fillStyle=color;c.fill();}};
+- function draw(c,a,{reducedMotion=false}={}){
++ function draw(c,a,{reducedMotion=false,corpse=false}={}){
+   const R=root.DeadwallCore?.Landscape189Rules,W=root.DeadwallWildlife189||(typeof require==='function'?require('./wildlife189.js'):null),d=W?.species()[a?.species];
+-  if(!d||!a.id?.startsWith('A189_')||![a.x,a.y,a.a??0].every(Number.isFinite)||(a.hp??0)<=0)return false;
++  if(!d||!a.id?.startsWith('A189_')||![a.x,a.y,a.a??0].every(Number.isFinite)||!corpse&&(a.hp??0)<=0)return false;
+   const l=d.length,w=d.width,v=(a.variant||0)%4,colors=d.colors||root.DeadwallWildlifeArt165?.COLOURS[a.species]||['#826c4d','#96805e','#6e5f48','#ab9470'];
+-  const fur=colors[v],dark='#343e34',light='#c5bb9c',phase=a.moving&&!reducedMotion?(a.stride165||0):0,s=Math.sin(phase),flying=d.mode==='air'&&a.moving;
++  const fur=colors[v],dark='#343e34',light='#c5bb9c',phase=!corpse&&a.moving&&!reducedMotion?(a.stride165||0):0,s=Math.sin(phase),flying=!corpse&&d.mode==='air'&&a.moving;
+   c.save();try{
+-   c.translate(a.x,a.y);oval(c,0,w*.1,l*.4,w*.4,'rgba(15,24,18,.2)');if(flying)c.translate(0,-R.population.flightHeight);c.rotate(a.a||0);
++   if(corpse)c.globalAlpha*=.62;c.translate(a.x,a.y);oval(c,0,w*.1,l*.4,w*.4,'rgba(15,24,18,.2)');if(flying)c.translate(0,-R.population.flightHeight);c.rotate(a.a||0);
+    if(d.shape==='fish'){
+     oval(c,0,0,l*.36,w*.45,fur);path(c,[[-l*.26,0],[-l*.5,-w*(.5+s*.14)],[-l*.5,w*(.5-s*.14)]],dark);
+     path(c,[[0,0],[-l*.09,-w*.75],[l*.1,-w*.21]],fur);oval(c,l*.24,-w*.12,l*.025,w*.04,dark);
+@@ -143,13 +143,13 @@
+  const api=Object.freeze({draw});root.DeadwallWildlifeArt189=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ })(globalThis);
+ 
+-/* Live field guide, explicitly separating implemented wildlife from future hunting. */
++/* Live field guide, explicitly separating implemented harvests from future capture and breeding. */
+ (function(root){'use strict';
+  function entries(){const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),W=root.DeadwallWildlife189||(typeof require==='function'?require('./wildlife189.js'):null),R=C.Landscape189Rules,all=W.species();
+   const modes={land:'Déplacement terrestre ; obstacles et berges bloquantes.',air:'Vol bas animé ; traverse les eaux naturelles mais conserve les obstacles solides. Pas de navigation 3D au-dessus des toitures.',swim:'Nage limitée aux eaux naturelles compatibles. Aucun franchissement de terre ou de pont.',amphibious:'Nage et déplacement sur la berge proche, en eau douce uniquement.'};
+   const cycle={day:'diurne',night:'nocturne',crepuscular:'crépusculaire'};
+-  const common={family:'nature',status:'jouable',source:'Profils de nouvelles cartes189. DeadwallCore.Landscape189Rules ; portraits procéduraux originaux.',supplies:'Aucune ressource automatique : chasse, pêche, dépeçage, capture et élevage ne sont pas encore raccordés.',night:'La visibilité reste celle des alliés, des lampes et des obstacles. Le cycle change l’activité, pas les apparitions déjà enregistrées.',qa:'Même graine et même profil : mêmes origines, espèces et groupes. Blessures et morts persistent après reprise.',risks:'Faune non agressive dans cette passe. Elle fuit les menaces perçues et le bruit. Pas de bonus de horde ou de ravitaillement.'};
+-  const list=Object.values(all).map(d=>({...common,id:'fauna189-'+d.id,title:d.name+' · faune régionale',summary:'Activité '+cycle[d.activity]+'. Groupes de '+d.group+' individus au maximum, admis selon les obstacles ; aucun quota garanti.',layout:'Gabarit de jeu '+d.length+' × '+d.width+' m. Vitesse de fuite '+d.speed+' m/s. '+modes[d.mode],access:d.water==='land'?'Répartition pondérée dans les biomes compatibles.':'Eau '+(d.water==='salt'?'salée':'douce')+' et habitat vérifiés sur la géométrie réelle.',variants:'Quatre robes ou plumages. Repos, déplacement et fuite ; animation réduite respectée.',interactions:'Milieux, heure, bruit, obstacles, observation et persistance.'}));
++  const common={family:'nature',status:'jouable',source:'Profils de nouvelles cartes189. DeadwallCore.Landscape189Rules ; portraits procéduraux originaux.',supplies:'Récoltes sauvages : gibier mort préparé au couteau, poissons capturés à la ligne depuis une berge. Nourriture portée, finie et à déposer ; capture vivante et élevage non raccordés.',night:'La visibilité reste celle des alliés, des lampes et des obstacles. Le cycle change l’activité, pas les apparitions déjà enregistrées.',qa:'Même graine et même profil : mêmes origines, espèces et groupes. Blessures et morts persistent après reprise.',interactions:'Milieux, heure, bruit, obstacles, observation, armurerie, sac limité et persistance des récoltes.',risks:'Faune non agressive. Préparer une prise immobilise le commandant ; mouvement, blessure ou menace interrompent le travail. Le matériel de pêche engagé reste consommé. Aucun bonus de horde.'};
++  const list=Object.values(all).map(d=>({...common,id:'fauna189-'+d.id,title:d.name+' · faune régionale',summary:'Activité '+cycle[d.activity]+'. Groupes de '+d.group+' individus au maximum, admis selon les obstacles ; aucun quota garanti.',layout:'Gabarit de jeu '+d.length+' × '+d.width+' m. Vitesse de fuite '+d.speed+' m/s. '+modes[d.mode],access:d.water==='land'?'Répartition pondérée dans les biomes compatibles.':'Eau '+(d.water==='salt'?'salée':'douce')+' et habitat vérifiés sur la géométrie réelle.',variants:'Quatre robes ou plumages. Repos, déplacement et fuite ; animation réduite respectée.',supplies:(C.WildlifeHarvest190Rules?.yields[d.id]||0)>0?'Récolte finie de '+C.WildlifeHarvest190Rules.yields[d.id]+' provisions au maximum. '+(d.mode==='swim'?'Pêche de fortune depuis une berge, avec matériel et appât transportés.':'Dépouille préparée avec un couteau ou une machette équipé. Aucune peau ou viande brute distincte.'):'Observation seulement : aucune provision récoltable pour cette espèce.',interactions:'Milieux, heure, bruit, obstacles, observation, armurerie, sac et persistance.'}));
+   for(const [id,guild]of Object.entries(R.guilds)){const name=[...C.BiomeRules135.defs,...C.EcologyRules164.defs].find(d=>d.id===id)?.name||id;list.push({...common,id:'fauna189-biome-'+id,title:name+' · peuplement',summary:Object.keys(guild).map(k=>all[k].name).join(' · '),layout:'Les groupes dépendent de la graine ; voies et parcelles sont exclues. La faune aquatique dépend en plus des eaux réellement présentes.',access:'Nouveaux profils Régions naturelles, Grands biomes ou Mosaïque naturelle. Les anciennes campagnes conservent leurs six espèces et leur terrain.',variants:'Alternance d’activité, de groupes et de petites zones de repos, sans renouvellement des morts.'});}
+   list.push({...common,id:'landscape189-profiles',family:'systemes',title:'Graine, grands biomes et mosaïque naturelle',summary:'Une graine numérique et un profil définissent ensemble le monde. Laisser la graine vide en tire une nouvelle ; conserver les deux permet de rejouer le même terrain.',layout:'Température, humidité et relief écologique continus à plusieurs échelles, déformés et orientés selon la graine. Les transitions ne suivent pas la grille de chargement.',access:'Choix dans Nouvelle partie. Continuer conserve le profil enregistré. Les anciennes cartes ne sont jamais converties automatiquement.',variants:'Régions naturelles · Grands biomes · Mosaïque naturelle · Paysage historique.',risks:'Inspiration de principes de génération, pas copie du moteur Minecraft. Région finie et relief écologique, pas terrain voxel ou montagne 3D.'});
+   return Object.freeze(list.map(Object.freeze));
+@@ -430,23 +430,38 @@
+   }
+   oval(c,l*(s==='heron'?.35:.29),-w*.09,l*.012,w*.023,'#24352d');
+  }
+- function drawAnimal(c,a,{reducedMotion=false}={}){
+-  if(a?.id?.startsWith('A189_'))return (root.DeadwallWildlifeArt189||(typeof require==='function'?require('./wildlife-art189.js'):null))?.draw(c,a,{reducedMotion})||false;
+-  if(!a||!SPECIES.includes(a.species)||!finite(a)||(a.hp??a.health??0)<=0)return false;
++ function drawAnimal(c,a,{reducedMotion=false,corpse=false}={}){
++  if(a?.id?.startsWith('A189_'))return (root.DeadwallWildlifeArt189||(typeof require==='function'?require('./wildlife-art189.js'):null))?.draw(c,a,{reducedMotion,corpse})||false;
++  if(!a||!SPECIES.includes(a.species)||!finite(a)||!corpse&&(a.hp??a.health??0)<=0)return false;
+   const rule=root.DeadwallCore?.BiomePopulation165Rules?.species?.[a.species],l=a.length??rule?.length,w=a.width??rule?.width;
+   if(![l,w,a.a??0].every(Number.isFinite)||l<=0||w<=0)return false;
+-  const v=Number.isInteger(a.variant)?((a.variant%4)+4)%4:0,phase=a.moving&&!reducedMotion&&Number.isFinite(a.stride165)?a.stride165:0;
+-  c.save();try{c.translate(a.x,a.y);c.rotate(a.a||0);oval(c,-l*.035,w*.065,l*.40,w*.31,'rgba(18,30,23,.20)');
++  const v=Number.isInteger(a.variant)?((a.variant%4)+4)%4:0,phase=!corpse&&a.moving&&!reducedMotion&&Number.isFinite(a.stride165)?a.stride165:0;
++  c.save();try{if(corpse)c.globalAlpha*=.62;c.translate(a.x,a.y);c.rotate(a.a||0);oval(c,-l*.035,w*.065,l*.40,w*.31,'rgba(18,30,23,.20)');
+    if(['roeDeer','boar','hare'].includes(a.species))quadruped(c,a.species,l,w,v,phase);else bird(c,a.species,l,w,v,phase);
+   }finally{c.restore();}return true;
+  }
+  function contacts(g){const list=g?.frontier?.wildlife165?.();return Array.isArray(list)?list:[];}
+  function observed(g,v,vision){return v?.z===0?contacts(g).filter(a=>finite(a)&&(a.hp??a.health??0)>0&&(a.z??0)===0&&vision?.canSeeRegional(a)):[];}
++ function drawHarvest(c,work){
++  if(work?.kind!=='fish'||!finite(work)||!finite(work.target))return false;
++  const dx=work.target.x-work.x,dy=work.target.y-work.y,d=Math.hypot(dx,dy);if(d<.001||d>8)return false;
++  const end={x:work.x+dx/d*.7,y:work.y+dy/d*.7};
++  c.save();try{
++   line(c,[[work.x,work.y],[end.x,end.y]],'#a88d59',.075);
++   c.strokeStyle='#d3d7bc';c.lineWidth=.025;c.beginPath();c.moveTo(end.x,end.y);
++   c.quadraticCurveTo((end.x+work.target.x)/2,(end.y+work.target.y)/2+.18,work.target.x,work.target.y);c.stroke();
++   oval(c,work.target.x,work.target.y,.075,.075,'#be7050');
++  }finally{c.restore();}return true;
++ }
+  function depthEntries(g,v,view){const vision=g.visibility?.frame?.(),l=view.l??view.left,r=view.r??view.right,t=view.t??view.top,b=view.b??view.bottom;
+-  return observed(g,v,vision).filter(a=>a.x+(a.length||2)>=l&&a.x-(a.length||2)<=r&&a.y+(a.length||2)>=t&&a.y-(a.length||2)<=b).map(a=>({kind:'wildlife165',id:a.id,depth:a.y,draw:c=>drawAnimal(c,a,{reducedMotion:!!g.settings?.reducedMotion})}));
++  const remains=v?.z===0?(g.wildHarvest190?.remains?.(145)||[]).filter(a=>vision?.canSeeRegionalPoint?.(a)):[];
++  const entries=[...observed(g,v,vision),...remains].filter(a=>a.x+(a.length||2)>=l&&a.x-(a.length||2)<=r&&a.y+(a.length||2)>=t&&a.y-(a.length||2)<=b).map(a=>({kind:'wildlife165',id:a.id,depth:a.y,draw:c=>drawAnimal(c,a,{reducedMotion:!!g.settings?.reducedMotion,corpse:a.hp===0})}));
++  const work=g.wildHarvest190?.presentation?.();
++  if(v?.z===0&&work&&vision?.canSeeRegionalPoint?.(work.target))entries.push({kind:'wildlife190-line',id:work.id,depth:Math.max(work.y,work.target.y)+.01,draw:c=>drawHarvest(c,work)});
++  return entries;
+  }
+  function map(c,g,v,cam,vision){let count=0;c.save();try{for(const a of observed(g,v,vision)){const q=cam.screen(a.x,a.y);if(q.x<-4||q.y<-4||q.x>cam.width+4||q.y>cam.height+4)continue;c.fillStyle='#c2b895';c.beginPath();c.moveTo(q.x,q.y-2.5);c.lineTo(q.x+2.5,q.y);c.lineTo(q.x,q.y+2.5);c.lineTo(q.x-2.5,q.y);c.closePath();c.fill();count++;}}finally{c.restore();}return count;}
+- return Object.freeze({SPECIES,COLOURS,drawAnimal,depthEntries,observed,map});
++ return Object.freeze({SPECIES,COLOURS,drawAnimal,drawHarvest,depthEntries,observed,map});
+ });
+ 
+ /* Loaded with the data bundle before Core; entries are resolved after Core is ready. */
+diff --git a/src/core.js b/src/core.js
+index 885f1b44eb672913bce8106f9b76454a7969fdc4..569d0a64b29e7e9533ba66c03c2bf135ef721be7 100644
+--- a/src/core.js
++++ b/src/core.js
+@@ -1945,6 +1945,7 @@ post('tripod','Affût automatique léger',2,34,3.2,19,60,8,{wood:12,scrap:65},16
+ post('heavyNest','Nid de tir lourd',3,66,1.8,28,48,12,{wood:20,scrap:95,stone:15},250,.22,2);
+ post('boltNest','Lance-traits de défense',1,65,.48,12,20,6,{wood:28,scrap:30},140,.35,1);
+ post('spikeFrame','Chevalet à pointes',0,50,.65,1.4,0,5,{wood:18,scrap:9},115,1.5,0);
++for(const item of list)if(['knife','machete'].includes(item.id))item.workBonuses={...(item.workBonuses||{}),butcher:1.2};
+ C.Arsenal134Rules=Object.freeze({version:1,carryKg:22,maxItems:512,maxPosts:32,homeReach:105,danger:135,deployDistance:62,postRadius:17,maxStep:.1,repairFraction:.42,craftSeconds:4,repairSeconds:3,postReach:100,meleeStagger:.3,buttRange:1.72,buttArc:1.15,buttCooldown:.65,toolWear:.12,toolBonuses:{wood:{id:'hatchet',factor:1.25},stone:{id:'pickaxe',factor:1.25},scrap:{id:'crowbar',factor:1.2},barricade:{id:'hammer',factor:1.25},dismantle:{id:'crowbar',factor:1.2},lock:{id:'crowbar',factor:1.2},repair:{id:'hammer',factor:1.25}},legacy:['pistol','rifle','shotgun'],catalog:Object.freeze(Object.fromEntries(list.map(w=>[w.id,Object.freeze(w)])))});
+ })(globalThis);
+ 
+@@ -3248,3 +3249,11 @@ C.FortificationPackRules=Object.freeze({...C.FortificationPackRules,
+   }
+ });
+ })(globalThis);
++
++/* Finite hunting and bank fishing. Abstract food units, not kilograms of meat. */
++(function(root){'use strict';const C=root.DeadwallCore||(typeof require==='function'?module.exports:null);
++C.WildlifeHarvest190Rules=Object.freeze({version:1,reach:2.2,castReach:7,moveTolerance:.35,dangerRange:8,maxStep:.1,
++  baseSeconds:4,secondsPerUnit:.65,fishSeconds:10,portion:4,maxRecords:24000,noise:6,noiseInterval:2,
++  fishingCost:Object.freeze({wood:1,scrap:1,food:.5}),knives:Object.freeze(['knife','machete']),
++  yields:Object.freeze({roeDeer:16,boar:14,hare:3,duck:2,heron:0,gull:0,fox:0,badger:0,rabbit:2,squirrel:1,hedgehog:0,chamois:12,mouflon:12,redDeer:22,crow:0,pigeon:1,pheasant:2,partridge:1,owl:0,bat:0,otter:0,beaver:0,frog:0,trout:3,carp:4,mullet:3})});
++})(globalThis);
+diff --git a/src/ecology-codex189.js b/src/ecology-codex189.js
+index 386aba5f4d04f7438acd071d6834a7ce935f7a87..871bbec7d082d324443cebbb7d4f7c0426289b99 100644
+--- a/src/ecology-codex189.js
++++ b/src/ecology-codex189.js
+@@ -1,10 +1,10 @@
+-/* Live field guide, explicitly separating implemented wildlife from future hunting. */
++/* Live field guide, explicitly separating implemented harvests from future capture and breeding. */
+ (function(root){'use strict';
+  function entries(){const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),W=root.DeadwallWildlife189||(typeof require==='function'?require('./wildlife189.js'):null),R=C.Landscape189Rules,all=W.species();
+   const modes={land:'Déplacement terrestre ; obstacles et berges bloquantes.',air:'Vol bas animé ; traverse les eaux naturelles mais conserve les obstacles solides. Pas de navigation 3D au-dessus des toitures.',swim:'Nage limitée aux eaux naturelles compatibles. Aucun franchissement de terre ou de pont.',amphibious:'Nage et déplacement sur la berge proche, en eau douce uniquement.'};
+   const cycle={day:'diurne',night:'nocturne',crepuscular:'crépusculaire'};
+-  const common={family:'nature',status:'jouable',source:'Profils de nouvelles cartes189. DeadwallCore.Landscape189Rules ; portraits procéduraux originaux.',supplies:'Aucune ressource automatique : chasse, pêche, dépeçage, capture et élevage ne sont pas encore raccordés.',night:'La visibilité reste celle des alliés, des lampes et des obstacles. Le cycle change l’activité, pas les apparitions déjà enregistrées.',qa:'Même graine et même profil : mêmes origines, espèces et groupes. Blessures et morts persistent après reprise.',risks:'Faune non agressive dans cette passe. Elle fuit les menaces perçues et le bruit. Pas de bonus de horde ou de ravitaillement.'};
+-  const list=Object.values(all).map(d=>({...common,id:'fauna189-'+d.id,title:d.name+' · faune régionale',summary:'Activité '+cycle[d.activity]+'. Groupes de '+d.group+' individus au maximum, admis selon les obstacles ; aucun quota garanti.',layout:'Gabarit de jeu '+d.length+' × '+d.width+' m. Vitesse de fuite '+d.speed+' m/s. '+modes[d.mode],access:d.water==='land'?'Répartition pondérée dans les biomes compatibles.':'Eau '+(d.water==='salt'?'salée':'douce')+' et habitat vérifiés sur la géométrie réelle.',variants:'Quatre robes ou plumages. Repos, déplacement et fuite ; animation réduite respectée.',interactions:'Milieux, heure, bruit, obstacles, observation et persistance.'}));
++  const common={family:'nature',status:'jouable',source:'Profils de nouvelles cartes189. DeadwallCore.Landscape189Rules ; portraits procéduraux originaux.',supplies:'Récoltes sauvages : gibier mort préparé au couteau, poissons capturés à la ligne depuis une berge. Nourriture portée, finie et à déposer ; capture vivante et élevage non raccordés.',night:'La visibilité reste celle des alliés, des lampes et des obstacles. Le cycle change l’activité, pas les apparitions déjà enregistrées.',qa:'Même graine et même profil : mêmes origines, espèces et groupes. Blessures et morts persistent après reprise.',interactions:'Milieux, heure, bruit, obstacles, observation, armurerie, sac limité et persistance des récoltes.',risks:'Faune non agressive. Préparer une prise immobilise le commandant ; mouvement, blessure ou menace interrompent le travail. Le matériel de pêche engagé reste consommé. Aucun bonus de horde.'};
++  const list=Object.values(all).map(d=>({...common,id:'fauna189-'+d.id,title:d.name+' · faune régionale',summary:'Activité '+cycle[d.activity]+'. Groupes de '+d.group+' individus au maximum, admis selon les obstacles ; aucun quota garanti.',layout:'Gabarit de jeu '+d.length+' × '+d.width+' m. Vitesse de fuite '+d.speed+' m/s. '+modes[d.mode],access:d.water==='land'?'Répartition pondérée dans les biomes compatibles.':'Eau '+(d.water==='salt'?'salée':'douce')+' et habitat vérifiés sur la géométrie réelle.',variants:'Quatre robes ou plumages. Repos, déplacement et fuite ; animation réduite respectée.',supplies:(C.WildlifeHarvest190Rules?.yields[d.id]||0)>0?'Récolte finie de '+C.WildlifeHarvest190Rules.yields[d.id]+' provisions au maximum. '+(d.mode==='swim'?'Pêche de fortune depuis une berge, avec matériel et appât transportés.':'Dépouille préparée avec un couteau ou une machette équipé. Aucune peau ou viande brute distincte.'):'Observation seulement : aucune provision récoltable pour cette espèce.',interactions:'Milieux, heure, bruit, obstacles, observation, armurerie, sac et persistance.'}));
+   for(const [id,guild]of Object.entries(R.guilds)){const name=[...C.BiomeRules135.defs,...C.EcologyRules164.defs].find(d=>d.id===id)?.name||id;list.push({...common,id:'fauna189-biome-'+id,title:name+' · peuplement',summary:Object.keys(guild).map(k=>all[k].name).join(' · '),layout:'Les groupes dépendent de la graine ; voies et parcelles sont exclues. La faune aquatique dépend en plus des eaux réellement présentes.',access:'Nouveaux profils Régions naturelles, Grands biomes ou Mosaïque naturelle. Les anciennes campagnes conservent leurs six espèces et leur terrain.',variants:'Alternance d’activité, de groupes et de petites zones de repos, sans renouvellement des morts.'});}
+   list.push({...common,id:'landscape189-profiles',family:'systemes',title:'Graine, grands biomes et mosaïque naturelle',summary:'Une graine numérique et un profil définissent ensemble le monde. Laisser la graine vide en tire une nouvelle ; conserver les deux permet de rejouer le même terrain.',layout:'Température, humidité et relief écologique continus à plusieurs échelles, déformés et orientés selon la graine. Les transitions ne suivent pas la grille de chargement.',access:'Choix dans Nouvelle partie. Continuer conserve le profil enregistré. Les anciennes cartes ne sont jamais converties automatiquement.',variants:'Régions naturelles · Grands biomes · Mosaïque naturelle · Paysage historique.',risks:'Inspiration de principes de génération, pas copie du moteur Minecraft. Région finie et relief écologique, pas terrain voxel ou montagne 3D.'});
+   return Object.freeze(list.map(Object.freeze));
+diff --git a/src/expansion-kit.js b/src/expansion-kit.js
+index 76f9f137314dcde94d451a5d914e3e7232f8f0d9..342caa24db51c8f83cb32839b4905046a97a6347 100644
+--- a/src/expansion-kit.js
++++ b/src/expansion-kit.js
+@@ -23,7 +23,7 @@ function install(g){
+  const ownValidators=()=>new Map([...registry].map(([id,d])=>[id,d.validate]));
+  const canAct=()=>g.state==='playing'&&!g.gameOver&&!!g.player&&!g.player.dead&&g.player.health>0&&g.canIssueCommand()&&(!g.activeOverlay||g.activeOverlay===g.ui.commandModal);
+  function register(d){
+-  if(!d||!['exploration','survival','fortification','companions','campaign','defense131','exploration131','player131','world131','lore131','arsenal134','interventions134','barricades134','context160','vertical175'].includes(d.id)||registry.has(d.id)||typeof d.title!=='string'||['overview','actions','validate','snapshot','restore','reset'].some(k=>typeof d[k]!=='function'))throw Error('Module d’opérations invalide ou dupliqué.');
++  if(!d||!['exploration','survival','fortification','companions','campaign','defense131','exploration131','player131','world131','lore131','arsenal134','interventions134','barricades134','context160','vertical175','wildlife190'].includes(d.id)||registry.has(d.id)||typeof d.title!=='string'||['overview','actions','validate','snapshot','restore','reset'].some(k=>typeof d[k]!=='function'))throw Error('Module d’opérations invalide ou dupliqué.');
+   d.validate(undefined);registry.set(d.id,Object.freeze({...d}));known.set(d.id,d.validate);return true;
+  }
+  function snapshot(){const modules={};for(const [id,d]of registry)modules[id]=copy(d.snapshot());return{version:1,modules};}
+diff --git a/src/expansion-ui.js b/src/expansion-ui.js
+index ddd9c624280f1a4c1ae7a53c15299b3e3ba883cc..819b272c975660dbd224280dabdcd65fabde4f00 100644
+--- a/src/expansion-ui.js
++++ b/src/expansion-ui.js
+@@ -10,10 +10,10 @@
+   }
+ })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+   'use strict';
+-  const ORDER = ['arsenal134','interventions134','barricades134','defense131','vertical175','fortification','exploration131','exploration','player131','survival','companions','world131','context160','campaign','lore131'];
+-  const GROUPS=[{id:'defense',name:'D-17',ids:['defense131','vertical175','fortification','barricades134']},{id:'exploration',name:'EXPÉDITIONS',ids:['exploration131','exploration']},{id:'player',name:'ÉQUIPEMENT',ids:['arsenal134','player131','survival','companions']},{id:'world',name:'RÉGION',ids:['interventions134','world131','context160','campaign']},{id:'lore',name:'ARCHIVES',ids:['lore131']}];
+-  const API_NAMES={vertical175:'vertical175',arsenal134:'arsenal134',interventions134:'interventions134',barricades134:'barricades134',defense131:'defense131',exploration131:'travel131',player131:'playerOps131',world131:'worldOps131',context160:'contextOperations160',lore131:'chronicles131'};
+-  const LABELS = { vertical175:"Citadelle verticale", arsenal134:'Armurerie',interventions134:'Interventions',barricades134:'Ouvertures', exploration: 'Exploration', survival: 'Survie', fortification: 'Fortifications', companions: 'Équipe', campaign: 'Missions', defense131:'Préparatifs',exploration131:'Longs trajets',player131:'Commandant',world131:'Relais lointains',context160:'Ouvrages & services',lore131:'Chroniques' };
++  const ORDER = ['wildlife190','arsenal134','interventions134','barricades134','defense131','vertical175','fortification','exploration131','exploration','player131','survival','companions','world131','context160','campaign','lore131'];
++  const GROUPS=[{id:'defense',name:'D-17',ids:['defense131','vertical175','fortification','barricades134']},{id:'exploration',name:'EXPÉDITIONS',ids:['exploration131','exploration','wildlife190']},{id:'player',name:'ÉQUIPEMENT',ids:['arsenal134','player131','survival','companions']},{id:'world',name:'RÉGION',ids:['interventions134','world131','context160','campaign']},{id:'lore',name:'ARCHIVES',ids:['lore131']}];
++  const API_NAMES={wildlife190:'wildHarvest190',vertical175:'vertical175',arsenal134:'arsenal134',interventions134:'interventions134',barricades134:'barricades134',defense131:'defense131',exploration131:'travel131',player131:'playerOps131',world131:'worldOps131',context160:'contextOperations160',lore131:'chronicles131'};
++  const LABELS = { wildlife190:'Récoltes sauvages', vertical175:"Citadelle verticale", arsenal134:'Armurerie',interventions134:'Interventions',barricades134:'Ouvertures', exploration: 'Exploration', survival: 'Survie', fortification: 'Fortifications', companions: 'Équipe', campaign: 'Missions', defense131:'Préparatifs',exploration131:'Longs trajets',player131:'Commandant',world131:'Relais lointains',context160:'Ouvrages & services',lore131:'Chroniques' };
+   function install(g, doc) {
+     if (!g?.expansions || !doc || g.expansionUI) return false;
+     const field = doc.getElementById('commandPanel-field'), modal = g.ui.commandModal;
+diff --git a/src/frontier.js b/src/frontier.js
+index b94e33d14c0039013654d2a5c138dffdf02bf0e0..36e460c1a47c376138c16865834a4c970875f8f0 100644
+--- a/src/frontier.js
++++ b/src/frontier.js
+@@ -139,6 +139,11 @@ function resumeAnimals165(){ensure();if(animalState165===state)return;animalStat
+  for(const[id,saved]of Object.entries(state.wildlife165||{})){if(saved.hp<=0||Math.hypot(saved.x-state.x,saved.y-state.y)>range)continue;const q=Population165.candidate(w,id);if(q)animals165.set(id,animalActor165(q,saved));if(animals165.size>=C.BiomePopulation165Rules.animalBudget)break;}
+ }
+ function wildlife165(){resumeAnimals165();return state.active&&state.z===0?[...animals165.values()].filter(e=>e.hp>0):[];}
++function wildlifeStatus165(id){ensure();const saved=state.wildlife165[id];if(!saved)return null;const q=Population165.candidate(world(),id);return q?{...q,...saved,stride165:saved.stride,moving:animals165.get(id)?.moving===true}:null;}
++function wildlifeRemains165(range=12){ensure();if(!state.active||state.z!==0||state.hydrologyVersion!==1||!Number.isFinite(range)||range<0)return[];
++ const limit=Math.min(range,C.BiomePopulation165Rules.streamRange),rows=Population165.around(world(),state.x,state.y,limit+C.BiomePopulation165Rules.animalDrift).animals;
++ return rows.filter(q=>state.wildlife165[q.id]?.hp===0).map(q=>({...q,...state.wildlife165[q.id],moving:false})).filter(q=>Math.hypot(q.x-state.x,q.y-state.y)<=limit).sort((a,b)=>Math.hypot(a.x-state.x,a.y-state.y)-Math.hypot(b.x-state.x,b.y-state.y)||a.id.localeCompare(b.id));
++}
+ function reserveContact165(id){if(contactState165!==state){contactState165=state;contactIds165=new Set([...Object.keys(state.enemies),...Object.keys(state.tracks)]);}if(contactIds165.has(id))return true;if(contactIds165.size>=C.BiomePopulation165Rules.maxContactRecords)return false;contactIds165.add(id);return true;}
+ function populate165(w){resumeAnimals165();if(w.hydrologyVersion!==1||state.z!==0)return;const K=C.BiomePopulation165Rules,rows=Population165.around(w,state.x,state.y,K.streamRange+K.animalDrift);
+  for(const[id,e]of animals165)if(Math.hypot(e.x-state.x,e.y-state.y)>K.streamRange||e.hp<=0)animals165.delete(id);
+@@ -157,7 +162,7 @@ function animalNoise165(point,radius){if(state.hydrologyVersion!==1||state.z!==0
+ }}
+ function animalStep165(dt){if(state.hydrologyVersion!==1||!state.active)return;resumeAnimals165();if(state.z!==0)return;const w=world(),K=C.BiomePopulation165Rules,threats=[state,...enemies.values(),...(g.worldEvolution?.groupMembers?.()||[])];
+  for(const e of animals165.values()){
+-  const origin=Population165.candidate(w,e.id);if(!origin)continue;e.moving=false;e.alarm=Math.max(0,e.alarm-dt);let threat=null,best=Infinity;
++  const origin=Population165.candidate(w,e.id);if(!origin)continue;e.moving=false;if(g.wildHarvest190?.hooked(e.id)){state.wildlife165[e.id]=animalRecord165(e);continue;}e.alarm=Math.max(0,e.alarm-dt);let threat=null,best=Infinity;
+   for(const p of threats){if((p.hp??1)<=0||p.z!==0)continue;const distance=Math.hypot(p.x-e.x,p.y-e.y),range=p===state?(state.quiet?K.animalFleeRange*.55:K.animalFleeRange):K.animalThreatRange;if(distance>=range||distance>=best||!w.line(e,p,0,null,null,.015))continue;threat=p;best=distance;}
+   if(threat){e.alarm=K.animalAlarm;e.a=Math.atan2(e.y-threat.y,e.x-threat.x);}
+   const fleeing=e.alarm>0,speed=e.id.startsWith('A189_')?Wildlife189.speed(w,e,g.elapsed,g.dayClock):(fleeing?e.profile.speed:K.animalWanderSpeed),epoch=Math.floor(g.elapsed/K.animalWanderSeconds),wander=G.hash(w.seed,e.id,epoch)/4294967296*Math.PI*2;
+@@ -233,7 +238,7 @@ function revealSites(ids){ensure();const known=new Set(world().pois.map(p=>p.id)
+ function overview(){ensure();syncTracks();const w=world();return{...C.Frontier.normalize(state),world:w,near,enemies:[...enemies.values()],bullets,action,message,scale,focus,choices:candidates.length,sound:{kind:sound.kind,radius:sound.radius},poi:w.pois.find(p=>p.id===state.inside)||null};}
+ function cyclePosture(){if(g.worldEvolution?.cyclePosture()){state.quiet=g.worldEvolution.posture().key!=='stand';g.save(false);return true;}return quiet(!state.quiet);}
+ function input(){const p=g.input.pressed;if(p.has('Space')||p.has('KeyR'))g.contextOperations160?.cancel('Intervention interrompue ; aucun matériau dépensé.');if(p.has('Space')&&!g.arsenal134?.melee())g.succession133?.regionalMelee?.();if(p.has('KeyC'))cyclePosture();if(p.has('KeyT'))cycle();if(p.has('KeyF'))board();if(p.has('KeyG'))transfer();if(p.has('KeyV'))refuel();if(p.has('PageUp'))stairs(1);if(p.has('PageDown'))stairs(-1);if(p.has('KeyR')&&!state.car?.driving)g.startReload();if(p.has('Digit1'))g.switchWeapon('pistol');if(p.has('Digit2'))g.switchWeapon('rifle');if(p.has('Digit3'))g.switchWeapon('shotgun');}
+-g.frontier=Object.freeze({active:()=>state.active,position,contacts:()=>{ensure();return[...enemies.values()];},wildlife165,hitWildlife165,enemyHealth:id=>state.enemies[id],takenAmount:id=>(state.taken[id]||0),discoveries:()=>state.seen.slice(),revealSites,enter,leave,board,transfer,refuel,stairs,stairsStatus,shoot,world,overview,annotate,pin,guidance,quiet,cyclePosture,cycle,visibleEnemy,vehiclePresent,damage:hurt,companionShot,hitEnemy,signalAt:(point,radius)=>{if(state.active&&point.z===state.z){Survey.hear(world(),enemies.values(),point,radius,T);animalNoise165(point,radius);}},signalWork:()=>emitNoise(T.workNoise,'Travaux de terrain'),expansionRecord160:()=>C.Frontier.normalize(state),snapshot:()=>{ensure();syncTracks();return C.Frontier.normalize(state);},scale:v=>{if(Number.isFinite(v))scale=Math.max(12,Math.min(44,v));return scale;}});
++g.frontier=Object.freeze({active:()=>state.active,position,contacts:()=>{ensure();return[...enemies.values()];},wildlife165,wildlifeStatus165,wildlifeRemains165,hitWildlife165,enemyHealth:id=>state.enemies[id],takenAmount:id=>(state.taken[id]||0),discoveries:()=>state.seen.slice(),revealSites,enter,leave,board,transfer,refuel,stairs,stairsStatus,shoot,world,overview,annotate,pin,guidance,quiet,cyclePosture,cycle,visibleEnemy,vehiclePresent,damage:hurt,companionShot,hitEnemy,signalAt:(point,radius)=>{if(state.active&&point.z===state.z){Survey.hear(world(),enemies.values(),point,radius,T);animalNoise165(point,radius);}},signalWork:()=>emitNoise(T.workNoise,'Travaux de terrain'),expansionRecord160:()=>C.Frontier.normalize(state),snapshot:()=>{ensure();syncTracks();return C.Frontier.normalize(state);},scale:v=>{if(Number.isFinite(v))scale=Math.max(12,Math.min(44,v));return scale;}});
+ wrap('handlePressed',(old,...a)=>{ensure();if(state.active){input();return;}return old(...a);});wrap('updatePlayer',(old,dt)=>{ensure();if(state.active){updatePlayer(Math.min(.1,dt));return;}return old(dt);});
+ wrap('damagePlayer',(old,...a)=>state.active?undefined:old(...a));wrap('workerCanWorkAt',(old,u,...a)=>state.active&&u===g.player?false:old(u,...a));wrap('placeOne',(old,...a)=>state.active?false:old(...a));
+ wrap('serialize',(old,...a)=>{ensure();syncTracks();return{...old(...a),frontier:C.Frontier.normalize(state)};});wrap('restoreSave',(old,raw)=>{const legacyLayout=raw?.fieldcraft?.legacyLayout===true;if(raw?.fieldcraft?.legacyLayout&&!raw.fieldcraft.nodes.length){const generated=new g.world.constructor(raw.worldSeed),points=new Map(generated.nodes.map(n=>[n.id,[n.id,n.x,n.y]]));raw={...raw,fieldcraft:{...raw.fieldcraft,nodes:raw.nodes.map(n=>points.get(n[0]))}};}const d=root.DeadwallSave.validate(raw);if(legacyLayout)d.fieldcraft={...d.fieldcraft,legacyLayout:true};pending=d.frontier;try{return old(d);}finally{ensure();pending=null;syncUI();}});wrap('startNew',(old,...a)=>{const previousWorld=g.world,r=old(...a);if(g.world!==previousWorld){pending=null;ensure();state=C.Frontier.initial();takenCount=0;g.player.regionAbsent=false;syncUI();}return r;});
+diff --git a/src/visibility146.js b/src/visibility146.js
+index 7f044ca9b21cf4f2db1e5454f8059951360672e9..05ce447526776234282aeb6b28e8bbbfd4e58290 100644
+--- a/src/visibility146.js
++++ b/src/visibility146.js
+@@ -193,9 +193,9 @@
+         }
+         return false;
+       }
+-      function seen(enemy, domain) {
++      function seen(enemy, domain, requireAlive = true) {
+         metrics.queries++;
+-        if (capturedRevision !== revision || capturedElapsed !== g.elapsed || world !== g.world || player !== g.player || !finite(enemy) || !alive(enemy)) return false;
++        if (capturedRevision !== revision || capturedElapsed !== g.elapsed || world !== g.world || player !== g.player || !finite(enemy) || requireAlive && !alive(enemy)) return false;
+         const q = domain === 'local' ? regionalPoint(enemy) : enemy;
+         const floorAltitude = domain === 'local' ? altitude(enemy) : 0;
+         const targetEye = domain === 'local' && vertical?.aimPoint ? vertical.aimPoint(enemy).z - floorAltitude : .9;
+@@ -219,7 +219,7 @@
+       }
+       const snapshot = () => ({ ...metrics, ambient, blackout, rememberedContacts: 0 });
+       last = snapshot;
+-      return Object.freeze({ canSeeLocal: enemy => seen(enemy, 'local'), canSeeRegional: enemy => seen(enemy, 'region'), snapshot });
++      return Object.freeze({ canSeeLocal: enemy => seen(enemy, 'local'), canSeeRegional: enemy => seen(enemy, 'region'), canSeeRegionalPoint: point => seen(point, 'region', false), snapshot });
+     }
+ 
+     const api = Object.freeze({ frame, canSeeLocal: enemy => frame().canSeeLocal(enemy), canSeeRegional: enemy => frame().canSeeRegional(enemy),
+diff --git a/src/wildlife-art165.js b/src/wildlife-art165.js
+index 4729992e178cd5af4061b45a44444bfb0416cade..c49b9a7fd6d4faadca2a8f01d8b1ddbbd11494d9 100644
+--- a/src/wildlife-art165.js
++++ b/src/wildlife-art165.js
+@@ -46,21 +46,36 @@
+   }
+   oval(c,l*(s==='heron'?.35:.29),-w*.09,l*.012,w*.023,'#24352d');
+  }
+- function drawAnimal(c,a,{reducedMotion=false}={}){
+-  if(a?.id?.startsWith('A189_'))return (root.DeadwallWildlifeArt189||(typeof require==='function'?require('./wildlife-art189.js'):null))?.draw(c,a,{reducedMotion})||false;
+-  if(!a||!SPECIES.includes(a.species)||!finite(a)||(a.hp??a.health??0)<=0)return false;
++ function drawAnimal(c,a,{reducedMotion=false,corpse=false}={}){
++  if(a?.id?.startsWith('A189_'))return (root.DeadwallWildlifeArt189||(typeof require==='function'?require('./wildlife-art189.js'):null))?.draw(c,a,{reducedMotion,corpse})||false;
++  if(!a||!SPECIES.includes(a.species)||!finite(a)||!corpse&&(a.hp??a.health??0)<=0)return false;
+   const rule=root.DeadwallCore?.BiomePopulation165Rules?.species?.[a.species],l=a.length??rule?.length,w=a.width??rule?.width;
+   if(![l,w,a.a??0].every(Number.isFinite)||l<=0||w<=0)return false;
+-  const v=Number.isInteger(a.variant)?((a.variant%4)+4)%4:0,phase=a.moving&&!reducedMotion&&Number.isFinite(a.stride165)?a.stride165:0;
+-  c.save();try{c.translate(a.x,a.y);c.rotate(a.a||0);oval(c,-l*.035,w*.065,l*.40,w*.31,'rgba(18,30,23,.20)');
++  const v=Number.isInteger(a.variant)?((a.variant%4)+4)%4:0,phase=!corpse&&a.moving&&!reducedMotion&&Number.isFinite(a.stride165)?a.stride165:0;
++  c.save();try{if(corpse)c.globalAlpha*=.62;c.translate(a.x,a.y);c.rotate(a.a||0);oval(c,-l*.035,w*.065,l*.40,w*.31,'rgba(18,30,23,.20)');
+    if(['roeDeer','boar','hare'].includes(a.species))quadruped(c,a.species,l,w,v,phase);else bird(c,a.species,l,w,v,phase);
+   }finally{c.restore();}return true;
+  }
+  function contacts(g){const list=g?.frontier?.wildlife165?.();return Array.isArray(list)?list:[];}
+  function observed(g,v,vision){return v?.z===0?contacts(g).filter(a=>finite(a)&&(a.hp??a.health??0)>0&&(a.z??0)===0&&vision?.canSeeRegional(a)):[];}
++ function drawHarvest(c,work){
++  if(work?.kind!=='fish'||!finite(work)||!finite(work.target))return false;
++  const dx=work.target.x-work.x,dy=work.target.y-work.y,d=Math.hypot(dx,dy);if(d<.001||d>8)return false;
++  const end={x:work.x+dx/d*.7,y:work.y+dy/d*.7};
++  c.save();try{
++   line(c,[[work.x,work.y],[end.x,end.y]],'#a88d59',.075);
++   c.strokeStyle='#d3d7bc';c.lineWidth=.025;c.beginPath();c.moveTo(end.x,end.y);
++   c.quadraticCurveTo((end.x+work.target.x)/2,(end.y+work.target.y)/2+.18,work.target.x,work.target.y);c.stroke();
++   oval(c,work.target.x,work.target.y,.075,.075,'#be7050');
++  }finally{c.restore();}return true;
++ }
+  function depthEntries(g,v,view){const vision=g.visibility?.frame?.(),l=view.l??view.left,r=view.r??view.right,t=view.t??view.top,b=view.b??view.bottom;
+-  return observed(g,v,vision).filter(a=>a.x+(a.length||2)>=l&&a.x-(a.length||2)<=r&&a.y+(a.length||2)>=t&&a.y-(a.length||2)<=b).map(a=>({kind:'wildlife165',id:a.id,depth:a.y,draw:c=>drawAnimal(c,a,{reducedMotion:!!g.settings?.reducedMotion})}));
++  const remains=v?.z===0?(g.wildHarvest190?.remains?.(145)||[]).filter(a=>vision?.canSeeRegionalPoint?.(a)):[];
++  const entries=[...observed(g,v,vision),...remains].filter(a=>a.x+(a.length||2)>=l&&a.x-(a.length||2)<=r&&a.y+(a.length||2)>=t&&a.y-(a.length||2)<=b).map(a=>({kind:'wildlife165',id:a.id,depth:a.y,draw:c=>drawAnimal(c,a,{reducedMotion:!!g.settings?.reducedMotion,corpse:a.hp===0})}));
++  const work=g.wildHarvest190?.presentation?.();
++  if(v?.z===0&&work&&vision?.canSeeRegionalPoint?.(work.target))entries.push({kind:'wildlife190-line',id:work.id,depth:Math.max(work.y,work.target.y)+.01,draw:c=>drawHarvest(c,work)});
++  return entries;
+  }
+  function map(c,g,v,cam,vision){let count=0;c.save();try{for(const a of observed(g,v,vision)){const q=cam.screen(a.x,a.y);if(q.x<-4||q.y<-4||q.x>cam.width+4||q.y>cam.height+4)continue;c.fillStyle='#c2b895';c.beginPath();c.moveTo(q.x,q.y-2.5);c.lineTo(q.x+2.5,q.y);c.lineTo(q.x,q.y+2.5);c.lineTo(q.x-2.5,q.y);c.closePath();c.fill();count++;}}finally{c.restore();}return count;}
+- return Object.freeze({SPECIES,COLOURS,drawAnimal,depthEntries,observed,map});
++ return Object.freeze({SPECIES,COLOURS,drawAnimal,drawHarvest,depthEntries,observed,map});
+ });
+diff --git a/src/wildlife-art189.js b/src/wildlife-art189.js
+index 60b77507991b0d8d669dced061b5a9da4c2b90b6..77532b083f92e7156ce66afe89495a32b04cce42 100644
+--- a/src/wildlife-art189.js
++++ b/src/wildlife-art189.js
+@@ -2,13 +2,13 @@
+ (function(root){'use strict';
+  const oval=(c,x,y,rx,ry,color)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,Math.max(.001,rx),Math.max(.001,ry),0,0,Math.PI*2);c.fill();};
+  const path=(c,points,color,width=0)=>{c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke();}else{c.closePath();c.fillStyle=color;c.fill();}};
+- function draw(c,a,{reducedMotion=false}={}){
++ function draw(c,a,{reducedMotion=false,corpse=false}={}){
+   const R=root.DeadwallCore?.Landscape189Rules,W=root.DeadwallWildlife189||(typeof require==='function'?require('./wildlife189.js'):null),d=W?.species()[a?.species];
+-  if(!d||!a.id?.startsWith('A189_')||![a.x,a.y,a.a??0].every(Number.isFinite)||(a.hp??0)<=0)return false;
++  if(!d||!a.id?.startsWith('A189_')||![a.x,a.y,a.a??0].every(Number.isFinite)||!corpse&&(a.hp??0)<=0)return false;
+   const l=d.length,w=d.width,v=(a.variant||0)%4,colors=d.colors||root.DeadwallWildlifeArt165?.COLOURS[a.species]||['#826c4d','#96805e','#6e5f48','#ab9470'];
+-  const fur=colors[v],dark='#343e34',light='#c5bb9c',phase=a.moving&&!reducedMotion?(a.stride165||0):0,s=Math.sin(phase),flying=d.mode==='air'&&a.moving;
++  const fur=colors[v],dark='#343e34',light='#c5bb9c',phase=!corpse&&a.moving&&!reducedMotion?(a.stride165||0):0,s=Math.sin(phase),flying=!corpse&&d.mode==='air'&&a.moving;
+   c.save();try{
+-   c.translate(a.x,a.y);oval(c,0,w*.1,l*.4,w*.4,'rgba(15,24,18,.2)');if(flying)c.translate(0,-R.population.flightHeight);c.rotate(a.a||0);
++   if(corpse)c.globalAlpha*=.62;c.translate(a.x,a.y);oval(c,0,w*.1,l*.4,w*.4,'rgba(15,24,18,.2)');if(flying)c.translate(0,-R.population.flightHeight);c.rotate(a.a||0);
+    if(d.shape==='fish'){
+     oval(c,0,0,l*.36,w*.45,fur);path(c,[[-l*.26,0],[-l*.5,-w*(.5+s*.14)],[-l*.5,w*(.5-s*.14)]],dark);
+     path(c,[[0,0],[-l*.09,-w*.75],[l*.1,-w*.21]],fur);oval(c,l*.24,-w*.12,l*.025,w*.04,dark);
+diff --git a/src/wildlife-harvest190-ui.js b/src/wildlife-harvest190-ui.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..98d158a1266349d19869db81c9004cc9e369c40b
+--- /dev/null
++++ b/src/wildlife-harvest190-ui.js
+@@ -0,0 +1,15 @@
++/* One contextual entry in the existing regional drawer; no additional overlay stack. */
++(function(root){'use strict';
++ function install(g,doc=root.document){
++  if(!g?.wildHarvest190||!doc||g.wildHarvestUI190)return false;
++  const host=doc.getElementById('frontierBoard')?.parentNode;if(!host||!doc.body.contains(host))return false;
++  const button=doc.createElement('button');button.id='wildHarvest190Open';button.type='button';button.textContent='FAUNE & RÉCOLTES';
++  button.setAttribute('aria-label','Ouvrir les récoltes sauvages : chasse et pêche');host.appendChild(button);
++  button.addEventListener('click',()=>{if(!button.disabled)g.expansionUI?.open('wildlife190');});
++  const refresh=()=>{const p=g.frontier.position();button.hidden=!p.active||p.z!==0||p.hydrologyVersion!==1;button.disabled=g.gameOver||g.player.dead||!g.canIssueCommand();};
++  const previous=g.updateUI.bind(g);g.updateUI=(...a)=>{const result=previous(...a);refresh();return result;};
++  g.wildHarvestUI190=Object.freeze({refresh,button});refresh();return true;
++ }
++ const api=Object.freeze({install});root.DeadwallWildlifeHarvestUI190=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
++ const mount=()=>install(root.DEADWALL);if(root.document?.readyState==='loading')root.document.addEventListener('DOMContentLoaded',mount,{once:true});else if(root.document)mount();
++})(globalThis);
+diff --git a/src/wildlife-harvest190.js b/src/wildlife-harvest190.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..80e632d8c80215ee264f6f7c475dbcb72e1e2bf8
+--- /dev/null
++++ b/src/wildlife-harvest190.js
+@@ -0,0 +1,164 @@
++/* Finite field harvests. All rewards share the real backpack and normal deposit route. */
++(function(root){
++'use strict';
++const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null);
++const P=root.DeadwallBiomePopulation165||(typeof require==='function'?require('./biome-population165.js'):null);
++const W=root.DeadwallFrontierWorld||(typeof require==='function'?require('./frontier-world.js'):null);
++const R=C.WildlifeHarvest190Rules, worlds=new Map(), copy=v=>JSON.parse(JSON.stringify(v));
++const initial=()=>({version:1,harvested:{}});
++function validate(raw,full){
++ if(raw===undefined)return initial();
++ const bad=()=>{throw Error('Registre des récoltes sauvages invalide.');};
++ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==2||raw.version!==1||!Object.hasOwn(raw,'harvested'))bad();
++ if(!raw.harvested||typeof raw.harvested!=='object'||Array.isArray(raw.harvested)||Object.keys(raw.harvested).length>R.maxRecords)bad();
++ const s=initial();let world=null;
++ for(const [id,n]of Object.entries(raw.harvested)){
++  if(!/^A(?:165|189)_(0|[1-9]\d{0,2})_(0|[1-9]\d{0,2})_[0-7]$/.test(id)||!Number.isFinite(n)||n<=0||n>Math.max(...Object.values(R.yields)))bad();
++  if(full){
++   const f=full.frontier;if(f?.hydrologyVersion!==1||f.wildlife165?.[id]?.hp!==0)bad();
++   if(!world){
++    const key=[full.worldSeed,f.generation,f.detailVersion,f.ecologyVersion,f.hydrologyVersion,f.landscape189||'classic'].join(':');
++    if(!worlds.has(key)){worlds.set(key,W.create(full.worldSeed,f.generation,{detailVersion:f.detailVersion,ecologyVersion:f.ecologyVersion,hydrologyVersion:f.hydrologyVersion,...(f.landscape189?{landscape189:f.landscape189}:{})}));if(worlds.size>3)worlds.delete(worlds.keys().next().value);}
++    world=worlds.get(key);
++   }
++   const q=P.candidate(world,id);if(!q||q.id!==id||n>(R.yields[q.species]||0)+1e-7)bad();
++  }
++  s.harvested[id]=n;
++ }
++ return s;
++}
++function install(g){
++ if(g.wildHarvest190)return g.wildHarvest190;if(!g.expansions||!g.frontier)return null;
++ let state=initial(),task=null,message='',lastMenuTime=-Infinity,cachedChoices=[];
++ const position=()=>g.frontier.position();
++ const alive=()=>g.state==='playing'&&!g.gameOver&&g.player&&!g.player.dead&&g.player.health>0;
++ const permitted=()=>alive()&&g.expansions.canAct();
++ const fail=reason=>({ok:false,reason});
++ const free=()=>Math.max(0,g.player.carryCapacity-C.bagTotal(g.player.carry));
++ const taken=id=>state.harvested[id]||0;
++ const fishingCostText=()=>Object.entries(R.fishingCost).map(([id,n])=>n.toLocaleString('fr-FR')+' '+C.RESOURCE_META[id].label.toLowerCase()).join(' + ');
++ const record=id=>g.frontier.wildlifeStatus165(id);
++ const yieldOf=q=>R.yields[q.species]||0;
++ const remaining=q=>Math.max(0,yieldOf(q)-taken(q.id));
++ const equipped=()=>{const a=g.arsenal134?.snapshot();return a?.carried.find(i=>i.uid===a.equipped)||null;};
++ const visible=q=>{const frame=g.visibility?.frame?.();return frame?.canSeeRegionalPoint?frame.canSeeRegionalPoint(q):g.frontier.world().line(position(),q,0,null,null,.015);};
++ const emit=(frequency,volume=.035)=>{try{g.audio?.tone?.(frequency,.09,'sine',volume,-45);}catch{/* Audio failure cannot duplicate or undo an inventory transaction. */}};
++ function danger(){
++  const p=position(),w=g.frontier.world();
++  return [...g.frontier.contacts(),...(g.worldEvolution?.groupMembers?.()||[]),...(g.succession133?.contacts?.()||[])].some(e=>!e.dead&&(e.hp??e.health)>0&&(e.z??0)===0&&Math.hypot(e.x-p.x,e.y-p.y)<R.dangerRange&&w.line(p,e,0,null,null,.015));
++ }
++ function baseReason(continuing=null){
++  if(!permitted())return 'Rejoignez le terrain avec un commandant vivant.';
++  const p=position();
++  if(!p.active||p.z!==0||p.hydrologyVersion!==1)return 'À pied, dans la région avec faune, au niveau du sol.';
++  if(p.car?.driving||g.expeditions?.driving())return 'Descendez du véhicule avant de récolter.';
++  if(g.player.reload>0||g.expansions.busy('wildlife190')||task&&task!==continuing||g.selectedBuild)return 'Terminez l’action en cours et libérez vos mains.';
++  if(g.frontier.world().blocked(p.x,p.y,W.RULES.footRadius,0,p.inside))return 'Rejoignez une berge ou un sol praticable.';
++  if(danger())return 'Écartez les infectés avant de préparer une prise.';
++  return '';
++ }
++ function quote(kind,id,continuing=null){
++  const reason=baseReason(continuing);if(reason)return fail(reason);
++  if(!['harvest','fish'].includes(kind))return fail('Récolte inconnue.');
++  const q=record(id);if(!q)return fail('Animal non rencontré ou hors du carnet de cette campagne.');
++  const p=position(),w=g.frontier.world(),fish=q.profile.mode==='swim';
++  if(remaining(q)<=1e-7)return fail(yieldOf(q)>0?'Prise épuisée : rien à récupérer.':'Cette espèce ne fournit pas de provisions dans ce système.');
++  if(!Object.hasOwn(state.harvested,id)&&Object.keys(state.harvested).length>=R.maxRecords)return fail('Carnet des récoltes plein : terminez les prises déjà enregistrées.');
++  if(!visible(q))return fail('La prise doit être visible depuis votre position.');
++  if(kind==='fish'&&(!fish||q.hp<=0||!g.frontier.wildlife165().some(a=>a.id===id)))return fail('Choisissez un poisson vivant réellement présent.');
++  if(kind==='harvest'&&q.hp>0)return fail('La préparation nécessite une dépouille, pas un animal vivant.');
++  const reach=kind==='fish'?R.castReach:R.reach;
++  if(Math.hypot(p.x-q.x,p.y-q.y)>reach)return fail(kind==='fish'?'Poisson hors de portée de la ligne.':'Rapprochez-vous de la dépouille.');
++  if(fish){
++   const shore=w.hydrology.sample(p.x,p.y),water=w.hydrology.sample(q.x,q.y);
++   if(shore.water||!water.water||water.crossing||!w.wildlifeWaterLine(p,q,.04))return fail('Pêchez depuis la terre ferme, avec une ligne libre jusqu’à l’eau.');
++  }else if(!w.movementLine(p,q,0,p.inside,null,.05))return fail('La dépouille est derrière un obstacle.');
++  let tool=null;
++  if(!fish){tool=equipped();if(!tool||!R.knives.includes(tool.id)||tool.condition<=0)return fail('Équipez un couteau ou une machette en état depuis l’armurerie.');}
++  const amount=Math.min(remaining(q),free(),kind==='fish'?yieldOf(q):R.portion);
++  if(amount<=1e-7)return fail('Sac plein : déposez votre chargement avant la récolte.');
++  if(kind==='fish'&&!continuing&&!C.canAfford(g.player.carry,R.fishingCost))return fail('Ligne de fortune : '+fishingCostText()+' transportés requis.');
++  const seconds=kind==='fish'?R.fishSeconds:(R.baseSeconds+amount*R.secondsPerUnit)/(tool?g.arsenal134.toolFactor('butcher'):1);
++  return {ok:true,id,kind,amount,seconds,tool:tool?.uid??null,name:q.profile.name,cost:kind==='fish'?{...R.fishingCost}:{},x:q.x,y:q.y};
++ }
++ function cancel(reason='Récolte interrompue ; aucune nourriture accordée. Le matériel de pêche engagé reste consommé.'){
++  if(!task)return false;task=null;message=reason;lastMenuTime=-Infinity;return true;
++ }
++ function begin(kind,id){
++  const q=quote(kind,id);if(!q.ok){message=q.reason;return q;}
++  if(kind==='fish'&&!C.spend(g.player.carry,R.fishingCost))return fail('Matériel de pêche indisponible.');
++  const p=position();task={...q,elapsed:0,noiseTime:0,origin:{x:p.x,y:p.y,z:p.z},health:g.player.health,world:g.world};
++  message=kind==='fish'?'Ligne engagée : restez sur la berge pour ramener la prise.':'Préparation au couteau : restez près de la dépouille.';
++  g.frontier.signalAt({...p,z:0},R.noise);emit(kind==='fish'?510:210);lastMenuTime=-Infinity;
++  // Saving records costs now, but intentionally never resumes an interrupted job for free.
++  g.save(false);return {ok:true};
++ }
++ function step(dt){
++  if(!task)return;
++  if(!alive()||!position().active){cancel('Récolte arrêtée : commandant indisponible.');return;}
++  if(g.paused||g.activeOverlay)return;
++  if(!Number.isFinite(dt)||dt<=0)return;
++  const t=task,p=position(),q=quote(t.kind,t.id,t);
++  if(!q.ok||t.world!==g.world||g.player.health<t.health||p.z!==t.origin.z||Math.hypot(p.x-t.origin.x,p.y-t.origin.y)>R.moveTolerance||q.tool!==t.tool){cancel(q.reason||'Déplacement, blessure ou changement d’outil : travail interrompu.');return;}
++  dt=Math.min(R.maxStep,dt);t.elapsed+=dt;t.noiseTime+=dt;
++  if(t.tool!==null)g.arsenal134.wearTool('butcher',dt);
++  g.interactionText=(t.kind==='fish'?'Pêche à la ligne':'Préparation du gibier')+' · '+Math.min(100,Math.floor(t.elapsed/t.seconds*100))+' %';
++  if(t.noiseTime>=R.noiseInterval){t.noiseTime=0;g.frontier.signalAt({...p,z:0},R.noise);emit(t.kind==='fish'?450:180,.015);}
++  if(t.elapsed+1e-8<t.seconds)return;
++  const final=quote(t.kind,t.id,t);if(!final.ok){cancel(final.reason);return;}
++  const amount=Math.min(t.amount,final.amount);if(amount<=1e-7){cancel('Sac plein : prise conservée sur place.');return;}
++  if(t.kind==='fish'&&!g.frontier.hitWildlife165(t.id,record(t.id).profile.health)){cancel('Le poisson n’est plus disponible.');return;}
++  // Single synchronous commit: a corpse, the spent share and the bag change together.
++  state.harvested[t.id]=taken(t.id)+amount;g.player.carry.food+=amount;g.stats.gathered+=amount;
++  task=null;lastMenuTime=-Infinity;message=amount.toFixed(1)+' provisions préparées dans le sac. Rapportez-les au dépôt.';
++  emit(690);const stored=g.save(false);g.notify(message+(stored?'':' Stockage indisponible : exportez la partie.'),stored?'good':'danger');
++ }
++ function remains(range=12){
++  if(!alive()||!position().active||position().z!==0)return [];
++  return g.frontier.wildlifeRemains165(range).filter(q=>remaining(q)>1e-7);
++ }
++ function choices(){
++  if(!alive()||!position().active||position().z!==0)return [];
++  const p=position();
++  return [...remains(R.castReach+2).map(q=>({...q,kind:'harvest'})),...g.frontier.wildlife165().filter(q=>q.profile.mode==='swim'&&Math.hypot(q.x-p.x,q.y-p.y)<=R.castReach+2).map(q=>({...q,kind:'fish'}))]
++    .filter(visible).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)||a.id.localeCompare(b.id)).slice(0,8);
++ }
++ function presentation(){
++  if(!task||task.kind!=='fish'||!alive())return null;const p=position(),q=record(task.id);
++  if(!p.active||p.z!==0||!q||q.hp<=0)return null;
++  return {id:task.id,kind:'fish',x:p.x,y:p.y,target:{x:q.x,y:q.y,z:0},progress:Math.min(1,task.elapsed/task.seconds)};
++ }
++ function taskView(){if(!task)return null;const {world,...view}=task;return {...copy(view),progress:Math.min(1,task.elapsed/task.seconds)};}
++ function overview(){
++  return {summary:message||'Chassez avec vos armes, préparez le gibier mort au couteau et pêchez les poissons visibles depuis une berge. Récoltes finies ; retour au dépôt nécessaire.',rows:[
++   {label:'Matériel de pêche par prise',value:fishingCostText()+' ; perdu à l’interruption'},
++   {label:'Préparation du gibier',value:'Couteau ou machette équipé ; usure et bruit'},
++   {label:'Sac',value:C.bagTotal(g.player.carry).toFixed(1)+' / '+g.player.carryCapacity},
++   {label:'Prises déjà prélevées',value:Object.keys(state.harvested).length+' ; aucun renouvellement au chargement'}],task:taskView()};
++ }
++ function actions(){
++  if(task)return [{id:'cancel',label:'Interrompre la récolte',description:'Pas de nourriture accordée ; matériel de pêche déjà engagé non remboursé.',close:false,run:()=>({ok:cancel()})}];
++  // Menu queries are read-only; cache only the bounded choice list, never quotes.
++  const time=Number.isFinite(g.elapsed)?g.elapsed:0;if(time!==lastMenuTime){cachedChoices=choices();lastMenuTime=time;}
++  return cachedChoices.map(q=>{const offer=quote(q.kind,q.id);return {id:q.kind+':'+q.id,label:(q.kind==='fish'?'Pêcher : ':'Préparer : ')+q.profile.name,
++   description:q.kind==='fish'?'Ligne de fortune, durée '+R.fishSeconds+' secondes ; bruit et risque d’interruption.':remaining(q).toFixed(1)+' provisions restantes ; récupération par portions dans le sac.',
++   disabled:!offer.ok,reason:offer.reason||'',close:true,run:()=>begin(q.kind,q.id)};});
++ }
++ const api=Object.freeze({begin,cancel,step,quote,overview,actions,remains,choices,taken,presentation,hooked:id=>task?.kind==='fish'&&task.id===id,busy:()=>!!task,snapshot:()=>validate(state)});
++ g.wildHarvest190=api;
++ g.expansions.register({id:'wildlife190',title:'Récoltes sauvages',overview,actions,busy:api.busy,validate,snapshot:api.snapshot,
++  restore:raw=>{state=validate(raw);task=null;message='';cachedChoices=[];lastMenuTime=-Infinity;},reset:()=>{state=initial();task=null;message='';cachedChoices=[];lastMenuTime=-Infinity;}});
++ const oldUpdate=g.update.bind(g);g.update=dt=>{
++  if(task&&!g.paused&&!g.activeOverlay){
++   const keys=g.input.keys,pressed=g.input.pressed;
++   if(g.input.mouseDown||g.input.touchFire||['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyZ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR','KeyF','KeyG','KeyV','PageUp','PageDown'].some(k=>keys.has(k)||pressed.has(k)))cancel();
++  }
++  const result=oldUpdate(dt);step(dt);return result;
++ };
++ const oldStart=g.startNew.bind(g);g.startNew=(...args)=>{const previous={world:g.world,state,task,message},result=oldStart(...args);if(g.world===previous.world){state=previous.state;task=previous.task;message=previous.message;}return result;};
++ const menu=g.returnToMenu.bind(g);g.returnToMenu=(...args)=>{cancel();return menu(...args);};
++ return api;
++}
++const api=Object.freeze({initial,validate,install});root.DeadwallWildlifeHarvest190=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
++if(root.DEADWALL&&root.document)install(root.DEADWALL);
++})(globalThis);
+diff --git a/sw.js b/sw.js
+index 3845f3123801cb296c3a092e1b26a0f9b949d214..e8ac42360b686875f43b7e685285629ea35e0c28 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,5 +1,5 @@
+ const CACHE = 'deadwall-v1.65.0-audit184';
+-const ASSETS = ["./","index.html","styles.css","settings.css","command.css","content.css","narrative.css","squads.css","finish.css","exploration-125.css","night-gear.css","world-codex.css","expansion-ui.css","loadout129.css","command-presentation129.css","departure130.css","chronicles131.css","campaign-intro132.css","presentation132.css","succession-ui133.css","arsenal134.css","interventions134.css","barricades134.css","hud135.css","city-catalogue150.css","manifest.json","src/frontier-specialists.js","src/frontier-places.js","src/settlement-plans.js","src/frontier-geometry.js","src/seed-detail157.js","src/metric-contract174.js","src/world-variants158.js","src/trap-art159.js","src/structure-art159.js","src/equipment-art159.js","src/actor-actions159.js","src/post-art159.js","src/expedition-sprites159.js","src/seed-detail-art157.js","src/codex3000-live-data.js","src/codex3000-runtime.js","src/region-roadkit.js","src/region-settlements.js","src/codex-context160-data.js","src/codex-context160.js","src/codex-geometry160.js","src/frontage174.js","src/frontier-world.js","src/frontier-state.js","src/frontier-logistics.js","src/field-atlas-state.js","src/essential-content.js","src/essential-state.js","src/world-evolution-state.js","src/core.js","src/biomes135.js","src/geography135.js","src/world-spawns131.js","src/world-stream131.js","src/scenarios.js","src/squads.js","src/battlefield.js","src/narrative.js","src/save.js","src/assets136.js","src/building-variants157.js","src/d17-extended-variants157.js","src/d17-art149.js","src/d17-art150.js","src/d17-art152.js","src/vehicle-art152.js","src/render-cache153.js","src/display-quality153.js","src/nature-art153.js","src/world-props-art153.js","src/interior-art153.js","src/context-art160.js","src/art.js","src/tactics.js","src/profile.js","src/world-content.js","src/salvage.js","src/urban.js","src/urban-art.js","src/nightwatch.js","src/power-grid.js","src/power-grid-art.js","src/expeditions.js","src/expedition-art.js","src/fieldcraft.js","src/atlas-projection.js","src/field-atlas-art.js","src/atlas-render.js","src/frontier-routing.js","src/frontier-survey.js","src/frontier.js","src/ground135.js","src/frontier-art.js","src/frontier-care.js","src/return-routes.js","src/field-atlas.js","src/essential-ops.js","src/essential-art.js","src/world-evolution.js","src/world-evolution-art.js","src/coop.js","src/game.js","src/ui.js","src/command-ui.js","src/content-ui.js","src/narrative-ui.js","src/scenario-ui.js","src/squad-ui.js","src/battlefield-ui.js","src/night-gear.js","src/exploration-125.js","src/visibility146.js","src/actor-presentation.js","src/operations-art.js","src/world-codex-nature.js","src/world-codex-habitat.js","src/road-profiles133.js","src/world-codex-activites.js","src/world-codex-systemes.js","src/equipment-codex134.js","src/biomes-codex135.js","src/world-codex-seed157.js","src/world-codex-3000.js","src/world-codex-actions159.js","src/world-codex.js","src/expansion-kit.js","src/exploration-pack.js","src/survival-pack.js","src/fortification-pack.js","src/companions-pack.js","src/campaign-pack.js","src/defense-pack131.js","src/exploration-pack131.js","src/player-pack131.js","src/world-pack131.js","src/context-operations160.js","src/chronicles131-data.js","src/chronicles131.js","src/chronicles131-ui.js","src/expansion-ui.js","src/loadout129.js","src/loadout-ui129.js","src/command-presentation129.js","src/departure130.js","src/campaign-intro132.js","src/presentation132.js","src/hero-actions133.js","src/succession133.js","src/succession-ui133.js","src/arsenal134.js","src/arsenal-ui134.js","src/interventions134.js","src/interventions-ui134.js","src/barricades134.js","src/barricades-ui134.js","src/hud135.js","src/coordination.js","src/coordination-ui.js","src/linecare.js","src/linecare-ui.js","src/recon-art.js","src/recon.js","src/recon-ui.js","src/salvage-ui.js","src/urban-ui.js","src/city-catalogue150.js","src/city-catalogue-ui150.js","src/power-grid-ui.js","src/expeditions-ui.js","src/fieldcraft-ui.js","src/atlas-view.js","src/frontier-ui.js","src/frontier-care-ui.js","src/return-routes-ui.js","src/field-atlas-ui.js","src/essential-ui.js","src/world-evolution-ui.js","assets/icon.svg","assets/icon-192.png","assets/icon-512.png","assets/deadwall-keyart-v2.webp","assets/intro-road132.webp","assets/intro-bastion132.webp","assets/command-room132.webp","assets/buildings-atlas.webp","assets/props-atlas.webp","assets/survivors-atlas.webp","assets/commander-actions-atlas.png","assets/commander-pistol-atlas.png","assets/operations-atlas.png","assets/loadout-character129.png","assets/loadout-items129.png","assets/commander-rig130.png","assets/hero-harvest133.png","assets/hero-actions133.png","assets/infected-atlas.webp","assets/vfx-atlas.webp","assets/terrain-earth.webp","assets/defenses-atlas.webp","assets/infected-expansion-atlas.webp","assets/specialists-atlas.webp","assets/district-props-atlas.webp","assets/art136/oak.png","assets/art136/pine.png","assets/art136/willow.png","assets/art136/limestone.png","assets/art136/forest-floor.png","assets/art136/wet-ground.png","assets/art136/generator.png","assets/art136/electrical-panel.png","assets/art136/lock-chest.png","assets/art136/shotgun.png","assets/art136/crowbar.png","assets/art136/hatchet.png","assets/art136/hammer.png","assets/art136/machete.png","assets/art136/tripod.png","assets/art136/heavy-nest.png","assets/art136/bolt-nest.png","assets/art136/spike-frame.png","assets/art136/beech.png","assets/art136/birch.png","assets/art136/fir.png","assets/art136/poplar.png","assets/art136/alder.png","assets/art136/fruit.png","assets/art136/granite.png","assets/art136/schist.png","assets/art136/scree.png","assets/art137/survivor-crouch.png","assets/art137/survivor-prone.png","assets/art138/roof-metal.png","assets/art138/interior-concrete.png","assets/art139/bus.png","assets/art139/truck.png","assets/art140/van.png","assets/art140/buggy.png","assets/art141/reeds.png","assets/art141/fallen-branch.png","assets/art149/core-atlas.png","assets/art149/housing-atlas.png","assets/art149/industry-atlas.png","assets/art149/services-atlas.png","assets/art149/construction-atlas.png","assets/art149/working-yard.png","assets/art150/defense-atlas.png","assets/art150/medical-atlas.png","assets/art150/production-atlas.png","assets/art150/district-atlas.png","assets/art152/services-atlas.png","assets/art152/logistics-atlas.png","assets/art152/energy-atlas.png","assets/art152/lighting-atlas.png","assets/art152/vehicles-atlas.png","assets/art153/nature-trees-broad.png","assets/art153/nature-trees-conifer.png","assets/art153/nature-trees-wet.png","assets/art153/nature-rocks.png","assets/art153/nature-decor-green.png","assets/art153/nature-decor-forest.png","assets/art153/nature-spent.png","assets/art153/props-scenery.png","assets/art153/props-lights.png","assets/art153/props-kits.png","assets/art153/props-operations.png","assets/art153/props-resources.png","assets/art153/props-road.png","assets/art153/props-yard.png","assets/art153/interior-home-atlas.png","assets/art153/interior-service-atlas.png","assets/art153/interior-workshop-atlas.png","assets/art153/interior-utility-atlas.png","assets/art153/habitat-residential-atlas.png","assets/art153/habitat-services-atlas.png","assets/art153/habitat-ruins-atlas.png","assets/art153/interior-surfaces.svg","assets/art153/interior-vending.svg","assets/art157/roofs-atlas.png","assets/art157/yard-atlas.png","assets/art157/interior-atlas.png","assets/art157/d17-buildings-atlas.png","assets/art157/d17-alternates-a.png","assets/art157/d17-alternates-b.png","assets/art157/d17-apartment.png","assets/art157/d17-extended-c-atlas.png","assets/art157/d17-extended-d-atlas.png","assets/art157/d17-extended-e-atlas.png","assets/art158/actors-a.png","assets/art158/actors-b.png","assets/art158/actors-c.png","assets/art158/crawler.png","assets/art158/bloated.png","assets/art158/vehicles.png","assets/art158/heavy-vehicles.png","assets/art158/mechanisms.png","assets/art158/details.png","assets/art158/player-gear.png","assets/art159/traps-mechanisms-a.png","assets/art159/traps-mechanisms-b.png","assets/art159/traps-supplies-a.png","assets/art159/traps-supplies-b.png","assets/art159/structures.png","assets/art159/equipment-firearms-a.png","assets/art159/equipment-firearms-b.png","assets/art159/equipment-held-a.png","assets/art159/equipment-held-b.png","assets/art159/equipment-tools-a.png","assets/art159/equipment-tools-b.png","assets/art159/corpses.png","assets/art159/compat-allies-worker-build.png","assets/art159/compat-allies-worker-clear.png","assets/art159/compat-allies-soldier-shoot.png","assets/art159/compat-allies-soldier-melee.png","assets/art159/compat-allies-medic-heal.png","assets/art159/compat-allies-engineer-repair.png","assets/art159/compat-infected-walker.png","assets/art159/compat-infected-runner.png","assets/art159/compat-infected-armored.png","assets/art159/compat-infected-crawler-base.png","assets/art159/compat-infected-crawler-alt.png","assets/art159/compat-infected-howler.png","assets/art159/compat-infected-breacher.png","assets/art159/compat-infected-stalker.png","assets/art159/compat-infected-bloated.png","assets/art159/compat-infected-shielded.png","assets/art159/compat-infected-charger.png","assets/art159/posts-a.png","assets/art159/posts-b.png","assets/art159/expedition-sites.png","src/vertical-network179.js","src/vertical-population181.js","src/vertical-citadel175-state.js","src/vertical-siege176.js","src/vertical-citadel175.js","src/vertical-citadel175-render.js","src/vertical-citadel175-ui.js","vertical-citadel175.css"];
++const ASSETS = ["./","index.html","styles.css","settings.css","command.css","content.css","narrative.css","squads.css","finish.css","exploration-125.css","night-gear.css","world-codex.css","expansion-ui.css","loadout129.css","command-presentation129.css","departure130.css","chronicles131.css","campaign-intro132.css","presentation132.css","succession-ui133.css","arsenal134.css","interventions134.css","barricades134.css","hud135.css","city-catalogue150.css","manifest.json","src/frontier-specialists.js","src/frontier-places.js","src/settlement-plans.js","src/frontier-geometry.js","src/seed-detail157.js","src/metric-contract174.js","src/world-variants158.js","src/trap-art159.js","src/structure-art159.js","src/equipment-art159.js","src/actor-actions159.js","src/post-art159.js","src/expedition-sprites159.js","src/seed-detail-art157.js","src/codex3000-live-data.js","src/codex3000-runtime.js","src/region-roadkit.js","src/region-settlements.js","src/codex-context160-data.js","src/codex-context160.js","src/codex-geometry160.js","src/frontage174.js","src/frontier-world.js","src/frontier-state.js","src/frontier-logistics.js","src/field-atlas-state.js","src/essential-content.js","src/essential-state.js","src/world-evolution-state.js","src/core.js","src/biomes135.js","src/geography135.js","src/world-spawns131.js","src/world-stream131.js","src/scenarios.js","src/squads.js","src/battlefield.js","src/narrative.js","src/save.js","src/assets136.js","src/building-variants157.js","src/d17-extended-variants157.js","src/d17-art149.js","src/d17-art150.js","src/d17-art152.js","src/vehicle-art152.js","src/render-cache153.js","src/display-quality153.js","src/nature-art153.js","src/world-props-art153.js","src/interior-art153.js","src/context-art160.js","src/art.js","src/tactics.js","src/profile.js","src/world-content.js","src/salvage.js","src/urban.js","src/urban-art.js","src/nightwatch.js","src/power-grid.js","src/power-grid-art.js","src/expeditions.js","src/expedition-art.js","src/fieldcraft.js","src/atlas-projection.js","src/field-atlas-art.js","src/atlas-render.js","src/frontier-routing.js","src/frontier-survey.js","src/frontier.js","src/ground135.js","src/frontier-art.js","src/frontier-care.js","src/return-routes.js","src/field-atlas.js","src/essential-ops.js","src/essential-art.js","src/world-evolution.js","src/world-evolution-art.js","src/coop.js","src/game.js","src/ui.js","src/command-ui.js","src/content-ui.js","src/narrative-ui.js","src/scenario-ui.js","src/squad-ui.js","src/battlefield-ui.js","src/night-gear.js","src/exploration-125.js","src/visibility146.js","src/actor-presentation.js","src/operations-art.js","src/world-codex-nature.js","src/world-codex-habitat.js","src/road-profiles133.js","src/world-codex-activites.js","src/world-codex-systemes.js","src/equipment-codex134.js","src/biomes-codex135.js","src/world-codex-seed157.js","src/world-codex-3000.js","src/world-codex-actions159.js","src/world-codex.js","src/expansion-kit.js","src/exploration-pack.js","src/survival-pack.js","src/fortification-pack.js","src/companions-pack.js","src/campaign-pack.js","src/defense-pack131.js","src/exploration-pack131.js","src/player-pack131.js","src/world-pack131.js","src/context-operations160.js","src/chronicles131-data.js","src/chronicles131.js","src/chronicles131-ui.js","src/expansion-ui.js","src/loadout129.js","src/loadout-ui129.js","src/command-presentation129.js","src/departure130.js","src/campaign-intro132.js","src/presentation132.js","src/hero-actions133.js","src/succession133.js","src/succession-ui133.js","src/arsenal134.js","src/arsenal-ui134.js","src/wildlife-harvest190.js","src/wildlife-harvest190-ui.js","src/interventions134.js","src/interventions-ui134.js","src/barricades134.js","src/barricades-ui134.js","src/hud135.js","src/coordination.js","src/coordination-ui.js","src/linecare.js","src/linecare-ui.js","src/recon-art.js","src/recon.js","src/recon-ui.js","src/salvage-ui.js","src/urban-ui.js","src/city-catalogue150.js","src/city-catalogue-ui150.js","src/power-grid-ui.js","src/expeditions-ui.js","src/fieldcraft-ui.js","src/atlas-view.js","src/frontier-ui.js","src/frontier-care-ui.js","src/return-routes-ui.js","src/field-atlas-ui.js","src/essential-ui.js","src/world-evolution-ui.js","assets/icon.svg","assets/icon-192.png","assets/icon-512.png","assets/deadwall-keyart-v2.webp","assets/intro-road132.webp","assets/intro-bastion132.webp","assets/command-room132.webp","assets/buildings-atlas.webp","assets/props-atlas.webp","assets/survivors-atlas.webp","assets/commander-actions-atlas.png","assets/commander-pistol-atlas.png","assets/operations-atlas.png","assets/loadout-character129.png","assets/loadout-items129.png","assets/commander-rig130.png","assets/hero-harvest133.png","assets/hero-actions133.png","assets/infected-atlas.webp","assets/vfx-atlas.webp","assets/terrain-earth.webp","assets/defenses-atlas.webp","assets/infected-expansion-atlas.webp","assets/specialists-atlas.webp","assets/district-props-atlas.webp","assets/art136/oak.png","assets/art136/pine.png","assets/art136/willow.png","assets/art136/limestone.png","assets/art136/forest-floor.png","assets/art136/wet-ground.png","assets/art136/generator.png","assets/art136/electrical-panel.png","assets/art136/lock-chest.png","assets/art136/shotgun.png","assets/art136/crowbar.png","assets/art136/hatchet.png","assets/art136/hammer.png","assets/art136/machete.png","assets/art136/tripod.png","assets/art136/heavy-nest.png","assets/art136/bolt-nest.png","assets/art136/spike-frame.png","assets/art136/beech.png","assets/art136/birch.png","assets/art136/fir.png","assets/art136/poplar.png","assets/art136/alder.png","assets/art136/fruit.png","assets/art136/granite.png","assets/art136/schist.png","assets/art136/scree.png","assets/art137/survivor-crouch.png","assets/art137/survivor-prone.png","assets/art138/roof-metal.png","assets/art138/interior-concrete.png","assets/art139/bus.png","assets/art139/truck.png","assets/art140/van.png","assets/art140/buggy.png","assets/art141/reeds.png","assets/art141/fallen-branch.png","assets/art149/core-atlas.png","assets/art149/housing-atlas.png","assets/art149/industry-atlas.png","assets/art149/services-atlas.png","assets/art149/construction-atlas.png","assets/art149/working-yard.png","assets/art150/defense-atlas.png","assets/art150/medical-atlas.png","assets/art150/production-atlas.png","assets/art150/district-atlas.png","assets/art152/services-atlas.png","assets/art152/logistics-atlas.png","assets/art152/energy-atlas.png","assets/art152/lighting-atlas.png","assets/art152/vehicles-atlas.png","assets/art153/nature-trees-broad.png","assets/art153/nature-trees-conifer.png","assets/art153/nature-trees-wet.png","assets/art153/nature-rocks.png","assets/art153/nature-decor-green.png","assets/art153/nature-decor-forest.png","assets/art153/nature-spent.png","assets/art153/props-scenery.png","assets/art153/props-lights.png","assets/art153/props-kits.png","assets/art153/props-operations.png","assets/art153/props-resources.png","assets/art153/props-road.png","assets/art153/props-yard.png","assets/art153/interior-home-atlas.png","assets/art153/interior-service-atlas.png","assets/art153/interior-workshop-atlas.png","assets/art153/interior-utility-atlas.png","assets/art153/habitat-residential-atlas.png","assets/art153/habitat-services-atlas.png","assets/art153/habitat-ruins-atlas.png","assets/art153/interior-surfaces.svg","assets/art153/interior-vending.svg","assets/art157/roofs-atlas.png","assets/art157/yard-atlas.png","assets/art157/interior-atlas.png","assets/art157/d17-buildings-atlas.png","assets/art157/d17-alternates-a.png","assets/art157/d17-alternates-b.png","assets/art157/d17-apartment.png","assets/art157/d17-extended-c-atlas.png","assets/art157/d17-extended-d-atlas.png","assets/art157/d17-extended-e-atlas.png","assets/art158/actors-a.png","assets/art158/actors-b.png","assets/art158/actors-c.png","assets/art158/crawler.png","assets/art158/bloated.png","assets/art158/vehicles.png","assets/art158/heavy-vehicles.png","assets/art158/mechanisms.png","assets/art158/details.png","assets/art158/player-gear.png","assets/art159/traps-mechanisms-a.png","assets/art159/traps-mechanisms-b.png","assets/art159/traps-supplies-a.png","assets/art159/traps-supplies-b.png","assets/art159/structures.png","assets/art159/equipment-firearms-a.png","assets/art159/equipment-firearms-b.png","assets/art159/equipment-held-a.png","assets/art159/equipment-held-b.png","assets/art159/equipment-tools-a.png","assets/art159/equipment-tools-b.png","assets/art159/corpses.png","assets/art159/compat-allies-worker-build.png","assets/art159/compat-allies-worker-clear.png","assets/art159/compat-allies-soldier-shoot.png","assets/art159/compat-allies-soldier-melee.png","assets/art159/compat-allies-medic-heal.png","assets/art159/compat-allies-engineer-repair.png","assets/art159/compat-infected-walker.png","assets/art159/compat-infected-runner.png","assets/art159/compat-infected-armored.png","assets/art159/compat-infected-crawler-base.png","assets/art159/compat-infected-crawler-alt.png","assets/art159/compat-infected-howler.png","assets/art159/compat-infected-breacher.png","assets/art159/compat-infected-stalker.png","assets/art159/compat-infected-bloated.png","assets/art159/compat-infected-shielded.png","assets/art159/compat-infected-charger.png","assets/art159/posts-a.png","assets/art159/posts-b.png","assets/art159/expedition-sites.png","src/vertical-network179.js","src/vertical-population181.js","src/vertical-citadel175-state.js","src/vertical-siege176.js","src/vertical-citadel175.js","src/vertical-citadel175-render.js","src/vertical-citadel175-ui.js","vertical-citadel175.css"];
+ self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
+ const OPTIONAL_ASSETS = ["assets/art160/civil-rail.png","assets/art160/water-port.png","assets/art160/shore-services.png"];
+ const CACHE_PREFIX = 'deadwall-v';
+diff --git a/tests/audit183-manifest.test.cjs b/tests/audit183-manifest.test.cjs
+index 675f2549304bc8075c3e863f953b5d482fe7512c..711971d10573f11cf72b69232a4dbee0714c411f 100644
+--- a/tests/audit183-manifest.test.cjs
++++ b/tests/audit183-manifest.test.cjs
+@@ -4,9 +4,12 @@ const M=require('../scripts/public-manifest183.cjs'),root=path.join(__dirname,'.
+ function fixture(t,body){const p=fs.mkdtempSync(path.join(os.tmpdir(),'deadwall-manifest-'));t.after(()=>fs.rmSync(p,{recursive:true,force:true}));fs.writeFileSync(path.join(p,'index.html'),body);return p;}
+ const style='<link rel="stylesheet" href="styles.css">';
+ test('183 public manifest preserves actual entry order and bundled modules execute once',()=>{
+- const {scripts,styles}=M.readPublicEntries(root);assert.equal(scripts.length,164);assert.equal(styles.length,24);
+- assert.equal(new Set([...scripts,...styles]).size,188);assert.equal(M.BUNDLED_MODULES.length,36);
++ const {scripts,styles}=M.readPublicEntries(root);assert.equal(scripts.length,166);assert.equal(styles.length,24);
++ assert.equal(new Set([...scripts,...styles]).size,190);assert.equal(M.BUNDLED_MODULES.length,36);
+  for(const file of ['src/landscape189.js','src/wildlife189.js','src/wildlife-art189.js','src/ecology-codex189.js'])assert.equal(M.BUNDLED_MODULES.filter(p=>p===file).length,1,file);
++ const harvest=['src/wildlife-harvest190.js','src/wildlife-harvest190-ui.js'];
++ for(const file of harvest)assert.equal(scripts.filter(p=>p===file).length,1,file);
++ assert.equal(scripts.filter(p=>!harvest.includes(p)).length,164,'historical public entries retained');
+  assert.ok(M.BUNDLED_MODULES.includes('src/hydrology165.js'));assert.ok(M.BUNDLED_MODULES.includes('src/biomes164.js'));
+  assert.ok(scripts.indexOf('src/codex3000-live-data.js')<scripts.indexOf('src/core.js'));assert.equal(M.verifyBundle(root),true);
+ });
+diff --git a/tests/audit190-contracts.test.cjs b/tests/audit190-contracts.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..11c03b2891816f8f430b5a6ef0969dc25b53949e
+--- /dev/null
++++ b/tests/audit190-contracts.test.cjs
+@@ -0,0 +1,54 @@
++'use strict';
++const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
++const C=require('../src/core.js'),H=require('../src/wildlife-harvest190.js'),W=require('../src/wildlife189.js');
++test('190 finite game yields explicitly cover the complete roster without promising harvestable protected species',()=>{
++ assert.deepEqual(Object.keys(C.WildlifeHarvest190Rules.yields).sort(),Object.keys(W.species()).sort());
++ assert.ok(Object.isFrozen(C.WildlifeHarvest190Rules));assert.ok(Object.isFrozen(C.WildlifeHarvest190Rules.yields));
++ for(const [id,n]of Object.entries(C.WildlifeHarvest190Rules.yields)){assert.ok(Number.isInteger(n)&&n>=0&&n<=22,id);}
++ assert.equal(C.WildlifeHarvest190Rules.yields.heron,0);assert.equal(C.WildlifeHarvest190Rules.yields.owl,0);
++ for(const id of ['knife','machete'])assert.ok(C.Arsenal134Rules.catalog[id].workBonuses.butcher>1);
++});
++const invalid=[null,[],{}, {version:2,harvested:{}},{version:1,harvested:{},extra:1},{version:1,harvested:[]},
++ {version:1,harvested:{A189_0_0_0:0}},{version:1,harvested:{A189_0_0_0:-1}},{version:1,harvested:{A189_0_0_0:NaN}},
++ {version:1,harvested:{A189_0_0_0:Infinity}},{version:1,harvested:{A189_0_0_0:'1'}},{version:1,harvested:{A189_0_0_0:23}},
++ {version:1,harvested:{A189_0_0_8:1}},{version:1,harvested:{A189_00_0_0:1}},{version:1,harvested:{A189_0_1000_0:1}},
++ JSON.parse('{"version":1,"harvested":{"__proto__":1}}')];
++for(const [i,raw]of invalid.entries())test('190 strict harvest record rejects malformed or forged structural input '+i,()=>assert.throws(()=>H.validate(raw),/invalide/));
++test('190 absent module is an empty migration and readers cannot mutate an accepted ledger',()=>{
++ assert.deepEqual(H.validate(undefined),{version:1,harvested:{}});const raw={version:1,harvested:{A189_2_0_0:.25}},out=H.validate(raw);out.harvested.A189_2_0_0=1;assert.equal(raw.harvested.A189_2_0_0,.25);
++ assert.throws(()=>H.validate(raw,{worldSeed:17117,frontier:{hydrologyVersion:0,wildlife165:{A189_2_0_0:{hp:0}}}}));
++ assert.throws(()=>H.validate(raw,{worldSeed:17117,frontier:{hydrologyVersion:1,wildlife165:{A189_2_0_0:{hp:1}}}}));
++});
++test('190 both runtime files are loaded once, after the armory, and precached offline',()=>{
++ const {scripts}=require('../scripts/public-manifest183.cjs').readPublicEntries(process.cwd());
++ const text=fs.readFileSync('sw.js','utf8'),raw=/const ASSETS = (\[[^\n]+\]);/.exec(text);assert.ok(raw);const cached=JSON.parse(raw[1]);
++ for(const name of ['src/wildlife-harvest190.js','src/wildlife-harvest190-ui.js']){
++  assert.equal(scripts.filter(p=>p===name).length,1);assert.equal(cached.filter(p=>p===name).length,1);
++  assert.ok(scripts.indexOf(name)>scripts.indexOf('src/arsenal-ui134.js'));
++ }
++});
++test('190 dead silhouettes are explicit, remain motionless and preserve context and actor state',()=>{
++ globalThis.DeadwallCore=C;const A=require('../src/wildlife-art165.js');const {createCanvas}=require('@napi-rs/canvas');
++ const draw=(a,options)=>{const canvas=createCanvas(256,256),ctx=canvas.getContext('2d');ctx.translate(128,128);ctx.scale(45,45);const transform=ctx.getTransform(),alpha=ctx.globalAlpha;
++  assert.equal(A.drawAnimal(ctx,a,options),true);assert.equal(ctx.globalAlpha,alpha);assert.deepEqual(ctx.getTransform(),transform);return canvas.toBuffer('image/png');};
++ for(const species of ['roeDeer','trout','pigeon']){
++  const profile=W.species()[species],a={id:'A189_2_0_0',species,x:0,y:0,a:.3,hp:0,moving:true,stride165:1,length:profile.length,width:profile.width,variant:0},before=JSON.stringify(a);
++  const canvas=createCanvas(32,32);assert.equal(A.drawAnimal(canvas.getContext('2d'),a),false);
++  assert.deepEqual(draw(a,{corpse:true}),draw({...a,stride165:4},{corpse:true}));assert.equal(JSON.stringify(a),before);
++ }
++});
++test('190 cast rendering is bounded and observational, without changing hook or canvas state',()=>{
++ const A=require('../src/wildlife-art165.js'),{createCanvas}=require('@napi-rs/canvas');const ctx=createCanvas(256,256).getContext('2d');ctx.translate(60,120);ctx.scale(28,28);const transform=ctx.getTransform();
++ const work={id:'A189_1_1_0',kind:'fish',x:0,y:0,target:{x:4,y:1},progress:.4},before=JSON.stringify(work);
++ assert.equal(A.drawHarvest(ctx,work),true);assert.equal(JSON.stringify(work),before);assert.deepEqual(ctx.getTransform(),transform);assert.equal(ctx.globalAlpha,1);
++ for(const bad of [null,{...work,x:NaN},{...work,kind:'bad'},{...work,target:{x:Infinity,y:0}},{...work,target:{x:9,y:1}}])assert.equal(A.drawHarvest(ctx,bad),false);
++});
++test('190 a dead fish cannot be remotely harvested with the free seven-metre casting reach',()=>{
++ const pos={active:true,z:0,x:0,y:0,hydrologyVersion:1},animal={id:'A189_1_1_0',x:4,y:0,z:0,hp:0,species:'trout',profile:W.species().trout};
++ const world={blocked:()=>false,line:()=>true,movementLine:()=>true,wildlifeWaterLine:()=>true,hydrology:{sample:(x)=>({water:x>0,crossing:null})}};
++ const g={state:'playing',world:{},player:{dead:false,health:100,carry:{wood:4,scrap:4,food:0},carryCapacity:30,reload:0},input:{keys:new Set(),pressed:new Set()},
++  expansions:{canAct:()=>true,busy:()=>false,register(){}},frontier:{position:()=>pos,world:()=>world,contacts:()=>[],wildlifeStatus165:()=>({...animal}),wildlife165:()=>[]},
++  visibility:{frame:()=>({canSeeRegionalPoint:()=>true})},update(){},startNew(){},returnToMenu(){}};
++ const harvest=H.install(g);assert.equal(harvest.quote('harvest',animal.id).ok,false);assert.match(harvest.quote('harvest',animal.id).reason,/Rapprochez/);
++ animal.x=1.5;assert.equal(harvest.quote('harvest',animal.id).ok,true);animal.hp=animal.profile.health;assert.equal(harvest.quote('harvest',animal.id).ok,false);
++});
+diff --git a/tests/audit190-harvest.test.cjs b/tests/audit190-harvest.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bc4b77741e176bbf296e4c573bb22ac562ef89dd
+--- /dev/null
++++ b/tests/audit190-harvest.test.cjs
+@@ -0,0 +1,98 @@
++'use strict';
++const test=require('node:test'),assert=require('node:assert/strict');
++const {ready,arrive,dead,finish,clone}=require('./helpers/wildlife190.cjs');
++test('190 paid knife, finite corpse, wear, backpack, normal save and no duplicate reward',()=>{
++ const {g}=ready(),q=dead(g),h=g.wildHarvest190,before=clone(g.player.carry),kills=g.frontier.snapshot().kills,tool=g.arsenal134.snapshot().carried.find(i=>i.id==='knife');
++ const offer=h.quote('harvest',q.id);assert.equal(offer.ok,true,offer.reason);assert.equal(h.begin('harvest',q.id).ok,true);finish(g);
++ assert.equal(g.player.carry.food,before.food+offer.amount);assert.equal(h.taken(q.id),offer.amount);
++ assert.equal(g.frontier.snapshot().kills,kills);assert.ok(g.arsenal134.snapshot().carried.find(i=>i.uid===tool.uid).condition<tool.condition);
++ assert.equal(g.save(false),true);const saved=g.serialize();g.returnToMenu();assert.equal(g.load(),true);assert.equal(h.taken(q.id),offer.amount);assert.equal(g.player.carry.food,before.food+offer.amount);
++ assert.equal(g.restoreSave(saved),true);g.paused=false;g.activeOverlay=null;
++ while(h.quote('harvest',q.id).ok){assert.equal(h.begin('harvest',q.id).ok,true);finish(g);}
++ assert.equal(h.taken(q.id),DeadwallCore.WildlifeHarvest190Rules.yields[q.species]);assert.match(h.quote('harvest',q.id).reason,/épuisée/);
++ const bag=clone(g.player.carry);assert.equal(h.begin('harvest',q.id).ok,false);assert.deepEqual(g.player.carry,bag);assert.equal(g.save(false),true);
++ const status=g.frontier.wildlifeStatus165(q.id);status.hp=80;assert.equal(g.frontier.wildlifeStatus165(q.id).hp,0,'readers cannot revive saved animals');
++});
++test('190 insufficient space gives only the available portion and preserves the unclaimed share',()=>{
++ const {g}=ready(),q=dead(g),h=g.wildHarvest190,C=DeadwallCore;
++ g.player.carry.wood+=g.player.carryCapacity-C.bagTotal(g.player.carry)-.25;
++ assert.equal(h.begin('harvest',q.id).ok,true);finish(g);assert.equal(h.taken(q.id),.25);assert.equal(C.bagTotal(g.player.carry),g.player.carryCapacity);
++ const bag=clone(g.player.carry);assert.equal(h.begin('harvest',q.id).ok,false);assert.deepEqual(g.player.carry,bag);assert.ok(h.remains().some(x=>x.id===q.id));
++});
++test('190 live game fish, real shore and finite consumables commit exactly once',()=>{
++ const {g}=ready(),q=arrive(g,'fish'),h=g.wildHarvest190,C=DeadwallCore,before=clone(g.player.carry),kills=g.frontier.snapshot().kills;
++ const offer=h.quote('fish',q.id);assert.equal(offer.ok,true,offer.reason);assert.equal(h.begin('fish',q.id).ok,true);
++ for(const k of ['wood','scrap','food'])assert.equal(g.player.carry[k],before[k]-C.WildlifeHarvest190Rules.fishingCost[k]);
++ const hooked=g.frontier.wildlifeStatus165(q.id);for(let i=0;i<5;i++)g.update(.1);assert.equal(g.frontier.wildlifeStatus165(q.id).x,hooked.x);assert.equal(g.frontier.wildlifeStatus165(q.id).y,hooked.y);
++ assert.equal(h.hooked(q.id),true);finish(g,{simulation:true});assert.equal(h.hooked(q.id),false);assert.equal(g.frontier.wildlifeStatus165(q.id).hp,0);
++ assert.equal(g.player.carry.food,before.food-C.WildlifeHarvest190Rules.fishingCost.food+offer.amount);assert.equal(h.taken(q.id),offer.amount);assert.equal(g.frontier.snapshot().kills,kills);
++ assert.equal(h.begin('fish',q.id).ok,false);assert.equal(h.begin('harvest',q.id).ok,false);assert.equal(g.save(false),true);const harvested=h.snapshot();g.returnToMenu();assert.equal(g.load(),true);assert.deepEqual(h.snapshot(),harvested);
++});
++test('190 cancelled or restored fishing never refunds costs, kills fish or resumes free work',()=>{
++ const {g}=ready(),q=arrive(g,'fish'),h=g.wildHarvest190;assert.equal(h.begin('fish',q.id).ok,true);
++ const paid=clone(g.player.carry),raw=g.serialize();assert.equal(h.cancel(),true);assert.deepEqual(g.player.carry,paid);assert.equal(h.taken(q.id),0);assert.ok(g.frontier.wildlifeStatus165(q.id).hp>0);
++ assert.equal(g.restoreSave(raw),true);assert.equal(h.busy(),false);assert.equal(h.hooked(q.id),false);assert.deepEqual(g.player.carry,paid);assert.equal(h.taken(q.id),0);
++});
++test('190 move/shoot interrupts before the ordinary action, while a true pause consumes no work',()=>{
++ const {g}=ready(),q=dead(g),h=g.wildHarvest190;assert.equal(h.begin('harvest',q.id).ok,true);g.paused=true;const before=h.overview().task.elapsed;h.step(10);assert.equal(h.overview().task.elapsed,before);
++ g.paused=false;g.input.keys.add('KeyW');g.update(.1);assert.equal(h.busy(),false);assert.equal(h.taken(q.id),0);g.input.keys.clear();
++ assert.equal(h.begin('harvest',q.id).ok,true);g.input.mouseDown=true;g.update(.1);assert.equal(h.busy(),false);assert.equal(h.taken(q.id),0);
++});
++test('190 wounds, missing knives and busy hands prevent reward without changing the corpse',()=>{
++ const {g}=ready(),q=dead(g),h=g.wildHarvest190;assert.equal(h.begin('harvest',q.id).ok,true);const before=clone(g.player.carry);g.player.health-=1;h.step(.1);assert.equal(h.busy(),false);assert.deepEqual(g.player.carry,before);
++ const a=g.arsenal134.snapshot(),pistol=a.carried.find(i=>i.id==='pistol');assert.equal(g.arsenal134.equip(pistol.uid).ok,true);assert.equal(h.begin('harvest',q.id).ok,false);assert.match(h.quote('harvest',q.id).reason,/couteau/);
++});
++test('190 invalid harvest records and mismatched profile are refused atomically',()=>{
++ const {g}=ready(),q=dead(g),h=g.wildHarvest190;assert.equal(h.begin('harvest',q.id).ok,true);finish(g);const raw=clone(g.serialize());
++ for(const mutate of [d=>d.frontier.wildlife165[q.id].hp=1,d=>d.expansions127.modules.wildlife190.harvested[q.id]=99,d=>d.expansions127.modules.wildlife190.harvested[q.id]=-1,d=>d.expansions127.modules.wildlife190.harvested['A189_00_0_0']=1,d=>delete d.frontier.landscape189]){
++  const invalid=clone(raw),world=g.world,bag=clone(g.player.carry),book=h.snapshot();mutate(invalid);assert.throws(()=>g.restoreSave(invalid));assert.equal(g.world,world);assert.deepEqual(g.player.carry,bag);assert.deepEqual(h.snapshot(),book);
++ }
++ const world=g.world,book=h.snapshot();assert.equal(g.startNew('standard','other-invalid-seed'),false);assert.equal(g.world,world);assert.deepEqual(h.snapshot(),book);
++ assert.equal(g.startNew('standard','17','classic','bogus'),false);assert.equal(g.world,world);assert.deepEqual(h.snapshot(),book);
++});
++test('190 menu queries, quote and forbidden actions have no resource, RNG or saved-state side effects',()=>{
++ const {g}=ready(),q=dead(g),h=g.wildHarvest190;const clean=()=>{const {timestamp,...d}=g.serialize();return d;},before=clean(),rng=g.random.state;
++ for(let n=0;n<4;n++){h.overview();h.actions();h.choices();h.remains();h.quote('harvest',q.id);}assert.deepEqual(clean(),before);assert.equal(g.random.state,rng);
++ const old=g.frontier.world().movementLine;g.frontier.world().movementLine=()=>false;assert.equal(h.begin('harvest',q.id).ok,false);g.frontier.world().movementLine=old;assert.deepEqual(clean(),before);
++});
++test('190 visibility distinguishes a dead observed point from a live enemy and invalidates stale frames',()=>{
++ const {g}=ready(),q=dead(g),corpse=g.frontier.wildlifeStatus165(q.id),frame=g.visibility.frame();
++ assert.equal(frame.canSeeRegional(corpse),false);assert.equal(frame.canSeeRegionalPoint(corpse),true);assert.equal(frame.canSeeRegionalPoint({...corpse,x:NaN}),false);assert.equal(frame.canSeeRegionalPoint({...corpse,z:2}),false);
++ assert.equal(g.restoreSave(g.serialize()),true);assert.equal(frame.canSeeRegionalPoint(corpse),false);assert.equal(g.visibility.frame().canSeeRegionalPoint(corpse),true);
++});
++test('190 native HUD entry and operation buttons preserve modal exclusivity and allow real work',()=>{
++ const {g,doc}=ready(),q=dead(g);g.updateUI();assert.ok(g.wildHarvestUI190);const button=g.wildHarvestUI190.button;assert.equal(doc.body.contains(button),true);assert.equal(button.hidden,false);button.click();
++ assert.equal(g.activeOverlay,g.ui.commandModal);assert.ok(doc.getElementById('expansionTab-wildlife190'));
++ const action=doc.getElementById('expansionAction-wildlife190-harvest:'+q.id);assert.equal(doc.body.contains(action),true);assert.equal(action.disabled,false);action.click();assert.equal(g.activeOverlay,null);assert.equal(g.paused,false);assert.equal(g.wildHarvest190.busy(),true);
++ finish(g);assert.ok(g.wildHarvest190.taken(q.id)>0);
++});
++test('190 missing bait and a blocked shore line reject fishing without spending or hooking',()=>{
++ const {g}=ready(),q=arrive(g,'fish'),h=g.wildHarvest190;
++ const old=g.frontier.world().wildlifeWaterLine,before=clone(g.player.carry);g.frontier.world().wildlifeWaterLine=()=>false;
++ assert.equal(h.begin('fish',q.id).ok,false);assert.deepEqual(g.player.carry,before);assert.equal(h.hooked(q.id),false);g.frontier.world().wildlifeWaterLine=old;
++ g.player.carry.food=0;const empty=clone(g.player.carry);assert.equal(h.begin('fish',q.id).ok,false);assert.deepEqual(g.player.carry,empty);assert.equal(h.busy(),false);
++});
++test('190 no reward after a broken tool or a newly obstructed access, and invalid deltas cannot advance work',()=>{
++ const {g}=ready(),q=dead(g),h=g.wildHarvest190;assert.equal(h.begin('harvest',q.id).ok,true);
++ for(const dt of [NaN,Infinity,-1,0])h.step(dt);assert.equal(h.overview().task.elapsed,0);
++ const before=clone(g.player.carry),line=g.frontier.world().movementLine;g.frontier.world().movementLine=()=>false;h.step(.1);assert.equal(h.busy(),false);assert.deepEqual(g.player.carry,before);g.frontier.world().movementLine=line;
++ const raw=g.serialize(),a=raw.expansions127.modules.arsenal134;assert.ok(a);const item=a.carried.find(i=>i.id==='knife');item.condition=.0001;
++ assert.equal(g.restoreSave(raw),true);g.paused=false;g.activeOverlay=null;assert.equal(h.begin('harvest',q.id).ok,true);h.step(.1);h.step(.1);assert.equal(h.busy(),false);assert.equal(h.taken(q.id),0);assert.deepEqual(g.player.carry,before);
++});
++test('190 genuine projectiles spend ammunition, kill generated wildlife and lead to a paid-tool harvest without zombie credit',()=>{
++ const {g}=ready(),q=arrive(g,'land'),a=g.arsenal134.snapshot(),pistol=a.carried.find(i=>i.id==='pistol'),knife=a.carried.find(i=>i.id==='knife');
++ assert.equal(g.arsenal134.equip(pistol.uid).ok,true);const rounds=g.player.magazine.pistol,kills=g.frontier.snapshot().kills;let shots=0;
++ for(let n=0;n<20&&g.frontier.wildlifeStatus165(q.id).hp>0;n++){
++  const animal=g.frontier.wildlifeStatus165(q.id),p=g.frontier.position(),angle=Math.atan2(animal.y-p.y,animal.x-p.x);
++  g.input.mouseX=g.width/2+Math.cos(angle)*100;g.input.mouseY=g.height/2+Math.sin(angle)*100;
++  for(let i=0;i<4;i++)g.update(.1);if(g.frontier.shoot())shots++;g.update(.1);
++ }
++ assert.equal(g.frontier.wildlifeStatus165(q.id).hp,0);assert.ok(shots>0);assert.equal(g.player.magazine.pistol,rounds-shots);assert.equal(g.frontier.snapshot().kills,kills);
++ const corpse=g.frontier.wildlifeStatus165(q.id);
++ for(let n=0;n<120;n++){
++  const p=g.frontier.position(),dx=corpse.x-p.x,dy=corpse.y-p.y;g.input.keys.clear();if(Math.hypot(dx,dy)<1.5)break;
++  if(Math.abs(dx)>.2)g.input.keys.add(dx>0?'KeyD':'KeyA');if(Math.abs(dy)>.2)g.input.keys.add(dy>0?'KeyS':'KeyW');g.update(.1);
++ }
++ g.input.keys.clear();assert.equal(g.arsenal134.equip(knife.uid).ok,true);const stocks=clone(g.resources);assert.equal(g.wildHarvest190.begin('harvest',q.id).ok,true,g.wildHarvest190.quote('harvest',q.id).reason);finish(g);
++ assert.ok(g.wildHarvest190.taken(q.id)>0);assert.deepEqual(g.resources,stocks,'food enters the bag, never the distant depot');assert.equal(g.frontier.snapshot().kills,kills);
++});
+diff --git a/tests/codex-actions159.test.cjs b/tests/codex-actions159.test.cjs
+index ec0deaf1dce5be3f1f945253ebabc1e055b49af9..bf28d2d40fd132dde4afb6711eb3c8b9c354418f 100644
+--- a/tests/codex-actions159.test.cjs
++++ b/tests/codex-actions159.test.cjs
+@@ -94,10 +94,12 @@ test('All city choice types navigate the true age catalogue without firing its a
+  assert.equal(A.openChoice(game,'fake:waterNetwork'),false);game.player.dead=true;assert.equal(A.openChoice(game,A.catalogue.items[0].key),false);
+ });
+ test('Guide usage filters distinguish626 G10 contracts from actual known sites without creating new cards',()=>{
++ const faunaEntries=require('../src/ecology-codex189.js').entries(),faunaIds=new Set(faunaEntries.map(e=>e.id));
++ assert.equal(faunaIds.size,43);for(const e of faunaEntries)assert.deepEqual(Guide.entries.find(x=>x.id===e.id),e);
+  const waterIds=['lake','pond','pool','stream','river','sea','ocean','banks','wildlife','infected'].map(id=>'hydrology165-'+id),waterSet=new Set(waterIds);
+  assert.deepEqual(Guide.entries.filter(e=>e.id.startsWith('hydrology165-')).map(e=>e.id).sort(),[...waterIds].sort());
+- assert.equal(Guide.entries.filter(e=>!waterSet.has(e.id)).length,4620,'all historical Guide entries are retained');
+- const {game}=fixture();assert.equal(Guide.entries.length,4620+waterIds.length);assert.equal(Guide.query({availability:'city'},game).length,180);assert.equal(Guide.query({availability:'unavailable'},game).length,0);assert.equal(Guide.query({availability:'supported'},game).length,4000);
++ assert.equal(Guide.entries.filter(e=>!waterSet.has(e.id)&&!faunaIds.has(e.id)).length,4620,'all historical Guide entries are retained');
++ const {game}=fixture();assert.equal(Guide.entries.length,4620+waterIds.length+faunaIds.size);assert.equal(Guide.query({availability:'city'},game).length,180);assert.equal(Guide.query({availability:'unavailable'},game).length,0);assert.equal(Guide.query({availability:'supported'},game).length,4000);
+  assert.deepEqual(Guide.entries.filter(e=>e.id.startsWith('biome164-')||e.id==='ecology164-coherence').map(e=>e.id).sort(),['biome164-alluvialTerrace','biome164-agriculturalPlateau','biome164-sandyPine','biome164-peatland','ecology164-coherence'].sort());
+  assert.deepEqual(Guide.query({availability:'context160'},game).map(e=>e.id.replace('programme-','')),X.ids);
+  assert.deepEqual(Guide.query({availability:'known'},game).map(e=>e.id),['programme-DW-3001']);assert.equal(Guide.query({availability:'known',text:'DW-3002'},game).length,0);
+diff --git a/tests/helpers/wildlife190.cjs b/tests/helpers/wildlife190.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..be943c6f85acf988661cad8a2d725f403b496234
+--- /dev/null
++++ b/tests/helpers/wildlife190.cjs
+@@ -0,0 +1,42 @@
++'use strict';
++const assert=require('node:assert/strict');
++const {bootDocument134}=require('../../scripts/qa-startup134.cjs');
++const clone=v=>JSON.parse(JSON.stringify(v));
++let prepared=null;const checkpoints=new Map();
++function ready(){
++ const env=bootDocument134(),g=env.g;
++ if(prepared){assert.equal(g.restoreSave(clone(prepared)),true);g.paused=false;g.activeOverlay=null;return env;}
++ g.startNew('standard','17117','classic','balanced');g.campaignIntro132.skip();
++ const stock=g.resources.scrap,quote=g.arsenal134.preview('craft','knife');assert.equal(quote.ok,true,quote.reason);
++ assert.equal(g.arsenal134.begin('craft','knife').ok,true);for(let i=0;i<200&&g.arsenal134.busy();i++)g.arsenal134.step(.1);
++ assert.equal(g.resources.scrap,stock-DeadwallCore.Arsenal134Rules.catalog.knife.cost.scrap);
++ const item=g.arsenal134.snapshot().locker.find(i=>i.id==='knife');assert.ok(item);
++ assert.equal(g.arsenal134.transfer(item.uid,'carried').ok,true);assert.equal(g.arsenal134.equip(item.uid).ok,true);
++ for(const k of ['wood','scrap','food'])assert.equal(g.loadout.transfer('depot','sac',k,3).ok,true);
++ prepared=clone(g.serialize());return env;
++}
++function checkpoint(g,kind){
++ if(checkpoints.has(kind))return checkpoints.get(kind);
++ const w=g.frontier.world(),P=DeadwallBiomePopulation165,R=DeadwallCore.WildlifeHarvest190Rules;
++ for(let cy=0;cy<96;cy++)for(let cx=0;cx<96;cx++)for(let i=0;i<8;i++){
++  const q=P.animal(w,cx,cy,i);if(!q||!P.admitted(w,q))continue;
++  if(kind==='land'&&(q.profile.mode!=='land'||R.yields[q.species]<8))continue;
++  if(kind==='fish'&&q.profile.mode!=='swim')continue;
++  const distances=kind==='fish'?[1,2,3,4,5,6]:[1.4];
++  for(const d of distances)for(let n=0;n<24;n++){
++   const p={x:q.x+Math.cos(n/24*Math.PI*2)*d,y:q.y+Math.sin(n/24*Math.PI*2)*d};
++   if(w.blocked(p.x,p.y,.32,0,null)||w.hydrology.sample(p.x,p.y).water)continue;
++   if(!(kind==='fish'?w.wildlifeWaterLine(p,q,.04):w.movementLine(p,q,0,null,null,.05)))continue;
++   const value={id:q.id,species:q.species,point:p,original:{x:q.x,y:q.y}};checkpoints.set(kind,value);return value;
++  }
++ }
++ throw Error('No seeded physical checkpoint for '+kind);
++}
++function arrive(g,kind){
++ const q=checkpoint(g,kind),d=g.serialize();Object.assign(d.frontier,{active:true,...q.point,z:0,inside:null,a:Math.atan2(q.original.y-q.point.y,q.original.x-q.point.x),anchor:{x:d.player.x,y:d.player.y}});
++ assert.equal(g.restoreSave(d),true);g.paused=false;g.activeOverlay=null;g.input.keys.clear();g.input.pressed.clear();g.dayClock=.4;g.update(.1);
++ assert.ok(g.frontier.wildlife165().some(a=>a.id===q.id),'checkpoint uses a live generated animal');return q;
++}
++function dead(g){const q=arrive(g,'land');assert.equal(g.frontier.hitWildlife165(q.id,80),true);return q;}
++function finish(g,{simulation=false}={}){for(let n=0;n<150&&g.wildHarvest190.busy();n++)simulation?g.update(.1):g.wildHarvest190.step(.1);assert.equal(g.wildHarvest190.busy(),false,g.wildHarvest190.overview().summary);}
++module.exports={ready,arrive,dead,finish,clone};
+diff --git a/tests/routes-codex133.test.cjs b/tests/routes-codex133.test.cjs
+index 816c4aff496b6586cda5c8810c3e70dd40a59ee5..bd0cab7cc8efccc3f0f4a669b3db87f6fce52c85 100644
+--- a/tests/routes-codex133.test.cjs
++++ b/tests/routes-codex133.test.cjs
+@@ -36,7 +36,9 @@ test('routes 1.33 : guide raccordé, recherche sans accents et projets masqués
+   const waterEntries=require('../src/hydrology-codex165.js').entries(),waterIds=new Set(waterEntries.map(e=>e.id));
+   assert.deepEqual([...waterIds].sort(),['lake','pond','pool','stream','river','sea','ocean','banks','wildlife','infected'].map(id=>'hydrology165-'+id).sort());
+   for(const entry of waterEntries)assert.deepEqual(C.entries.find(e=>e.id===entry.id),entry);
+-  const historicalAndCity=C.entries.filter(e=>!e.id.startsWith('arm134-')&&!e.id.startsWith('systems134-')&&!e.id.startsWith('seed157-')&&!e.id.startsWith('programme-DW-')&&!require('../src/biomes-codex135.js').some(b=>b.id===e.id)&&!ecologyIds.has(e.id)&&!waterIds.has(e.id));
++  const faunaEntries=require('../src/ecology-codex189.js').entries(),faunaIds=new Set(faunaEntries.map(e=>e.id));
++  assert.equal(faunaIds.size,43);for(const e of faunaEntries)assert.deepEqual(C.entries.find(x=>x.id===e.id),e);
++  const historicalAndCity=C.entries.filter(e=>!e.id.startsWith('arm134-')&&!e.id.startsWith('systems134-')&&!e.id.startsWith('seed157-')&&!e.id.startsWith('programme-DW-')&&!require('../src/biomes-codex135.js').some(b=>b.id===e.id)&&!ecologyIds.has(e.id)&&!waterIds.has(e.id)&&!faunaIds.has(e.id));
+   assert.equal(historicalAndCity.length,215+cityEntries.length);
+   assert.equal(historicalAndCity.filter(e=>!cityIds.has(e.id)).length,215);assert.equal(C.query({text:'routes',status:'terrain'}).filter(e=>e.id.startsWith('road133-')).length,3);
+   for(const word of['autoroute','tunnel','échangeur','giratoire','chemin'])assert.ok(C.query({text:'routes '+word,status:'plan'}).length,word);

@@ -1,0 +1,1242 @@
+diff --git a/docs/vertical175/CHANTIERS_VERTICAUX.md b/docs/vertical175/CHANTIERS_VERTICAUX.md
+index 7e9d4af3702fe4d2adb5bb5732916faddac1ee70..5d47fd1c27330a2e9b2ef918441a38f95e3fc788 100644
+--- a/docs/vertical175/CHANTIERS_VERTICAUX.md
++++ b/docs/vertical175/CHANTIERS_VERTICAUX.md
+@@ -1,4 +1,4 @@
+-# État des chantiers verticaux — après le code 180
++# État des chantiers verticaux — après le code 181
+ 
+ Ce tableau distingue des fonctions intégrées des travaux non livrés. Les onze âges disposent de choix, mais cette couverture ne signifie pas que toute l'extension massive est terminée. La PR #6 reste en développement ; aucune fusion automatique dans main.
+ 
+@@ -11,11 +11,11 @@ Ce tableau distingue des fonctions intégrées des travaux non livrés. Les onze
+ | Maintenance | Réparation, annulation/dépose de module, dernière dalle vide, retrait d'ascenseur sans perte d'escalier | Ouvriers autonomes d'entretien, diagnostics de réseaux par quartier |
+ | Accès intérieurs | Trajets contraints du joueur, porteur et intrus entre paliers | Intérieurs libres, cabines animées, monte-charge, files d'attente, portes coupe-feu |
+ | Circulation hostile | Ascension native, déplacement sur ponts, inspection des paliers par escalier, dégâts aux vrais équipements | Retour hostile au rez-de-chaussée par les cages, congestion, parcours généraux dans les intérieurs historiques |
+-| Population alliée | Unités/compagnons et économie natives préservées ; capacités des étages actives | Navigation de tous les civils/ouvriers/gardes sur le réseau, postes de relève et fret automatisé |
+-| Intégrité | Charge d'ancrage, perte de pont/support, chutes et caisses ; dépose interdite sur intrus | Piliers endommageables, propagation des ruptures, débris physiques |
++| Population alliée | Personnel natif affectable : ouvriers livreurs, gardes, ingénieurs et secouristes ; trajets sol/ponts/escaliers, sacs et retours physiques | Vie de tous les habitants, relèves, fret de caisses/modules par PNJ, stocks par quartier |
++| Intégrité | Charge d'ancrage, perte de pont/support, chutes et caisses ; dépose interdite sur intrus et personnel affecté | Piliers endommageables, propagation des ruptures, débris physiques |
+ | Siège massif | Pression agrégée des amas, 24 occupants élevés, géants 6/12/20 m | Corps individuels empilés, grandes foules distantes/LOD, qualification de performances |
+ | Double vue | État partagé, WebGL réel, tir clavier, panne/restauration du contexte, ponts et cibles en altitude | Modèles, textures, animations, sons et éclairages finaux ; HUD général encore chargé |
+-| Sauvegarde | Registre v4, migrations additives, trajectoires natives et inventaires conservatifs | Campagnes de longue durée, tests de charge des plus grands réseaux |
++| Sauvegarde | Registre v5, migrations additives, trajectoires natives et inventaires conservatifs | Campagnes de longue durée, tests de charge des plus grands réseaux |
+ | Livraison | Sources et tests sur branche dédiée, pipelines de QA, patchs et reçus | Revue de fusion, déploiement de production et qualification sur appareils physiques |
+ 
+ Ne pas réunir automatiquement la variante PR #7 avec ce code : ses données, chiffres et rendu diffèrent.
+diff --git a/docs/vertical175/PERSONNEL_181.md b/docs/vertical175/PERSONNEL_181.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..8aaaeb10b70500d4935bedb7652b5904d4cd3173
+--- /dev/null
++++ b/docs/vertical175/PERSONNEL_181.md
+@@ -0,0 +1,80 @@
++# Les Enceintes du Ciel — personnel et ravitaillement 181
++
++## Périmètre
++
++Suite de la PR #6, branche `feat/vertical-citadel-175`, sur `d874f8c5dc3777645306dedbb49d11e2b504b417`. Les onze âges, les 39 supports, 31 équipements, ponts, portage manuel, sièges et sauvegardes précédents restent en place. Aucun changement de main et aucune fusion de la variante #7.
++
++Cette passe affecte des **survivants natifs déjà présents** à un palier construit. Elle n'ajoute pas de population gratuite, de double visuel ni de stock artificiel. Les rôles admis sont ouvriers, soldats, ingénieurs et secouristes. Les autres habitants décoratifs ne deviennent pas automatiquement des agents navigants.
++
++## Ordres utilisables
++
++Sélectionner un support au sol, ou rejoindre le palier voulu, puis ouvrir **Citadelle verticale → Personnel et ravitaillement**. Au sol, les affectations sont aussi proposées directement pour le premier palier du support sélectionné. Le dossier propose le premier survivant disponible de chaque rôle, son identifiant, un ordre de rappel et, lorsque pertinent, le transfert de son affectation vers le palier consulté.
++
++Un ordre ne déplace pas instantanément le survivant et ne débite rien à distance. Un survivant avec une récolte dans son sac, en expédition, dans une équipe de récupération, une opération de siège/infrastructure/territoire ou une escorte ne peut pas être pris simultanément par ce service. Les systèmes natifs concernés excluent à leur tour le personnel affecté.
++
++| Âge | Affectations simultanées maximales |
++|---|---:|
++| Refuge | 1 |
++| Camp fortifié | 2 |
++| Avant-poste | 3 |
++| Forteresse | 4 |
++| Ville | 6 |
++| Grande ville | 8 |
++| Métropole | 10 |
++| Grande métropole | 12 |
++| Mégaville I | 16 |
++| Mégaville II | 20 |
++| Mégaville III | 24 |
++
++Ce sont des limites d'affectation, pas des recrutements accordés au passage d'âge. Les conditions natives d'acquisition des survivants et des âges ne changent pas.
++
++## Parcours et sacs réels
++
++Le survivant rejoint le centre de dépôt par le pathfinding au sol existant. Une fois physiquement à portée, il retire au plus **10 cartouches** pour l'ouvrier ou le garde, **10 ferrailles** pour l'ingénieur, **2 médicaments** pour le secouriste. Ces fournitures sont inscrites dans son sac natif `carry/carryType` et retirées du stock commun une seule fois. Un dépôt vide laisse le survivant en attente, sans créer de fournitures.
++
++Il rejoint ensuite une entrée praticable du réseau connecté, emprunte l'escalier, les passerelles achevées et les autres paliers nécessaires. Les entrées obstruées sont exclues. Les tronçons de marche utilisent le même contrôle géométrique que les intrus 180 ; les équipements, vides et réservations de passage restent bloquants. La vitesse chargée est réduite à 75 %.
++
++Une seule unité de ce service s'engage à la fois dans une cage d'escalier ou sur une passerelle. Des positions d'attente libèrent autant que possible les sorties. Ce contrôle ne constitue pas une simulation générale de congestion : le joueur et les infectés ne participent pas à un ordonnanceur commun, et des blocages peuvent exiger de dégager le passage ou de rappeler une affectation.
++
++Les trajets d'escalier restent contraints et temporisés. Les PNJ de cette passe utilisent les **escaliers**, pas encore les cabines d'ascenseur ni un monte-charge. Les ascenseurs du joueur sont conservés.
++
++## Travail au palier
++
++**Ouvrier de ravitaillement.** Il approche un affût incomplet en munitions sur son palier, travaille trois secondes actives, puis transfère uniquement les cartouches de son sac dans la capacité disponible. Aucun atelier fictif ne produit des cartouches pendant la livraison. Un sac vide déclenche le retour pour se réapprovisionner. Les stocks de l'affût restent ceux utilisés par la possession classique/FPS.
++
++**Garde.** Il surveille son palier avec une portée de 24 mètres et engage des infectés réellement visibles à travers le système de rayons en altitude. Chaque tir consomme une cartouche de son sac. Les dégâts et la cadence suivent les règles natives du soldat, avec la recherche balistique déjà acquise. Le garde ne tire pas à travers une dalle sur une cible superposée en 2D. Cette première affectation ne pilote pas un affût et ne remplace pas toute la logique d'escouade par une patrouille de quartier.
++
++**Ingénieur.** Il rejoint un module achevé endommagé et répare au maximum 10 PV par seconde active, contre une ferraille pour 30 PV réellement rendus, jusqu'à épuisement de sa charge. Il ne construit pas une nouvelle dalle et ne répare pas encore automatiquement les piliers, ponts ou ascenseurs. L'identité, les munitions et la capacité du module sont conservées.
++
++**Secouriste.** Il rejoint un acteur vivant blessé à la même altitude et soigne à la cadence native, avec des médicaments de son propre sac. Les soins ne traversent pas les volumes opaques, ne ressuscitent personne et ne remplissent pas les médicaments par changement de caméra. Une menace visible à moins de quatre mètres fait se replier les personnels non combattants avec leur charge.
++
++## Retour, interruption et intégrité
++
++Le rappel conserve le sac et laisse finir la transition engagée vers une rive ou un palier sûr. L'unité descend puis retourne au centre. Les seules fournitures restantes sont restituées, dans la place disponible. Un dépôt plein maintient le sac sur son porteur ; il ne disparaît pas. Cette restitution ne donne pas de crédit de récolte ou d'objectif de dépôt. L'unité est libérée après ce retour physique. Le rappel général natif est respecté.
++
++Les pauses, menus et expéditions hors D-17 suspendent la simulation du personnel. Une sauvegarde conserve les sacs et les trajets, mais ne termine pas gratuitement un travail de livraison en cours.
++
++La présence d'une unité empêche une construction superposée, la dépose de la dalle occupée ou visée par son trajet, la dépose du pont occupé et la suppression au sol du support utilisé. Une destruction hostile n'est pas un démontage : elle provoque une chute résolue à proximité avec dégâts depuis l'altitude antérieure, et éventuellement la mort native. Il n'y a ni remboursement automatique ni deuxième survivant généré. Les infectés déjà sur les paliers peuvent attaquer ces véritables unités.
++
++## Sauvegarde version 5
++
++Les versions verticales 1 à 4 migrent avec une liste de personnel vide, sans stock, recrutement ou soin. Le nouveau sous-registre version 1 référence les identifiants natifs et contient la destination, le support, le palier, la passerelle, la transition d'escalier, la phase et le rappel.
++
++Les contrôles transactionnels refusent les identifiants absents/doublons, sacs incompatibles, activités concurrentes, supports inachevés, destinations inexistantes, positions hors dalle ou dans un équipement, ponts incohérents et positions impossibles dans un escalier. Après validation, les positions élevées exactes sont conservées malgré la correction historique des collisions au sol lors d'une reprise.
++
++Les deux vues représentent l'unité native à cette altitude. Le rendu procédural n'est pas une version artistique finale et ne livre pas de nouvelles animations de manutention. Les tests du serveur et les ressources de précache comprennent le script de personnel, avec une nouvelle clé de cache sans effacement des sauvegardes.
++
++## Vérification
++
++```sh
++node --test --test-concurrency=2 tests/vertical-*.test.cjs
++node --test --test-concurrency=2 tests/core.test.cjs tests/urban-night.test.cjs tests/power-grid.test.cjs tests/expeditions.test.cjs tests/expansion-kit.test.cjs
++npm run check
++node scripts/qa-vertical181.mjs
++```
++
++Les résultats de la révision réellement testée sont consignés dans le compte rendu QA. Le scénario 181 prépare des matériaux, déblaye et achève deux supports ; il utilise un ouvrier déjà présent au lancement et ne réinjecte pas sa position après création. Il contrôle la livraison, les sauvegardes en escalier et sur le pont, le rappel et les vrais boutons. Ce n'est pas une campagne naturelle jouée jusqu'au dernier âge.
++
++## Toujours ouvert
++
++L'ensemble de la population n'est pas encore simulé avec métiers résidentiels, logements individuels et changements de relève. Restent le fret de caisses/modules par PNJ, les stocks par quartier, les monte-charge, le partage complet des files d'attente, l'entretien structurel autonome, les cages/cabines libres, ponts complexes, grands bâtiments historiques sur dalles, piliers/effondrements physiques, corps individuels et foules lointaines avec niveaux de détail, art/sons/HUD finaux et qualification longue multi-appareils. Les plafonds de 720 infectés natifs, 24 infectés élevés et 64 passerelles ne sont pas augmentés.
+diff --git a/docs/vertical175/README.md b/docs/vertical175/README.md
+index e879c57f0bae49183526638a35f188d4b78f7595..1e756f0ad3c4844669b61d3b821bb82561169608 100644
+--- a/docs/vertical175/README.md
++++ b/docs/vertical175/README.md
+@@ -61,3 +61,7 @@ Les équipements achevés peuvent être déplacés entre emplacements d'un même
+ ## Réseau hostile 180
+ 
+ Voir `NETWORK_180.md` : traversée native des passerelles, escaliers entre paliers, reprise en chemin et déposes sécurisées. `CHANTIERS_VERTICAUX.md` distingue tous les travaux intégrés des limites restantes. La révision 179 des passerelles et du portage est conservée, pas refaite en parallèle.
++
++## Personnel vertical — 181
++
++Les survivants natifs peuvent être affectés aux paliers : livraison d’ammunition, garde, réparation de modules et soins sur place, avec sacs finis et retour physique. Voir `PERSONNEL_181.md`. L’affectation ne recrute personne, et cette passe ne simule pas encore toute la vie civile ni le fret de modules par PNJ.
+diff --git a/index.html b/index.html
+index 4f1d1098abad0e56a61716b193520515fe3366d3..12b8ca6700ea6d791774a0fc24141172b27e19c6 100644
+--- a/index.html
++++ b/index.html
+@@ -230,6 +230,7 @@
+ <script src="src/world-evolution-state.js"></script>
+ <script src="src/core.js"></script>
+   <script src="src/vertical-network179.js"></script>
++  <script src="src/vertical-population181.js"></script>
+   <script src="src/vertical-citadel175-state.js"></script>
+ <script src="src/biomes135.js"></script>
+ <script src="src/geography135.js"></script>
+diff --git a/scripts/build.mjs b/scripts/build.mjs
+index 1c62929ef2a4191e52130bd557495a1c10af26d8..61c5324fcd44810c2eef7ba9afa2261141bfc644 100644
+--- a/scripts/build.mjs
++++ b/scripts/build.mjs
+@@ -12,7 +12,7 @@ const compileContexts=spawnSync(process.execPath,[path.join(root,'scripts/compil
+ if(compileContexts.status!==0)throw Error('Compilation source des contextes G10 échouée.');
+ const require = createRequire(import.meta.url);
+ const { ASSETS } = require('../src/art.js');
+-const scripts = ['src/frontier-specialists.js','src/frontier-places.js','src/settlement-plans.js','src/frontier-geometry.js','src/seed-detail157.js','src/world-variants158.js','src/trap-art159.js','src/structure-art159.js','src/equipment-art159.js','src/actor-actions159.js','src/post-art159.js','src/expedition-sprites159.js','src/seed-detail-art157.js','src/codex3000-live-data.js','src/codex3000-runtime.js','src/region-roadkit.js','src/region-settlements.js','src/codex-context160-data.js','src/codex-context160.js','src/codex-geometry160.js','src/frontier-world.js','src/frontier-state.js','src/frontier-logistics.js','src/field-atlas-state.js','src/essential-content.js','src/essential-state.js','src/world-evolution-state.js','src/core.js','src/vertical-network179.js','src/vertical-citadel175-state.js','src/biomes135.js','src/geography135.js','src/world-spawns131.js','src/world-stream131.js','src/scenarios.js','src/squads.js','src/battlefield.js','src/narrative.js','src/save.js','src/tactics.js','src/profile.js','src/assets136.js','src/building-variants157.js','src/d17-extended-variants157.js','src/d17-art149.js','src/d17-art150.js','src/d17-art152.js','src/vehicle-art152.js','src/render-cache153.js','src/display-quality153.js','src/nature-art153.js','src/world-props-art153.js','src/interior-art153.js','src/context-art160.js','src/art.js','src/world-content.js','src/salvage.js','src/urban.js','src/urban-art.js','src/nightwatch.js','src/power-grid.js','src/power-grid-art.js','src/expeditions.js','src/expedition-art.js','src/fieldcraft.js','src/atlas-projection.js','src/field-atlas-art.js','src/atlas-render.js','src/frontier-routing.js','src/frontier-survey.js','src/frontier.js','src/ground135.js','src/frontier-art.js','src/frontier-care.js','src/return-routes.js','src/field-atlas.js','src/essential-ops.js','src/essential-art.js','src/world-evolution.js','src/world-evolution-art.js','src/coop.js','src/game.js','src/ui.js','src/command-ui.js','src/content-ui.js','src/narrative-ui.js','src/scenario-ui.js','src/squad-ui.js','src/battlefield-ui.js','src/coordination.js','src/coordination-ui.js','src/linecare.js','src/linecare-ui.js','src/recon-art.js','src/recon.js','src/recon-ui.js','src/salvage-ui.js','src/urban-ui.js','src/city-catalogue150.js','src/city-catalogue-ui150.js','src/power-grid-ui.js','src/expeditions-ui.js','src/fieldcraft-ui.js','src/atlas-view.js','src/frontier-ui.js','src/frontier-care-ui.js','src/return-routes-ui.js','src/field-atlas-ui.js','src/essential-ui.js','src/world-evolution-ui.js','src/night-gear.js','src/exploration-125.js','src/visibility146.js','src/actor-presentation.js','src/operations-art.js','src/world-codex-nature.js','src/world-codex-habitat.js','src/road-profiles133.js','src/world-codex-activites.js','src/world-codex-systemes.js','src/equipment-codex134.js','src/biomes-codex135.js','src/world-codex-seed157.js','src/world-codex-3000.js','src/world-codex-actions159.js','src/world-codex.js','src/expansion-kit.js','src/exploration-pack.js','src/survival-pack.js','src/fortification-pack.js','src/companions-pack.js','src/campaign-pack.js','src/defense-pack131.js','src/exploration-pack131.js','src/player-pack131.js','src/world-pack131.js','src/context-operations160.js','src/vertical-siege176.js','src/vertical-citadel175.js','src/chronicles131-data.js','src/chronicles131.js','src/chronicles131-ui.js','src/expansion-ui.js','src/loadout129.js','src/loadout-ui129.js','src/command-presentation129.js','src/departure130.js','src/campaign-intro132.js','src/presentation132.js','src/hero-actions133.js','src/succession133.js','src/succession-ui133.js','src/arsenal134.js','src/arsenal-ui134.js','src/interventions134.js','src/interventions-ui134.js','src/barricades134.js','src/barricades-ui134.js','src/hud135.js','src/vertical-citadel175-render.js','src/vertical-citadel175-ui.js'];
++const scripts = ['src/frontier-specialists.js','src/frontier-places.js','src/settlement-plans.js','src/frontier-geometry.js','src/seed-detail157.js','src/world-variants158.js','src/trap-art159.js','src/structure-art159.js','src/equipment-art159.js','src/actor-actions159.js','src/post-art159.js','src/expedition-sprites159.js','src/seed-detail-art157.js','src/codex3000-live-data.js','src/codex3000-runtime.js','src/region-roadkit.js','src/region-settlements.js','src/codex-context160-data.js','src/codex-context160.js','src/codex-geometry160.js','src/frontier-world.js','src/frontier-state.js','src/frontier-logistics.js','src/field-atlas-state.js','src/essential-content.js','src/essential-state.js','src/world-evolution-state.js','src/core.js','src/vertical-network179.js','src/vertical-population181.js','src/vertical-citadel175-state.js','src/biomes135.js','src/geography135.js','src/world-spawns131.js','src/world-stream131.js','src/scenarios.js','src/squads.js','src/battlefield.js','src/narrative.js','src/save.js','src/tactics.js','src/profile.js','src/assets136.js','src/building-variants157.js','src/d17-extended-variants157.js','src/d17-art149.js','src/d17-art150.js','src/d17-art152.js','src/vehicle-art152.js','src/render-cache153.js','src/display-quality153.js','src/nature-art153.js','src/world-props-art153.js','src/interior-art153.js','src/context-art160.js','src/art.js','src/world-content.js','src/salvage.js','src/urban.js','src/urban-art.js','src/nightwatch.js','src/power-grid.js','src/power-grid-art.js','src/expeditions.js','src/expedition-art.js','src/fieldcraft.js','src/atlas-projection.js','src/field-atlas-art.js','src/atlas-render.js','src/frontier-routing.js','src/frontier-survey.js','src/frontier.js','src/ground135.js','src/frontier-art.js','src/frontier-care.js','src/return-routes.js','src/field-atlas.js','src/essential-ops.js','src/essential-art.js','src/world-evolution.js','src/world-evolution-art.js','src/coop.js','src/game.js','src/ui.js','src/command-ui.js','src/content-ui.js','src/narrative-ui.js','src/scenario-ui.js','src/squad-ui.js','src/battlefield-ui.js','src/coordination.js','src/coordination-ui.js','src/linecare.js','src/linecare-ui.js','src/recon-art.js','src/recon.js','src/recon-ui.js','src/salvage-ui.js','src/urban-ui.js','src/city-catalogue150.js','src/city-catalogue-ui150.js','src/power-grid-ui.js','src/expeditions-ui.js','src/fieldcraft-ui.js','src/atlas-view.js','src/frontier-ui.js','src/frontier-care-ui.js','src/return-routes-ui.js','src/field-atlas-ui.js','src/essential-ui.js','src/world-evolution-ui.js','src/night-gear.js','src/exploration-125.js','src/visibility146.js','src/actor-presentation.js','src/operations-art.js','src/world-codex-nature.js','src/world-codex-habitat.js','src/road-profiles133.js','src/world-codex-activites.js','src/world-codex-systemes.js','src/equipment-codex134.js','src/biomes-codex135.js','src/world-codex-seed157.js','src/world-codex-3000.js','src/world-codex-actions159.js','src/world-codex.js','src/expansion-kit.js','src/exploration-pack.js','src/survival-pack.js','src/fortification-pack.js','src/companions-pack.js','src/campaign-pack.js','src/defense-pack131.js','src/exploration-pack131.js','src/player-pack131.js','src/world-pack131.js','src/context-operations160.js','src/vertical-siege176.js','src/vertical-citadel175.js','src/chronicles131-data.js','src/chronicles131.js','src/chronicles131-ui.js','src/expansion-ui.js','src/loadout129.js','src/loadout-ui129.js','src/command-presentation129.js','src/departure130.js','src/campaign-intro132.js','src/presentation132.js','src/hero-actions133.js','src/succession133.js','src/succession-ui133.js','src/arsenal134.js','src/arsenal-ui134.js','src/interventions134.js','src/interventions-ui134.js','src/barricades134.js','src/barricades-ui134.js','src/hud135.js','src/vertical-citadel175-render.js','src/vertical-citadel175-ui.js'];
+ const styles = ['styles.css','settings.css','command.css','content.css','narrative.css','squads.css','finish.css','exploration-125.css','night-gear.css','world-codex.css','expansion-ui.css','loadout129.css','command-presentation129.css','departure130.css','chronicles131.css','campaign-intro132.css','presentation132.css','succession-ui133.css','arsenal134.css','interventions134.css','barricades134.css','hud135.css','city-catalogue150.css','vertical-citadel175.css'];
+ const images = ['assets/deadwall-keyart-v2.webp','assets/intro-road132.webp','assets/intro-bastion132.webp','assets/command-room132.webp','assets/loadout-character129.png','assets/loadout-items129.png', ...Object.values(ASSETS).map(asset => asset.url)];
+ const publicFiles = ['index.html',...styles,'manifest.json','sw.js',...scripts,'assets/icon.svg','assets/icon-192.png','assets/icon-512.png',...images];
+diff --git a/scripts/qa-vertical181.mjs b/scripts/qa-vertical181.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6be698163481b16468963a940c69d51144cd73d
+--- /dev/null
++++ b/scripts/qa-vertical181.mjs
+@@ -0,0 +1,73 @@
++/** Prepared construction fixture; one EXISTING native worker, real dispatch/UI and physical delivery. */
++import assert from 'node:assert/strict';
++import {mkdir,writeFile} from 'node:fs/promises';
++import {resolve} from 'node:path';
++import {chromium} from 'playwright';
++import {createGameServer} from './server.mjs';
++const out=resolve(process.env.VERTICAL181_QA_OUT||'/tmp/vertical181-qa');await mkdir(out,{recursive:true});
++const report={scope:'Prepared resources, cleared terrain and two completed Refuge supports. The initial native workforce is preserved. Paid bridge/gun and assignment/recall use actual dossier buttons. The worker is never repositioned after new-game creation: ground path, stairs, bridge, delivery and return use production controllers. Explicit RAF suspension and time steps; not a natural campaign or physical-device benchmark.',checks:[],errors:[]};
++const server=createGameServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
++try {
++ browser=await chromium.launch({headless:true,...(process.env.DEADWALL_BROWSER_EXECUTABLE?{executablePath:process.env.DEADWALL_BROWSER_EXECUTABLE}:{}),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
++ const page=await browser.newPage({viewport:{width:1440,height:900},hasTouch:true});page.on('pageerror',e=>report.errors.push(String(e)));
++ await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
++ await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load',timeout:120000});await page.waitForFunction(()=>window.DEADWALL?.vertical175?.population);
++ await page.evaluate(()=>DEADWALL.startNew('standard','17117'));await page.locator('#campaignIntro132Skip').click();
++ const dossier=()=>page.locator('#vertical175dossier').click(),action=id=>page.locator('#expansionAction-vertical175-'+id).click();
++ const tick=seconds=>page.evaluate(seconds=>{for(let n=0;n<seconds-1e-8;n+=.1)DEADWALL.vertical175.step(Math.min(.1,seconds-n));DEADWALL.render();},seconds);
++ const fixture=await page.evaluate(()=>{
++  const g=DEADWALL,C=DeadwallCore,V=g.vertical175;g.resources={wood:3000,scrap:3000,stone:3000,food:3000,fuel:2000,ammo:100,medicine:20};for(const n of g.world.nodes)n.harvest(n.amount);
++  const def=C.BUILDINGS.lookout2a177;let a,b;
++  for(let x=36;x<54&&!a;x+=2)for(let y=36;y<54&&!a;y+=2){const bx=x+def.size[0]+2;if(!g.world.placement(def,x,y,0).valid||!g.world.placement(def,bx,y,0).valid)continue;
++   if(!g.placeOne('lookout2a177',x,y))continue;a=g.world.atCell(x,y);a.progress=1;a.health=a.maxHealth;
++   if(!g.placeOne('lookout2a177',bx,y))throw Error('Second support refused');b=g.world.atCell(bx,y);b.progress=1;b.health=b.maxHealth;
++  }
++  if(!a||!b)throw Error('No legal cleared support pair');g.refreshMetrics(true);Object.assign(g.player,V.entrance(a));
++  const worker=g.units.find(u=>u.kind==='worker'&&u.carry===0);if(!worker)throw Error('No existing available worker');
++  window.fixture181={a:a.id,b:b.id,worker:worker.id,ids:g.units.map(u=>u.id)};
++  window.shape181=()=>DeadwallVerticalNetwork179.shape({id:1,kind:'link0',a:{site:a.id,level:0},b:{site:b.id,level:0},progress:1,health:1},g.world.buildings,V.presentation().sites);
++  window.move181=(x,y)=>{for(let i=0;i<100&&Math.hypot(g.player.x-x,g.player.y-y)>.03;i++)g.moveFriendly(g.player,x-g.player.x,y-g.player.y);if(Math.hypot(g.player.x-x,g.player.y-y)>.05)throw Error('Native commander path obstructed');g.render();};
++  window.frame181=()=>{const u=g.units.find(u=>u.id===fixture181.worker);g.camera.x=u.x;g.camera.y=u.y-V.population.pose(u).z*C.VerticalCitadel175.projectedHeight;g.camera.zoom=1.25;g.render();};
++  window.ground181=(x,y,range=3)=>{for(let t=0;t<180&&Math.hypot(g.player.x-x,g.player.y-y)>range;t+=.1){g.navigationBudget=20;g.moveUnitToward(g.player,{x,y},.1,136);g.elapsed+=.1;}if(!Number.isFinite(g.player.x)||Math.hypot(g.player.x-x,g.player.y-y)>range+.5)throw Error('Native commander approach obstructed');g.render();};
++  window.read181=()=>{const u=g.units.find(u=>u.id===fixture181.worker);return{id:u.id,x:u.x,y:u.y,health:u.health,carry:u.carry,carryType:u.carryType,pose:V.population.pose(u),ammo:g.resources.ammo,gun:fixture181.gun?V.moduleRef(fixture181.gun).m.ammo:0,ids:g.units.map(u=>u.id)};};
++  window.advance181=(stage,max=220)=>{for(let t=0;t<max;t+=.1){const u=g.units.find(u=>u.id===fixture181.worker),p=V.population.pose(u),q=shape181();
++   if(stage==='stair'&&p.travel&&p.z>.4&&p.z<1.6||stage==='bridge'&&p.bridge!==null&&u.x>q.x*32+16&&u.x<(q.x+q.w)*32-16||stage==='delivery'&&V.moduleRef(fixture181.gun).m.ammo===10||stage==='return'&&!V.population.isAssigned(u.id)){frame181();return read181();}
++   g.navigationBudget=C.STRATEGY_RULES?.pathBudget??20;g.updateUnits(.1);V.step(.1);g.elapsed+=.1;
++  }throw Error('Worker did not reach '+stage+': '+JSON.stringify({body:read181(),staff:V.population.presentation()}));};
++  g.camera.x=(a.x+b.x)/2;g.camera.y=a.y;g.camera.zoom=1;g.render();return{...fixture181,age:g.tier.id};
++ });assert.equal(fixture.age,0);
++ await page.locator('#vertical175access').click();await tick(4);
++ await page.evaluate(()=>{const q=shape181();move181(q.ports[0].x*32,q.ports[0].y*32);});
++ await dossier();await action('group-network');await action('network-build-'+fixture.b+'-0');await tick(35);
++ assert.equal(await page.evaluate(()=>DEADWALL.vertical175.network.presentation().links[0].link.progress),1);
++ await page.evaluate(()=>{const b=DEADWALL.world.buildings.get(fixture181.a);move181(b.x,b.y);});await dossier();await action('group-defense');await action('build-handRifle177');await tick(12);
++ await page.evaluate(()=>{fixture181.gun=DEADWALL.vertical175.presentation().sites.find(s=>s.id===fixture181.a).decks[0].modules[0].id;});
++ await dossier();await action('down');await tick(5);
++ await page.evaluate(()=>{const g=DEADWALL;ground181(g.core().x,g.core().y,120);g.selectBuilding(g.world.buildings.get(fixture181.a));g.render();});
++ const before=await page.evaluate(()=>read181());await dossier();await action('staff-assign-'+fixture.worker);
++ const assigned=await page.evaluate(()=>read181());assert.deepEqual(assigned,before);report.checks.push({assignmentIsNotTeleportOrDebit:true,existingNativeWorker:fixture.worker,workforce:fixture.ids});
++ const stair=await page.evaluate(()=>advance181('stair'));assert.ok(stair.pose.z>0&&stair.pose.z<2);assert.equal(stair.carry,10);assert.equal(stair.ammo,90);assert.deepEqual(stair.ids,fixture.ids);
++ const restoredStair=await page.evaluate(()=>{const g=DEADWALL;if(!g.restoreSave(g.serialize()))throw Error('Stair save refused');frame181();return read181();});assert.deepEqual(restoredStair,stair);report.checks.push({physicalStairWithFiniteBag:stair});await page.screenshot({path:out+'/01-native-worker-stair.png'});
++ const crossing=await page.evaluate(()=>advance181('bridge'));assert.equal(crossing.pose.z,2);assert.equal(crossing.carry,10);assert.equal(crossing.gun,0);
++ const restoredBridge=await page.evaluate(()=>{const g=DEADWALL;if(!g.restoreSave(g.serialize()))throw Error('Personnel bridge save refused');frame181();return read181();});assert.deepEqual(restoredBridge,crossing);report.checks.push({midBridgeSave:crossing});await page.screenshot({path:out+'/02-paid-bridge-courier.png'});
++ const paused=await page.evaluate(()=>{const g=DEADWALL,before=read181();g.paused=true;for(let i=0;i<20;i++){g.updateUnits(.1);g.vertical175.step(.1);}const after=read181();g.paused=false;return{before,after};});assert.deepEqual(paused.before,paused.after);
++ const delivered=await page.evaluate(()=>advance181('delivery'));assert.equal(delivered.gun,10);assert.equal(delivered.carry,0);assert.equal(delivered.ammo,90);assert.deepEqual(delivered.ids,fixture.ids);report.checks.push({actualDelivery:delivered,pauseConservesState:true});await page.screenshot({path:out+'/03-first-physical-delivery.png'});
++ // The courier remains at its genuine delivery location while the commander returns to inspect it in FPS.
++ await page.evaluate(()=>{const g=DEADWALL,entry=g.vertical175.entrance(g.world.buildings.get(fixture181.a));ground181(entry.x,entry.y);});
++ await page.locator('#vertical175access').click();await tick(4);
++ await page.evaluate(()=>{const q=DEADWALL.vertical175.moduleRef(fixture181.gun),p=DeadwallVertical175State.slots(q.b)[q.m.slot];move181((p.x+.7)*32+13,p.y*32);});
++ await dossier();await action('control-'+await page.evaluate(()=>fixture181.gun));
++ await page.evaluate(()=>DEADWALL.render());await page.locator('#vertical175view').click();
++ const fps=await page.evaluate(()=>{const g=DEADWALL,V=g.vertical175,u=g.units.find(u=>u.id===fixture181.worker),a=DeadwallVertical175State.lookAt(V.muzzle(V.moduleRef(fixture181.gun)),{x:u.x/32,y:u.y/32,z:V.population.pose(u).z+1.2});V.aim(a.yaw,a.pitch);g.render();const gl=document.getElementById('vertical175canvas').getContext('webgl');return{view:V.presentation().view,worker:u.id,altitude:V.population.pose(u).z,ammo:V.moduleRef(fixture181.gun).m.ammo,webgl:!!gl,error:gl?.getError()};});
++ assert.deepEqual(fps,{view:'fps',worker:fixture.worker,altitude:2,ammo:10,webgl:true,error:0});report.checks.push({sameDeliveredNativeWorkerInFPS:fps});await page.screenshot({path:out+'/05-native-courier-fps.png'});
++ await page.locator('#vertical175leave').click();await page.evaluate(()=>{const b=DEADWALL.world.buildings.get(fixture181.a);move181(b.x,b.y);});await dossier();await action('down');await tick(5);
++ await page.evaluate(()=>{const g=DEADWALL;ground181(g.core().x,g.core().y,120);});
++ await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{DEADWALL.selectBuilding(DEADWALL.world.buildings.get(fixture181.a));DEADWALL.resize();DEADWALL.render();});await dossier();
++ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/04-mobile-personnel-dossier.png'});await action('staff-recall-'+fixture.worker);
++ const returned=await page.evaluate(()=>advance181('return'));assert.equal(returned.carry,0);assert.equal(returned.pose.z,0);assert.equal(returned.ammo,90);assert.equal(returned.gun,10);assert.deepEqual(returned.ids,fixture.ids);report.checks.push({physicalRecall:returned,mobileOverflow:false});
++ // Capability check only; the earlier six scenarios separately exercise the station WebGL renderer.
++ const gl=await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl'));report.webglAvailable=gl;
++ if(process.env.DEADWALL_REQUIRE_WEBGL==='1')assert.equal(gl,true,'Remote GPU qualification must provide WebGL');
++ assert.deepEqual(report.errors,[]);report.status='passed';
++}catch(e){report.status='failed';report.failure=String(e.stack||e);process.exitCode=1;}
++finally{await writeFile(out+'/browser181-result.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser?.close();await new Promise(r=>server.close(r));}
+diff --git a/scripts/server.mjs b/scripts/server.mjs
+index 6101a15ef42752b534abc2bda78683ce020f3f45..108c5af201fa75d8d2027bfba237832ba366550c 100644
+--- a/scripts/server.mjs
++++ b/scripts/server.mjs
+@@ -4,7 +4,7 @@ import { extname, isAbsolute, relative, resolve } from 'node:path';
+ import { fileURLToPath, pathToFileURL } from 'node:url';
+ 
+ const defaultRoot = fileURLToPath(new URL('..', import.meta.url));
+-const publicFiles = new Set(['index.html', 'styles.css', 'settings.css', 'command.css', 'content.css', 'narrative.css', 'squads.css', 'finish.css', 'exploration-125.css','night-gear.css','world-codex.css','expansion-ui.css','loadout129.css','command-presentation129.css','departure130.css','chronicles131.css','campaign-intro132.css','presentation132.css','succession-ui133.css','arsenal134.css','interventions134.css','barricades134.css','hud135.css','city-catalogue150.css','vertical-citadel175.css', 'manifest.json', 'sw.js', 'src/frontier-specialists.js','src/frontier-places.js','src/settlement-plans.js','src/frontier-geometry.js','src/seed-detail157.js','src/world-variants158.js','src/trap-art159.js','src/structure-art159.js','src/equipment-art159.js','src/actor-actions159.js','src/post-art159.js','src/expedition-sprites159.js','src/seed-detail-art157.js','src/codex3000-live-data.js','src/codex3000-runtime.js','src/region-roadkit.js','src/region-settlements.js','src/codex-context160-data.js','src/codex-context160.js','src/codex-geometry160.js','src/frontier-world.js','src/frontier-state.js','src/frontier-logistics.js','src/field-atlas-state.js','src/essential-content.js','src/essential-state.js','src/world-evolution-state.js','src/core.js','src/vertical-network179.js','src/vertical-citadel175-state.js','src/biomes135.js','src/geography135.js','src/world-spawns131.js','src/world-stream131.js', 'src/scenarios.js', 'src/squads.js', 'src/battlefield.js', 'src/narrative.js', 'src/save.js', 'src/assets136.js','src/building-variants157.js','src/d17-extended-variants157.js','src/d17-art149.js','src/d17-art150.js','src/d17-art152.js','src/vehicle-art152.js','src/render-cache153.js','src/display-quality153.js','src/nature-art153.js','src/world-props-art153.js','src/interior-art153.js','src/context-art160.js','src/art.js', 'src/tactics.js', 'src/profile.js', 'src/world-content.js', 'src/salvage.js','src/urban.js','src/urban-art.js','src/nightwatch.js','src/power-grid.js','src/power-grid-art.js','src/expeditions.js','src/expedition-art.js','src/fieldcraft.js','src/atlas-projection.js','src/field-atlas-art.js','src/atlas-render.js','src/frontier-routing.js','src/frontier-survey.js','src/frontier.js','src/ground135.js','src/frontier-art.js','src/frontier-care.js','src/return-routes.js','src/field-atlas.js','src/essential-ops.js','src/essential-art.js','src/world-evolution.js','src/world-evolution-art.js','src/coop.js','src/game.js', 'src/ui.js', 'src/command-ui.js', 'src/content-ui.js', 'src/narrative-ui.js', 'src/scenario-ui.js', 'src/squad-ui.js', 'src/battlefield-ui.js','src/coordination.js','src/coordination-ui.js','src/linecare.js','src/linecare-ui.js','src/recon-art.js','src/recon.js','src/recon-ui.js','src/salvage-ui.js','src/urban-ui.js','src/city-catalogue150.js','src/city-catalogue-ui150.js','src/power-grid-ui.js','src/expeditions-ui.js','src/fieldcraft-ui.js','src/atlas-view.js','src/frontier-ui.js','src/frontier-care-ui.js','src/return-routes-ui.js','src/field-atlas-ui.js','src/essential-ui.js','src/world-evolution-ui.js','src/night-gear.js','src/exploration-125.js','src/visibility146.js','src/actor-presentation.js','src/operations-art.js','src/world-codex-nature.js','src/world-codex-habitat.js','src/road-profiles133.js','src/world-codex-activites.js','src/world-codex-systemes.js','src/equipment-codex134.js','src/biomes-codex135.js','src/world-codex-seed157.js','src/world-codex-3000.js','src/world-codex-actions159.js','src/world-codex.js','src/expansion-kit.js','src/exploration-pack.js','src/survival-pack.js','src/fortification-pack.js','src/companions-pack.js','src/campaign-pack.js','src/defense-pack131.js','src/exploration-pack131.js','src/player-pack131.js','src/world-pack131.js','src/context-operations160.js','src/vertical-siege176.js','src/vertical-citadel175.js','src/chronicles131-data.js','src/chronicles131.js','src/chronicles131-ui.js','src/expansion-ui.js','src/loadout129.js','src/loadout-ui129.js','src/command-presentation129.js','src/departure130.js','src/campaign-intro132.js','src/presentation132.js','src/hero-actions133.js','src/succession133.js','src/succession-ui133.js','src/arsenal134.js','src/arsenal-ui134.js','src/interventions134.js','src/interventions-ui134.js','src/barricades134.js','src/barricades-ui134.js','src/hud135.js','src/vertical-citadel175-render.js','src/vertical-citadel175-ui.js']);
++const publicFiles = new Set(['index.html', 'styles.css', 'settings.css', 'command.css', 'content.css', 'narrative.css', 'squads.css', 'finish.css', 'exploration-125.css','night-gear.css','world-codex.css','expansion-ui.css','loadout129.css','command-presentation129.css','departure130.css','chronicles131.css','campaign-intro132.css','presentation132.css','succession-ui133.css','arsenal134.css','interventions134.css','barricades134.css','hud135.css','city-catalogue150.css','vertical-citadel175.css', 'manifest.json', 'sw.js', 'src/frontier-specialists.js','src/frontier-places.js','src/settlement-plans.js','src/frontier-geometry.js','src/seed-detail157.js','src/world-variants158.js','src/trap-art159.js','src/structure-art159.js','src/equipment-art159.js','src/actor-actions159.js','src/post-art159.js','src/expedition-sprites159.js','src/seed-detail-art157.js','src/codex3000-live-data.js','src/codex3000-runtime.js','src/region-roadkit.js','src/region-settlements.js','src/codex-context160-data.js','src/codex-context160.js','src/codex-geometry160.js','src/frontier-world.js','src/frontier-state.js','src/frontier-logistics.js','src/field-atlas-state.js','src/essential-content.js','src/essential-state.js','src/world-evolution-state.js','src/core.js','src/vertical-network179.js','src/vertical-population181.js','src/vertical-citadel175-state.js','src/biomes135.js','src/geography135.js','src/world-spawns131.js','src/world-stream131.js', 'src/scenarios.js', 'src/squads.js', 'src/battlefield.js', 'src/narrative.js', 'src/save.js', 'src/assets136.js','src/building-variants157.js','src/d17-extended-variants157.js','src/d17-art149.js','src/d17-art150.js','src/d17-art152.js','src/vehicle-art152.js','src/render-cache153.js','src/display-quality153.js','src/nature-art153.js','src/world-props-art153.js','src/interior-art153.js','src/context-art160.js','src/art.js', 'src/tactics.js', 'src/profile.js', 'src/world-content.js', 'src/salvage.js','src/urban.js','src/urban-art.js','src/nightwatch.js','src/power-grid.js','src/power-grid-art.js','src/expeditions.js','src/expedition-art.js','src/fieldcraft.js','src/atlas-projection.js','src/field-atlas-art.js','src/atlas-render.js','src/frontier-routing.js','src/frontier-survey.js','src/frontier.js','src/ground135.js','src/frontier-art.js','src/frontier-care.js','src/return-routes.js','src/field-atlas.js','src/essential-ops.js','src/essential-art.js','src/world-evolution.js','src/world-evolution-art.js','src/coop.js','src/game.js', 'src/ui.js', 'src/command-ui.js', 'src/content-ui.js', 'src/narrative-ui.js', 'src/scenario-ui.js', 'src/squad-ui.js', 'src/battlefield-ui.js','src/coordination.js','src/coordination-ui.js','src/linecare.js','src/linecare-ui.js','src/recon-art.js','src/recon.js','src/recon-ui.js','src/salvage-ui.js','src/urban-ui.js','src/city-catalogue150.js','src/city-catalogue-ui150.js','src/power-grid-ui.js','src/expeditions-ui.js','src/fieldcraft-ui.js','src/atlas-view.js','src/frontier-ui.js','src/frontier-care-ui.js','src/return-routes-ui.js','src/field-atlas-ui.js','src/essential-ui.js','src/world-evolution-ui.js','src/night-gear.js','src/exploration-125.js','src/visibility146.js','src/actor-presentation.js','src/operations-art.js','src/world-codex-nature.js','src/world-codex-habitat.js','src/road-profiles133.js','src/world-codex-activites.js','src/world-codex-systemes.js','src/equipment-codex134.js','src/biomes-codex135.js','src/world-codex-seed157.js','src/world-codex-3000.js','src/world-codex-actions159.js','src/world-codex.js','src/expansion-kit.js','src/exploration-pack.js','src/survival-pack.js','src/fortification-pack.js','src/companions-pack.js','src/campaign-pack.js','src/defense-pack131.js','src/exploration-pack131.js','src/player-pack131.js','src/world-pack131.js','src/context-operations160.js','src/vertical-siege176.js','src/vertical-citadel175.js','src/chronicles131-data.js','src/chronicles131.js','src/chronicles131-ui.js','src/expansion-ui.js','src/loadout129.js','src/loadout-ui129.js','src/command-presentation129.js','src/departure130.js','src/campaign-intro132.js','src/presentation132.js','src/hero-actions133.js','src/succession133.js','src/succession-ui133.js','src/arsenal134.js','src/arsenal-ui134.js','src/interventions134.js','src/interventions-ui134.js','src/barricades134.js','src/barricades-ui134.js','src/hud135.js','src/vertical-citadel175-render.js','src/vertical-citadel175-ui.js']);
+ const publicAssetTypes = new Set(['.png', '.webp', '.svg', '.jpg', '.jpeg', '.avif', '.woff', '.woff2']);
+ const mime = {
+   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+diff --git a/src/core.js b/src/core.js
+index 25442e8e2cdcb6fa9f9595661a92858b59183124..aad3088e1cee189f4b16742d159cabbefcb0c41d 100644
+--- a/src/core.js
++++ b/src/core.js
+@@ -2372,3 +2372,19 @@ C.FortificationPackRules=Object.freeze({...C.FortificationPackRules,
+   nightAwarenessMetres:5,dayAwarenessMetres:55,routeMemoryNodes:896
+  });
+ })(globalThis);
++
++/* 181: native personnel use their existing bags; physical deliveries never create supplies. */
++(function(root){'use strict';
++ const C=root.DeadwallCore,roles={
++  worker:{label:'Ouvrier de ravitaillement',resource:'ammo',capacity:C.WORKER_RULES.carryCapacity},
++  soldier:{label:'Garde de palier',resource:'ammo',capacity:C.WORKER_RULES.carryCapacity},
++  engineer:{label:'Ingénieur de maintenance',resource:'scrap',capacity:C.WORKER_RULES.carryCapacity},
++  medic:{label:'Secouriste de palier',resource:'medicine',capacity:2}
++ };
++ C.VerticalPopulation181=Object.freeze({roles:Object.freeze(Object.fromEntries(Object.entries(roles).map(([k,v])=>[k,Object.freeze(v)]))),
++  slots:Object.freeze([1,2,3,4,6,8,10,12,16,20,24]),maxMembers:24,loadedSpeed:.75,stairSpeed:1.2,
++  entryTolerance:.10,saveTolerance:.015,separationZ:.75,epsilon:1e-8,depotReach:90,
++  serviceReach:1.4,deliverySeconds:3,waitOffset:1.1,dangerReach:4,medicalSearch:12,
++  guardRange:24,repairRate:10,repairScrapPerHealth:1/30,landingSearch:6,landingStep:.5
++ });
++})(globalThis);
+diff --git a/src/expeditions.js b/src/expeditions.js
+index 03bfba20d1790639a4140cff6fedb392c77e1978..43fa738223cf430b81f99afd0405b7adc8374672 100644
+--- a/src/expeditions.js
++++ b/src/expeditions.js
+@@ -21,7 +21,7 @@
+   const report=(text,ok=true)=>{notice=text;return{ok,reason:text};};
+   function save(text){if(text)g.notify(text);g.save(false);return report(text||'Ordre enregistré.');}
+   function isAssigned(id){ensure();return state.analyst?.id===id;}
+-  function busy(id){const t=g.territories.snapshot();return isAssigned(id)||t.withdrawing.includes(id)||Object.values(t.sectors).some(s=>s.workerId===id)||g.siege.isAssigned(id)||g.infrastructure.isAssigned(id)||g.citadel.isEscort(id)||g.salvage.isAssigned(id);}
++  function busy(id){const t=g.territories.snapshot();return isAssigned(id)||g.vertical175?.population?.isAssigned(id)||t.withdrawing.includes(id)||Object.values(t.sectors).some(s=>s.workerId===id)||g.siege.isAssigned(id)||g.infrastructure.isAssigned(id)||g.citadel.isEscort(id)||g.salvage.isAssigned(id);}
+   function assign(){reconcile();const post=operational('expeditionOffice').find(b=>b.powered&&!b.siegeOffline&&!b.territoryOffline),u=g.units.find(u=>live(u)&&u.kind==='worker'&&!busy(u.id));if(!command()||g.phase!=='calm'||g.workerOrder==='retreat'||!post||!post.powered||state.analyst||!u||!C.canAfford(g.resources,R.analystCost))return report('Bureau alimenté, calme, ouvrier libre et deux rations requis.',false);
+    C.spend(g.resources,R.analystCost);state.analyst={id:u.id,post:post.id,progress:0,returning:false};u.state=u.carry>0?'return':'move';u.navigation=null;u.targetNode=u.targetBuilding=-1;return save('Ouvrier #'+u.id+' affecté au renseignement. Il rejoint son bureau.');}
+   function recall(){ensure();if(!command()||!state.analyst)return false;state.analyst.returning=true;g.save(false);return true;}
+diff --git a/src/game.js b/src/game.js
+index bb46892680f05ce14f275968b63475f90c1c8ca2..a0f0ade46e86eef9b7c6c3d09d4cf276bfec6636 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -1367,7 +1367,9 @@
+       const unitCount=this.units.length,firstUnit=(this.unitUpdateOffset||0)%Math.max(1,unitCount);
+       // Rotate the first claimant so unreachable jobs cannot starve later workers or soldiers of A*.
+       this.unitUpdateOffset=(firstUnit+STRATEGY_RULES.pathQueriesPerUpdate)%Math.max(1,unitCount);
+-      for(let turn=0;turn<unitCount;turn++){const u=this.units[(firstUnit+turn)%unitCount];if(u.dead)continue;u.fireCooldown=Math.max(0,u.fireCooldown-dt);u.think-=dt;
++      for(let turn=0;turn<unitCount;turn++){const u=this.units[(firstUnit+turn)%unitCount];if(u.dead)continue;
++        if(this.vertical175?.population?.updateAssignedUnit(u,dt))continue;
++        u.fireCooldown=Math.max(0,u.fireCooldown-dt);u.think-=dt;
+         if(this.expeditions?.updateAssignedUnit(u,dt))continue;
+         if(this.salvage?.updateAssignedUnit(u,dt))continue;
+         if(this.infrastructure?.updateAssignedUnit(u,dt))continue;
+@@ -2862,7 +2864,7 @@
+  function assign(id){
+    if(g.workerOrder==='retreat')return notify({ok:false,reason:'Le repli général est actif. Rétablissez un ordre de travail avant de détacher une équipe.'});
+    reconcile();const b=post(id),used=new Set([...Object.values(engine.state.sectors).map(s=>s.workerId),...engine.state.withdrawing]);
+-   const worker=g.units.filter(u=>live(u)&&u.kind==='worker'&&!used.has(u.id)&&!g.siege?.isAssigned(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)).sort((a,c)=>distance(a,b||g.player)-distance(c,b||g.player)||a.id-c.id)[0];
++   const worker=g.units.filter(u=>live(u)&&u.kind==='worker'&&!used.has(u.id)&&!g.siege?.isAssigned(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,c)=>distance(a,b||g.player)-distance(c,b||g.player)||a.id-c.id)[0];
+    const r=engine.assign(id,worker?.id,{canCommand:g.canIssueCommand(),workerAvailable:Boolean(worker)});notify(r);if(r.ok){worker.navigation=null;g.save(false);}refresh();return r;
+  }
+  function evacuate(id,confirmed=false){
+@@ -3133,7 +3135,7 @@
+   }
+   function assign(){
+     reconcile();if(!g.canIssueCommand()||g.workerOrder==='retreat')return{ok:false,reason:announce('Reprenez le travail des équipes avant une affectation.')};
+-    const u=g.units.filter(u=>live(u)&&u.kind==='worker'&&!engine.member(u.id)&&!isDetached(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)).sort((a,b)=>a.id-b.id)[0];
++    const u=g.units.filter(u=>live(u)&&u.kind==='worker'&&!engine.member(u.id)&&!isDetached(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,b)=>a.id-b.id)[0];
+     const ok=engine.assign(u?.id,{canCommand:true,available:Boolean(u),slots:freeSlots()});
+     if(ok){u.navigation=null;g.save(false);g.audio?.ui();}
+     return {ok,reason:announce(ok?'Ouvrier affecté : la collecte ordinaire cède la place aux secours.':'Ouvrier libre et poste de secours alimenté requis (deux places par poste).')};
+@@ -3752,7 +3754,7 @@
+   function isAssigned(id){ensure();return engine.state.crew.some(u=>u.id===id);}
+   function unavailable(id){
+     const t=g.territories?.snapshot();
+-    return isAssigned(id)||Boolean(t?.withdrawing?.includes(id)||Object.values(t?.sectors||{}).some(s=>s.workerId===id)||g.siege?.isAssigned(id)||g.citadel?.isEscort(id)||g.salvage?.isAssigned(id)||g.expeditions?.isAssigned(id));
++    return isAssigned(id)||g.vertical175?.population?.isAssigned(id)||Boolean(t?.withdrawing?.includes(id)||Object.values(t?.sectors||{}).some(s=>s.workerId===id)||g.siege?.isAssigned(id)||g.citadel?.isEscort(id)||g.salvage?.isAssigned(id)||g.expeditions?.isAssigned(id));
+   }
+   function reconcile(){ensure();engine.state.crew=engine.state.crew.filter(c=>live(g.units.find(u=>u.id===c.id)));
+     let active=0;const cap=slots();for(const c of engine.state.crew)if(!c.returning&&(g.phase!=='calm'||g.workerOrder==='retreat'||++active>cap))c.returning=true;
+diff --git a/src/salvage.js b/src/salvage.js
+index 2f48ae22109e750281d464425b702b6330bbf2d9..f4952cb15ae978a25fbf1706cfe4248e570973d0 100644
+--- a/src/salvage.js
++++ b/src/salvage.js
+@@ -10,7 +10,7 @@
+   function isAssigned(id){ensure();return state.crews.some(c=>c.id===id);}
+   const structures=()=>[...g.world.buildings.values()].filter(b=>live(b)&&b.completed);
+   function slots(){return Math.min(R.maxCrews,structures().filter(b=>b.type==='warehouse').length*R.perWarehouse);}
+-  function busy(id){const t=g.territories.snapshot();return isAssigned(id)||g.expeditions?.isAssigned(id)||t.withdrawing.includes(id)||Object.values(t.sectors).some(s=>s.workerId===id)||g.siege.isAssigned(id)||g.infrastructure.isAssigned(id)||g.citadel.isEscort(id);}
++  function busy(id){const t=g.territories.snapshot();return isAssigned(id)||g.vertical175?.population?.isAssigned(id)||g.expeditions?.isAssigned(id)||t.withdrawing.includes(id)||Object.values(t.sectors).some(s=>s.workerId===id)||g.siege.isAssigned(id)||g.infrastructure.isAssigned(id)||g.citadel.isEscort(id);}
+   function site(id){return g.dayworks.snapshot().sites.find(s=>s.id===id);}
+   function reconcile(){ensure();for(const c of [...state.crews]){const u=g.units.find(u=>u.id===c.id);if(!live(u)){state.crews.splice(state.crews.indexOf(c),1);state.stats.lost++;jobs.delete(c.id);continue;}}
+    let n=0;for(const c of state.crews)if(!c.returning&&(g.phase!=='calm'||g.workerOrder==='retreat'||!g.world.has('planningOffice')||++n>slots()))c.returning=true;
+diff --git a/src/vertical-citadel175-render.js b/src/vertical-citadel175-render.js
+index 6de44a8b864fcd55a2e60e614fc95b3ff6698e97..20bad4c6c8e66b8b21e169bef26052c36fc080dd 100644
+--- a/src/vertical-citadel175-render.js
++++ b/src/vertical-citadel175-render.js
+@@ -36,14 +36,15 @@
+    ctx.strokeStyle='#c1b383';ctx.lineWidth=4;ctx.beginPath();if(horizontal){ctx.moveTo(x,y+3);ctx.lineTo(x+w,y+3);ctx.moveTo(x,y+h-3);ctx.lineTo(x+w,y+h-3);}else{ctx.moveTo(x+3,y);ctx.lineTo(x+3,y+h);ctx.moveTo(x+w-3,y);ctx.lineTo(x+w-3,y+h);}ctx.stroke();
+    ctx.globalAlpha=1;ctx.fillStyle='#ece1bb';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('LIAISON '+q.link.id+' · '+q.z+' m'+(done?'':' · '+Math.round(q.link.progress*100)+' %'),x+w/2,y-6);ctx.restore();}
+   const player=g.drawPlayer.bind(g);g.drawPlayer=(ctx,...a)=>{const p=V.pose();if(p.z){ctx.save();ctx.translate(0,-p.z*R.projectedHeight);player(ctx,...a);ctx.restore();}else player(ctx,...a);if(V.network.carrying())crate(ctx,g.player.x+12,g.player.y-3,p.z);};
++  const unit=g.drawUnit.bind(g);g.drawUnit=(ctx,u,...args)=>{const p=V.population.pose(u);ctx.save();ctx.translate(0,-p.z*R.projectedHeight);unit(ctx,u,...args);ctx.restore();};
+   const zombie=g.drawZombie.bind(g);g.drawZombie=(ctx,e,...args)=>{const p=V.enemyPose(e);ctx.save();ctx.translate(0,-p.z*R.projectedHeight);zombie(ctx,e,...args);ctx.restore();};
+   const depth=g.depthEntries.bind(g);g.depthEntries=v=>{const entries=depth(v),p=V.pose();if(p.site){const b=g.world.buildings.get(p.site),entry=entries.find(e=>e.entity===g.player);if(b&&entry)entry.depth=b.bottom+.1;}
+-   for(const entry of entries)if(entry.entity&&entry.kind===3){const q=V.enemyPose(entry.entity),b=q.site&&g.world.buildings.get(q.site);if(b&&q.z>0)entry.depth=b.bottom+.05;}
++   for(const entry of entries)if(entry.entity&&(entry.kind===3||entry.kind===2)){const q=entry.kind===3?V.enemyPose(entry.entity):V.population.pose(entry.entity),b=q.site&&g.world.buildings.get(q.site);if(b&&q.z>0)entry.depth=b.bottom+.05;}
+    for(const e of V.presentation().giants){if(!g.visible(e.x,e.y,250,v))continue;entries.push({depth:e.y,id:e.id,kind:9,draw:ctx=>{const d=R.siege.kinds[e.kind],H=d.height*R.projectedHeight,w=d.radius*R.tile;ctx.save();ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(e.x,e.y,w*1.3,w*.45,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=e.windup?'#996b4b':'#665f4a';ctx.fillRect(e.x-w/2,e.y-H,w,H*.65);ctx.fillStyle='#918373';ctx.fillRect(e.x-w*.3,e.y-H-w*.4,w*.6,w*.5);ctx.fillStyle='#434b3c';ctx.fillRect(e.x-w/2,e.y-H*.4,w*.38,H*.4);ctx.fillRect(e.x+w*.12,e.y-H*.4,w*.38,H*.4);if(e.windup){ctx.strokeStyle='#e6b16b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,(d.reach+d.radius)*R.tile,0,Math.PI*2);ctx.stroke();}ctx.fillStyle='#dfc38b';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(d.name,e.x,e.y-H-w*.6);ctx.restore();}});}
+    const network=V.network.presentation();
+    for(const {link,shape:q}of network.links){if(!q)continue;const a=g.world.buildings.get(link.a.site),b=g.world.buildings.get(link.b.site),d=Math.max(a.bottom,b.bottom)+.04;entries.push({depth:d,id:link.id,kind:8,draw:ctx=>bridge(ctx,q)});
+     const entry=entries.find(e=>e.entity===g.player);if(entry&&Math.abs(p.z-q.z)<.01&&g.player.x>=q.x*R.tile&&g.player.x<=(q.x+q.w)*R.tile&&g.player.y>=q.y*R.tile&&g.player.y<=(q.y+q.h)*R.tile)entry.depth=Math.max(entry.depth,d+.1);
+-    for(const e of entries)if(e.entity&&e.kind===3&&V.enemyPose(e.entity).bridge===link.id)e.depth=Math.max(e.depth,d+.06);
++    for(const e of entries)if(e.entity&&((e.kind===3&&V.enemyPose(e.entity).bridge===link.id)||(e.kind===2&&V.population.pose(e.entity).bridge===link.id)))e.depth=Math.max(e.depth,d+.06);
+    }
+    for(const c of network.crates){const b=g.world.buildings.get(c.site);entries.push({depth:b?b.bottom+.09:c.y,id:c.module.id,kind:8,draw:ctx=>crate(ctx,c.x,c.y,c.z)});}
+    entries.sort((a,b)=>a.depth-b.depth||a.kind-b.kind||a.id-b.id);return entries;};
+@@ -83,7 +84,7 @@
+    for(const e of g.zombies)if(visible(e))humanoid(out,e.x/R.tile,e.y/R.tile,e.kind==='crawler'?.6:1.8,e.radius/R.tile,e.facing||0,g.elapsed,false,V.enemyPose(e).z);
+    for(const e of state.giants){if(!visible(e))continue;const d=R.siege.kinds[e.kind];humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,g.elapsed,e.windup>0);}
+    for(const c of V.network.presentation().crates)cube(out,{x:c.x/R.tile-.325,y:c.y/R.tile-.325,z:c.z,w:.65,h:.65,d:.65},[.56,.44,.28]);
+-   for(const u of g.units)if(alive(u))humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,0,0);
++   for(const u of g.units)if(alive(u)&&!u.regionAbsent)humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,g.elapsed,false,V.population.pose(u).z);
+    for(const n of g.world.nodes)if(!n.depleted&&n.amount>0){const x=n.x/R.tile,y=n.y/R.tile;if(n.type==='wood'){cube(out,{x:x-.12,y:y-.12,z:0,w:.24,h:.24,d:2.5},[.35,.27,.17]);cube(out,{x:x-.8,y:y-.8,z:1.8,w:1.6,h:1.6,d:2.2},[.18,.28,.16]);}else cube(out,{x:x-.5,y:y-.5,z:0,w:1,h:1,d:.7},[.40,.42,.34]);}
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(out),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,out.length/6);return !gl.isContextLost();
+   }
+diff --git a/src/vertical-citadel175-state.js b/src/vertical-citadel175-state.js
+index 726d2f53e926d77fea20b6fc3388db4b9b985e21..4107bd79ce958f7e993eb70fb1709e477a2a4cff 100644
+--- a/src/vertical-citadel175-state.js
++++ b/src/vertical-citadel175-state.js
+@@ -4,12 +4,16 @@
+  const N=root.DeadwallVerticalNetwork179||(typeof require==='function'?require('./vertical-network179.js'):null);
+  const copy=x=>JSON.parse(JSON.stringify(x)),finite=(x,a=0,b=Number.MAX_SAFE_INTEGER)=>Number.isFinite(x)&&x>=a&&x<=b;
+  const integer=(x,a=0,b=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
+- const initial=()=>({version:4,sites:[],actor:null,giants:[],lastSiegeWave:0,nextId:1,climbers:[],network:N.initial()});
++ const Population=root.DeadwallVerticalPopulation181||(typeof require==='function'?require('./vertical-population181.js'):null);
++ const initial=()=>({version:5,sites:[],actor:null,giants:[],lastSiegeWave:0,nextId:1,climbers:[],network:N.initial(),population:Population.initial()});
+  function register(){for(const [id,d]of Object.entries(R.bases)){if(C.BUILDINGS[id]&&!C.BUILDINGS[id].vertical175)throw Error('Construction verticale en conflit : '+id);C.BUILDINGS[id]={...d};}}
+  register();
+  const height=(site,level,base)=>base.height+level*R.deckRise;
+  const siteInitial=id=>({id,lift:0,decks:[{progress:1,health:R.deck.health,modules:[]}]});
+  function bounds(b){const d=R.bases[b.type]||C.BUILDINGS[b.type],swap=(b.rotation||0)%2,w=d.size[swap?1:0],h=d.size[swap?0:1];return{x:b.gx,y:b.gy,w,h};}
++ function entrance(b){const q=bounds(b),r=(b.rotation||0)%4,offset=1.1;
++  const p=r===0?{x:q.x+q.w/2,y:q.y+q.h+offset}:r===1?{x:q.x-offset,y:q.y+q.h/2}:r===2?{x:q.x+q.w/2,y:q.y-offset}:{x:q.x+q.w+offset,y:q.y+q.h/2};return{x:p.x*R.tile,y:p.y*R.tile};
++ }
+  const slots=b=>{const q=bounds(b);return [[.23,.23],[.77,.23],[.23,.77],[.77,.77]].map(([x,y])=>({x:q.x+q.w*x,y:q.y+q.h*y}));};
+  function moduleBox(b,m,z){const p=slots(b)[m.slot],d=R.modules[m.kind];return {x:p.x-d.size[0]/2,y:p.y-d.size[1]/2,z,w:d.size[0],h:d.size[1],d:d.range?1.5:2.6};}
+  const mass=s=>s.decks.reduce((v,d,i)=>v+(i?R.deckMass:0)+d.modules.reduce((n,m)=>n+R.modules[m.kind].mass,0),0);
+@@ -25,7 +29,8 @@
+    if(raw.climbers.some(c=>!fields(c,keys)))bad('ancien grimpeur');
+    raw={...raw,version:4,climbers:raw.climbers.map(c=>({...c,level:0,bridge:null,stair:null}))};
+   }
+-  if(!fields(raw,['version','sites','actor','giants','lastSiegeWave','nextId','climbers','network'])||raw.version!==4||!Array.isArray(raw.sites)||raw.sites.length>R.maxSites||!integer(raw.nextId,1)||!integer(raw.lastSiegeWave))bad('format');
++  if(raw?.version===4){if(!fields(raw,['version','sites','actor','giants','lastSiegeWave','nextId','climbers','network']))bad('ancien personnel');raw={...raw,version:5,population:Population.initial()};}
++  if(!fields(raw,['version','sites','actor','giants','lastSiegeWave','nextId','climbers','network','population'])||raw.version!==5||!Array.isArray(raw.sites)||raw.sites.length>R.maxSites||!integer(raw.nextId,1)||!integer(raw.lastSiegeWave))bad('format');
+   if(!Array.isArray(raw.climbers)||raw.climbers.length>C.VerticalSiege176.maxClimbers)bad('grimpeurs');
+   const native=new Map((full?.buildings||[]).map(b=>[b.id,b])),ids=new Set(),moduleIds=new Set();let count=0;
+   for(const s of raw.sites){
+@@ -95,7 +100,8 @@
+     }
+    }
+   }
+-  return copy({...raw,network});
++  const population=Population.normalize(raw.population,full,{...raw,network},{bounds,moduleBox,entrance});
++  return copy({...raw,network,population});
+  }
+  /* Ray/box intersection, distances in metres. Origins inside a solid are blocked. */
+  function rayBox(origin,direction,box,max=Infinity){
+@@ -122,5 +128,5 @@
+   if(c.side===2)return{x:q.x+c.lane,y:q.y+q.h+normal,z};
+   return{x:q.x-normal,y:q.y+c.lane,z};
+  }
+- const api={climbPoint,initial,siteInitial,normalize,register,bounds,slots,moduleBox,mass,height,rayBox,direction,lookAt,totals};root.DeadwallVertical175State=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
++ const api={entrance,climbPoint,initial,siteInitial,normalize,register,bounds,slots,moduleBox,mass,height,rayBox,direction,lookAt,totals};root.DeadwallVertical175State=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ })(globalThis);
+diff --git a/src/vertical-citadel175.js b/src/vertical-citadel175.js
+index bd812328a84f3ea355f3a532b949e64283f7f02e..e16da4d15737a9e7f9f727c1c0aae8a8956bd495 100644
+--- a/src/vertical-citadel175.js
++++ b/src/vertical-citadel175.js
+@@ -8,7 +8,7 @@
+  const angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=C.clamp;
+  function install(g){
+   if(g.vertical175)return g.vertical175;if(!g.expansions)return null;S.register();
+-  let network=null;
++  let network=null,population=null;
+   let state=S.initial(),job=null,travel=null,controlled=null,view='classic',notice='',scanClock=0,personalShot=false,moduleGroup=A.defaultGroup,dismantleReview=null,catalogueAge=null,engineeringReview178=null;
+   const autoTargets=new Map(),wired=new WeakSet(),traces=[],wrap=(key,fn)=>{if(typeof g[key]==='function'){const old=g[key].bind(g);g[key]=(...args)=>fn(old,...args);}};
+   const site=id=>state.sites.find(s=>s.id===id),building=id=>g.world?.buildings.get(id),base=b=>b&&R.bases[b.type];
+@@ -32,9 +32,7 @@
+    const visibleZ=travel?travel.fromZ+(travel.toZ-travel.fromZ)*Math.min(1,travel.elapsed/travel.seconds):z;
+    return{x:g.player?.x||0,y:g.player?.y||0,z:visibleZ,site:a?.site??null,level:a?.level??-1,travel:travel?{kind:travel.kind,progress:travel.elapsed/travel.seconds}:null};
+   }
+-  function entrance(b){const q=S.bounds(b),r=(b.rotation||0)%4,offset=1.1;
+-   const p=r===0?{x:q.x+q.w/2,y:q.y+q.h+offset}:r===1?{x:q.x-offset,y:q.y+q.h/2}:r===2?{x:q.x+q.w/2,y:q.y-offset}:{x:q.x+q.w+offset,y:q.y+q.h/2};return{x:p.x*R.tile,y:p.y*R.tile};
+-  }
++  function entrance(b){return S.entrance(b);}
+   const target=()=>state.actor?building(state.actor.site):base(g.selectedBuilding)?g.selectedBuilding:[...g.world.buildings.values()].filter(b=>base(b)&&live(b)&&dist(g.player,entrance(b))<R.workReach).sort((a,b)=>dist(g.player,a)-dist(g.player,b))[0]||null;
+   function surfaceAt(x,y,z){for(const s of state.sites){const b=building(s.id);if(!live(b)||!b.completed)continue;const q=S.bounds(b);
+    if(x<q.x*R.tile||x>=(q.x+q.w)*R.tile||y<q.y*R.tile||y>=(q.y+q.h)*R.tile)continue;
+@@ -147,12 +145,13 @@
+    const actorBox=(e,r)=>({x:(e.x-r)/R.tile,y:(e.y-r)/R.tile,w:2*r/R.tile,h:2*r/R.tile});
+    if(Math.abs(pose().z-footprint.z)<.1&&overlaps(actorBox(g.player,g.player.radius*.78)))return no('Écartez-vous de la destination avant les travaux.');
+    for(const z of g.zombies)if(live(z)&&Math.abs(siege.enemyPose(z).z-footprint.z)<.1&&overlaps(actorBox(z,z.radius)))return no('Destination occupée par un infecté : sécurisez le palier.');
++   if(population?.occupiesBox(footprint))return no('Destination occupée par le personnel : libérez le palier.');
+    if(network?.reserveConflict(b,level,footprint))return no('Gardez les accès des passerelles et les caisses libres.');
+    return ok('Emprise libre.');
+   }
+   function engineeringQuote178(kind,id,slot){
+    const E=C.VerticalMaintenance178;
+-   if(kind==='removeDeck'&&siege.occupiesDeck(id,(site(id)?.decks.length||1)-1))return no('Un infecté utilise encore cette dalle ou son escalier.');
++   if(kind==='removeDeck'&&(siege.occupiesDeck(id,(site(id)?.decks.length||1)-1)||population?.occupiesDeck(id,(site(id)?.decks.length||1)-1)))return no('Un infecté utilise encore cette dalle ou son escalier.');
+    if(network?.protectedStructure(kind,id))return no('Déposez les liaisons et récupérez les caisses de cette dalle avant son retrait.');
+    if(!can()||busy()||g.player.reload>0)return no('Libérez vos mains avant l’intervention.');
+    let q,object,level,seconds,cost={},refund={},amount=0;
+@@ -367,7 +366,7 @@
+    if(g.hostilePositionClear({x:e.x,y:e.y,radius:d.radius*R.tile,kind:'walker'},nx,ny)){e.x=nx;e.y=ny;}
+   }}
+   function step(dt){if(!Number.isFinite(dt)||dt<=0||g.paused||g.activeOverlay||g.state!=='playing'||g.gameOver)return;
+-   const delta=Math.min(dt,R.step);ensure();network?.step(delta);if(!live(g.player)){state.actor=null;stop('');}
++   const delta=Math.min(dt,R.step);ensure();population?.reconcile();network?.step(delta);if(!live(g.player)){state.actor=null;stop('');}
+    for(const s of [...state.sites])if(!live(building(s.id)))dropSite(s.id,pose().z);
+    travelStep(delta);workStep(delta);scanClock-=delta;let boxes=null;
+    for(const s of state.sites){const b=building(s.id);if(!live(b))continue;for(let level=0;level<s.decks.length;level++)for(const m of s.decks[level].modules){const def=R.modules[m.kind];if(!def.range||m.progress!==1||network?.moduleSuspended(m.id))continue;
+@@ -387,14 +386,18 @@
+    q.m.health-=amount;if(q.m.health<=0){q.s.decks[q.level].modules=q.s.decks[q.level].modules.filter(m=>m.id!==id);if(controlled===id)release();if(job?.object===q.m)job=null;autoTargets.delete(id);g.refreshMetrics(true);notice='Équipement d’étage détruit : '+q.def.name;}return true;
+   }
+   const groundClear=g.friendlyPositionClear.bind(g);
+-  const siege=Siege.create(g,{navigationGraph:()=>network.navigationGraph(),state:()=>state,building,surfaceAt,clearAt,pose,geometry,damageModule,groundLine:g.hostileLineClear.bind(g),notice:message=>{notice=message;}});
+-  network=N.create(g,{bridgeHasInvader:siege.bridgeOccupied,reconcileInvaders:siege.reconcile,S,state:()=>state,can,nativeBusy,pose,surfaceAt,moduleRef,clearFootprint:engineeringClear178,groundLine:g.hostileLineClear.bind(g),fallActor:fallActor179});
++  const siege=Siege.create(g,{unitPose:u=>population?.isAssigned(u?.id)?population.pose(u):null,alliesAt:(id,level)=>population?.unitsAt(id,level)||[],navigationGraph:()=>network.navigationGraph(),state:()=>state,building,surfaceAt,clearAt,pose,geometry,damageModule,groundLine:g.hostileLineClear.bind(g),notice:message=>{notice=message;}});
++  network=N.create(g,{bridgeHasInvader:id=>siege.bridgeOccupied(id)||population?.bridgeOccupied(id),reconcileInvaders:()=>{siege.reconcile();population?.reconcile();},S,state:()=>state,can,nativeBusy,pose,surfaceAt,moduleRef,clearFootprint:engineeringClear178,groundLine:g.hostileLineClear.bind(g),fallActor:fallActor179});
++  const Population=root.DeadwallVerticalPopulation181||(typeof require==='function'?require('./vertical-population181.js'):null);
++  population=Population.create(g,{S,navigation:siege.navigation,state:()=>state,network:()=>network,pose,groundClear,enemyPose:siege.enemyPose,aimPoint,sightQuery,raycast,hit,
++   trace:(from,to)=>{traces.push({from,to,life:R.traceLife});if(traces.length>R.maxTraces)traces.shift();},suspended:id=>network.moduleSuspended(id)||job?.object?.id===id});
++  wrap('damageUnit',(old,u,...args)=>{const result=old(u,...args);if(!live(u))population.reconcile();return result;});
+   wrap('damagePlayer',(old,...args)=>{const result=old(...args);if(!live(g.player)){if(network.carrying())network.dropCargo(true);state.actor=null;stop('');}return result;});
+   wrap('killZombie',(old,z,...args)=>{siege.forget(z.id);return old(z,...args);});
+-  wrap('friendlyPositionClear',(old,e,x,y)=>e===g.player&&state.actor?clearAt(x,y,pose().z,e.radius*.78):old(e,x,y));
++  wrap('friendlyPositionClear',(old,e,x,y)=>e===g.player&&state.actor?clearAt(x,y,pose().z,e.radius*.78):population.isAssigned(e?.id)&&population.pose(e).z>0?clearAt(x,y,population.pose(e).z,e.radius*.78):old(e,x,y));
+   wrap('moveFriendly',(old,e,dx,dy)=>{if(e===g.player&&network.carrying()){dx*=C.VerticalNetwork179.carrySpeed;dy*=C.VerticalNetwork179.carrySpeed;}if(e!==g.player||!state.actor)return old(e,dx,dy);if(travel||controlled!==null)return;const z=pose().z,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(e.radius*.5)));for(let i=0;i<n;i++){if(clearAt(e.x+dx/n,e.y,z))e.x+=dx/n;if(clearAt(e.x,e.y+dy/n,z))e.y+=dy/n;}const s=surfaceAt(e.x,e.y,z);if(s)state.actor={site:s.s.id,level:s.level};});
+-  wrap('workerCanWorkAt',(old,e,t,...args)=>e===g.player&&state.actor?false:old(e,t,...args));
+-  wrap('hostileLineClear',(old,a,b,...args)=>{if(siege.enemyPose(a).z||siege.enemyPose(b).z||(a===g.player||b===g.player)&&pose().z>0)return siege.canMelee(a,b);return old(a,b,...args);});
++  wrap('workerCanWorkAt',(old,e,t,...args)=>(e===g.player&&state.actor)||population.pose(e).z>0||population.pose(t).z>0?false:old(e,t,...args));
++  wrap('hostileLineClear',(old,a,b,...args)=>{if(siege.enemyPose(a).z||siege.enemyPose(b).z||population.pose(a).z||population.pose(b).z||(a===g.player||b===g.player)&&pose().z>0)return siege.canMelee(a,b);return old(a,b,...args);});
+   wrap('zombieCanClimb',(old,e,b)=>base(b)?false:old(e,b));
+   wrap('selectBuild',(old,...args)=>state.actor||network.carrying()?say(no('Redescendez au sol, les mains libres, pour placer une fondation.')):old(...args));
+   wrap('placeOne',(old,type,...args)=>{if(network.carrying()||network.blocksConstruction(type,...args))return false;if(base({type})&&state.sites.length>=R.maxSites)return false;const result=old(type,...args);if(result&&R.bases[type]){ensure();g.refreshMetrics(true);}return result;});
+@@ -407,27 +410,28 @@
+   wrap('shootPlayer',(old,...args)=>{if(network.carrying())return false;personalShot=!!state.actor;try{return old(...args);}finally{personalShot=false;}});
+   wrap('fireFriendly',(old,x,y,yaw,damage,range,...args)=>{if(!personalShot)return old(x,y,yaw,damage,range,...args);const p={x:g.player.x/R.tile,y:g.player.y/R.tile,z:pose().z+R.eyeHeight},to=screenAim(p),a=S.lookAt(p,to),result=raycast(p,a.yaw,a.pitch,range/R.tile);hit(result,damage);traces.push({from:p,to:result.point,life:R.traceLife});if(traces.length>R.maxTraces)traces.shift();});
+   wrap('updateProjectiles',(old,dt)=>{if(state.giants.length)for(const p of g.projectiles){if(p.dead||p.owner!=='friendly')continue;const speed=Math.hypot(p.vx,p.vy),origin={x:p.x/R.tile,y:p.y/R.tile,z:R.eyeHeight},result=raycast(origin,Math.atan2(p.vy,p.vx),0,speed*dt/R.tile);if(result.type==='giant'){hit(result,p.damage);p.dead=true;}}return old(dt);});
+-  wrap('destroyBuilding',(old,b,...args)=>{const z=state.actor?.site===b.id?pose().z:0,result=old(b,...args);if(base(b)&&b.dead){dropSite(b.id,z);network.prune();g.refreshMetrics(true);}return result;});
+-  wrap('structureActionStatus',(old,action,b,...args)=>{if(base(b)&&state.climbers.some(c=>c.site===b.id)&&['demolish','upgrade'].includes(action))return no('Un infecté occupe ce support : sécurisez les paliers.');if(base(b)&&network.load(b.id)>0&&['demolish','upgrade'].includes(action))return no('Retirez les passerelles avant de modifier leur support.');if(base(b)&&site(b.id)&&(site(b.id).decks.length>1||site(b.id).decks.some(d=>d.modules.length)||site(b.id).lift||state.actor?.site===b.id)&&['demolish','upgrade'].includes(action))return no('Support occupé : ses étages ne peuvent pas être démontés par l’outil au sol.');return old(action,b,...args);});
++  wrap('destroyBuilding',(old,b,...args)=>{const z=state.actor?.site===b.id?pose().z:0,heights=new Map(g.units.filter(u=>population.isAssigned(u.id)).map(u=>[u.id,population.pose(u).z])),result=old(b,...args);if(base(b)&&b.dead){population.reconcile(heights);dropSite(b.id,z);network.prune();g.refreshMetrics(true);}return result;});
++  wrap('structureActionStatus',(old,action,b,...args)=>{if(base(b)&&(state.climbers.some(c=>c.site===b.id)||state.population.members.some(m=>m.site===b.id))&&['demolish','upgrade'].includes(action))return no('Un acteur occupe ce support : évacuez les paliers.');if(base(b)&&network.load(b.id)>0&&['demolish','upgrade'].includes(action))return no('Retirez les passerelles avant de modifier leur support.');if(base(b)&&site(b.id)&&(site(b.id).decks.length>1||site(b.id).decks.some(d=>d.modules.length)||site(b.id).lift||state.actor?.site===b.id)&&['demolish','upgrade'].includes(action))return no('Support occupé : ses étages ne peuvent pas être démontés par l’outil au sol.');return old(action,b,...args);});
+   wrap('update',(old,dt)=>{const result=old(dt);step(dt);return result;});
+   wrap('returnToMenu',(old,...args)=>{stop('');return old(...args);});
+   wrap('onEscape',(old,...args)=>{if(busy()){stop();return;}return old(...args);});
+   function overview(){const b=target(),s=b&&site(b.id),p=pose(),c=catalogue(catalogueAge??g.tier.id);return{summary:A.ages[g.tier.id].theme+' · ouvrages reliés aux stocks et à l’électricité de D-17.',message:notice,
+-   rows:[network.overview(),{label:'Catalogue consulté',value:c.name+' · '+c.height+' m'},{label:'Nouveaux ouvrages',value:c.supports.map(b=>b.name).join(' ; ')},{label:'Nouveaux équipements',value:c.modules.map(m=>m.name).join(' ; ')},{label:'Âge',value:C.CITY_TIERS[g.tier.id].name},{label:'Plafond des nouveaux étages',value:A.ages[g.tier.id].height+' m'},{label:'Dossier',value:moduleGroup},{label:'Altitude',value:p.z.toFixed(1)+' m'},{label:'Support',value:b?.def.name||'Approchez une entrée ou sélectionnez une fondation'},{label:'Charge',value:s?supportMass(s).toFixed(1)+' / '+base(b).capacity:'—'},{label:'Paliers',value:s?s.decks.filter(d=>d.progress===1).length:'—'},{label:'Grimpeurs',value:state.climbers.length+' / '+C.VerticalSiege176.maxClimbers},{label:'Accès',value:s?.lift===1?'Escalier + ascenseur alimenté selon le réseau':'Escalier intérieur'},{label:'Travail',value:job?job.kind:travel?travel.kind:controlled!==null?'Affût manuel':'Aucun'}]};}
++   rows:[population.overview(),network.overview(),{label:'Catalogue consulté',value:c.name+' · '+c.height+' m'},{label:'Nouveaux ouvrages',value:c.supports.map(b=>b.name).join(' ; ')},{label:'Nouveaux équipements',value:c.modules.map(m=>m.name).join(' ; ')},{label:'Âge',value:C.CITY_TIERS[g.tier.id].name},{label:'Plafond des nouveaux étages',value:A.ages[g.tier.id].height+' m'},{label:'Dossier',value:moduleGroup},{label:'Altitude',value:p.z.toFixed(1)+' m'},{label:'Support',value:b?.def.name||'Approchez une entrée ou sélectionnez une fondation'},{label:'Charge',value:s?supportMass(s).toFixed(1)+' / '+base(b).capacity:'—'},{label:'Paliers',value:s?s.decks.filter(d=>d.progress===1).length:'—'},{label:'Grimpeurs',value:state.climbers.length+' / '+C.VerticalSiege176.maxClimbers},{label:'Accès',value:s?.lift===1?'Escalier + ascenseur alimenté selon le réseau':'Escalier intérieur'},{label:'Travail',value:job?job.kind:travel?travel.kind:controlled!==null?'Affût manuel':'Aucun'}]};}
+   function actions(){const b=target(),s=b&&site(b.id),result=[],age=catalogueAge??g.tier.id;
+    for(const [dir,label]of [[-1,'Catalogue : âge précédent'],[1,'Catalogue : âge suivant']])if(age+dir>=0&&age+dir<C.CITY_TIERS.length)result.push({id:'catalogue-'+dir,label,close:false,run:()=>{catalogueAge=age+dir;return ok('Consultation uniquement ; aucun âge débloqué et aucune ressource dépensée.');}});
+-   if(!s){result.push(...network.actions());return result;}
++   if(!s){result.push(...network.actions(),...population.actions(null));return result;}
+    const add=(id,label,run,description='')=>result.push({id,label,run,description,close:true});
+-   if(!state.actor){add('up','Monter par l’escalier intérieur',()=>access(b.id,0));result.push(...network.actions());}
++   if(!state.actor){add('up','Monter par l’escalier intérieur',()=>access(b.id,0));result.push(...network.actions(),...population.actions(b.id,0));}
+    else{
+     add('down','Descendre au palier inférieur',()=>access(b.id,state.actor.level>0?state.actor.level-1:-1));
+     if(s.decks[state.actor.level+1]?.progress===1)add('next','Monter au palier supérieur',()=>access(b.id,state.actor.level+1));
+     if(s.lift===1){add('lift-ground','Ascenseur : rez-de-chaussée',()=>access(b.id,-1,'lift'));if(s.decks[state.actor.level+1]?.progress===1)add('lift-up','Ascenseur : palier supérieur',()=>access(b.id,state.actor.level+1,'lift'));}
+     add('deck','Financer une dalle supplémentaire (+6 m)',()=>buildDeck(b.id),C.resourceText(R.deck.cost));add('lift','Installer l’ascenseur',()=>buildLift(b.id),C.resourceText(R.lift.cost));add('resume','Reprendre le chantier financé',()=>resume(b.id));
+-    for(const [group,label]of [['defense','Défenses et éclairage'],['civil','Vie et production'],['service','Entretien et soins'],['network','Liaisons et transport']])result.push({id:'group-'+group,label,close:false,run:()=>{moduleGroup=group;dismantleReview=null;return ok(label);}});
++    for(const [group,label]of [['population','Personnel et ravitaillement'],['defense','Défenses et éclairage'],['civil','Vie et production'],['service','Entretien et soins'],['network','Liaisons et transport']])result.push({id:'group-'+group,label,close:false,run:()=>{moduleGroup=group;dismantleReview=null;return ok(label);}});
+     const deck=s.decks[state.actor.level],free=[0,1,2,3].find(slot=>!deck.modules.some(m=>m.slot===slot));
+     if(moduleGroup==='network')result.push(...network.actions());
+-    if(free!==undefined&&moduleGroup!=='service'&&moduleGroup!=='network')for(const [kind,d]of Object.entries(R.modules).filter(([,d])=>d.tier<=g.tier.id&&(moduleGroup==='defense'?d.range||d.light:!d.range&&!d.light)))add('build-'+kind,'Installer : '+d.name,()=>buildModule(kind,free,b.id),C.resourceText(d.cost)+(d.manualOnly?' · manuel, sans courant':'')+' · '+d.mass+' charge · emplacement '+(free+1));
++    if(moduleGroup==='population')result.push(...population.actions(b.id,state.actor.level));
++    if(free!==undefined&&moduleGroup!=='service'&&moduleGroup!=='network'&&moduleGroup!=='population')for(const [kind,d]of Object.entries(R.modules).filter(([,d])=>d.tier<=g.tier.id&&(moduleGroup==='defense'?d.range||d.light:!d.range&&!d.light)))add('build-'+kind,'Installer : '+d.name,()=>buildModule(kind,free,b.id),C.resourceText(d.cost)+(d.manualOnly?' · manuel, sans courant':'')+' · '+d.mass+' charge · emplacement '+(free+1));
+     if(moduleGroup==='service'){
+      if(state.actor.level>0&&deck.health<R.deck.health)add('repair-deck','Réparer la dalle actuelle',()=>engineering178('repairDeck',b.id),'Paiement final ; aucune construction supplémentaire.');
+      const structureAction=(operation,id,label,description)=>result.push({id,label:engineeringReview178?.kind===operation&&engineeringReview178.id===b.id?'CONFIRMER : '+label:label,close:true,run:()=>engineering178(operation,b.id,undefined,engineeringReview178?.kind===operation&&engineeringReview178.id===b.id),description});
+@@ -447,11 +451,14 @@
+    }
+    if(busy())add('cancel','Interrompre / rendre le contrôle',()=>stop());return result;
+   }
+-  const api={network,engineeringQuote178,relocateModule:(id,slot)=>engineering178('relocate',id,slot),dismantleTopDeck:(id=state.actor?.site,confirm=false)=>engineering178('removeDeck',id,undefined,confirm),dismantleLift:(id=state.actor?.site,confirm=false)=>engineering178('removeLift',id,undefined,confirm),repairDeck:(id=state.actor?.site)=>engineering178('repairDeck',id),cancelModuleProject:(id,confirm=false)=>engineering178('cancelModule',id,undefined,confirm),catalogue,productionPlans,maintenanceQuote,repairModule,useMedical,dismantleModule,groundObstruction,screenAim,pose,entrance,target,surfaceAt,clearAt,accessQuote,access,moduleQuote,buildModule,deckQuote,buildDeck,buildLift,resume,reload,possess,release,setView,aim,fire,raycast,geometry,giantBox,step,overview,actions,busy,stop,sightQuery,aimPoint,
+-   prepareSiege:siege.prepare,updateClimber:siege.update,enemyPose:siege.enemyPose,pressure:siege.pressure,damageModule,aboveGate:(e,b)=>(e===g.player?pose().z:siege.enemyPose(e).z)>=(base(b)?.gateClearance||Infinity),hasActiveSiege:()=>state.giants.length>0,snapshot:()=>copy(state),presentation:()=>({sites:state.sites,giants:state.giants,traces,controlled,view,job:job?{kind:job.kind,seconds:job.seconds,elapsed:job.elapsed}:network.jobState(),notice:network.presentation().notice||notice}),moduleRef,muzzle};g.vertical175=Object.freeze(api);
++  const api={population,network,engineeringQuote178,relocateModule:(id,slot)=>engineering178('relocate',id,slot),dismantleTopDeck:(id=state.actor?.site,confirm=false)=>engineering178('removeDeck',id,undefined,confirm),dismantleLift:(id=state.actor?.site,confirm=false)=>engineering178('removeLift',id,undefined,confirm),repairDeck:(id=state.actor?.site)=>engineering178('repairDeck',id),cancelModuleProject:(id,confirm=false)=>engineering178('cancelModule',id,undefined,confirm),catalogue,productionPlans,maintenanceQuote,repairModule,useMedical,dismantleModule,groundObstruction,screenAim,pose,entrance,target,surfaceAt,clearAt,accessQuote,access,moduleQuote,buildModule,deckQuote,buildDeck,buildLift,resume,reload,possess,release,setView,aim,fire,raycast,geometry,giantBox,step,overview,actions,busy,stop,sightQuery,aimPoint,
++   prepareSiege:siege.prepare,updateClimber:siege.update,enemyPose:siege.enemyPose,pressure:siege.pressure,damageModule,aboveGate:(e,b)=>(e===g.player?pose().z:population.isAssigned(e?.id)?population.pose(e).z:siege.enemyPose(e).z)>=(base(b)?.gateClearance||Infinity),hasActiveSiege:()=>state.giants.length>0,snapshot:()=>{population.reconcile();return copy(state);},presentation:()=>({sites:state.sites,giants:state.giants,traces,controlled,view,job:job?{kind:job.kind,seconds:job.seconds,elapsed:job.elapsed}:network.jobState(),notice:network.presentation().notice||notice}),moduleRef,muzzle};g.vertical175=Object.freeze(api);
+   g.expansions.register({id:'vertical175',title:'Citadelle verticale',validate:S.normalize,snapshot:api.snapshot,overview,actions,busy:()=>busy()||network.carrying(),
+-   restore:raw=>{state=S.normalize(raw);network.reset();siege.reset();autoTargets.clear();stop('');ensure();g.refreshMetrics(true);},reset:()=>{catalogueAge=null;moduleGroup=A.defaultGroup;state=S.initial();network.reset();siege.reset();stop('');traces.length=0;autoTargets.clear();scanClock=0;}});
+-  wrap('restoreSave',(old,raw)=>{const p=raw?.player?{x:raw.player.x,y:raw.player.y}:null,result=old(raw);if(result!==false&&state.actor&&p){g.player.x=p.x;g.player.y=p.y;}return result;});
++   restore:raw=>{state=S.normalize(raw);network.reset();siege.reset();population.reset();autoTargets.clear();stop('');ensure();g.refreshMetrics(true);},reset:()=>{catalogueAge=null;moduleGroup=A.defaultGroup;state=S.initial();network.reset();siege.reset();population.reset();stop('');traces.length=0;autoTargets.clear();scanClock=0;}});
++  wrap('restoreSave',(old,raw)=>{const p=raw?.player?{x:raw.player.x,y:raw.player.y}:null,positions=new Map((raw?.units||[]).map(u=>[u.id,{x:u.x,y:u.y}])),result=old(raw);
++   // Native ground collision repair runs during restoration. Only AFTER transactional validation,
++   // restore the exact positions of supported native personnel; a floor is not a ground wall.
++   if(result!==false){if(state.actor&&p){g.player.x=p.x;g.player.y=p.y;}for(const m of state.population.members)if(m.site!==null){const u=g.units.find(u=>u.id===m.id),saved=positions.get(m.id);if(u&&saved){u.x=saved.x;u.y=saved.y;}}}return result;});
+   ensure();return api;
+  }
+  const api={install};root.DeadwallVerticalCitadel175=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root.DEADWALL&&root.document)install(root.DEADWALL);
+diff --git a/src/vertical-population181.js b/src/vertical-population181.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..1311f49cda9cdcea6fcd6324a92b1ba2baf538f1
+--- /dev/null
++++ b/src/vertical-population181.js
+@@ -0,0 +1,404 @@
++/* Existing survivors, inventories and navigation; no generated workforce or supplies. */
++(function (root) {
++  'use strict';
++  const C = root.DeadwallCore || (typeof require === 'function' ? require('./core.js') : null);
++  const R = C.VerticalCitadel175, P = C.VerticalPopulation181;
++  const N = root.DeadwallVerticalNetwork179 || (typeof require === 'function' ? require('./vertical-network179.js') : null);
++  const copy = value => JSON.parse(JSON.stringify(value));
++  const live = value => value && !value.dead && value.health > 0;
++  const address = value => value.site + ':' + value.level;
++  const finite = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
++  const integer = (value, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(value) && value >= min && value <= max;
++  const fields = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
++  const initial = () => ({ version: 1, members: [] });
++  const floorZ = (building, level) => level < 0 ? 0 : R.bases[building.type].height + level * R.deckRise;
++  function point(building, level, S) {
++    if (level < 0) return S.entrance(building);
++    const q = S.bounds(building);
++    return { x: (q.x + q.w / 2) * R.tile, y: (q.y + q.h / 2) * R.tile };
++  }
++  function occupiedElsewhere(full) {
++    return new Set([
++      ...(full.territories?.withdrawing || []),
++      ...Object.values(full.territories?.sectors || {}).map(s => s.workerId),
++      ...(full.siege?.crew || []).map(s => s.id),
++      ...(full.infrastructure?.crew || []).map(s => s.id),
++      ...(full.salvage?.crews || []).map(s => s.id),
++      ...(full.citadel?.calls || []).filter(s => ['follow', 'hold', 'return'].includes(s.status)).map(s => s.unitId),
++      full.expeditions?.analyst?.id
++    ].filter(Number.isSafeInteger));
++  }
++  function normalize(raw, full, vertical, S) {
++    if (raw === undefined) return initial();
++    const bad = reason => { throw Error('Personnel vertical invalide : ' + reason); };
++    if (!fields(raw, ['version', 'members']) || raw.version !== 1 || !Array.isArray(raw.members) || raw.members.length > P.maxMembers) bad('registre');
++    const units = new Map((full?.units || []).map(u => [u.id, u]));
++    const buildings = new Map((full?.buildings || []).map(b => [b.id, b]));
++    const sites = new Map((vertical?.sites || []).map(s => [s.id, s]));
++    const ids = new Set(), busy = full ? occupiedElsewhere(full) : new Set();
++    const validFloor = p => p && integer(p.site, 1) && integer(p.level, 0, R.maxDecks - 1) && (!full || buildings.get(p.site)?.progress === 1 && sites.get(p.site)?.decks[p.level]?.progress === 1);
++    for (const m of raw.members) {
++      if (!fields(m, ['id', 'home', 'site', 'level', 'bridge', 'travel', 'mode', 'recalled']) || !integer(m.id, 1) || ids.has(m.id) || typeof m.recalled !== 'boolean' || !['supply', 'outbound', 'duty', 'return'].includes(m.mode)) bad('affectation');
++      ids.add(m.id);
++      if(m.recalled&&m.mode!=='return'||m.site!==null&&m.mode==='supply'||m.travel!==null&&m.mode==='duty'||m.bridge!==null&&m.mode==='duty')bad('phase d’affectation');
++      if (m.home !== null && (!fields(m.home, ['site', 'level']) || !validFloor(m.home))) bad('destination');
++      if (m.home === null && (!m.recalled || m.mode !== 'return')) bad('destination absente');
++      if (m.site === null ? m.level !== -1 || m.bridge !== null || m.travel !== null || m.mode === 'duty' : !integer(m.site, 1) || !integer(m.level, -1, R.maxDecks - 1)) bad('palier');
++      if (m.bridge !== null && (!integer(m.bridge, 1) || m.site === null || m.level < 0 || m.travel !== null)) bad('passerelle');
++      const b = buildings.get(m.site), u = units.get(m.id);
++      if (full && (!u || !live(u) || !P.roles[u.kind] || busy.has(m.id))) bad('survivant absent ou déjà affecté');
++      if (full) {
++        const role = P.roles[u.kind];
++        if (u.carry > role.capacity + P.epsilon || u.carryType !== null && u.carryType !== role.resource || role.resource === 'ammo' && !Number.isSafeInteger(u.carry)) bad('fournitures portées');
++        if (m.site !== null && (!b || b.progress !== 1 || !sites.has(m.site))) bad('support absent');
++      }
++      if (m.travel !== null) {
++        const t = m.travel;
++        if (!fields(t, ['from', 'to', 'progress', 'startX', 'startY']) || m.site === null || m.bridge !== null || !integer(t.from, -1, R.maxDecks - 1) || !integer(t.to, -1, R.maxDecks - 1) || Math.abs(t.to - t.from) !== 1 || m.level !== t.from || !finite(t.progress, 0, 1) || !finite(t.startX, 0, C.WORLD_SIZE) || !finite(t.startY, 0, C.WORLD_SIZE)) bad('escalier');
++        if (full) {
++          for (const level of [t.from, t.to]) if (level >= 0 && !validFloor({ site: m.site, level })) bad('palier d’escalier');
++          const start = point(b, t.from, S), end = point(b, t.to, S);
++          if (Math.hypot(start.x - t.startX, start.y - t.startY) > P.entryTolerance * R.tile + P.epsilon) bad('entrée d’escalier');
++          if (Math.hypot(u.x - (t.startX + (end.x - t.startX) * t.progress), u.y - (t.startY + (end.y - t.startY) * t.progress)) > P.saveTolerance * R.tile) bad('position dans l’escalier');
++        }
++      } else if (m.site !== null) {
++        if (!validFloor(m)) bad('étage non construit');
++        if (full) {
++          const radius = C.SURVIVORS[u.kind].radius * C.VerticalRouting180.bodyRadiusFactor / R.tile;
++          const refs = [{ site: m.site, level: m.level }];
++          let bridge = null;
++          if (m.bridge !== null) {
++            bridge = vertical.network.links.find(l => l.id === m.bridge && l.progress === 1 && l.health > 0 && [l.a, l.b].some(p => address(p) === address(m)));
++            if (!bridge) bad('liaison absente');
++            refs.push(...[bridge.a, bridge.b].filter(p => p.site !== m.site));
++          }
++          if (!N.insideFloor(m, u, buildings, vertical.sites, radius) && !(bridge && N.onBridge({ ...vertical.network, cargo: null, links: [bridge] }, m, u, buildings, vertical.sites, radius))) bad('survivant hors sol porteur');
++          for (const ref of refs) for (const module of sites.get(ref.site).decks[ref.level].modules) {
++            const box = S.moduleBox(buildings.get(ref.site), module, 0), x = u.x / R.tile, y = u.y / R.tile;
++            if (x + radius > box.x && x - radius < box.x + box.w && y + radius > box.y && y - radius < box.y + box.h) bad('survivant dans un équipement');
++          }
++        }
++      }
++    }
++    return copy(raw);
++  }
++  function create(g, h) {
++    const S = h.S, nav = h.navigation;
++    const members = () => h.state().population.members;
++    const member = id => members().find(m => m.id === id);
++    const unit = id => g.units.find(u => u.id === id);
++    const building = id => g.world.buildings.get(id);
++    const site = id => h.state().sites.find(s => s.id === id);
++    const validFloor = p => p && live(building(p.site)) && building(p.site).completed && site(p.site)?.decks[p.level]?.progress === 1;
++    const running = () => g.state === 'playing' && !g.paused && !g.gameOver && !g.activeOverlay && !g.frontier?.active();
++    const commanded = () => g.expansions.canAct() && !g.frontier?.active();
++    const statuses = new Map(), services = new Map();
++    let notice = '';
++    function report(ok, reason) { notice = reason; g.notify?.(reason, ok ? 'good' : 'danger'); return { ok, reason }; }
++    function pose(u) {
++      const m = u && member(u.id), b = m && building(m.site);
++      if (!m || !b) return { z: 0, site: null, level: -1, bridge: null, travel: null };
++      const z = m.travel ? floorZ(b, m.travel.from) + (floorZ(b, m.travel.to) - floorZ(b, m.travel.from)) * m.travel.progress : floorZ(b, m.level);
++      return { z, site: m.site, level: m.level, bridge: m.bridge, travel: m.travel ? copy(m.travel) : null };
++    }
++    function detached(id) {
++      const t = g.territories?.snapshot();
++      return !!(g.expeditions?.isAssigned(id) || g.salvage?.isAssigned(id) || g.infrastructure?.isAssigned(id) || g.siege?.isAssigned(id) || g.citadel?.isEscort(id) || t?.withdrawing?.includes(id) || Object.values(t?.sectors || {}).some(s => s.workerId === id));
++    }
++    function assign(id, siteId, level = 0) {
++      const u = unit(id), home = { site: siteId, level };
++      if (!commanded() || !live(u) || !P.roles[u.kind] || u.regionAbsent || !integer(siteId, 1) || !integer(level, 0, R.maxDecks - 1) || !validFloor(home)) return report(false, 'Survivant présent et palier achevé requis.');
++      if (g.workerOrder === 'retreat' || u.kind === 'soldier' && g.squads?.groups[u.squad]?.order === 'retreat') return report(false, 'Le repli doit être levé avant cette affectation.');
++      if (member(id) || detached(id) || u.carry > 0) return report(false, 'Ce survivant est déjà affecté ou porte une récolte.');
++      if (members().length >= P.slots[g.tier.id]) return report(false, 'Capacité de personnel vertical atteinte pour cet âge.');
++      members().push({ id, home, site: null, level: -1, bridge: null, travel: null, mode: 'supply', recalled: false });
++      u.navigation = null; u.state = 'move'; u.targetNode = u.targetBuilding = u.targetUnit = -1;
++      return report(true, 'Survivant affecté : retrait des fournitures au centre, puis trajet physique vers le palier.');
++    }
++    function retask(id, siteId, level = 0) {
++      const m = member(id), home = { site: siteId, level };
++      if (!commanded() || !m || m.recalled || !integer(siteId, 1) || !integer(level, 0, R.maxDecks - 1) || !validFloor(home)) return report(false, 'Personnel actif et destination construite requis.');
++      m.home = home; if (m.mode === 'duty') m.mode = 'outbound'; services.delete(id); nav.forget(id);
++      return report(true, 'Nouvelle affectation : les ponts et escaliers existants seront empruntés.');
++    }
++    function recall(id) {
++      const m = member(id); if (!commanded() || !m) return report(false, 'Affectation introuvable.');
++      m.recalled = true; m.mode = 'return'; services.delete(id); nav.forget(id);
++      return report(true, 'Retour demandé : débarquement sûr, descente puis restitution au centre.');
++    }
++    function remove(id) {
++      h.state().population.members = members().filter(m => m.id !== id);
++      statuses.delete(id); services.delete(id); nav.forget(id);
++      const u = unit(id); if (u) { u.navigation = null; u.state = u.carry > 0 ? 'return' : 'idle'; u.think = 0; u.supportActive = false; }
++    }
++    function traffic(u, x, y, z) {
++      const radius = u.radius * C.VerticalRouting180.bodyRadiusFactor;
++      for (const other of g.units) {
++        if (other === u || !live(other) || !member(other.id)) continue;
++        const p = pose(other);
++        if (Math.abs(p.z - z) < P.separationZ && Math.hypot(other.x - x, other.y - y) < radius + other.radius * C.VerticalRouting180.bodyRadiusFactor) return false;
++      }
++      const player = h.pose();
++      return !live(g.player) || Math.abs(player.z - z) >= P.separationZ || Math.hypot(g.player.x - x, g.player.y - y) >= radius + g.player.radius * C.VerticalRouting180.bodyRadiusFactor;
++    }
++    function clear(u, m, x, y) {
++      const z = floorZ(building(m.site), m.level);
++      return nav.walkable(m, x / R.tile, y / R.tile, u.radius * C.VerticalRouting180.bodyRadiusFactor / R.tile) && traffic(u, x, y, z);
++    }
++    function walk(u, m, goals, stamp, dt) {
++      const z = floorZ(building(m.site), m.level);
++      const speed = u.speed / R.tile * (u.carry > 0 ? P.loadedSpeed : 1);
++      return nav.walk(u, m, goals, 'allied:' + stamp, dt, speed, p => traffic(u, p.x * R.tile, p.y * R.tile, z));
++    }
++    function graph() { return h.network().navigationGraph(); }
++    function search(from, accept, net = graph()) {
++      const start = address(from), queue = [start], previous = new Map([[start, null]]);
++      if (!net.nodes.has(start)) return null;
++      for (let i = 0; i < queue.length && queue.length <= C.VerticalNetwork179.routeNodeLimit; i++) {
++        const key = queue[i], node = net.nodes.get(key);
++        if (accept(node)) {
++          let cursor = key, first = null;
++          while (previous.get(cursor)) { const step = previous.get(cursor); first = step.edge; cursor = step.from; }
++          return { node, first };
++        }
++        for (const edge of net.edges.get(key) || []) if (!previous.has(address(edge.to))) { previous.set(address(edge.to), { from: key, edge }); queue.push(address(edge.to)); }
++      }
++      return null;
++    }
++    function entryFor(from, u) {
++      const net = graph(), core = g.core(), start = address(from);
++      if (!core || !net.nodes.has(start)) return null;
++      const queue = [start], visited = new Set(queue), candidates = [];
++      for (let i = 0; i < queue.length && queue.length <= C.VerticalNetwork179.routeNodeLimit; i++) {
++        const key = queue[i], node = net.nodes.get(key);
++        if (node.level === 0) { const p = S.entrance(building(node.site)); if (!u || h.groundClear(u, p.x, p.y)) candidates.push(node); }
++        for (const edge of net.edges.get(key) || []) if (!visited.has(address(edge.to))) { visited.add(address(edge.to)); queue.push(address(edge.to)); }
++      }
++      candidates.sort((a, b) => {
++        const pa = S.entrance(building(a.site)), pb = S.entrance(building(b.site));
++        return Math.hypot(pa.x - core.x, pa.y - core.y) - Math.hypot(pb.x - core.x, pb.y - core.y) || a.site - b.site;
++      });
++      return candidates[0] || null;
++    }
++    function beginStair(u, m, to) {
++      const b = building(m.site), start = point(b, m.level, S), destination = point(b, to, S);
++      if (Math.hypot(u.x - start.x, u.y - start.y) > P.entryTolerance * R.tile) return false;
++      if (to >= 0 && (!validFloor({ site: m.site, level: to }) || !clear(u, { ...m, level: to }, destination.x, destination.y))) return false;
++      if (to < 0 && !h.groundClear(u, destination.x, destination.y)) return false;
++      // A single resident reserves a stair shaft until reaching its next landing.
++      if (members().some(other => other !== m && other.site === m.site && other.travel)) return false;
++      m.travel = { from: m.level, to, progress: 0, startX: u.x, startY: u.y }; nav.forget(u.id); return true;
++    }
++    function stair(u, m, dt) {
++      const b = building(m.site), t = m.travel; if (!live(b) || !b.completed) { fall(u, m); return; }
++      const end = point(b, t.to, S), rise = Math.abs(floorZ(b, t.to) - floorZ(b, t.from));
++      const next = Math.min(1, t.progress + dt / (rise / P.stairSpeed + R.landingSeconds));
++      if (next === 1 && (t.to < 0 ? !h.groundClear(u, end.x, end.y) || !traffic(u, end.x, end.y, 0) : !validFloor({ site: m.site, level: t.to }) || !clear(u, { ...m, level: t.to }, end.x, end.y))) { statuses.set(u.id, 'Sortie occupée : attente sur le trajet'); return; }
++      t.progress = next; u.x = t.startX + (end.x - t.startX) * next; u.y = t.startY + (end.y - t.startY) * next;
++      u.state = 'move'; statuses.set(u.id, 'Escalier · ' + pose(u).z.toFixed(1) + ' m');
++      if (next === 1) { m.level = t.to; m.travel = null; if (m.level < 0) m.site = null; u.navigation = null; nav.forget(u.id); }
++    }
++    function traverse(u, m, edge, dt) {
++      const b = building(m.site);
++      if (edge.kind === 'stairs') {
++        const goal = point(b, m.level, S); walk(u, m, [{ x: goal.x / R.tile, y: goal.y / R.tile }], 'stairs:' + address(edge.to), dt);
++        beginStair(u, m, edge.to.level); return;
++      }
++      const found = h.network().presentation().links.find(item => item.link.id === edge.id && item.link.progress === 1), q = found?.shape;
++      if (!q) { nav.forget(u.id); return; }
++      if (members().some(other => other !== m && other.bridge === edge.id)) {
++        statuses.set(u.id, 'Passerelle réservée : attente hors de l’accès'); waitingPosition(u, m, dt); return;
++      }
++      const source = address(q.link.a) === address(m) ? 0 : 1, goal = q.ports[source];
++      walk(u, m, [goal], 'port:' + edge.id, dt);
++      if (Math.hypot(u.x / R.tile - goal.x, u.y / R.tile - goal.y) > C.VerticalRouting180.arrivalMetres) return;
++      if (members().some(other => other !== m && other.bridge === edge.id)) { statuses.set(u.id, 'Passerelle réservée : attente'); return; }
++      m.bridge = edge.id; nav.forget(u.id);
++    }
++    function cross(u, m, dt) {
++      const found = h.network().presentation().links.find(item => item.link.id === m.bridge && item.link.progress === 1), q = found?.shape;
++      if (!q) { reconcile(); return; }
++      const source = address(q.link.a) === address(m) ? 0 : 1, goal = q.ports[1 - source];
++      walk(u, m, [goal], 'bridge:' + m.bridge, dt);
++      statuses.set(u.id, 'Traversée de la passerelle ' + m.bridge); u.state = 'move';
++      if (Math.hypot(u.x / R.tile - goal.x, u.y / R.tile - goal.y) <= C.VerticalRouting180.arrivalMetres) {
++        const destination = source ? q.link.a : q.link.b; m.site = destination.site; m.level = destination.level; m.bridge = null; nav.forget(u.id);
++      }
++    }
++    function routeTo(u, m, destination, dt) {
++      const route = search(m, node => address(node) === address(destination));
++      if (!route) { statuses.set(u.id, 'Réseau interrompu : attente et rappel disponibles'); return false; }
++      if (route.first) traverse(u, m, route.first, dt);
++      return !route.first;
++    }
++    function ground(u, m, dt) {
++      const core = g.core(); if (!live(core)) return;
++      if (m.mode === 'supply' || m.mode === 'return') {
++        u.state = 'return'; statuses.set(u.id, m.recalled ? 'Retour au dépôt avant libération' : 'Réapprovisionnement au dépôt');
++        if (!g.workerCanWorkAt(u, core, P.depotReach)) { g.moveUnitToward(u, core, dt); return; }
++        const role = P.roles[u.kind];
++        if (m.mode === 'return' && u.carry > P.epsilon) {
++          const amount = Math.min(u.carry, Math.max(0, g.storage - g.resources[u.carryType]));
++          g.resources[u.carryType] += amount; u.carry -= amount;
++          // Restitution of already owned material is not harvesting or objective progress.
++          if (u.carry > P.epsilon) { statuses.set(u.id, 'Dépôt plein : fournitures conservées'); return; }
++          u.carry = 0; u.carryType = null;
++        }
++        if (m.recalled) { remove(u.id); return; }
++        const amount = Math.min(role.capacity - u.carry, Math.max(0, g.resources[role.resource]));
++        const taken = role.resource === 'ammo' ? Math.floor(amount) : amount;
++        if (taken > 0) { g.resources[role.resource] -= taken; u.carry += taken; u.carryType = role.resource; }
++        if (u.carry <= P.epsilon) { statuses.set(u.id, 'Pénurie au dépôt : ' + C.RESOURCE_META[role.resource].label); return; }
++        m.mode = 'outbound'; u.navigation = null;
++      }
++      const entry = entryFor(m.home, u); if (!entry) { m.recalled = true; m.mode = 'return'; return; }
++      const b = building(entry.site), goal = S.entrance(b);
++      u.state = 'move'; statuses.set(u.id, 'Approche de l’accès au support ' + b.id);
++      if (Math.hypot(u.x - goal.x, u.y - goal.y) > P.entryTolerance * R.tile) { g.moveUnitToward(u, goal, dt, u.speed * P.loadedSpeed); return; }
++      m.site = b.id; m.level = -1;
++      if (!beginStair(u, m, 0)) { m.site = null; statuses.set(u.id, 'Accès occupé : attente'); }
++    }
++    function targetGoals(u, b, module, z) {
++      const box = S.moduleBox(b, module, z), margin = P.serviceReach * .65;
++      return [{ x: box.x - margin, y: box.y + box.h / 2 }, { x: box.x + box.w + margin, y: box.y + box.h / 2 }, { x: box.x + box.w / 2, y: box.y - margin }, { x: box.x + box.w / 2, y: box.y + box.h + margin }];
++    }
++    function nearModule(u, q) {
++      const z = pose(u).z, box = S.moduleBox(q.b, q.m, z), x = C.clamp(u.x / R.tile, box.x, box.x + box.w), y = C.clamp(u.y / R.tile, box.y, box.y + box.h);
++      return Math.hypot(u.x / R.tile - x, u.y / R.tile - y) <= P.serviceReach && nav.line({ x: u.x / R.tile, y: u.y / R.tile, z: z + R.eyeHeight }, { x, y, z: z + R.eyeHeight }, q.m.id);
++    }
++    function waitingPosition(u, m, dt) {
++      const b = building(m.site), box = S.bounds(b), x = box.x + box.w / 2, y = box.y + box.h / 2;
++      const offsets = [[-1, -1], [1, -1], [-1, 1], [1, 1]], d = Math.min(P.waitOffset, box.w / 4, box.h / 4);
++      const order = [...offsets.slice(u.id % 4), ...offsets.slice(0, u.id % 4)];
++      const goals = order.map(([dx, dy]) => ({ x: x + dx * d, y: y + dy * d })).filter(p => clear(u, m, p.x * R.tile, p.y * R.tile));
++      walk(u, m, goals, 'wait:' + address(m), dt); u.state = 'idle';
++    }
++    function duty(u, m, dt) {
++      const b = building(m.site), deck = site(m.site).decks[m.level], z = pose(u).z;
++      u.state = 'idle'; u.supportActive = false;
++      const role = P.roles[u.kind];
++      const danger = g.zombies.find(e => live(e) && Math.abs(h.enemyPose(e).z - z) < P.separationZ && Math.hypot(e.x - u.x, e.y - u.y) < P.dangerReach * R.tile && nav.line({ x: u.x / R.tile, y: u.y / R.tile, z: z + R.eyeHeight }, { x: e.x / R.tile, y: e.y / R.tile, z: z + R.eyeHeight }));
++      if (danger && u.kind !== 'soldier') { m.mode = 'return'; services.delete(u.id); statuses.set(u.id, 'Menace proche : repli avec les fournitures'); return; }
++      if (u.carry <= P.epsilon) { u.carry = 0; u.carryType = null; m.mode = 'return'; return; }
++      if (u.kind === 'soldier') {
++        const origin = { x: u.x / R.tile, y: u.y / R.tile, z: z + R.eyeHeight };
++        const visible = h.sightQuery(origin, P.guardRange);
++        const target = g.zombies.filter(live).filter(visible).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y) || a.id - b.id)[0];
++        if (target && u.fireCooldown <= 0 && u.carry >= 1) {
++          const aim = S.lookAt(origin, h.aimPoint(target)), result = h.raycast(origin, aim.yaw, aim.pitch, P.guardRange);
++          u.carry -= 1; u.fireCooldown = C.SQUAD_RULES.fireCooldown; u.facing = aim.yaw;
++          h.hit(result, g.hasResearch('ballistics') ? C.SQUAD_RULES.researchedDamage : C.SQUAD_RULES.damage);
++          h.trace(origin, result.point); g.audio?.noise?.(.035, .025, 1600); g.recordActorAction159?.(u, 'shoot', u.fireCooldown);
++        }
++        statuses.set(u.id, target ? 'Garde : engagement avec munitions portées' : 'Garde du palier');
++        if (!target) waitingPosition(u, m, dt); return;
++      }
++      if (u.kind === 'medic') {
++        const candidates = [g.player, ...g.units].filter(other => live(other) && !other.regionAbsent && other.health < other.maxHealth && Math.abs((other === g.player ? h.pose() : pose(other)).z - z) < P.separationZ);
++        const target = candidates.sort((a, b) => a.health / a.maxHealth - b.health / b.maxHealth || a.id - b.id).find(other => Math.hypot(other.x - u.x, other.y - u.y) <= P.medicalSearch * R.tile && nav.line({ x: u.x / R.tile, y: u.y / R.tile, z: z + R.eyeHeight }, { x: other.x / R.tile, y: other.y / R.tile, z: z + R.eyeHeight }));
++        if (target) {
++          const distance = Math.hypot(target.x - u.x, target.y - u.y);
++          if (distance > P.serviceReach * R.tile) walk(u, m, [{ x: target.x / R.tile, y: target.y / R.tile }], 'medic:' + (target.id || 0), dt);
++          else { const amount = Math.min(target.maxHealth - target.health, C.NPC_RULES.healPerSecond * dt, u.carry / C.NPC_RULES.medicinePerHealth); target.health += amount; u.carry = Math.max(0, u.carry - amount * C.NPC_RULES.medicinePerHealth); u.state = 'repair'; u.supportActive = amount > 0; }
++          statuses.set(u.id, 'Soins sur place : médicaments portés'); return;
++        }
++      } else {
++        const candidates = deck.modules.filter(module => module.progress === 1 && module.health > 0 && !h.suspended(module.id) && (u.kind === 'worker' ? R.modules[module.kind].range && module.ammo < R.modules[module.kind].capacity : module.health < R.modules[module.kind].health));
++        const module = candidates.sort((a, b) => a.id - b.id)[0];
++        if (module) {
++          const q = { b, m: module, def: R.modules[module.kind] };
++          if (!nearModule(u, q)) { services.delete(u.id); walk(u, m, targetGoals(u, b, module, z), 'service:' + module.id, dt); u.state = 'move'; }
++          else if (u.kind === 'engineer') {
++            const amount = Math.min(q.def.health - module.health, P.repairRate * dt, u.carry / P.repairScrapPerHealth);
++            module.health += amount; u.carry = Math.max(0, u.carry - amount * P.repairScrapPerHealth); u.state = 'repair'; u.supportActive = amount > 0;
++          } else {
++            let service = services.get(u.id);
++            if (!service || service.id !== module.id || service.health !== u.health || service.moduleHealth !== module.health) { service = { id: module.id, elapsed: 0, health: u.health, moduleHealth: module.health }; services.set(u.id, service); }
++            service.elapsed += dt; u.state = 'haul';
++            if (service.elapsed + P.epsilon >= P.deliverySeconds) { const amount = Math.min(Math.floor(u.carry), q.def.capacity - module.ammo); module.ammo += amount; u.carry -= amount; services.delete(u.id); g.audio?.ui?.(); }
++          }
++          statuses.set(u.id, u.kind === 'worker' ? 'Livraison de cartouches au palier' : 'Réparation avec ferraille portée'); return;
++        }
++      }
++      services.delete(u.id); statuses.set(u.id, 'En veille : ' + role.label); waitingPosition(u, m, dt);
++    }
++    function fall(u, m, previousHeight) {
++      const altitude = previousHeight ?? pose(u).z;
++      let landing = null;
++      for (let radius = 0; !landing && radius <= P.landingSearch; radius += P.landingStep) for (let i = 0; i < (radius ? 8 : 1); i++) {
++        const candidate = { x: u.x + Math.cos(i * Math.PI / 4) * radius * R.tile, y: u.y + Math.sin(i * Math.PI / 4) * radius * R.tile };
++        if (h.groundClear(u, candidate.x, candidate.y)) { landing = candidate; break; }
++      }
++      m.site = null; m.level = -1; m.bridge = null; m.travel = null; m.mode = 'return'; services.delete(u.id); nav.forget(u.id); u.navigation = null;
++      if (landing) Object.assign(u, landing);
++      g.damageUnit(u, landing ? altitude * C.VerticalSiege176.fallDamagePerMetre : u.health);
++      if (!live(u)) remove(u.id);
++    }
++    function reconcile(heights = new Map()) {
++      for (const m of [...members()]) {
++        const u = unit(m.id); if (!live(u)) { remove(m.id); continue; }
++        if (m.home && !validFloor(m.home)) { m.home = null; m.recalled = true; m.mode = 'return'; }
++        if (m.site === null) continue;
++        if (!live(building(m.site)) || !building(m.site).completed || m.level >= 0 && !validFloor(m)) { fall(u, m, heights.get(u.id)); continue; }
++        if (m.bridge !== null && !h.network().presentation().links.some(item => item.link.id === m.bridge && item.link.progress === 1)) {
++          if (N.insideFloor(m, u, g.world.buildings, h.state().sites, u.radius * C.VerticalRouting180.bodyRadiusFactor / R.tile)) { m.bridge = null; nav.forget(u.id); } else fall(u, m);
++        }
++      }
++    }
++    function updateAssignedUnit(u, dt) {
++      const m = member(u.id); if (!m) return false;
++      if (!running() || !Number.isFinite(dt) || dt <= 0) return true;
++      dt = Math.min(dt, R.step); u.fireCooldown=Math.max(0,u.fireCooldown-dt); reconcile(); if (!member(u.id) || !live(u)) return true;
++      if (g.workerOrder === 'retreat' || u.kind === 'soldier' && g.squads?.groups[u.squad]?.order === 'retreat') { m.recalled = true; m.mode = 'return'; services.delete(u.id); }
++      u.supportActive = false;
++      if (m.travel) { stair(u, m, dt); return true; }
++      if (m.bridge !== null) { cross(u, m, dt); return true; }
++      if (m.site === null) { ground(u, m, dt); return true; }
++      if (m.mode === 'return' || m.mode === 'supply') {
++        const exit = entryFor(m, u); if (!exit) { statuses.set(u.id, 'Sortie interrompue : attente'); return true; }
++        if (routeTo(u, m, exit, dt)) {
++          const p = point(building(m.site), m.level, S); walk(u, m, [{ x: p.x / R.tile, y: p.y / R.tile }], 'ground-exit', dt); beginStair(u, m, -1);
++        }
++        u.state = 'return'; return true;
++      }
++      if (!validFloor(m.home)) { m.home = null; m.recalled = true; m.mode = 'return'; return true; }
++      if (address(m) !== address(m.home)) {
++        if (!search(m, node => address(node) === address(m.home))) { m.mode = 'return'; statuses.set(u.id, 'Réseau rompu : retour par une sortie construite'); }
++        else routeTo(u, m, m.home, dt);
++        u.state = 'move'; return true;
++      }
++      m.mode = 'duty'; duty(u, m, dt); return true;
++    }
++    const bridgeOccupied = id => members().some(m => m.bridge === id);
++    const occupiesDeck = (id, level) => members().some(m => m.site === id && (m.level === level || m.travel?.to === level));
++    function occupiesBox(box) {
++      return members().some(m => {
++        const u = unit(m.id); if (!live(u) || Math.abs(pose(u).z - box.z) > P.separationZ) return false;
++        const x = u.x / R.tile, y = u.y / R.tile, radius = u.radius * C.VerticalRouting180.bodyRadiusFactor / R.tile;
++        return x + radius > box.x && x - radius < box.x + box.w && y + radius > box.y && y - radius < box.y + box.h;
++      });
++    }
++    function actions(siteId, level = 0) {
++      const out = [], destination = { site: siteId, level };
++      if (validFloor(destination)) for (const [kind, role] of Object.entries(P.roles)) {
++        const candidate = g.units.filter(u => live(u) && !u.regionAbsent && u.kind === kind && !member(u.id) && !detached(u.id) && u.carry === 0).sort((a, b) => a.id - b.id)[0];
++        if (candidate) out.push({ id: 'staff-assign-' + candidate.id, label: 'Affecter : ' + role.label + ' #' + candidate.id, close: true, description: 'Survivant existant, fournitures retirées au dépôt et transportées physiquement.', run: () => assign(candidate.id, siteId, level) });
++      }
++      for (const m of members()) {
++        const u = unit(m.id); if (!live(u)) continue;
++        out.push({ id: 'staff-recall-' + m.id, label: 'Rappeler #' + m.id + ' · ' + (statuses.get(m.id) || m.mode), close: true, description: 'Les fournitures restantes reviennent au dépôt avant réaffectation.', run: () => recall(m.id) });
++        if (!m.recalled && validFloor(destination) && address(m.home) !== address(destination)) out.push({ id: 'staff-retask-' + m.id, label: 'Transférer #' + m.id + ' vers ce palier', close: true, run: () => retask(m.id, siteId, level) });
++      }
++      return out;
++    }
++    const api = { assign, retask, recall, pose, reconcile, updateAssignedUnit, isAssigned: id => !!member(id), bridgeOccupied, occupiesDeck, occupiesBox,
++      unitsAt: (siteId, level) => members().filter(m => m.site === siteId && m.level === level && !m.travel).map(m => unit(m.id)).filter(live),
++      actions, reset() { statuses.clear(); services.clear(); notice = ''; },
++      overview: () => ({ label: 'Personnel et ravitaillement', value: members().length + ' / ' + P.slots[g.tier.id] + ' survivants affectés · ' + notice }),
++      presentation: () => members().map(m => ({ ...copy(m), ...pose(unit(m.id)), kind: unit(m.id)?.kind, carry: unit(m.id)?.carry || 0, status: statuses.get(m.id) || m.mode })) };
++    return Object.freeze(api);
++  }
++  const api = { initial, normalize, create };
++  root.DeadwallVerticalPopulation181 = api;
++  if (typeof module !== 'undefined' && module.exports) module.exports = api;
++})(globalThis);
+diff --git a/src/vertical-siege176.js b/src/vertical-siege176.js
+index f9b75b6a22fde17d8a316e53d35deffd7902c9b6..0a87aace80e878dbabe78c78017a489d4a2f69d1 100644
+--- a/src/vertical-siege176.js
++++ b/src/vertical-siege176.js
+@@ -91,16 +91,17 @@
+    }
+    return null;
+   }
+-  function walk(z,c,goals,stamp,dt){
++  function walk(z,c,goals,stamp,dt,speed=Q.roofSpeed,accept=null){
+    const context=location(c),r=z.radius*T.bodyRadiusFactor/R.tile,start={x:z.x/R.tile,y:z.y/R.tile};
+    let plan=plans.get(z.id);
+    if(!plan||plan.stamp!==stamp||plan.remaining<=0){plan={stamp,remaining:T.replanSeconds,points:localPath(context,start,goals,r)};plans.set(z.id,plan);}
+    plan.remaining-=dt;if(!plan.points?.length)return false;
+-   let distance=Q.roofSpeed*dt*(z.stagger>0?.35:1);
++   let distance=speed*dt*(z.stagger>0?.35:1);
+    while(distance>1e-7&&plan.points.length){
+     const goal=plan.points[0],a={x:z.x/R.tile,y:z.y/R.tile},dx=goal.x-a.x,dy=goal.y-a.y,d=Math.hypot(dx,dy);
+     if(d<T.arrivalMetres){plan.points.shift();continue;}
+     const amount=Math.min(distance,d,T.segmentStep),next={x:a.x+dx/d*amount,y:a.y+dy/d*amount};
++    if(accept&&!accept(next))return false;
+     if(!segmentClear(context,a,next,r)){plans.delete(z.id);return false;}
+     z.x=next.x*R.tile;z.y=next.y*R.tile;z.facing=Math.atan2(dy,dx);distance-=amount;
+    }
+@@ -177,6 +178,8 @@
+    if(live(g.player)&&p.site===c.site&&p.level===c.level&&!p.travel&&Math.hypot(g.player.x/R.tile-origin.x,g.player.y/R.tile-origin.y)<=range&&line(origin,{x:g.player.x/R.tile,y:g.player.y/R.tile,z:p.z+T.bodyHeight})){
+     return{x:g.player.x/R.tile,y:g.player.y/R.tile,kind:'player',goals:[{x:g.player.x/R.tile,y:g.player.y/R.tile}]};
+    }
++   const ally=(h.alliesAt?.(c.site,c.level)||[]).filter(live).filter(u=>Math.hypot(u.x/R.tile-origin.x,u.y/R.tile-origin.y)<=range&&line(origin,{x:u.x/R.tile,y:u.y/R.tile,z:origin.z})).sort((a,b)=>Math.hypot(a.x-z.x,a.y-z.y)-Math.hypot(b.x-z.x,b.y-z.y)||a.id-b.id)[0];
++   if(ally)return{x:ally.x/R.tile,y:ally.y/R.tile,kind:'unit',id:ally.id,goals:[{x:ally.x/R.tile,y:ally.y/R.tile}]};
+    let target=null,best=Infinity;const b=h.building(c.site),s=siteRecord(c.site),r=z.radius*T.bodyRadiusFactor/R.tile;
+    for(const m of s.decks[c.level].modules){
+     const q=S.moduleBox(b,m,floorZ(b,c.level)),x=C.clamp(origin.x,q.x,q.x+q.w),y=C.clamp(origin.y,q.y,q.y+q.h),d=Math.hypot(x-origin.x,y-origin.y);
+@@ -196,7 +199,7 @@
+    const dx=target.x-z.x/R.tile,dy=target.y-z.y/R.tile,d=Math.hypot(dx,dy),def=C.ENEMIES[z.kind];z.facing=Math.atan2(dy,dx);
+    if(d<=Q.meleeReach+z.radius/R.tile){
+     if(z.attackCooldown<=0){z.attackCooldown=1/def.attackRate;const amount=def.damage*g.difficulty.enemyDamage;
+-     if(target.kind==='player')g.damagePlayer(amount);else h.damageModule(target.id,amount*(def.structureDamage||1));
++     if(target.kind==='player')g.damagePlayer(amount);else if(target.kind==='unit')g.damageUnit(g.units.find(u=>u.id===target.id),amount);else h.damageModule(target.id,amount*(def.structureDamage||1));
+      g.recordActorAction159?.(z,'attack',z.attackCooldown,{facing:z.facing});
+     }
+     return;
+@@ -223,10 +226,11 @@
+    return true;
+   }
+   function reset(){piles=[];claims.clear();plans.clear();patrols.clear();visited.clear();clock=0;}
+-  function canMelee(a,b){const az=a===g.player?h.pose().z:enemyPose(a).z,bz=b===g.player?h.pose().z:enemyPose(b).z;if(Math.abs(az-bz)>Q.meleeReach)return false;
++  function canMelee(a,b){const az=a===g.player?h.pose().z:(h.unitPose?.(a)?.z||enemyPose(a).z),bz=b===g.player?h.pose().z:(h.unitPose?.(b)?.z||enemyPose(b).z);if(Math.abs(az-bz)>Q.meleeReach)return false;
+    return line({x:a.x/R.tile,y:a.y/R.tile,z:az+.8},{x:b.x/R.tile,y:b.y/R.tile,z:bz+.8});
+   }
+-  return Object.freeze({reconcile,bridgeOccupied,occupiesDeck,prepare,update,enemyPose,forget,removeSupport,reset,canMelee,pressure:()=>piles.map(p=>({...p}))});
++  const navigation=Object.freeze({walk,line,walkable:(c,x,y,r)=>walkClear(location(c),x,y,r),forget:id=>plans.delete(id)});
++  return Object.freeze({navigation,reconcile,bridgeOccupied,occupiesDeck,prepare,update,enemyPose,forget,removeSupport,reset,canMelee,pressure:()=>piles.map(p=>({...p}))});
+  }
+  const api={create};root.DeadwallVerticalSiege176=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ })(globalThis);
+diff --git a/sw.js b/sw.js
+index 945e254d65ed4d7efbbd541d6af38bafd07e6cd4..0bc20d78fe267586560896c82c97758bf46976bb 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,5 +1,5 @@
+-const CACHE = 'deadwall-v1.60.0-g10-vertical-routing180';
+-const ASSETS = ["./","index.html","styles.css","settings.css","command.css","content.css","narrative.css","squads.css","finish.css","exploration-125.css","night-gear.css","world-codex.css","expansion-ui.css","loadout129.css","command-presentation129.css","departure130.css","chronicles131.css","campaign-intro132.css","presentation132.css","succession-ui133.css","arsenal134.css","interventions134.css","barricades134.css","hud135.css","city-catalogue150.css","vertical-citadel175.css","manifest.json","src/frontier-specialists.js","src/frontier-places.js","src/settlement-plans.js","src/frontier-geometry.js","src/seed-detail157.js","src/world-variants158.js","src/trap-art159.js","src/structure-art159.js","src/equipment-art159.js","src/actor-actions159.js","src/post-art159.js","src/expedition-sprites159.js","src/seed-detail-art157.js","src/codex3000-live-data.js","src/codex3000-runtime.js","src/region-roadkit.js","src/region-settlements.js","src/codex-context160-data.js","src/codex-context160.js","src/codex-geometry160.js","src/frontier-world.js","src/frontier-state.js","src/frontier-logistics.js","src/field-atlas-state.js","src/essential-content.js","src/essential-state.js","src/world-evolution-state.js","src/core.js","src/vertical-network179.js","src/vertical-citadel175-state.js","src/biomes135.js","src/geography135.js","src/world-spawns131.js","src/world-stream131.js","src/scenarios.js","src/squads.js","src/battlefield.js","src/narrative.js","src/save.js","src/assets136.js","src/building-variants157.js","src/d17-extended-variants157.js","src/d17-art149.js","src/d17-art150.js","src/d17-art152.js","src/vehicle-art152.js","src/render-cache153.js","src/display-quality153.js","src/nature-art153.js","src/world-props-art153.js","src/interior-art153.js","src/context-art160.js","src/art.js","src/tactics.js","src/profile.js","src/world-content.js","src/salvage.js","src/urban.js","src/urban-art.js","src/nightwatch.js","src/power-grid.js","src/power-grid-art.js","src/expeditions.js","src/expedition-art.js","src/fieldcraft.js","src/atlas-projection.js","src/field-atlas-art.js","src/atlas-render.js","src/frontier-routing.js","src/frontier-survey.js","src/frontier.js","src/ground135.js","src/frontier-art.js","src/frontier-care.js","src/return-routes.js","src/field-atlas.js","src/essential-ops.js","src/essential-art.js","src/world-evolution.js","src/world-evolution-art.js","src/coop.js","src/game.js","src/ui.js","src/command-ui.js","src/content-ui.js","src/narrative-ui.js","src/scenario-ui.js","src/squad-ui.js","src/battlefield-ui.js","src/night-gear.js","src/exploration-125.js","src/visibility146.js","src/actor-presentation.js","src/operations-art.js","src/world-codex-nature.js","src/world-codex-habitat.js","src/road-profiles133.js","src/world-codex-activites.js","src/world-codex-systemes.js","src/equipment-codex134.js","src/biomes-codex135.js","src/world-codex-seed157.js","src/world-codex-3000.js","src/world-codex-actions159.js","src/world-codex.js","src/expansion-kit.js","src/exploration-pack.js","src/survival-pack.js","src/fortification-pack.js","src/companions-pack.js","src/campaign-pack.js","src/defense-pack131.js","src/exploration-pack131.js","src/player-pack131.js","src/world-pack131.js","src/context-operations160.js","src/vertical-siege176.js","src/vertical-citadel175.js","src/chronicles131-data.js","src/chronicles131.js","src/chronicles131-ui.js","src/expansion-ui.js","src/loadout129.js","src/loadout-ui129.js","src/command-presentation129.js","src/departure130.js","src/campaign-intro132.js","src/presentation132.js","src/hero-actions133.js","src/succession133.js","src/succession-ui133.js","src/arsenal134.js","src/arsenal-ui134.js","src/interventions134.js","src/interventions-ui134.js","src/barricades134.js","src/barricades-ui134.js","src/hud135.js","src/vertical-citadel175-render.js","src/vertical-citadel175-ui.js","src/coordination.js","src/coordination-ui.js","src/linecare.js","src/linecare-ui.js","src/recon-art.js","src/recon.js","src/recon-ui.js","src/salvage-ui.js","src/urban-ui.js","src/city-catalogue150.js","src/city-catalogue-ui150.js","src/power-grid-ui.js","src/expeditions-ui.js","src/fieldcraft-ui.js","src/atlas-view.js","src/frontier-ui.js","src/frontier-care-ui.js","src/return-routes-ui.js","src/field-atlas-ui.js","src/essential-ui.js","src/world-evolution-ui.js","assets/icon.svg","assets/icon-192.png","assets/icon-512.png","assets/deadwall-keyart-v2.webp","assets/intro-road132.webp","assets/intro-bastion132.webp","assets/command-room132.webp","assets/buildings-atlas.webp","assets/props-atlas.webp","assets/survivors-atlas.webp","assets/commander-actions-atlas.png","assets/commander-pistol-atlas.png","assets/operations-atlas.png","assets/loadout-character129.png","assets/loadout-items129.png","assets/commander-rig130.png","assets/hero-harvest133.png","assets/hero-actions133.png","assets/infected-atlas.webp","assets/vfx-atlas.webp","assets/terrain-earth.webp","assets/defenses-atlas.webp","assets/infected-expansion-atlas.webp","assets/specialists-atlas.webp","assets/district-props-atlas.webp","assets/art136/oak.png","assets/art136/pine.png","assets/art136/willow.png","assets/art136/limestone.png","assets/art136/forest-floor.png","assets/art136/wet-ground.png","assets/art136/generator.png","assets/art136/electrical-panel.png","assets/art136/lock-chest.png","assets/art136/shotgun.png","assets/art136/crowbar.png","assets/art136/hatchet.png","assets/art136/hammer.png","assets/art136/machete.png","assets/art136/tripod.png","assets/art136/heavy-nest.png","assets/art136/bolt-nest.png","assets/art136/spike-frame.png","assets/art136/beech.png","assets/art136/birch.png","assets/art136/fir.png","assets/art136/poplar.png","assets/art136/alder.png","assets/art136/fruit.png","assets/art136/granite.png","assets/art136/schist.png","assets/art136/scree.png","assets/art137/survivor-crouch.png","assets/art137/survivor-prone.png","assets/art138/roof-metal.png","assets/art138/interior-concrete.png","assets/art139/bus.png","assets/art139/truck.png","assets/art140/van.png","assets/art140/buggy.png","assets/art141/reeds.png","assets/art141/fallen-branch.png","assets/art149/core-atlas.png","assets/art149/housing-atlas.png","assets/art149/industry-atlas.png","assets/art149/services-atlas.png","assets/art149/construction-atlas.png","assets/art149/working-yard.png","assets/art150/defense-atlas.png","assets/art150/medical-atlas.png","assets/art150/production-atlas.png","assets/art150/district-atlas.png","assets/art152/services-atlas.png","assets/art152/logistics-atlas.png","assets/art152/energy-atlas.png","assets/art152/lighting-atlas.png","assets/art152/vehicles-atlas.png","assets/art153/nature-trees-broad.png","assets/art153/nature-trees-conifer.png","assets/art153/nature-trees-wet.png","assets/art153/nature-rocks.png","assets/art153/nature-decor-green.png","assets/art153/nature-decor-forest.png","assets/art153/nature-spent.png","assets/art153/props-scenery.png","assets/art153/props-lights.png","assets/art153/props-kits.png","assets/art153/props-operations.png","assets/art153/props-resources.png","assets/art153/props-road.png","assets/art153/props-yard.png","assets/art153/interior-home-atlas.png","assets/art153/interior-service-atlas.png","assets/art153/interior-workshop-atlas.png","assets/art153/interior-utility-atlas.png","assets/art153/habitat-residential-atlas.png","assets/art153/habitat-services-atlas.png","assets/art153/habitat-ruins-atlas.png","assets/art153/interior-surfaces.svg","assets/art153/interior-vending.svg","assets/art157/roofs-atlas.png","assets/art157/yard-atlas.png","assets/art157/interior-atlas.png","assets/art157/d17-buildings-atlas.png","assets/art157/d17-alternates-a.png","assets/art157/d17-alternates-b.png","assets/art157/d17-apartment.png","assets/art157/d17-extended-c-atlas.png","assets/art157/d17-extended-d-atlas.png","assets/art157/d17-extended-e-atlas.png","assets/art158/actors-a.png","assets/art158/actors-b.png","assets/art158/actors-c.png","assets/art158/crawler.png","assets/art158/bloated.png","assets/art158/vehicles.png","assets/art158/heavy-vehicles.png","assets/art158/mechanisms.png","assets/art158/details.png","assets/art158/player-gear.png","assets/art159/traps-mechanisms-a.png","assets/art159/traps-mechanisms-b.png","assets/art159/traps-supplies-a.png","assets/art159/traps-supplies-b.png","assets/art159/structures.png","assets/art159/equipment-firearms-a.png","assets/art159/equipment-firearms-b.png","assets/art159/equipment-held-a.png","assets/art159/equipment-held-b.png","assets/art159/equipment-tools-a.png","assets/art159/equipment-tools-b.png","assets/art159/corpses.png","assets/art159/compat-allies-worker-build.png","assets/art159/compat-allies-worker-clear.png","assets/art159/compat-allies-soldier-shoot.png","assets/art159/compat-allies-soldier-melee.png","assets/art159/compat-allies-medic-heal.png","assets/art159/compat-allies-engineer-repair.png","assets/art159/compat-infected-walker.png","assets/art159/compat-infected-runner.png","assets/art159/compat-infected-armored.png","assets/art159/compat-infected-crawler-base.png","assets/art159/compat-infected-crawler-alt.png","assets/art159/compat-infected-howler.png","assets/art159/compat-infected-breacher.png","assets/art159/compat-infected-stalker.png","assets/art159/compat-infected-bloated.png","assets/art159/compat-infected-shielded.png","assets/art159/compat-infected-charger.png","assets/art159/posts-a.png","assets/art159/posts-b.png","assets/art159/expedition-sites.png"];
++const CACHE = 'deadwall-v1.60.0-g10-vertical-population181';
++const ASSETS = ["./","index.html","styles.css","settings.css","command.css","content.css","narrative.css","squads.css","finish.css","exploration-125.css","night-gear.css","world-codex.css","expansion-ui.css","loadout129.css","command-presentation129.css","departure130.css","chronicles131.css","campaign-intro132.css","presentation132.css","succession-ui133.css","arsenal134.css","interventions134.css","barricades134.css","hud135.css","city-catalogue150.css","vertical-citadel175.css","manifest.json","src/frontier-specialists.js","src/frontier-places.js","src/settlement-plans.js","src/frontier-geometry.js","src/seed-detail157.js","src/world-variants158.js","src/trap-art159.js","src/structure-art159.js","src/equipment-art159.js","src/actor-actions159.js","src/post-art159.js","src/expedition-sprites159.js","src/seed-detail-art157.js","src/codex3000-live-data.js","src/codex3000-runtime.js","src/region-roadkit.js","src/region-settlements.js","src/codex-context160-data.js","src/codex-context160.js","src/codex-geometry160.js","src/frontier-world.js","src/frontier-state.js","src/frontier-logistics.js","src/field-atlas-state.js","src/essential-content.js","src/essential-state.js","src/world-evolution-state.js","src/core.js","src/vertical-network179.js","src/vertical-population181.js","src/vertical-citadel175-state.js","src/biomes135.js","src/geography135.js","src/world-spawns131.js","src/world-stream131.js","src/scenarios.js","src/squads.js","src/battlefield.js","src/narrative.js","src/save.js","src/assets136.js","src/building-variants157.js","src/d17-extended-variants157.js","src/d17-art149.js","src/d17-art150.js","src/d17-art152.js","src/vehicle-art152.js","src/render-cache153.js","src/display-quality153.js","src/nature-art153.js","src/world-props-art153.js","src/interior-art153.js","src/context-art160.js","src/art.js","src/tactics.js","src/profile.js","src/world-content.js","src/salvage.js","src/urban.js","src/urban-art.js","src/nightwatch.js","src/power-grid.js","src/power-grid-art.js","src/expeditions.js","src/expedition-art.js","src/fieldcraft.js","src/atlas-projection.js","src/field-atlas-art.js","src/atlas-render.js","src/frontier-routing.js","src/frontier-survey.js","src/frontier.js","src/ground135.js","src/frontier-art.js","src/frontier-care.js","src/return-routes.js","src/field-atlas.js","src/essential-ops.js","src/essential-art.js","src/world-evolution.js","src/world-evolution-art.js","src/coop.js","src/game.js","src/ui.js","src/command-ui.js","src/content-ui.js","src/narrative-ui.js","src/scenario-ui.js","src/squad-ui.js","src/battlefield-ui.js","src/night-gear.js","src/exploration-125.js","src/visibility146.js","src/actor-presentation.js","src/operations-art.js","src/world-codex-nature.js","src/world-codex-habitat.js","src/road-profiles133.js","src/world-codex-activites.js","src/world-codex-systemes.js","src/equipment-codex134.js","src/biomes-codex135.js","src/world-codex-seed157.js","src/world-codex-3000.js","src/world-codex-actions159.js","src/world-codex.js","src/expansion-kit.js","src/exploration-pack.js","src/survival-pack.js","src/fortification-pack.js","src/companions-pack.js","src/campaign-pack.js","src/defense-pack131.js","src/exploration-pack131.js","src/player-pack131.js","src/world-pack131.js","src/context-operations160.js","src/vertical-siege176.js","src/vertical-citadel175.js","src/chronicles131-data.js","src/chronicles131.js","src/chronicles131-ui.js","src/expansion-ui.js","src/loadout129.js","src/loadout-ui129.js","src/command-presentation129.js","src/departure130.js","src/campaign-intro132.js","src/presentation132.js","src/hero-actions133.js","src/succession133.js","src/succession-ui133.js","src/arsenal134.js","src/arsenal-ui134.js","src/interventions134.js","src/interventions-ui134.js","src/barricades134.js","src/barricades-ui134.js","src/hud135.js","src/vertical-citadel175-render.js","src/vertical-citadel175-ui.js","src/coordination.js","src/coordination-ui.js","src/linecare.js","src/linecare-ui.js","src/recon-art.js","src/recon.js","src/recon-ui.js","src/salvage-ui.js","src/urban-ui.js","src/city-catalogue150.js","src/city-catalogue-ui150.js","src/power-grid-ui.js","src/expeditions-ui.js","src/fieldcraft-ui.js","src/atlas-view.js","src/frontier-ui.js","src/frontier-care-ui.js","src/return-routes-ui.js","src/field-atlas-ui.js","src/essential-ui.js","src/world-evolution-ui.js","assets/icon.svg","assets/icon-192.png","assets/icon-512.png","assets/deadwall-keyart-v2.webp","assets/intro-road132.webp","assets/intro-bastion132.webp","assets/command-room132.webp","assets/buildings-atlas.webp","assets/props-atlas.webp","assets/survivors-atlas.webp","assets/commander-actions-atlas.png","assets/commander-pistol-atlas.png","assets/operations-atlas.png","assets/loadout-character129.png","assets/loadout-items129.png","assets/commander-rig130.png","assets/hero-harvest133.png","assets/hero-actions133.png","assets/infected-atlas.webp","assets/vfx-atlas.webp","assets/terrain-earth.webp","assets/defenses-atlas.webp","assets/infected-expansion-atlas.webp","assets/specialists-atlas.webp","assets/district-props-atlas.webp","assets/art136/oak.png","assets/art136/pine.png","assets/art136/willow.png","assets/art136/limestone.png","assets/art136/forest-floor.png","assets/art136/wet-ground.png","assets/art136/generator.png","assets/art136/electrical-panel.png","assets/art136/lock-chest.png","assets/art136/shotgun.png","assets/art136/crowbar.png","assets/art136/hatchet.png","assets/art136/hammer.png","assets/art136/machete.png","assets/art136/tripod.png","assets/art136/heavy-nest.png","assets/art136/bolt-nest.png","assets/art136/spike-frame.png","assets/art136/beech.png","assets/art136/birch.png","assets/art136/fir.png","assets/art136/poplar.png","assets/art136/alder.png","assets/art136/fruit.png","assets/art136/granite.png","assets/art136/schist.png","assets/art136/scree.png","assets/art137/survivor-crouch.png","assets/art137/survivor-prone.png","assets/art138/roof-metal.png","assets/art138/interior-concrete.png","assets/art139/bus.png","assets/art139/truck.png","assets/art140/van.png","assets/art140/buggy.png","assets/art141/reeds.png","assets/art141/fallen-branch.png","assets/art149/core-atlas.png","assets/art149/housing-atlas.png","assets/art149/industry-atlas.png","assets/art149/services-atlas.png","assets/art149/construction-atlas.png","assets/art149/working-yard.png","assets/art150/defense-atlas.png","assets/art150/medical-atlas.png","assets/art150/production-atlas.png","assets/art150/district-atlas.png","assets/art152/services-atlas.png","assets/art152/logistics-atlas.png","assets/art152/energy-atlas.png","assets/art152/lighting-atlas.png","assets/art152/vehicles-atlas.png","assets/art153/nature-trees-broad.png","assets/art153/nature-trees-conifer.png","assets/art153/nature-trees-wet.png","assets/art153/nature-rocks.png","assets/art153/nature-decor-green.png","assets/art153/nature-decor-forest.png","assets/art153/nature-spent.png","assets/art153/props-scenery.png","assets/art153/props-lights.png","assets/art153/props-kits.png","assets/art153/props-operations.png","assets/art153/props-resources.png","assets/art153/props-road.png","assets/art153/props-yard.png","assets/art153/interior-home-atlas.png","assets/art153/interior-service-atlas.png","assets/art153/interior-workshop-atlas.png","assets/art153/interior-utility-atlas.png","assets/art153/habitat-residential-atlas.png","assets/art153/habitat-services-atlas.png","assets/art153/habitat-ruins-atlas.png","assets/art153/interior-surfaces.svg","assets/art153/interior-vending.svg","assets/art157/roofs-atlas.png","assets/art157/yard-atlas.png","assets/art157/interior-atlas.png","assets/art157/d17-buildings-atlas.png","assets/art157/d17-alternates-a.png","assets/art157/d17-alternates-b.png","assets/art157/d17-apartment.png","assets/art157/d17-extended-c-atlas.png","assets/art157/d17-extended-d-atlas.png","assets/art157/d17-extended-e-atlas.png","assets/art158/actors-a.png","assets/art158/actors-b.png","assets/art158/actors-c.png","assets/art158/crawler.png","assets/art158/bloated.png","assets/art158/vehicles.png","assets/art158/heavy-vehicles.png","assets/art158/mechanisms.png","assets/art158/details.png","assets/art158/player-gear.png","assets/art159/traps-mechanisms-a.png","assets/art159/traps-mechanisms-b.png","assets/art159/traps-supplies-a.png","assets/art159/traps-supplies-b.png","assets/art159/structures.png","assets/art159/equipment-firearms-a.png","assets/art159/equipment-firearms-b.png","assets/art159/equipment-held-a.png","assets/art159/equipment-held-b.png","assets/art159/equipment-tools-a.png","assets/art159/equipment-tools-b.png","assets/art159/corpses.png","assets/art159/compat-allies-worker-build.png","assets/art159/compat-allies-worker-clear.png","assets/art159/compat-allies-soldier-shoot.png","assets/art159/compat-allies-soldier-melee.png","assets/art159/compat-allies-medic-heal.png","assets/art159/compat-allies-engineer-repair.png","assets/art159/compat-infected-walker.png","assets/art159/compat-infected-runner.png","assets/art159/compat-infected-armored.png","assets/art159/compat-infected-crawler-base.png","assets/art159/compat-infected-crawler-alt.png","assets/art159/compat-infected-howler.png","assets/art159/compat-infected-breacher.png","assets/art159/compat-infected-stalker.png","assets/art159/compat-infected-bloated.png","assets/art159/compat-infected-shielded.png","assets/art159/compat-infected-charger.png","assets/art159/posts-a.png","assets/art159/posts-b.png","assets/art159/expedition-sites.png"];
+ self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
+ const OPTIONAL_ASSETS = ["assets/art160/civil-rail.png","assets/art160/water-port.png","assets/art160/shore-services.png"];
+ const CACHE_PREFIX = 'deadwall-v';
+diff --git a/tests/vertical-cache180.test.cjs b/tests/vertical-cache180.test.cjs
+index 180bd6792153777b35460b0276b44d14d5d2ac62..a4f938defb526d953d2c73d35e7d354e806b97e3 100644
+--- a/tests/vertical-cache180.test.cjs
++++ b/tests/vertical-cache180.test.cjs
+@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
+ 
+ test('180 offline shell retains the real network dependency and no invented routing script',()=>{
+  const fs=require('node:fs'),path=require('node:path'),root=path.resolve(__dirname,'..'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+- assert.match(sw,/deadwall-v1\.60\.0-g10-vertical-routing180/);
++ assert.match(sw,/deadwall-v1\.60\.0-g10-vertical-population181/);
+  const assets=JSON.parse(sw.match(/const ASSETS = (\[[^;]+\]);/)[1]);
+  assert.ok(assets.includes('src/vertical-network179.js'));assert.ok(!assets.includes('src/vertical-routing180.js'));
+  for(const name of assets.filter(p=>p.startsWith('src/vertical')))assert.ok(fs.existsSync(path.join(root,name)),name);
+diff --git a/tests/vertical-network179.test.cjs b/tests/vertical-network179.test.cjs
+index 0832ff7ab1f128c29f62d555039a0e7e4c589130..7ed2fecea08f56f3abd9ad39530f93dde4c9096e 100644
+--- a/tests/vertical-network179.test.cjs
++++ b/tests/vertical-network179.test.cjs
+@@ -20,8 +20,8 @@ function bridge(f,kind){const q=geometry(f,kind);assert.ok(q);moveTo(f,q.ports[0
+ function packGun(f){moveTo(f,f.a.x,f.a.y);const m=equip(f.g,f.a,'handRifle177');m.ammo=7;const quote=f.n.packQuote(m.id);assert.ok(quote.ok,quote.reason);assert.ok(f.n.packModule(m.id).ok);tick(f.g,quote.seconds+.1);assert.equal(f.n.presentation().cargo?.id,m.id);return m;}
+ 
+ test('179 v2 save migrates additively and repeated restore cannot grant bridges or resources',()=>{
+- const g=boot(),d=g.serialize(),v=d.expansions127.modules.vertical175;v.version=2;delete v.network;const stock=clone(d.resources);
+- assert.ok(g.restoreSave(d));assert.equal(g.vertical175.snapshot().version,4);assert.deepEqual(g.vertical175.snapshot().network,N.initial());assert.deepEqual(g.resources,stock);assert.ok(g.restoreSave(g.serialize()));assert.deepEqual(g.resources,stock);
++ const g=boot(),d=g.serialize(),v=d.expansions127.modules.vertical175;v.version=2;delete v.population;delete v.network;const stock=clone(d.resources);
++ assert.ok(g.restoreSave(d));assert.equal(g.vertical175.snapshot().version,5);assert.deepEqual(g.vertical175.snapshot().network,N.initial());assert.deepEqual(g.resources,stock);assert.ok(g.restoreSave(g.serialize()));assert.deepEqual(g.resources,stock);
+ });
+ for(let age=0;age<11;age++)test('179 acquired age '+age+' builds a paid compatible connection',()=>{
+  const f=pair(age),before={...f.g.resources},q=bridge(f),l=f.n.presentation().links[0].link;
+diff --git a/tests/vertical-population181.test.cjs b/tests/vertical-population181.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c98205244b0432d4dbabf7ddbe6e5ab20b2d291
+--- /dev/null
++++ b/tests/vertical-population181.test.cjs
+@@ -0,0 +1,161 @@
++'use strict';
++const test=require('node:test'),assert=require('node:assert/strict');
++const H=require('./helpers/vertical180.cjs');
++const {C,R,S,boot,build,ascend,equip,tick,clone,snapshot,pair,bridge}=H;
++const P=C.VerticalPopulation181;
++function createUnit(g,kind='worker',at=null){
++ const core=g.core(),u=g.createProtectedSurvivor(kind,at?.x??core.x+90,at?.y??core.y+15);
++ assert.ok(u,'existing native survivor factory');return u;
++}
++function run(g,seconds,predicate=()=>false){
++ for(let t=0;t<seconds-1e-8;t+=.1){if(predicate())return;g.updateUnits(.1);g.vertical175.step(.1);g.elapsed+=.1;}
++ if(predicate!==undefined&&predicate())return;
++}
++function until(g,predicate,seconds=90){run(g,seconds,predicate);assert.ok(predicate(),JSON.stringify(g.vertical175.population.presentation()));}
++function cleared(age=4){const g=boot(age);for(const n of g.world.nodes)n.harvest(n.amount);return g;}
++function setup(kind='worker',type='lookout2a177',age=4){const g=cleared(age),b=build(g,type),u=createUnit(g,kind);g.player.x=g.core().x;g.player.y=g.core().y;return{g,b,u,v:g.vertical175,p:g.vertical175.population};}
++function onDuty(f){assert.ok(f.p.assign(f.u.id,f.b.id,0).ok);until(f.g,()=>f.p.presentation().find(m=>m.id===f.u.id)?.mode==='duty',200);}
++for(let age=0;age<11;age++)test('181 native worker reaches an operational palier at age '+age+' without duplication',()=>{
++ const types=['lookout2a177','timberDeck3a177','workDeck6a177','refugeDeck12a177','verticalFoundation6','districtDeck12a177','rampart24','metroDeck18a177','megaDeck24a177','megaDeck30a177','megaDeck36a177'];
++ const f=setup('worker',types[age],age),ids=f.g.units.map(u=>u.id),ammo=f.g.resources.ammo;onDuty(f);
++ assert.deepEqual(f.g.units.map(u=>u.id),ids);assert.equal(f.u.carry,10);assert.equal(f.g.resources.ammo,ammo-10);assert.equal(f.p.pose(f.u).z,R.bases[types[age]].height);assert.ok(f.g.restoreSave(f.g.serialize()));
++});
++test('181 assignment does not withdraw remotely, create a survivor, grant age or move the unit',()=>{
++ const f=setup(),before=snapshot(f.g),pos={x:f.u.x,y:f.u.y};assert.ok(f.p.assign(f.u.id,f.b.id,0).ok);
++ assert.deepEqual(f.g.resources,before.resources);assert.deepEqual({x:f.u.x,y:f.u.y},pos);assert.equal(f.g.units.length,before.units.length);assert.equal(f.g.tier.id,4);
++ assert.equal(f.p.assign(f.u.id,f.b.id,0).ok,false);
++});
++test('181 courier reaches the actual module before transferring finite native carried ammunition',()=>{
++ const f=setup();Object.assign(f.g.player,f.v.entrance(f.b));ascend(f.g,f.b);const gun=equip(f.g,f.b,'handRifle177');f.v.access(f.b.id,-1);tick(f.g,10);f.g.player.x=f.g.core().x;f.g.player.y=f.g.core().y;
++ const stock=f.g.resources.ammo;assert.ok(f.p.assign(f.u.id,f.b.id,0).ok);assert.equal(gun.ammo,0);
++ until(f.g,()=>gun.ammo>=10,200);assert.equal(gun.ammo,10);assert.equal(f.u.carry,0);assert.equal(f.g.resources.ammo,stock-10);assert.equal(f.p.pose(f.u).z,2);
++});
++test('181 recall returns leftover supplies once without crediting harvesting or deposit objectives',()=>{
++ const f=setup();f.g.resources.ammo=100;const stock=f.g.resources.ammo,progress=f.g.depositedResources;onDuty(f);assert.ok(f.p.recall(f.u.id).ok);
++ until(f.g,()=>!f.p.isAssigned(f.u.id),200);assert.equal(f.u.carry,0);assert.equal(f.p.pose(f.u).z,0);assert.equal(f.g.resources.ammo,stock);assert.equal(f.g.depositedResources,progress);
++ run(f.g,1);assert.equal(f.g.resources.ammo,stock);
++});
++test('181 paused personnel preserve bag, coordinates and dispatch state exactly',()=>{
++ const f=setup();f.p.assign(f.u.id,f.b.id,0);run(f.g,2);const before=snapshot(f.g);f.g.paused=true;run(f.g,2);
++ const after=snapshot(f.g);assert.deepEqual(after.expansions127.modules.vertical175.population,before.expansions127.modules.vertical175.population);assert.equal(f.u.x,before.units.find(u=>u.id===f.u.id).x);assert.equal(f.u.carry,before.units.find(u=>u.id===f.u.id).carry);
++});
++test('181 saves resume a native survivor in the staircase with the same bag and exact position',()=>{
++ const f=setup('worker','rampart12');f.p.assign(f.u.id,f.b.id,0);until(f.g,()=>f.p.pose(f.u).z>1&&f.p.pose(f.u).z<11,200);
++ const before={pose:f.p.pose(f.u),x:f.u.x,y:f.u.y,carry:f.u.carry,health:f.u.health};assert.ok(f.g.restoreSave(f.g.serialize()));const u=f.g.units.find(u=>u.id===f.u.id);
++ assert.deepEqual({pose:f.p.pose(u),x:u.x,y:u.y,carry:u.carry,health:u.health},before);until(f.g,()=>f.p.presentation().find(m=>m.id===f.u.id)?.mode==='duty',50);
++});
++test('181 malformed personnel snapshots are rejected before campaign mutation',()=>{
++ const f=setup();onDuty(f);const good=clone(f.g.serialize()),before=snapshot(f.g);
++ const cases=[m=>m.id=999999,m=>m.level=6,m=>m.bridge=99,m=>m.home.level=6,m=>m.site=null,m=>m.extra=true];
++ for(const change of cases){const bad=clone(good);change(bad.expansions127.modules.vertical175.population.members[0]);assert.throws(()=>f.g.restoreSave(bad),/Personnel vertical/);assert.deepEqual(snapshot(f.g),before);}
++ const duplicate=clone(good);duplicate.expansions127.modules.vertical175.population.members.push(clone(duplicate.expansions127.modules.vertical175.population.members[0]));assert.throws(()=>f.g.restoreSave(duplicate),/Personnel vertical/);assert.deepEqual(snapshot(f.g),before);
++});
++test('181 legacy v4 migration adds no personnel, supplies or health',()=>{
++ const f=setup(),good=f.g.serialize(),v=good.expansions127.modules.vertical175;v.version=4;delete v.population;const before=clone(good.resources),count=good.units.length;
++ assert.ok(f.g.restoreSave(good));assert.equal(f.v.snapshot().version,5);assert.deepEqual(f.v.snapshot().population,{version:1,members:[]});assert.deepEqual(f.g.resources,before);assert.equal(f.g.units.length,count);
++});
++test('181 ground medics and ground enemies cannot act through a floor onto an assigned survivor',()=>{
++ const f=setup('worker','rampart12');onDuty(f);const other=createUnit(f.g,'medic');other.x=f.u.x;other.y=f.u.y;assert.equal(f.g.workerCanWorkAt(other,f.u,100),false);
++ f.g.spawnZombie('walker');const z=f.g.zombies.at(-1);z.x=f.u.x;z.y=f.u.y;assert.equal(f.g.hostileLineClear(z,f.u,false),false);
++});
++test('181 automatic courier crosses a paid bridge and resumes a saved trip without another debit',()=>{
++ const f=pair(4,'lookout2a177',2),q=bridge(f);H.moveTo(f,f.a.x,f.a.y);const gun=equip(f.g,f.a,'handRifle177');H.moveTo(f,f.a.x,f.a.y);
++ assert.ok(f.v.access(f.a.id,-1).ok);tick(f.g,15);f.g.player.x=f.g.core().x;f.g.player.y=f.g.core().y;
++ let u=createUnit(f.g);const id=u.id,p=f.v.population;f.g.resources.ammo=100;const count=f.g.units.length;
++ assert.ok(p.assign(id,f.a.id,0).ok);until(f.g,()=>p.pose(u).bridge!==null&&u.x>f.a.right+12&&u.x<f.b.left-12,200);
++ const before={pose:p.pose(u),x:u.x,y:u.y,carry:u.carry,stock:f.g.resources.ammo};assert.ok(f.g.restoreSave(f.g.serialize()));u=f.g.units.find(u=>u.id===id);
++ assert.deepEqual({pose:p.pose(u),x:u.x,y:u.y,carry:u.carry,stock:f.g.resources.ammo},before);assert.equal(f.g.units.length,count);
++ until(f.g,()=>f.v.moduleRef(gun.id).m.ammo===10,80);assert.equal(f.g.resources.ammo,90);
++});
++test('181 soldier fires from actual altitude using only ten cartouches carried from the depot',()=>{
++ const f=setup('soldier','rampart12');f.g.resources.ammo=100;onDuty(f);
++ f.g.spawnZombie('runner');let z=f.g.zombies.at(-1);z.x=f.b.x+64;z.y=f.b.y;
++ const d=f.g.serialize();d.expansions127.modules.vertical175.climbers.push({id:z.id,site:f.b.id,level:0,bridge:null,stair:null,side:0,lane:C.VerticalSiege176.margin,start:0,progress:1,stage:'roof',fallHeight:0});
++ assert.ok(f.g.restoreSave(d));const u=f.g.units.find(x=>x.id===f.u.id);z=f.g.zombies.find(x=>x.id===z.id);const hp=z.health,ammo=u.carry;f.g.updateUnits(.1);
++ assert.equal(u.carry,ammo-1);assert.equal(f.g.resources.ammo,90);assert.ok(z.health<hp);assert.ok(f.v.population.pose(u).z===12);
++ f.g.paused=true;const cooldown=u.fireCooldown;run(f.g,2);assert.equal(u.carry,ammo-1);assert.equal(u.fireCooldown,cooldown);
++});
++test('181 an engineer repairs the existing module with physically carried scrap, without new items',()=>{
++ const f=setup('engineer');Object.assign(f.g.player,f.v.entrance(f.b));ascend(f.g,f.b);const gun=equip(f.g,f.b,'handRifle177');const id=gun.id;f.v.damageModule(id,90);
++ assert.ok(f.v.access(f.b.id,-1).ok);tick(f.g,8);f.g.player.x=f.g.core().x;f.g.player.y=f.g.core().y;f.g.resources.scrap=100;
++ assert.ok(f.p.assign(f.u.id,f.b.id).ok);until(f.g,()=>gun.health===R.modules[gun.kind].health,200);
++ assert.equal(f.g.resources.scrap,90);assert.ok(Math.abs(f.u.carry-7)<1e-7);assert.equal(f.v.moduleRef(id).m,gun);assert.equal(gun.ammo,0);
++});
++test('181 medic reaches the wounded native survivor and consumes medicine from its own bag',()=>{
++ const f=setup('worker');onDuty(f);f.u.health-=12;const medic=createUnit(f.g,'medic');f.g.resources.medicine=10;
++ assert.ok(f.p.assign(medic.id,f.b.id).ok);until(f.g,()=>f.u.health===f.u.maxHealth,240);
++ assert.equal(f.g.resources.medicine,8);assert.ok(Math.abs(medic.carry-(2-12*C.NPC_RULES.medicinePerHealth))<1e-7);assert.equal(f.p.pose(medic).z,2);
++});
++test('181 full depot keeps recalled supplies on the living unit until room is available',()=>{
++ const f=setup();f.g.resources.ammo=100;onDuty(f);f.g.resources.ammo=f.g.storage;f.p.recall(f.u.id);
++ until(f.g,()=>f.p.pose(f.u).site===null,150);run(f.g,80);assert.ok(f.p.isAssigned(f.u.id));assert.equal(f.u.carry,10);assert.equal(f.g.resources.ammo,f.g.storage);
++ f.g.resources.ammo-=10;until(f.g,()=>!f.p.isAssigned(f.u.id),5);assert.equal(f.g.resources.ammo,f.g.storage);assert.equal(f.u.carry,0);
++});
++test('181 empty depot does not fabricate an ammunition delivery',()=>{
++ const f=setup();f.g.resources.ammo=0;const position={x:f.u.x,y:f.u.y};f.p.assign(f.u.id,f.b.id);run(f.g,3);
++ assert.equal(f.u.carry,0);assert.equal(f.g.resources.ammo,0);assert.equal(f.p.pose(f.u).z,0);assert.match(f.p.presentation()[0].status,/Pénurie/);
++});
++test('181 demolition and new equipment placement refuse occupied personnel footprints before payment',()=>{
++ const f=setup();onDuty(f);const d=f.g.serialize(),p=S.slots(f.b)[0];const u=d.units.find(u=>u.id===f.u.id);u.x=p.x*32;u.y=p.y*32;
++ // Explicit static-placement fixture: the unit occupies a free slot before a new module exists.
++ assert.ok(f.g.restoreSave(d));Object.assign(f.g.player,f.v.entrance(f.b));ascend(f.g,f.g.world.buildings.get(f.b.id));f.g.player.x=f.b.x;f.g.player.y=f.b.y;
++ const stock={...f.g.resources};const quote=f.v.moduleQuote('handRifle177',0);assert.equal(quote.ok,false);assert.match(quote.reason,/personnel/);assert.deepEqual(f.g.resources,stock);
++ assert.equal(f.g.structureActionStatus('demolish',f.g.world.buildings.get(f.b.id)).ok,false);
++});
++test('181 bridge rupture removes no duplicate unit or hidden ammunition and applies a real fall',()=>{
++ const f=pair(4,'lookout2a177',2),q=bridge(f);H.moveTo(f,f.a.x,f.a.y);assert.ok(f.v.access(f.a.id,-1).ok);tick(f.g,8);f.g.player.x=f.g.core().x;f.g.player.y=f.g.core().y;
++ const u=createUnit(f.g),p=f.v.population,id=u.id;f.g.resources.ammo=100;p.assign(id,f.a.id);
++ until(f.g,()=>p.pose(u).bridge!==null&&u.x>f.a.right+12&&u.x<f.b.left-12,200);const hp=u.health;assert.ok(f.n.damage(1,1e6));
++ assert.equal(p.pose(u).z,0);assert.ok(u.health<hp);assert.equal(u.id,id);assert.equal(u.carry,10);assert.equal(f.g.resources.ammo,90);assert.ok(f.g.restoreSave(f.g.serialize()));
++});
++test('181 native hostile on the palier attacks the real allied unit, not a proxy',()=>{
++ const f=setup('worker','rampart12');onDuty(f);f.g.spawnZombie('runner');const z=f.g.zombies.at(-1);z.x=f.u.x+22;z.y=f.u.y;
++ const d=f.g.serialize();d.expansions127.modules.vertical175.climbers.push({id:z.id,site:f.b.id,level:0,bridge:null,stair:null,side:0,lane:C.VerticalSiege176.margin,start:0,progress:1,stage:'roof',fallHeight:0});assert.ok(f.g.restoreSave(d));
++ const u=f.g.units.find(u=>u.id===f.u.id),hp=u.health;f.g.updateZombies(.1);assert.ok(u.health<hp);assert.equal(f.g.units.filter(x=>x.id===u.id).length,1);
++});
++test('181 global recall cancels duty but retains cargo until a physical return',()=>{
++ const f=setup();f.g.resources.ammo=100;onDuty(f);f.g.workerOrder='retreat';f.g.updateUnits(.1);assert.equal(f.p.presentation()[0].recalled,true);assert.equal(f.u.carry,10);
++ until(f.g,()=>!f.p.isAssigned(f.u.id),200);assert.equal(f.g.resources.ammo,100);
++});
++test('181 malformed carried resource and staircase position reject transactionally',()=>{
++ const f=setup('worker','rampart12');f.p.assign(f.u.id,f.b.id);until(f.g,()=>f.p.pose(f.u).travel&&f.p.pose(f.u).z>1,200);const good=clone(f.g.serialize()),before=snapshot(f.g);
++ for(const mutate of [d=>d.units.find(u=>u.id===f.u.id).carryType='stone',d=>d.units.find(u=>u.id===f.u.id).carry=11,d=>d.units.find(u=>u.id===f.u.id).x+=32,d=>d.expansions127.modules.vertical175.population.members[0].travel.to=5]){
++  const bad=clone(good);mutate(bad);assert.throws(()=>f.g.restoreSave(bad),/Personnel vertical/);assert.deepEqual(snapshot(f.g),before);
++ }
++});
++test('181 a destroyed native support applies fall damage from its former altitude',()=>{
++ const f=setup('worker','rampart12');onDuty(f);const hp=f.u.health,carry=f.u.carry;f.b.health=0;f.g.destroyBuilding(f.b);
++ assert.equal(f.p.pose(f.u).z,0);assert.ok(f.u.health<hp);assert.equal(f.u.carry,carry);assert.ok(f.g.restoreSave(f.g.serialize()));
++});
++test('181 age capacity rejects excess dispatch without recruiting anyone or spending supplies',()=>{
++ const f=setup('worker','lookout2a177',0),other=createUnit(f.g);assert.ok(f.p.assign(f.u.id,f.b.id).ok);const before=snapshot(f.g);
++ assert.equal(f.p.assign(other.id,f.b.id).ok,false);assert.deepEqual(snapshot(f.g),before);assert.equal(P.slots.length,11);
++});
++test('181 a courier with harvested cargo cannot silently convert it to ammunition',()=>{
++ const f=setup();f.u.carry=3;f.u.carryType='wood';const before=snapshot(f.g);assert.equal(f.p.assign(f.u.id,f.b.id).ok,false);assert.deepEqual(snapshot(f.g),before);
++});
++test('181 floor arrival coordinates survive native ground-restoration collision repair exactly',()=>{
++ const f=setup();onDuty(f);const d=f.g.serialize(),u=d.units.find(u=>u.id===f.u.id),slot=S.slots(f.b)[0];u.x=slot.x*32;u.y=slot.y*32;
++ assert.ok(f.g.restoreSave(d));const actual=f.g.units.find(x=>x.id===u.id);assert.equal(actual.x,u.x);assert.equal(actual.y,u.y);assert.ok(f.g.friendlyPositionClear(actual,actual.x,actual.y));assert.ok(f.g.restoreSave(f.g.serialize()));
++});
++test('181 two existing workers queue through a shaft instead of overlapping the same transit',()=>{
++ const f=setup('worker','timberDeck3a177',1),other=createUnit(f.g);f.g.resources.ammo=100;assert.ok(f.p.assign(f.u.id,f.b.id).ok);assert.ok(f.p.assign(other.id,f.b.id).ok);
++ let simultaneous=false;for(let n=0;n<2000;n++){f.g.updateUnits(.1);f.v.step(.1);f.g.elapsed+=.1;const members=f.p.presentation();if(members.filter(m=>m.travel).length>1)simultaneous=true;if(members.length===2&&members.every(m=>m.mode==='duty'))break;}
++ assert.equal(simultaneous,false);assert.ok(f.p.presentation().every(m=>m.mode==='duty'));assert.equal(f.g.resources.ammo,80);assert.equal(f.u.carry+other.carry,20);assert.ok(f.g.restoreSave(f.g.serialize()));
++});
++test('181 full native update preserves supported personnel instead of applying ground AI',()=>{
++ const f=setup('worker','rampart12');onDuty(f);const site=f.p.pose(f.u).site;for(let i=0;i<5;i++)f.g.update(.05);
++ assert.equal(f.p.pose(f.u).site,site);assert.equal(f.p.pose(f.u).z,12);assert.ok(f.g.restoreSave(f.g.serialize()));
++});
++test('181 an occupied gate roof does not incorrectly block closing the passage below',()=>{
++ const f=setup('worker','citadelGate12');onDuty(f);assert.equal(f.v.aboveGate(f.u,f.b),true);
++});
++test('181 personnel with a different mission cannot be restored into two simultaneous owners',()=>{
++ const f=setup();onDuty(f);const good=f.g.serialize(),bad=clone(good),before=snapshot(f.g);bad.territories.withdrawing.push(f.u.id);
++ assert.throws(()=>f.g.restoreSave(bad));assert.deepEqual(snapshot(f.g),before);
++});
++test('181 allied pose lookup does not shadow the altitude of native rooftop enemies',()=>{
++ const f=setup('worker','rampart12');Object.assign(f.g.player,f.v.entrance(f.b));ascend(f.g,f.b);f.g.spawnZombie('runner');let z=f.g.zombies.at(-1);z.x=f.g.player.x+22;z.y=f.g.player.y;
++ const d=f.g.serialize();d.expansions127.modules.vertical175.climbers.push({id:z.id,site:f.b.id,level:0,bridge:null,stair:null,side:0,lane:C.VerticalSiege176.margin,start:0,progress:1,stage:'roof',fallHeight:0});assert.ok(f.g.restoreSave(d));z=f.g.zombies.find(e=>e.id===z.id);
++ assert.equal(f.v.enemyPose(z).z,12);assert.equal(f.g.hostileLineClear(z,f.g.player,false),true);
++});
+diff --git a/tests/vertical-routing180.test.cjs b/tests/vertical-routing180.test.cjs
+index 1e9d7fca713893d1c0cbf0c73e5c20a113c5dff5..3c7cc45f453085791dc07176739acf29c96e463a 100644
+--- a/tests/vertical-routing180.test.cjs
++++ b/tests/vertical-routing180.test.cjs
+@@ -64,10 +64,10 @@ test('180 corrupt bridge/stair saves reject transactionally rather than silently
+  const orphan=clone(good);orphan.expansions127.modules.vertical175.network.links=[];assert.throws(()=>f.g.restoreSave(orphan),/vertical|passerelle/);assert.deepEqual(snapshot(f.g),before);
+ });
+ test('180 v3 migration preserves existing rooftop enemy health and supplies, grants no connections',()=>{
+- const f=pair(1,'rampart3a177'),z=roofInvader(f),d=clone(f.g.serialize()),raw=d.expansions127.modules.vertical175;raw.version=3;
++ const f=pair(1,'rampart3a177'),z=roofInvader(f),d=clone(f.g.serialize()),raw=d.expansions127.modules.vertical175;raw.version=3;delete raw.population;
+  for(const c of raw.climbers){delete c.level;delete c.bridge;delete c.stair;}
+  // Use a wall in the separate old format fixture; v3 roof provenance is unchanged.
+- const stock={...d.resources};assert.ok(f.g.restoreSave(d));assert.equal(f.v.snapshot().version,4);assert.equal(f.v.enemyPose(f.g.zombies.find(e=>e.id===z.id)).level,0);assert.deepEqual(f.g.resources,stock);assert.equal(f.n.presentation().links.length,0);
++ const stock={...d.resources};assert.ok(f.g.restoreSave(d));assert.equal(f.v.snapshot().version,5);assert.equal(f.v.enemyPose(f.g.zombies.find(e=>e.id===z.id)).level,0);assert.deepEqual(f.g.resources,stock);assert.equal(f.n.presentation().links.length,0);
+ });
+ function stairsFixture(){
+  const g=boot(4),a=build(g,'verticalFoundation6');ascend(g,a);assert.ok(g.vertical175.buildDeck().ok);tick(g,40);g.player.x=a.x;g.player.y=a.y;ascend(g,a,1);
+diff --git a/tests/vertical-siege176.test.cjs b/tests/vertical-siege176.test.cjs
+index d037fff76df83e93236cda4f5960b9b08a32f00b..2d8842615d4717596d9c9e471bfbc588fed2b2dc 100644
+--- a/tests/vertical-siege176.test.cjs
++++ b/tests/vertical-siege176.test.cjs
+@@ -14,7 +14,7 @@ function pressure(b){b.corpseLoad=R.bases[b.type].height*Q.loadPerMetre/Q.corpse
+ function ascend(g,b){const q=g.vertical175.accessQuote(b.id);assert.equal(q.ok,true,q.reason);assert.equal(g.vertical175.access(b.id).ok,true);verticalTime(g,q.seconds+.1);assert.equal(g.vertical175.pose().z,R.bases[b.type].height);}
+ function snapshot(g){const d=g.serialize();delete d.timestamp;return clone(d);}
+ 
+-test('176 legacy v1 citadel state migrates without adding resources, enemies or floors',()=>{const g=boot(),d=g.serialize(),s=d.expansions127.modules.vertical175;s.version=1;delete s.climbers;delete s.network;const resources=clone(d.resources);assert.equal(g.restoreSave(d),true);assert.equal(g.vertical175.snapshot().version,4);assert.deepEqual(g.vertical175.snapshot().climbers,[]);assert.deepEqual(g.resources,resources);});
++test('176 legacy v1 citadel state migrates without adding resources, enemies or floors',()=>{const g=boot(),d=g.serialize(),s=d.expansions127.modules.vertical175;s.version=1;delete s.population;delete s.climbers;delete s.network;const resources=clone(d.resources);assert.equal(g.restoreSave(d),true);assert.equal(g.vertical175.snapshot().version,5);assert.deepEqual(g.vertical175.snapshot().climbers,[]);assert.deepEqual(g.resources,resources);});
+ test('176 six gate/bastion definitions match paid ages and retain stronger walls than gates',()=>{for(const h of [12,24,48]){const gate=R.bases['citadelGate'+h],bastion=R.bases['cornerBastion'+h];assert.equal(gate.height,h);assert.equal(bastion.height,h);assert.equal(gate.gate,true);assert.ok(gate.health<bastion.health);assert.ok(gate.cost.stone>0&&bastion.cost.scrap>0);assert.equal(gate.unlockTier,bastion.unlockTier);}const {game:g}=boot127();V.install(g);g.startNew('standard','17117');const before=clone(g.resources);assert.equal(g.placeOne('citadelGate48',38,38),false);assert.deepEqual(g.resources,before);});
+ test('176 opening a gate preserves its roof and upper volumes, only the ground passage opens',()=>{const g=boot(),b=support(g,'citadelGate12');ascend(g,b);assert.equal(g.setGateMode('open',b),true);assert.ok(g.vertical175.clearAt(b.x,b.y,12));const from={x:b.x/32,y:b.top/32-1,z:1.65},range=b.h+2;assert.equal(g.vertical175.raycast(from,Math.PI/2,0,range).type,'miss');assert.equal(g.vertical175.raycast({...from,z:5},Math.PI/2,0,range).type,'structure');assert.equal(g.hostilePositionClear({kind:'walker',radius:10},b.x,b.y),true);assert.equal(g.setGateMode('closed',b),true);assert.equal(g.vertical175.raycast(from,Math.PI/2,0,range).type,'structure');});
+ test('176 ground occupancy blocks gate closure, upper-floor player does not',()=>{const g=boot(),b=support(g,'citadelGate12');assert.equal(g.setGateMode('open',b),true);g.player.x=b.x;g.player.y=b.y;assert.equal(g.setGateMode('closed',b),false);Object.assign(g.player,g.vertical175.entrance(b));ascend(g,b);assert.equal(g.setGateMode('closed',b),true);});

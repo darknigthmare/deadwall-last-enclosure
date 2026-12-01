@@ -1,0 +1,19 @@
+{
+  "archive": "/workspace/scratch/001defc40d26/deliverables/DEADWALL_1.39.0_MAINS_ET_VEHICULES.zip",
+  "bytes": 389078117,
+  "sha256": "0d89254c82ad71af1b615bff32f0ef02dc9b937925f65b40688f9a175f5e6ab6",
+  "verified_files": 4371,
+  "report": "/workspace/scratch/001defc40d26/deliverables/RAPPORT_CORRECTIONS_1.39.0.html",
+  "tests": {
+    "tests": 2248,
+    "pass": 2248,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "duration_ms": 602231.120456,
+  "original_codex_files": 1051,
+  "images_verified": 33,
+  "distribution_files": 205
+}
