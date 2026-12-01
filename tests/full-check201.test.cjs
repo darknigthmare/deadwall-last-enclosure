@@ -177,3 +177,48 @@ for (const reporter of ['spec', 'tap']) test('native diagnostic titles cannot fo
   assert.equal(parsed.skipOrTodoCase, false);
   assert.match(run.stdout, /186 deceptive or incomplete footer is refused:/);
 });
+
+
+test('source fingerprints preserve exact optional Gitlinks without treating their directories as files', async t => {
+  const {fingerprintTrackedSource201} = await mod;
+  const {execFileSync} = require('node:child_process');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwall-gitlink201-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  const git = (...args) => execFileSync('git', args, {cwd: directory, stdio: ['ignore', 'pipe', 'pipe']});
+  git('init', '-q');
+  fs.writeFileSync(path.join(directory, 'ordinary.js'), 'export const original = 1;\n');
+  git('add', 'ordinary.js');
+  const pin = '1'.repeat(40);
+  git('update-index', '--add', '--cacheinfo', '160000,' + pin + ',optional');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Fixture');
+  fs.mkdirSync(path.join(directory, 'optional'), {recursive: true});
+  const first = fingerprintTrackedSource201(directory);
+  assert.deepEqual(first.optional, {kind:'gitlink', mode:'160000', commit:pin, placeholder:'empty'});
+  assert.equal(first['ordinary.js'].sha256, hash(fs.readFileSync(path.join(directory,'ordinary.js'))));
+  assert.deepEqual(fingerprintTrackedSource201(directory), first);
+  fs.writeFileSync(path.join(directory, 'optional', 'unreviewed.txt'), 'unexpected');
+  assert.throws(() => fingerprintTrackedSource201(directory), /uninitialized and empty/);
+  fs.rmSync(path.join(directory, 'optional'), {recursive:true});
+  assert.equal(fingerprintTrackedSource201(directory).optional.placeholder, 'absent');
+  git('update-index', '--cacheinfo', '160000,' + '3'.repeat(40) + ',optional');
+  assert.throws(() => fingerprintTrackedSource201(directory), /Index differs from committed source/);
+  git('update-index', '--cacheinfo', '160000,' + pin + ',optional');
+  fs.writeFileSync(path.join(directory,'optional'), 'not a directory');
+  assert.throws(() => fingerprintTrackedSource201(directory), /not a real directory/);
+});
+
+test('literal full check binds Gitlink identity and placeholder state without lowering the regular file floor', async () => {
+  const {qualifyFullCheck201} = await mod, f = fixture();
+  for (const item of [f.receipt.sourceBefore, f.receipt.sourceAfter]) {
+    item.files = {optional: {kind:'gitlink', mode:'160000', commit:'1'.repeat(40), placeholder:'empty'}, ...item.files};
+    rehash(item);
+  }
+  assert.equal(qualifyFullCheck201(f.receipt, f.log).accepted, true);
+  f.receipt.sourceAfter.files.optional.commit = '3'.repeat(40);
+  rehash(f.receipt.sourceAfter);
+  assert.throws(() => qualifyFullCheck201(f.receipt, f.log), /changed during execution/);
+  f.receipt.sourceAfter = structuredClone(f.receipt.sourceBefore);
+  f.receipt.sourceBefore.files.optional.sha256 = '0'.repeat(64);
+  rehash(f.receipt.sourceBefore);
+  assert.throws(() => qualifyFullCheck201(f.receipt, f.log), /Unexpected Gitlink evidence fields/);
+});
