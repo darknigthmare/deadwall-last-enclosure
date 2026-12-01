@@ -55,15 +55,64 @@ export function fingerprintFiles201(directory, names) {
   return files;
 }
 
+/** The source graph also contains opaque optional Gitlinks, not file blobs.
+ * Qualification requires an uninitialized worktree for each one; no optional
+ * upstream contents are read, executed, or certified. The exact index and
+ * committed tree object must agree, and the placeholder state is fingerprinted.
+ */
+export function fingerprintTrackedSource201(directory) {
+  const valid = name => !!name && !path.isAbsolute(name) && !name.includes('\\')
+    && !/[\x00-\x1f]/.test(name) && name.split('/').every(part => part && part !== '.' && part !== '..');
+  const staged = git(directory, ['ls-files', '--stage', '-z']).split('\0').filter(Boolean);
+  const committed = new Map();
+  for (const row of git(directory, ['ls-tree', '-r', '-z', 'HEAD']).split('\0').filter(Boolean)) {
+    const match = row.match(/^(\d{6}) (blob|commit) ([a-f0-9]{40})\t([\s\S]+)$/);
+    assert.ok(match && valid(match[4]), 'Invalid committed source entry');
+    assert.ok(!committed.has(match[4]), 'Duplicate committed source entry');
+    committed.set(match[4], {mode: match[1], kind: match[2], object: match[3]});
+  }
+  const ordinary = [], links = new Map(), seen = new Set(), canonicalRoot = fs.realpathSync(directory);
+  for (const row of staged) {
+    const match = row.match(/^(\d{6}) ([a-f0-9]{40}) ([0-3])\t([\s\S]+)$/);
+    assert.ok(match && match[3] === '0' && valid(match[4]), 'Invalid or unresolved index source entry');
+    const [, mode, object, , name] = match;
+    assert.ok(!seen.has(name), 'Duplicate index source entry');
+    seen.add(name);
+    const original = committed.get(name);
+    assert.ok(original && original.mode === mode && original.object === object, 'Index differs from committed source: ' + name);
+    if (mode !== '160000') {
+      assert.ok(original.kind === 'blob' && /^100(644|755)$/.test(mode), 'Tracked source must be regular: ' + name);
+      ordinary.push(name);
+      continue;
+    }
+    assert.equal(original.kind, 'commit', 'Gitlink must reference a commit');
+    assert.ok(!testName(name), 'Gitlink cannot replace a test file');
+    const location = path.join(directory, name);
+    let status;
+    try { status = fs.lstatSync(location); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    if (status) {
+      assert.ok(status.isDirectory() && !status.isSymbolicLink(), 'Gitlink placeholder is not a real directory: ' + name);
+      assert.equal(fs.realpathSync(location), path.join(canonicalRoot, name), 'Gitlink placeholder outside source');
+      assert.deepEqual(fs.readdirSync(location), [], 'Gitlink must remain uninitialized and empty: ' + name);
+    }
+    links.set(name, {kind: 'gitlink', mode, commit: object, placeholder: status ? 'empty' : 'absent'});
+  }
+  assert.equal(seen.size, committed.size, 'Incomplete committed source inventory');
+  const files = fingerprintFiles201(directory, ordinary.sort());
+  for (const [name, row] of links) files[name] = row;
+  return Object.fromEntries(Object.keys(files).sort().map(name => [name, files[name]]));
+}
+
 /** Fingerprint the complete tracked checkout, including actual permissions and every npm-test input. */
 export function captureSource201(directory) {
   const head = git(directory, ['rev-parse', 'HEAD']).trim(), tree = git(directory, ['rev-parse', 'HEAD^{tree}']).trim();
   assert.ok(hex(head, 40) && hex(tree, 40), 'Invalid Git identity');
-  const names = [...new Set(git(directory, ['ls-files', '-z']).split('\0').filter(Boolean))].sort();
-  const files = fingerprintFiles201(directory, names);
+  const files = fingerprintTrackedSource201(directory);
   const testFiles = fs.readdirSync(path.join(directory, 'tests')).filter(name => name.endsWith('.test.cjs')).sort().map(name => 'tests/' + name);
   const scripts = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8')).scripts;
-  const result = {head, tree, clean: git(directory, ['status', '--porcelain']).trim() === '', files, sha256: hash(canonical(files)),
+  const result = {head, tree, clean: git(directory, ['status', '--porcelain', '--ignore-submodules=none', '--untracked-files=all']).trim() === '', files, sha256: hash(canonical(files)),
     testFiles, scripts: {check: scripts.check, test: scripts.test}};
   assert.equal(git(directory, ['rev-parse', 'HEAD']).trim(), head, 'HEAD changed during capture');
   return result;
@@ -77,10 +126,17 @@ export function assertSource201(source, expectedHead) {
   assert.ok(source.files && !Array.isArray(source.files) && Object.keys(source.files).length > 4200, 'Incomplete tracked source inventory');
   const names = Object.keys(source.files);
   assert.deepEqual(names, [...names].sort(), 'Source map must be sorted');
+  assert.ok(names.filter(name => source.files[name]?.kind !== 'gitlink').length > 4200, 'Incomplete regular source file inventory');
   for (const name of names) {
     assert.ok(name && !path.isAbsolute(name) && !/[\x00-\x1f]/.test(name) && !name.split('/').some(part => part === '.' || part === '..'), 'Invalid source path');
     const row = source.files[name];
-    assert.ok(row && hex(row.sha256, 64) && Number.isSafeInteger(row.bytes) && row.bytes >= 0 && /^100[0-7]{3}$/.test(row.mode), 'Missing source bytes or regular-file permissions');
+    if (row?.kind === 'gitlink') {
+      assert.ok(!testName(name) && row.mode === '160000' && hex(row.commit, 40)
+        && ['empty', 'absent'].includes(row.placeholder), 'Invalid opaque Gitlink identity');
+      assert.deepEqual(Object.keys(row).sort(), ['commit', 'kind', 'mode', 'placeholder'], 'Unexpected Gitlink evidence fields');
+    } else {
+      assert.ok(row && hex(row.sha256, 64) && Number.isSafeInteger(row.bytes) && row.bytes >= 0 && /^100[0-7]{3}$/.test(row.mode), 'Missing source bytes or regular-file permissions');
+    }
   }
   assert.equal(source.sha256, hash(canonical(source.files)), 'Source fingerprint disagrees with its inventory');
   assert.deepEqual(source.testFiles, names.filter(testName), 'Missing, extra, untracked or substituted npm-test file');
