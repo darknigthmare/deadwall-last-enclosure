@@ -1049,8 +1049,10 @@ Ces valeurs n'ont été éprouvées par aucune campagne humaine.
   Corps et salubrité et Avant-postes (âge 3), Eau de la cité (âge 5), Lois
   de la cité (âge 8), Grands ouvrages (âge 10). Une fiche déjà ouverte reste
   lisible.
-- **Districts et circuits** : la liste des districts et le réglage des
-  circuits électriques attendent l'âge 6. Le constat de fermeture, la ligne
+- **Districts et circuits** : la liste des districts attend l'âge 6. Le
+  réglage des circuits électriques aussi, sauf si la cité a déjà une
+  batterie : il s'ouvre alors tout de suite (décision du 5 décembre 2026 :
+  on ne retire jamais un contrôle utile). Le constat de fermeture, la ligne
   de repli, les batteries et la lecture d'énergie restent visibles.
 - **Raccourcis** : la touche d'un système masqué est retenue avec un rappel
   (G et T : ralliement, âge 2 ; K : entretien des lignes, âge 3 ; 4-5-6 :
@@ -1117,8 +1119,8 @@ une autre unité sort du rang ; un nom perdu n'est jamais redonné. Des
 **silhouettes de rue**, une par habitant, 40 au plus (16 en qualité légère),
 vont du logis au travail et à la place du dépôt, rentrent à l'alerte, et
 fuient vers le dépôt quand leur côté de la cité est perdu. C'est un dessin :
-ni besoin, ni jauge, ni collision. Les prénoms et métiers sont
-**provisoires** (aucune liste épicène n'existait dans le code). Restent à
+ni besoin, ni jauge, ni collision. Les 36 prénoms épicènes et les métiers
+sont ceux de `C.Citizens218Rules.data`, retenus le 5 décembre 2026. Restent à
 faire : promotion en responsable de district (§8.2), pertes des compagnons
 au registre (§2.7), fuite vers l'enceinte intérieure réelle, silhouettes en
 vue à la première personne, activation des anciennes campagnes.
@@ -1126,7 +1128,7 @@ vue à la première personne, activation des anciennes campagnes.
 **Une seule lecture de l'énergie [LIVRÉ en partie]** : le panneau du réseau
 s'ouvre sur « ÉNERGIE DE LA CITÉ : n % de la demande servie », le ratio du
 bandeau ; batteries et circuits en sont le détail, et le réglage des
-circuits attend l'âge 6.
+circuits attend l'âge 6 ou la première batterie.
 
 ### 7.5 Enceintes, portes et cadavres **[LIVRÉ]**
 

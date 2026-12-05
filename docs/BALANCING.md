@@ -619,7 +619,7 @@ Nature des cantons (`C.OpenLife218Rules`) : berges à 50 m, 16 cantons vérifié
 
 Dépouilles (`C.UnitRemains218Rules`) : chance 0,30 et délai 75–150 s lus dans `SuccessionRules` ; marcheur relevé à 65 PV au plus ; emport 4 s à 46 px ; 64 corps suivis au plus ; une annonce de corps toutes les 45 s au plus. Non éprouvé en partie réelle. À surveiller : une vague meurtrière ajoute, 75 à 150 s plus tard, environ 0,3 marcheur par mort à l'intérieur des murs.
 
-Habitants (`C.Citizens218Rules`, présentation) : `figures` 12 ; `registerMax` 200 ; `drawn` : `perInhabitant` 1, `max` 40, `maxLow` 16, `walk` 26 et `flee` 58 unités de monde par seconde, `cycle` 20–40 s, `square` 70, `labelZoom` 0,9. `data` (`provisoire:true`) : 36 prénoms, métiers par profil d'unité.
+Habitants (`C.Citizens218Rules`, présentation) : `figures` 12 ; `registerMax` 200 ; `drawn` : `perInhabitant` 1, `max` 40, `maxLow` 16, `walk` 26 et `flee` 58 unités de monde par seconde, `cycle` 20–40 s, `square` 70, `labelZoom` 0,9. `data` : 36 prénoms, métiers par profil d'unité (retenus).
 
 Travaux de terrain, troisième tranche (`C.Groundworks219Rules`, non éprouvé en partie réelle) — carrière : âge 1, 10 bois + 6 ferraille, 24 s, 220 pierre, 3 par campagne, rayon du gisement 9 ; défrichage : marquage à 6 cases, 64 arbres marqués au plus, marge du couvert 8 unités, tir de près 160 unités ; couvert du talus : dégâts de contact ×0,7, contact à 48 unités. À surveiller : 660 pierre par campagne pour un prix bas ; le couvert des arbres affaiblit tourelles et fusiliers tant qu'on ne défriche pas.
 

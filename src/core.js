@@ -3883,7 +3883,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // (§2.6) ni un compagnon (§2.7).
   C.Citizens218Rules=Object.freeze({version:1,figures:12,registerMax:200,
    drawn:Object.freeze({perInhabitant:1,max:40,maxLow:16,walk:26,flee:58,cycle:Object.freeze([20,40]),square:70,labelZoom:.9}),
-   data:Object.freeze({provisoire:true,
+   data:Object.freeze({
     names:Object.freeze(['Alex','Alix','Andréa','Ange','Ariel','Camille','Candide','Céleste','Charlie','Clarence','Claude','Dany','Dominique','Eden','Élie','Gaby','Jo','Jude','Kim','Lior','Loïs','Lou','Louison','Maé','Mahé','Marley','Maxime','Morgan','Noa','Noor','Robin','Sacha','Swann','Valéry','Yaël','Yannick']),
     trades:Object.freeze({worker:Object.freeze(['manœuvre','ébéniste','machiniste','cariste']),soldier:Object.freeze(['sentinelle','garde','vigie']),
      medic:Object.freeze(['secouriste','herboriste']),engineer:Object.freeze(['géomètre','mécano','topographe'])})})});

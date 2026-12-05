@@ -75,10 +75,12 @@
    }
    return found;
   }
+  const hasBattery=()=>{for(const b of g.world?.buildings?.values?.()||[])if(b.completed&&b.def?.battery)return true;return false;};
   function apply(){
    const active=g.state==='playing',current=age(),all=revealAll();
    for(const entry of table.entries){
-    const veiled=active&&!table.visible(entry,current,all);
+    // Décision de l'utilisateur : on ne retire jamais un contrôle utile — les circuits s'ouvrent dès la première batterie.
+    const veiled=active&&!table.visible(entry,current,all)&&!(entry.key==='circuits'&&hasBattery());
     for(const node of nodes(entry)){
      const has=node.getAttribute?.(ATTRIBUTE)==='true';
      if(veiled&&!has)node.setAttribute(ATTRIBUTE,'true');

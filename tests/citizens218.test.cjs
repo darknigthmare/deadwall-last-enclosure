@@ -15,9 +15,9 @@ function recruit(g,kind='worker'){const u=Object.assign(Object.create(Object.get
 const walkersIn=entries=>entries.filter(e=>e.id<=-218500);
 const run=(g,seconds,dt=.25)=>{const view=g.viewBounds();let entries=[];for(let t=0;t<seconds-1e-9;t+=dt){g.elapsed+=dt;entries=g.depthEntries(view);}return entries;};
 
-test('habitants : règles gelées dans le cœur, données provisoires, aucun nom réservé',()=>{
+test('habitants : règles gelées dans le cœur, prénoms et métiers retenus, aucun nom réservé',()=>{
   assert.ok(Object.isFrozen(R)&&Object.isFrozen(R.drawn)&&Object.isFrozen(R.drawn.cycle)&&Object.isFrozen(R.data)&&Object.isFrozen(R.data.names)&&Object.isFrozen(R.data.trades));
-  assert.equal(R.figures,12);assert.equal(D.max,40);assert.equal(D.maxLow,16);assert.equal(R.data.provisoire,true);
+  assert.equal(R.figures,12);assert.equal(D.max,40);assert.equal(D.maxLow,16);assert.equal(Object.hasOwn(R.data,'provisoire'),false,'prénoms et métiers retenus par l’utilisateur');
   assert.ok(D.walk>0&&D.flee>D.walk&&D.cycle[0]>0&&D.cycle[1]>D.cycle[0]&&R.registerMax>=R.figures);
   assert.equal(new Set(R.data.names).size,R.data.names.length);assert.ok(R.data.names.length>=R.figures*2);
   for(const name of R.data.names)assert.ok(!RESERVED.includes(name),name+' est réservé par la bible');

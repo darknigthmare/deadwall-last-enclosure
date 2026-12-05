@@ -113,6 +113,10 @@ test('révélation par âge, tranche 2 : une fiche fermée quitte la liste des o
   const frozen=()=>JSON.stringify({...g.serialize(),timestamp:0}),before=frozen(),tier=g.tier;
   g.tier=C.CITY_TIERS[C.CityWater215Rules.startAge];g.updateUI();
   assert.equal(veiled(option('cityWater215')),false);assert.equal(veiled(option('corpseChain217')),false);assert.equal(veiled(option('cityLaws217')),true);
+  // Dès la première batterie achevée, le réglage des circuits s'ouvre, même avant son âge ; les districts attendent.
+  const batteryId=Object.keys(C.BUILDINGS).find(id=>C.BUILDINGS[id].battery),core=g.core(),battery=new(core.constructor)(987654321,batteryId,C.grid(core.x)+9,C.grid(core.y)+9,0,1);
+  g.world.buildings.set(battery.id,battery);g.updateUI();assert.equal(veiled(doc.getElementById('grid12Circuits')),false,'circuits ouverts avec une batterie');assert.equal(veiled(doc.getElementById('districtsList')),true);
+  g.world.buildings.delete(battery.id);g.updateUI();assert.equal(veiled(doc.getElementById('grid12Circuits')),true);
   g.tier=C.CITY_TIERS[5];g.updateUI();assert.equal(veiled(doc.getElementById('grid12Circuits')),false);assert.equal(veiled(doc.getElementById('districtsList')),false);
   g.tier=C.CITY_TIERS[C.GreatWorks217Rules.startAge];g.updateUI();assert.equal(veiled(option('cityLaws217')),false);assert.equal(veiled(option('greatWorks217')),false);
   g.tier=tier;g.updateUI();assert.equal(veiled(option('greatWorks217')),true);
