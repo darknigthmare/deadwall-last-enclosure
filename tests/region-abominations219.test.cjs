@@ -187,3 +187,27 @@ test('abominations de région 219 : intégration au manifeste et à l’index de
   const source=read('src/region-abominations219.js');
   for(const forbidden of ['Math.random','g.random','.groups.push','spawnZombie','new C.Random'])assert.equal(source.includes(forbidden),false,forbidden);
 });
+
+// Relecture de la PR 50 : une lecture d'affichage ne synchronise rien et n'abîme aucun véhicule.
+test('abominations de région 219 : `dispersed` est une lecture seule, même appelée par l’affichage en sortie',()=>{
+  const g=campaign(),h=home(g);
+  const far=horde(g,-7000,1000,150,'migrating'),rest=horde(g,-6500,3000,90,'resting'),at={x:h.x-6500,y:h.y+3000};
+  g.wave=A.nextLed(W.firstWave,g.world.seed);const next=A.nextLed(g.wave+1,g.world.seed);g.regionAbominations219.sync();
+  assert.equal(g.regionAbominations219.leader().group,far);assert.equal(g.regionAbominations219.wreck().group,rest);
+  // Vague menée sans Meneuse au bord : la ligne de siège interroge `dispersed` à chaque affichage.
+  const d=g.serialize();d.worldEvolution.fleet={selected:'bike',active:'bike'};d.expansions127.modules.abominations217={version:1,active:true,led:{wave:g.wave,id:0,status:'absent',delta:0}};assert.equal(g.restoreSave(d),true);
+  const notes=watch(g),car={health:70},E=g.expeditions;g.expeditions={...E,car:()=>car};
+  const back=sortie(g,{x:at.x-W.block+2,y:at.y},{driving:true}),before=JSON.stringify(g.regionAbominations219.snapshot());
+  for(const paused of [true,false]){
+    g.paused=paused;
+    assert.match(g.abominations217.line(),/aucun poste praticable/);assert.equal(g.regionAbominations219.dispersed(next),false);
+    g.regionAbominations219.overview();g.regionAbominations219.actions();g.regionAbominations219.view();
+    assert.equal(car.health,70,'aucun dégât sans pas de simulation');assert.equal(JSON.stringify(g.regionAbominations219.snapshot()),before,"état intact");assert.deepEqual(notes,[],'aucune annonce');
+  }
+  g.paused=false;back();g.expeditions=E;
+  // Meneuse abattue : la lecture le voit sans attendre le relevé, et sans rien écrire.
+  fell(g,far);const state=JSON.stringify(saved(g));
+  assert.equal(g.regionAbominations219.dispersed(next),true);assert.equal(g.regionAbominations219.dispersed(next+L.every),false);assert.equal(JSON.stringify(saved(g)),state);
+  assert.equal(g.regionAbominations219.leader().status,'roaming','le statut ne change qu’au relevé');
+  g.regionAbominations219.sync();assert.equal(g.regionAbominations219.leader().status,'slain');assert.equal(g.regionAbominations219.dispersed(next),true);
+});

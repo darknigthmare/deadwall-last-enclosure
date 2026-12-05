@@ -143,9 +143,9 @@ test('blessures 219 : convalescence de trois assauts à l’hôpital, une marque
   let action=api(g).actions().find(a=>a.id==='care-samir');assert.equal(action.disabled,true);assert.match(action.reason,/bâtiment de soins achevé et debout : clinique, hôpital de ville ou centre hospitalier/);
   const h=hospital(g);assert.equal(api(g).careOpen(),true);
   g.phase='assault';assert.equal(api(g).careReason('samir'),'Attendez la phase calme.');calm(g);
-  // La convalescence remplace l'indisponibilité de la blessure et retient le compagnon trois assauts pleins.
+  // La convalescence retient le compagnon trois assauts pleins ; l'indisponibilité de la blessure court en même temps (`owed`).
   action=api(g).actions().find(a=>a.id==='care-samir');assert.equal(action.disabled,false);assert.match(action.label,/^Convalescence de Samir · 3 assauts · efface une marque$/);
-  assert.equal(action.run().ok,true);assert.deepEqual(state(g).companions.samir,{marks:2,status:'care',left:3,strain:0});
+  assert.equal(action.run().ok,true);assert.deepEqual(state(g).companions.samir,{marks:2,status:'care',left:3,strain:0,owed:R.woundAssaults});
   assert.equal(g.worldEvolution.assignCompanion('samir'),false);assert.match(notes.at(-1),/Samir est en convalescence : encore 3 assauts\./);
   assert.match(row(g,'Samir'),/^2 marques sur 3 · convalescence, encore 3 assauts ; une marque sera effacée au terme\.$/);
   assault(g);assert.equal(state(g).companions.samir.left,2);
@@ -228,4 +228,31 @@ test('ceux d’avant : Aline et Basile reliés au barrage par leur signature, sa
   const rows=g.chronicles131.overview().rows,link=rows.find(r=>r.label==='Lien · le barrage · Aline');
   assert.ok(link);assert.equal(link.value,B.witnesses[0].note);
   lore.page=1;assert.equal(g.restoreSave(data),true);assert.equal(g.chronicles131.overview().rows.some(r=>r.label.startsWith('Lien · le barrage')),false);
+});
+
+// Relecture de la PR 50 : la convalescence ne rachète pas l'indisponibilité d'une blessure.
+test('blessures 219 : interrompre une convalescence garde le reste d’indisponibilité de la blessure',()=>{
+  let g=campaign(['samir']);hospital(g);
+  api(g).wound('samir');assert.deepEqual(state(g).companions.samir,{marks:1,status:'wounded',left:R.woundAssaults,strain:0});
+  assert.equal(api(g).care('samir').ok,true);assert.deepEqual(state(g).companions.samir,{marks:1,status:'care',left:R.careAssaults,strain:0,owed:R.woundAssaults});
+  // Sauvegarde et reprise : le reste dû est gardé.
+  const saved=copy(state(g));g=withState(g,saved);assert.deepEqual(state(g),saved);
+  const again=watch(g);assert.equal(api(g).leave('samir').ok,true);
+  assert.deepEqual(state(g).companions.samir,{marks:1,status:'wounded',left:R.woundAssaults,strain:0},'sorti aussitôt : toujours hors de combat');
+  assert.match(again.at(-1),/Samir quitte la convalescence : la marque reste, les assauts déjà passés sont perdus\. Sa blessure le tient encore hors de combat 1 assaut\./);
+  assert.equal(api(g).sidelined('samir'),true);assert.equal(g.worldEvolution.assignCompanion('samir'),false);
+  // Entrer et sortir de nouveau ne change rien au reste dû.
+  assert.equal(api(g).care('samir').ok,true);assert.equal(api(g).leave('samir').ok,true);assert.equal(state(g).companions.samir.status,'wounded');
+  assault(g);assert.deepEqual(state(g).companions.samir,{marks:1,status:'fit',left:0,strain:0});assert.equal(g.worldEvolution.assignCompanion('samir'),true);
+  // Un assaut passé en convalescence compte pour la blessure, même sans bâtiment de soins debout.
+  g.worldEvolution.removeCompanion('samir');api(g).wound('samir');assert.equal(api(g).care('samir').ok,true);
+  const h=[...g.world.buildings.values()].find(b=>b.type==='hospital');h.dead=true;assault(g);h.dead=false;
+  assert.deepEqual(state(g).companions.samir,{marks:2,status:'care',left:R.careAssaults,strain:0});
+  assert.equal(api(g).leave('samir').ok,true);assert.deepEqual(state(g).companions.samir,{marks:2,status:'fit',left:0,strain:0});
+  // Forme stricte : le reste dû n'existe qu'en convalescence, entre 1 et la durée d'une blessure.
+  const ok=fresh();ok.falls=1;ok.companions.lea={marks:1,status:'care',left:3,strain:0,owed:1};assert.deepEqual(W.validate(ok),ok);
+  const set=c=>{const s=copy(ok);s.companions.lea=c;return s;};
+  for(const raw of [set({marks:1,status:'care',left:3,strain:0,owed:0}),set({marks:1,status:'care',left:3,strain:0,owed:R.woundAssaults+1}),set({marks:1,status:'care',left:3,strain:0,owed:.5}),
+    set({marks:1,status:'wounded',left:1,strain:0,owed:1}),set({marks:1,status:'fit',left:0,strain:0,owed:1}),set({marks:1,status:'care',left:3,strain:0,owed:1,extra:1})])
+    assert.throws(()=>W.validate(raw),/Blessures des compagnons 219/,JSON.stringify(raw));
 });

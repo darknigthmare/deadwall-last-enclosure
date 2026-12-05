@@ -140,10 +140,14 @@
    return factor(state.wreck,x,y,dx,dy,vehicleHealth());
   }
   // Demandé par les vagues menées au calme d'une vague menée : la Meneuse a-t-elle été abattue en région ?
+  // Lecture seule : aussi appelée par l'affichage. Le relevé (`sync`) et ses effets n'ont lieu qu'au pas de simulation ;
+  // une Meneuse tombée depuis le dernier relevé est lue directement sur sa horde.
   function dispersed(n){
-   if(!state.active)return false;
-   try{sync();}catch(error){/* région absente */}
-   return Boolean(state.leader&&state.leader.wave===n&&state.leader.status==='slain');
+   const l=state.leader;
+   if(!state.active||!l||l.wave!==n)return false;
+   if(l.status!=='roaming')return l.status==='slain';
+   const h=groups().find(o=>o.id===l.group);
+   return Boolean(h&&(fallen(h)||alive(h)<=0));
   }
   function clearQuote(){
    const w=state.wreck;

@@ -242,3 +242,39 @@ test('suite de l’eau : le module ne tire aucun hasard et ne touche l’eau que
   const ui=fs.readFileSync(path.join(__dirname,'../src/expansion-ui.js'),'utf8');
   assert.ok(ui.includes("cityWater219:'cityWater219'")&&ui.includes("cityWater219:'Puits et usages de l’eau'"));
 });
+
+// Relecture de la PR 50 : priorité de la population en pénurie, cultures réellement en production.
+const wells=(g,n)=>{const data=g.serialize();data.expansions127.modules.cityWater219={version:1,active:true,wells:n,dig:0,supplied:0};assert.equal(g.restoreSave(data),true);g.resources.food=100;powerOn(g);};
+
+test('suite de l’eau : citernes vides, l’eau du puits sert la population avant les soins et les cultures',()=>{
+  const g=town(0);build(g,'farm',14,6);build(g,'farm',8,12);build(g,'farm',14,12);wells(g,1);
+  const people=g.population*W215.perPersonSecond,n=g.cityWater219.needs(),flow=g.cityWater219.wellFlow();
+  assert.equal(farms(g).length,4);assert.ok(people>0&&flow>people+n.care,'le puits couvre la population et les soins');assert.ok(n.care+n.crops>flow,'soins et cultures demandent plus que le puits');
+  for(let i=0;i<40;i++){g.resources.food=100;g.economyTick(.25);powerOn(g);}
+  assert.equal(g.cityWater215.stage(),0,'la population boit l’eau du puits : aucune pénurie');assert.equal(g.serialize().expansions127.modules.cityWater215.dry,0);
+  assert.equal(g.cityWater219.careFactor(),1,'les soins passent ensuite');
+  // Les cultures n'ont que le reste du débit.
+  near(g.cityWater219.yieldFactor(farms(g)[0],'food'),W.served((flow-people-n.care)/n.crops,R.crops.dryYield),'reste aux cultures');
+  near(water(g),0,'tout est bu');near(state(g).supplied,flow*10,'rien d’autre que le débit du puits');
+});
+
+test('suite de l’eau : un producteur de nourriture arrêté ne boit pas et ne déplace pas le prix du rationnement',()=>{
+  const g=town(100,L.startAge),farm=farms(g)[0];farm.siegeOffline=true;
+  const plant=build(g,'rationPlant',14,10),need=()=>g.cityWater219.needs().crops,full=plant.def.production.food*R.crops.perFood;
+  g.resources.food=100;g.resources.fuel=50;plant.powered=true;near(need(),full,'cuisine alimentée');
+  // Sans courant.
+  plant.powered=false;plant.powerShare=0;near(need(),0,'sans courant');plant.powered=true;
+  // Sans carburant.
+  g.resources.fuel=0;near(need(),0,'sans carburant');g.resources.fuel=50;
+  // Stock plein.
+  g.resources.food=g.storage;near(need(),0,'stock plein');assert.match(row(g,'Cultures'),/Aucune culture en service/);g.resources.food=100;near(need(),full,'de nouveau en production');
+  // Arrêtée, elle ne paie aucun rendement : la loi garde son prix en moral.
+  assert.deepEqual(g.cityLaws217.change('waterRation'),{ok:true});step(g,L.delaySeconds);setWater(g,100);powerOn(g);
+  const again=[...g.world.buildings.values()].find(b=>b.type==='rationPlant');farms(g)[0].siegeOffline=true;
+  g.resources.food=100;g.resources.fuel=50;again.powered=true;assert.equal(g.cityWater219.rationOnCrops(),true);
+  g.resources.fuel=0;assert.equal(g.cityWater219.rationOnCrops(),false,'aucune culture ne produit');
+  assert.match(g.cityWater219.rationPrice(),/^moral /);
+  const before=water(g),morale=g.morale=60;step(g,20);
+  near(g.morale,morale+20*(.08-L.waterRation.moraleDrain),'prix en moral : aucun rendement n’est payé');
+  near(before-water(g),20*(g.population*W215.perPersonSecond*L.waterRation.waterFactor+g.cityWater219.needs().care),'la cuisine arrêtée ne boit rien');
+});

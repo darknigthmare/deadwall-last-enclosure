@@ -26,13 +26,16 @@
   const out={version:1,active:raw.active,companions:{},falls:raw.falls,deaths:raw.deaths};let marks=0,dead=0;
   for(const id of IDS){
    const c=raw.companions[id];
-   if(!shaped(c,ITEM)||!Number.isInteger(c.marks)||c.marks<0||c.marks>R.marks||!STATUS.includes(c.status)||!Number.isInteger(c.left)||typeof c.strain!=='number'||!Number.isFinite(c.strain)||c.strain<0||c.strain>=R.endurance)bad();
+   // `owed` (facultatif) : assauts de blessure encore dus par un compagnon entré blessé en convalescence.
+   const owed=c&&typeof c==='object'&&Object.hasOwn(c,'owed');
+   if(!shaped(c,owed?[...ITEM,'owed']:ITEM)||!Number.isInteger(c.marks)||c.marks<0||c.marks>R.marks||!STATUS.includes(c.status)||!Number.isInteger(c.left)||typeof c.strain!=='number'||!Number.isFinite(c.strain)||c.strain<0||c.strain>=R.endurance)bad();
    const span=c.status==='wounded'?R.woundAssaults:c.status==='care'?R.careAssaults:0;
    // Un compagnon écarté a une échéance et au moins une marque ; un mort a toutes ses marques.
    if(span?c.left<1||c.left>span||c.marks<1||c.strain!==0:c.left!==0)bad();
    if(c.status==='dead'&&(c.marks!==R.marks||c.strain!==0))bad();
+   if(owed&&(c.status!=='care'||!Number.isInteger(c.owed)||c.owed<1||c.owed>R.woundAssaults||c.owed>c.left))bad();
    if(c.status==='dead')dead++;marks+=c.marks;
-   out.companions[id]={marks:c.marks,status:c.status,left:c.left,strain:c.strain};
+   out.companions[id]={marks:c.marks,status:c.status,left:c.left,strain:c.strain,...(owed?{owed:c.owed}:{})};
   }
   // Chaque marque encore portée et chaque mort viennent d'une chute comptée.
   if(raw.deaths!==dead||raw.falls<marks+dead)bad();
@@ -87,15 +90,20 @@
   }
   function care(id){
    const reason=careReason(id);if(reason)return{ok:false,reason};
-   const c=state.companions[id];c.status='care';c.left=R.careAssaults;c.strain=0;evacuate();
+   const c=state.companions[id];
+   // Entré blessé : le reste de son indisponibilité reste dû, et court pendant la convalescence.
+   if(c.status==='wounded'&&c.left>0)c.owed=Math.min(c.left,R.woundAssaults,R.careAssaults);
+   c.status='care';c.left=R.careAssaults;c.strain=0;evacuate();
    g.notify?.(name(id)+' entre en convalescence pour '+assaults(R.careAssaults)+' : ni sortie, ni entraînement. Une marque sera effacée au terme.','normal');
    g.audio?.ui?.();g.save?.(false);return{ok:true};
   }
   function leave(id){
    if(!active()||!known(id)||state.companions[id].status!=='care')return{ok:false,reason:'Aucune convalescence à interrompre.'};
    if(!g.expansions.canAct())return{ok:false,reason:'Commandement indisponible.'};
-   const c=state.companions[id];c.status='fit';c.left=0;
-   g.notify?.(name(id)+' quitte la convalescence : la marque reste, les assauts déjà passés sont perdus.','normal');
+   const c=state.companions[id],owed=c.owed||0;delete c.owed;
+   // La blessure n'a pas fini de le tenir à l'écart : il redevient blessé pour ce qui reste dû.
+   c.status=owed?'wounded':'fit';c.left=owed;
+   g.notify?.(name(id)+' quitte la convalescence : la marque reste, les assauts déjà passés sont perdus.'+(owed?' Sa blessure le tient encore hors de combat '+assaults(owed)+'.':''),'normal');
    g.audio?.ui?.();g.save?.(false);return{ok:true};
   }
   // Fin d'un assaut : les échéances avancent d'un cran. Sans bâtiment de soins debout, la convalescence n'avance pas.
@@ -105,9 +113,11 @@
     const c=state.companions[id];
     if(c.status==='wounded'){c.left--;changed=true;if(c.left<=0){c.left=0;c.status='fit';g.notify?.(name(id)+' peut reprendre le service, '+count(id)+'.','success');}}
     else if(c.status==='care'){
+     // L'indisponibilité de la blessure court à chaque assaut, avec ou sans bâtiment de soins.
+     if(c.owed){if(--c.owed<=0)delete c.owed;changed=true;}
      if(!open){g.notify?.('Aucun bâtiment de soins debout : cet assaut ne compte pas pour la convalescence de '+name(id)+'.','danger');continue;}
      c.left--;changed=true;
-     if(c.left<=0){c.left=0;c.status='fit';c.marks=Math.max(0,c.marks-1);g.notify?.('Convalescence terminée : '+name(id)+' reprend le service, une marque effacée ('+count(id)+').','success');}
+     if(c.left<=0){c.left=0;c.status='fit';delete c.owed;c.marks=Math.max(0,c.marks-1);g.notify?.('Convalescence terminée : '+name(id)+' reprend le service, une marque effacée ('+count(id)+').','success');}
     }
    }
    return changed;

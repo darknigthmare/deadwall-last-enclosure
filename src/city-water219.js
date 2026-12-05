@@ -48,7 +48,15 @@
   const working=b=>live(b)&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!(b.gridOffline&&!g.powerGrid?.hasProduction?.(b.id));
   const buildings=()=>g.world?.buildings?[...g.world.buildings.values()]:[];
   const isCrop=b=>b?.def?.production?.food>0;
-  const crops=()=>buildings().filter(b=>working(b)&&isCrop(b));
+  // Une culture ne compte que si elle produit réellement : mêmes conditions que le pas d'économie (src/game.js,
+  // `economyTick`) — courant, intrants et place en stock. Arrêtée, elle ne boit pas et ne paie aucun rendement.
+  function producing(b){
+   const grid=Boolean(g.powerGrid?.hasProduction?.(b.id));
+   const power=b.def.powerUse?(b.powered?1:(b.powerShare||0)*(g.hasResearch?.('grid')?.7:.35)):1;
+   if(power<=.05&&!grid)return false;
+   return(g.vertical175?.productionPlans?.(b)||[b.def]).some(plan=>plan.production?.food>0&&C.productionFraction(g.resources,plan.production,plan.consumes,g.storage,1)>0);
+  }
+  const crops=()=>buildings().filter(b=>working(b)&&isCrop(b)&&producing(b));
   const careSites=()=>buildings().filter(b=>working(b)&&b.powered&&(b.type==='clinic'||b.def?.medicalRadius>0));
   // Besoins par seconde, loi et saison comprises.
   function needs(){
@@ -72,13 +80,20 @@
    if(!(need>0))return 1;
    const drawn=g.siege?.drawCityWater215?.(need)||0;return Math.max(0,Math.min(1,drawn/need));
   }
-  function tick(dt){
-   if(!active()||!(dt>0)||!Number.isFinite(dt)||g.state!=='playing'||g.gameOver)return;
+  const ticking=dt=>active()&&dt>0&&Number.isFinite(dt)&&g.state==='playing'&&!g.gameOver;
+  // Avant le pas d'économie : le chantier avance et les puits versent, pour que la population (src/city-water215.js)
+  // boive leur eau la première, même citernes vides.
+  function supply(dt){
+   if(!ticking(dt))return;
    if(state.dig>0){
     state.dig=Math.max(0,state.dig-dt);
     if(!(state.dig>0)){state.wells=Math.min(MAX_WELLS,state.wells+1);g.notify?.('Puits en service : il verse dans les citernes, sans courant ni carburant.','good');g.refreshMetrics?.(true);}
    }
    if(state.wells>0){const stored=g.siege?.supplyCityWater219?.(wellFlow()*dt)||0;if(stored>0)state.supplied=Math.min(MAX_SUPPLIED,state.supplied+stored);}
+  }
+  // Après le pas d'économie : les usages.
+  function tick(dt){
+   if(!ticking(dt))return;
    if(!needed()){cropRatio=1;careRatio=1;short=false;calm=0;return;}
    // La population a déjà puisé (src/city-water215.js) ; viennent les soins, puis les cultures.
    const n=needs();
@@ -171,7 +186,7 @@
   // fournit le dérive de son propre état. `null` le retire.
   function seasonal(fn){if(fn!==null&&typeof fn!=='function')return false;season=fn;return true;}
   const economy=g.economyTick;
-  g.economyTick=function(dt,...rest){const result=economy.call(this,dt,...rest);tick(dt);return result;};
+  g.economyTick=function(dt,...rest){supply(dt);const result=economy.call(this,dt,...rest);tick(dt);return result;};
   const api=Object.freeze({active,needed,widerDepartures:active,needs,account,yieldFactor,careFactor,rationOnCrops,rationPrice,wells:()=>state.wells,wellFlow,digQuote,dig,pourQuote,pour,seasonal,factors,tick,overview,actions,snapshot:()=>validate(state)});g.cityWater219=api;
   const clear=()=>{cropRatio=1;careRatio=1;short=false;calm=0;};
   g.expansions.register({id:'cityWater219',title:'Puits et usages de l’eau',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);clear();},reset:()=>{state={...initial(),active:true};clear();}});
