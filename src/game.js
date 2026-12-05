@@ -1203,7 +1203,7 @@
       const def = this.world.definition(type), check = this.world.placement(def, gx, gy, rotation);
       if (!check.valid) { this.notify(check.reason, 'danger'); return false; }
       if (!canAfford(this.resources, def.cost)) { this.notify('Ressources insuffisantes.', 'danger'); return false; }
-      if (def.unlockTier > this.tier.id || (def.requires && !this.world.has(def.requires))) { this.notify('Technologie non disponible.', 'danger'); return false; }
+      if (def.unlockTier > this.tier.id && !this.sitePrizes219?.unlocked?.(def.id) || (def.requires && !this.world.has(def.requires))) { this.notify('Technologie non disponible.', 'danger'); return false; }
       spend(this.resources, def.cost); const b = new Building(this.nextId++, type, gx, gy, rotation, 0); this.world.add(b); this.stats.buildingsPlaced++; this.audio.build(); this.floaters.push({ x:b.x,y:b.y-20,text:'CHANTIER',color:'#d2a84a',life:1,maxLife:1 }); this.refreshMetrics(true); return true;
     }
 
@@ -1453,8 +1453,8 @@
       if (!force && this.lastBuildTier === this.tier.id && this.lastBuildSelection === this.selectedBuild) return;
       this.lastBuildTier = this.tier.id; this.lastBuildSelection = this.selectedBuild; this.ui.buildList.replaceChildren();
       for (const def of buildingList(this.currentCategory)) {
-        if(def.unlockTier>this.tier.id)continue;
-        const lockedTier = def.unlockTier > this.tier.id, lockedReq = !!(def.requires && !this.world.has(def.requires)), locked = lockedTier || lockedReq;
+        if(def.unlockTier>this.tier.id&&!this.sitePrizes219?.unlocked?.(def.id))continue;
+        const lockedTier = def.unlockTier > this.tier.id && !this.sitePrizes219?.unlocked?.(def.id), lockedReq = !!(def.requires && !this.world.has(def.requires)), locked = lockedTier || lockedReq;
         const button = document.createElement('button'); button.dataset.buildId = def.id; button.className = `build-item${this.selectedBuild === def.id ? ' selected' : ''}${locked ? ' locked' : ''}${!locked && canAfford(this.resources,def.cost) ? ' is-affordable' : ''}`; button.disabled = locked;
         const requirement = lockedReq ? `Nécessite ${BUILDINGS[def.requires].name}` : `Palier ${CITY_TIERS[def.unlockTier].name}`;
         button.innerHTML = `<span class="build-icon">${def.icon}</span><span class="build-copy"><strong>${def.name}</strong><small>${def.description}</small><span class="build-cost">${resourceText(def.cost)}</span></span>${locked?`<span class="lock-label">${requirement}</span>`:''}`;
@@ -2405,7 +2405,7 @@
           if(fraction<=0)continue;
           activeSeconds=Math.max(activeSeconds,seconds*fraction);
           for(const [key,rate]of Object.entries(plan.consumes||{}))this.resources[key]-=rate*seconds*fraction;
-          for(const [key,rate]of Object.entries(plan.production||{}))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction*(this.biome217?.yieldFactor(b,key)??1)*(this.cityWater219?.yieldFactor(b,key)??1));
+          for(const [key,rate]of Object.entries(plan.production||{}))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction*(this.biome217?.yieldFactor(b,key)??1)*(this.cityWater219?.yieldFactor(b,key)??1)*(this.biomeNature219?.yieldFactor(b,key)??1));
         }
         if(activeSeconds>0)activity.set(b,{at:this.elapsed,duration:Math.max(.25,dt),seconds:activeSeconds});
       }
@@ -3039,7 +3039,7 @@
     for(const button of g.ui.buildList.children){
       const id=button.dataset.buildId;if(!Object.hasOwn(O.BLUEPRINTS,id))continue;
       const def=C.BUILDINGS[id],available=engine.canBuild(id);
-      button.disabled=!available||def.unlockTier>g.tier.id||Boolean(def.requires&&!g.world.has(def.requires));
+      button.disabled=!available||def.unlockTier>g.tier.id&&!g.sitePrizes219?.unlocked?.(def.id)||Boolean(def.requires&&!g.world.has(def.requires));
       button.dataset.fieldOpsLocked=String(!available);
       button.title=available?def.description:'Plan requis : terminez « '+O.get(O.BLUEPRINTS[id]).name+' ».';
     }
@@ -3156,7 +3156,7 @@
       text(ui.summary,engine.state.completed.length+' / '+O.CONTRACTS.length+' contrats livrés · '+Object.keys(O.BLUEPRINTS).filter(id=>engine.canBuild(id)).length+' / 4 plans récupérés');
     }
     if(!ui.logisticsPanel.classList.contains('hidden')){
-      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)});
+      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)*(g.biomeNature219?.yieldFactor(b,key)??1)});
       for(const row of report.rows){const cells=ui.rows.get(row.key);text(cells[0],Math.floor(row.stock)+' / '+row.capacity);text(cells[1],row.production.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[2],row.consumption.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[3],(row.net>=0?'+':'')+row.net.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));cells[3].dataset.negative=String(row.net<0);}
       text(ui.logisticsStatus,report.unpowered+' équipement(s) sans allocation complète · '+report.pausedIndustry+' industrie(s) arrêtée(s). Les tirs, récoltes, chantiers et variations futures de stocks ne sont pas projetés.');
     }
@@ -4424,7 +4424,7 @@
     const context=g.fieldcraft?.context();
     if(g.player.reload>0||context?.mounted)return refuse('Terminez le rechargement et quittez le poste de tir manuel.');
     if(g.expansions?.busy()||context?.moving||context?.quote||tool!=='none'||preview||anchor||g.siege?.toolActive()||g.linecare?.toolActive()||(g.dayworks?.overview().tool||'none')!=='none')return refuse('Terminez l’activité en cours et rangez les outils avant la reconstruction.');
-    if(def.unlockTier>g.tier.id||def.requires&&!g.world.has(def.requires))return refuse('Palier ou bâtiment requis à rétablir.');
+    if(def.unlockTier>g.tier.id&&!g.sitePrizes219?.unlocked?.(def.id)||def.requires&&!g.world.has(def.requires))return refuse('Palier ou bâtiment requis à rétablir.');
     const q=g.world.placement(def,r.gx,r.gy,r.rotation);if(!q.valid)return refuse(q.reason);
     if(!C.canAfford(g.resources,cost))return refuse('Coût intégral du nouveau chantier insuffisant.');
     if(g.fieldOperations?.canBuild(r.type)===false)return refuse('Plan de terrain requis avant de reconstruire.');

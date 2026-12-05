@@ -14,7 +14,7 @@
 })(globalThis,function(root){
  'use strict';
  // Bornes d'affichage, pas des règles de jeu.
- const PER_SCALE=2,REGION_SITES=40,REFRESH_SECONDS=1,MARK_SCALE=1.2,LABEL_SCALE=3.2,FOCUS_METRES=60;
+ const PER_SCALE=2,REGION_SITES=40,REFRESH_SECONDS=1,MARK_SCALE=1.2,LABEL_SCALE=3.2,FOCUS_METRES=60,GAME_METRES=60,GAME_ROWS=6;
  const freeze=value=>{if(value&&typeof value==='object'){for(const v of Object.values(value))freeze(v);Object.freeze(value);}return value;};
  // Vocabulaire unique des lieux, partagé par le carnet, la liste des repères et la carte.
  // `entry` désigne le contrôle d'origine, déjà rangé dans la table des échelles.
@@ -22,6 +22,8 @@
   gisement:{label:'Gisement',plural:'Gisements',scale:'abords',entry:{kind:'fieldView',id:'recon'}},
   vestige:{label:'Vestige',plural:'Vestiges',scale:'abords',entry:{kind:'fieldView',id:'recon'}},
   cueillette:{label:'Cueillette',plural:'Cueillettes',scale:'abords',entry:{kind:'pack',id:'forage193'}},
+  gibier:{label:'Gibier',plural:'Gibiers',scale:'abords',entry:{kind:'pack',id:'wildlife190'}},
+  peche:{label:'Pêche',plural:'Pêches',scale:'abords',entry:{kind:'pack',id:'wildlife190'}},
   quartier:{label:'Quartier',plural:'Quartiers',scale:'secteurs',entry:{kind:'fieldView',id:'territories'}},
   halte:{label:'Halte d’expédition',plural:'Haltes d’expédition',scale:'secteurs',entry:{kind:'control',id:'expOpen'}},
   site:{label:'Site régional',plural:'Sites régionaux',scale:'region',entry:{kind:'fieldView',id:'recon'}}
@@ -90,6 +92,19 @@
   const region=options.regionWorld===undefined?regionWorld(g):options.regionWorld,P=projection(),home=P?read(()=>P.home(g),null):null;
   const far=(x,y)=>home?{distance:Math.hypot(x-home.x,y-home.y),cap:bearing(x-home.x,y-home.y)}:{distance:0,cap:''};
   for(const q of read(()=>g.forage193.visible(),[]))if(q&&finite(q.x,q.y)&&typeof q.id==='string')push('cueillette',q.id,q.name,{[q.resource]:q.amount},far(q.x,q.y));
+  // Abords — chasse et pêche (seulement dehors) : gibier et poissons réellement présents autour du Commandant, comptés
+  // à ce que l'espèce donne encore. Lecture des registres de la faune et des récoltes ; rien n'est réservé ni tiré.
+  const yields=C.WildlifeHarvest190Rules?.yields||{},taken=id=>Number(read(()=>g.wildHarvest190.taken(id),0))||0;
+  const here=read(()=>g.frontier.position(),null),prey=[];
+  const game=(q,dead)=>{
+   if(!q||typeof q.id!=='string'||!finite(q.x,q.y)||!here?.active)return;
+   const d=Math.hypot(q.x-here.x,q.y-here.y),left=(yields[q.species]||0)-taken(q.id);if(d>GAME_METRES||!(left>=1))return;
+   const fish=q.profile?.mode==='swim';if(fish&&dead)return;
+   prey.push({d,q,left,kind:fish?'peche':'gibier',note:fish?'poisson vivant, ligne de fortune depuis la berge':dead?'dépouille à préparer au couteau':'gibier vivant, à abattre puis à préparer au couteau'});
+  };
+  for(const q of read(()=>g.frontier.wildlife165(),[]))game(q,false);
+  for(const q of read(()=>g.wildHarvest190.remains(GAME_METRES),[]))game(q,true);
+  for(const {q,left,kind,note}of prey.sort((a,b)=>a.d-b.d||(a.q.id<b.q.id?-1:1)).slice(0,GAME_ROWS))push(kind,q.id,q.profile?.name||'Animal',{food:left},far(q.x,q.y),{note});
   // Secteurs — les six quartiers : réserve du quartier et stock déjà trié au poste.
   const sectors=read(()=>g.territories.snapshot().sectors,null);
   if(sectors)for(const def of C.TERRITORY_SECTORS||[]){
@@ -120,7 +135,7 @@
   const seen=read(()=>g.frontier.discoveries(),[]).length;return region?Math.max(0,seen-REGION_SITES):seen;
  }
  function placeText(C,source,resource){
-  const amount=source.remaining[resource],where=source.scale==='region'||source.kind==='cueillette'?'de D-17':'du centre de D-17';
+  const amount=source.remaining[resource],where=source.scale==='region'||['cueillette','gibier','peche'].includes(source.kind)?'de D-17':'du centre de D-17';
   const link=source.note?' ; '+source.note+(source.kind==='gisement'?' ':', '):', ';
   return source.term+' · '+SCALE_NAMES[source.scale]+' — encore '+amount+' '+lower(C,resource)+link+away(source.distance,source.cap)+' '+where+'.';
  }

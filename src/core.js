@@ -3943,6 +3943,74 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // renversé : arrêté net et `overturn` de dégâts une fois ; véhicule lourd ralenti à `heavyFactor` ; `reach` : dégagement à pied.
   C.RegionAbominations219Rules=Object.freeze({version:1,minDistance:6000,hear:600,
    wreck:Object.freeze({firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8})});
+  // Milieu et nature (GAME_BIBLE §7.13, « des graines qui comptent », suite), nouvelles campagnes seulement.
+  // `production` : bâtiments de production automatisée qui reprennent le facteur de récolte de leur famille de milieu
+  // (clés wood / stone / scrap de `Biome217Rules`). `nature` : par famille, facteur de CADENCE d'un geste de terrain
+  // (la durée est divisée par le facteur) — forage : cueillette et ramassage, game : préparation du gibier, fish : pêche.
+  // Les quantités, finies, ne changent pas. `deposits` : richesse des gisements de D-17, appliquée une seule fois à la
+  // fondation : quantité des gisements du type avantagé × `rich`, du type contraint × `poor` (bois, pierre, ferraille
+  // seulement). Aucun gisement créé, déplacé ni retiré ; la génération ne change pas.
+  C.BiomeNature219Rules=Object.freeze({version:1,
+   production:Object.freeze({wood:Object.freeze(['lumber']),stone:Object.freeze(['quarry','cementWorks']),scrap:Object.freeze(['scrapyard','recyclingPlant'])}),
+   nature:Object.freeze({forest:Object.freeze({forage:1.2,fish:.9}),farmland:Object.freeze({game:1.15,forage:.9}),wetland:Object.freeze({fish:1.2,game:.9}),
+    highland:Object.freeze({game:1.15,fish:.85}),brownfield:Object.freeze({fish:1.1,forage:.85})}),
+   deposits:Object.freeze({rich:1.15,poor:.85})});
+  // Trouvailles des lieux remarquables (GAME_BIBLE §7.13, récompenses autres que des ressources), nouvelles campagnes
+  // seulement. Un lieu remarquable sur `every` (hachage de la graine et de l'identifiant) porte, en plus de son lot, une
+  // trouvaille prise sur place, à `claimReach` mètres, une fois le nid vidé. `kinds` : les deux trouvailles possibles par
+  // genre de lieu. plan : chaque pose du bâtiment rend la part `refund` de son prix. piece : la prochaine tranche de grand
+  // ouvrage coûte `discount` de moins, une pièce par tranche, `max` en réserve. recruit : un spécialiste rejoint D-17 sans
+  // coût dès qu'un logement est libre. machine : le bâtiment de production s'ouvre au catalogue sans attendre son âge.
+  C.SitePrizes219Rules=Object.freeze({version:1,every:4,claimReach:12,
+   plan:Object.freeze({refund:.2,buildings:Object.freeze(['watchtower','farm','house','warehouse','generator','clinic'])}),
+   piece:Object.freeze({discount:.25,max:4}),
+   recruit:Object.freeze({kinds:Object.freeze(['medic','engineer'])}),
+   machine:Object.freeze({buildings:Object.freeze(['lumber','scrapyard','quarry','refinery','ammoFactory'])}),
+   kinds:Object.freeze({water:Object.freeze(['piece','plan']),hospital:Object.freeze(['recruit','plan']),barracks:Object.freeze(['recruit','plan']),
+    fuel:Object.freeze(['machine','piece']),silo:Object.freeze(['plan','machine']),station:Object.freeze(['machine','piece']),dam:Object.freeze(['piece','machine']),
+    transmitter:Object.freeze(['plan','recruit']),power:Object.freeze(['machine','piece'])})});
+  // Lieux singuliers (GAME_BIBLE §7.13, rang « singulier »), nouvelles campagnes seulement. `min` à `max` lieux DÉJÀ générés
+  // par région, choisis par hachage : à `homeClearance` mètres au moins de D-17, espacés de `spacing`, emprise d'au moins
+  // `minArea` m², jamais un lieu remarquable. Vu de loin à `sight`, repéré en sortie à `spot`, décision prise sur place à
+  // `reach` mètres, une seule fois. `places` : table PROVISOIRE (textes à fournir) — nom, lien (récit ou faction), trace,
+  // rencontre, et une décision à deux issues ; `effect` : moral de la cité et, au plus, un lot chargé dans le sac.
+  C.Singular219Rules=(()=>{
+   const o=(id,label,result,morale,carry)=>Object.freeze({id,label,result,effect:Object.freeze({morale,carry:carry?Object.freeze({resource:carry[0],amount:carry[1]}):null})});
+   const p=(id,name,link,trace,encounter,question,a,b)=>Object.freeze({id,name,link,trace,encounter,question,options:Object.freeze([a,b])});
+   return Object.freeze({version:1,min:3,max:5,homeClearance:3000,spacing:4000,minArea:200,maxGeneration:8,sight:2500,spot:600,reach:12,
+    places:Object.freeze({provisoire:true,list:Object.freeze([
+     p('registre','Le Registre','recit','Des centaines de noms à la craie, datés des premières semaines. Les derniers sont rayés d’une autre main.',
+      'Sous la dernière colonne, une caisse de rations scellée : « pour ceux qui reviendront ».','Que faire de la caisse ?',
+      o('a','Emporter la caisse','La caisse est dans le sac. Personne ne reviendra la chercher ; on le saura à D-17.',-3,['food',10]),
+      o('b','La laisser et inscrire D-17','Le nom de D-17 est au mur, sous les autres. La caisse reste scellée.',4,null)),
+     p('infirmerie','L’Infirmerie de fortune','recit','Des lits de camp alignés, des fiches de soin tenues jusqu’au bout, puis plus rien.',
+      'Une armoire fermée d’un fil de fer : les médicaments triés pour des malades qui ne sont plus là.','Que faire de l’armoire ?',
+      o('a','Vider l’armoire','Les boîtes sont dans le sac. Les fiches restent sur les lits.',-2,['medicine',8]),
+      o('b','Refermer et marquer le lieu','L’armoire est refermée, le lieu marqué pour qui passera après.',3,null)),
+     p('relais-muet','Le Relais muet','relais','Sous le toit, un poste des Relais, antenne debout, carnet d’écoute ouvert à la dernière page.',
+      'Le groupe électrogène a encore du carburant. Le poste pourrait reprendre sa veille.','Que faire du poste ?',
+      o('a','Siphonner le groupe','Le carburant est dans le sac. Le poste ne parlera plus.',-3,['fuel',10]),
+      o('b','Remettre le poste en veille','La porteuse repart. Quelqu’un, quelque part, entendra que le relais tient.',4,null)),
+     p('peage','Le Péage des Rouleurs','rouleurs','Devant l’entrée, une chicane de carcasses, des douilles, un tableau de comptes à la peinture.',
+      'Derrière la chicane, une cache de munitions que personne n’est revenu prendre.','Que faire de la cache ?',
+      o('a','Prendre les munitions','Les caisses sont dans le sac. Le tableau de comptes reste au mur.',-2,['ammo',12]),
+      o('b','Laisser la cache et relever le tableau','La cache reste. Le tableau, recopié, dit où ils passaient.',3,null)),
+     p('salle','La Salle des enfants','recit','Une salle barricadée de l’intérieur. Au mur, un tour de garde écrit d’une main d’enfant.',
+      'Dans des cartables, des provisions rangées par prénom.','Que faire des cartables ?',
+      o('a','Rassembler les provisions','Les provisions sont dans le sac. Les prénoms restent sur les cartables.',-4,['food',8]),
+      o('b','Laisser la salle comme elle est','La porte est refermée. On racontera la salle à D-17.',4,null)),
+     p('poste','Le Dernier poste','recit','Un barrage de sacs de sable tenu longtemps : les impacts sont tous du même côté.',
+      'Une radio de campagne démontée, ses pièces rangées sous une bâche.','Que faire du poste ?',
+      o('a','Démonter ce qui sert','La ferraille utile est dans le sac.',-2,['scrap',12]),
+      o('b','Relever les positions','Les positions sont relevées : on saura comment ils ont tenu.',3,null)),
+     p('listes','Le Mur des listes','recit','Des listes épinglées du sol au plafond : qui cherche qui, et où l’attendre.',
+      'Une boîte pleine de médicaments déposés en échange d’une nouvelle.','Que faire de la boîte ?',
+      o('a','Prendre les médicaments','Les médicaments sont dans le sac. Les listes ne recevront plus de réponse.',-4,['medicine',10]),
+      o('b','Épingler la position de D-17','La position de D-17 est épinglée en haut du mur.',4,null)),
+     p('citerne','La Citerne des convois','rouleurs','Dans la cour, un camion-citerne calé sur ses jantes, cerclé de traces de pneus anciennes.',
+      'Il reste un fond de cuve, et un mot : « servez-vous, laissez-en ».','Que faire du fond de cuve ?',
+      o('a','Tout prendre','Le fond de cuve est dans le sac. Le mot reste sous l’essuie-glace.',-3,['fuel',12]),
+      o('b','En laisser comme demandé','Le fond de cuve reste, le mot aussi.',3,null))])})});})();
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),
