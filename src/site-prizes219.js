@@ -130,7 +130,8 @@
    if(told)for(const v of seen)if(!told.has(v.id))g.notify?.('Trouvaille repérée à '+v.name+' : '+v.text+'. Elle se prend sur place, nid vidé.');
    told=new Set(seen.map(v=>v.id));
   }
-  const unlocked=id=>state.active&&state.machines.includes(id);
+  // Décision de l'utilisateur : une machine avance un bâtiment de deux âges au plus ; plus loin, elle attend.
+  const unlocked=id=>state.active&&state.machines.includes(id)&&(C.BUILDINGS[id]?.unlockTier??0)-(g.tier?.id??0)<=R.machine.ahead;
   const workCost=bag=>state.active&&state.pieces>0&&bag&&typeof bag==='object'?discounted(bag):bag;
   function usePiece(){
    if(!state.active||!(state.pieces>0))return false;

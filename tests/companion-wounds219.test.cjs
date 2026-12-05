@@ -32,7 +32,7 @@ const body=(g,id)=>g.worldEvolution.overview().companions.find(c=>c.id===id);
 
 test('blessures 219 : règles gelées, seuil et durées dans core.js, aucun tirage',()=>{
   assert.ok(Object.isFrozen(R)&&Object.isFrozen(R.careBuildings)&&Object.isFrozen(R.remainsKind));
-  assert.deepEqual(copy(R),{version:1,marks:3,woundAssaults:1,careAssaults:3,careBuildings:['hospital','regionalHospital'],endurance:100,contact:2,harmPerEnemy:2.5,maxEnemies:4,recovery:1,
+  assert.deepEqual(copy(R),{version:1,marks:3,woundAssaults:1,careAssaults:3,careBuildings:['clinic','hospital','regionalHospital'],endurance:100,contact:2,harmPerEnemy:2.5,maxEnemies:4,recovery:1,
     remainsKind:{lea:'soldier',samir:'medic',ines:'engineer',malik:'soldier'}});
   for(const type of R.careBuildings)assert.ok(C.BUILDINGS[type],type);
   for(const id of IDS)assert.ok(Object.hasOwn(C.SURVIVORS,R.remainsKind[id]),id);
@@ -62,7 +62,7 @@ test('blessures 219 : nouvelle campagne active, module inscrit partout',()=>{
   assert.deepEqual(state(g),fresh());assert.equal(api(g).active(),true);assert.deepEqual(api(g).actions(),[]);
   const module=g.expansions.get('companionWounds219');assert.equal(module.title,'Blessures de l’équipe');
   assert.match(row(g,'Règle'),/^En sortie, chaque infecté à moins de 2 m d’un compagnon use sa tenue, jusqu’à 4 à la fois/);assert.match(row(g,'Règle'),/3 marques sont survécues ; la blessure grave suivante est mortelle/);
-  assert.match(row(g,'Convalescence'),/^3 assauts sans sortie ni entraînement effacent une marque\. .*hôpital de ville ou centre hospitalier — aucun debout/);
+  assert.match(row(g,'Convalescence'),/^3 assauts sans sortie ni entraînement effacent une marque\. .*clinique, hôpital de ville ou centre hospitalier — aucun debout/);
   assert.equal(row(g,'Bilan'),'0 blessure grave · 0 décès');
   for(const id of IDS)assert.equal(row(g,C.WorldEvolution.RULES.companions[id].name),'Aucune marque · en service.');
   const read=f=>fs.readFileSync(path.join(root,f),'utf8'),kit=read('src/expansion-kit.js'),ui=read('src/expansion-ui.js'),html=read('index.html'),sw=read('sw.js');
@@ -140,7 +140,7 @@ test('blessures 219 : convalescence de trois assauts à l’hôpital, une marque
   assert.equal(api(g).care('samir').ok,false);assert.equal(api(g).careReason('samir'),'Aucune marque à effacer.');
   api(g).wound('samir');assault(g);api(g).wound('samir');assert.equal(api(g).marks('samir'),2);
   // Sans hôpital : action visible, refusée avec sa raison.
-  let action=api(g).actions().find(a=>a.id==='care-samir');assert.equal(action.disabled,true);assert.match(action.reason,/bâtiment de soins achevé et debout : hôpital de ville ou centre hospitalier/);
+  let action=api(g).actions().find(a=>a.id==='care-samir');assert.equal(action.disabled,true);assert.match(action.reason,/bâtiment de soins achevé et debout : clinique, hôpital de ville ou centre hospitalier/);
   const h=hospital(g);assert.equal(api(g).careOpen(),true);
   g.phase='assault';assert.equal(api(g).careReason('samir'),'Attendez la phase calme.');calm(g);
   // La convalescence remplace l'indisponibilité de la blessure et retient le compagnon trois assauts pleins.

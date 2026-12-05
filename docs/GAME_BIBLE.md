@@ -354,7 +354,7 @@ Blessures, marques, convalescence et mort (`src/companion-wounds219.js`, `C.Comp
 
 - Un compagnon ne s'expose aujourd'hui qu'en sortie. Chaque infecté à moins de 2 m use sa tenue (4 comptés au plus) ; à zéro, il tombe. Aucun tirage : un infecté isolé laisse 40 s, une mêlée de quatre en laisse 10.
 - Tomber, c'est une blessure grave : une marque, évacuation, indisponibilité jusqu'à la fin d'un assaut. Trois marques sont survécues ; la suivante est mortelle.
-- Une convalescence de trois assauts efface une marque. Elle demande un Hôpital de ville ou un Centre hospitalier debout ; un assaut passé sans hôpital ne compte pas. Le compagnon ne sort ni ne s'entraîne.
+- Une convalescence de trois assauts efface une marque. Elle demande un bâtiment de soins debout — Clinique, Hôpital de ville ou Centre hospitalier (décision du 5 décembre 2026 : dès la clinique) ; un assaut passé sans lui ne compte pas. Le compagnon ne sort ni ne s'entraîne.
 - Le compte se lit dans la fiche « Blessures de l'équipe » et dans la fiche de l'équipe.
 - Une mort est définitive : nom au registre des pertes, plus d'entretien ni d'affectation. Mort dans la cité, le compagnon laisse une dépouille ordinaire qui peut se relever ; mort en sortie, son corps reste hors des murs.
 - Les marques appartiennent à la campagne : la relève du Commandant ne les efface pas.
@@ -613,7 +613,7 @@ Réserves : équilibrage non joué. Une Porte-charniers au pied d'une porte doub
 - **Traîne-épave de région** : dans un attroupement lointain, à partir de la vague 10, une seule à la fois. À moins de 14 m, un véhicule léger (santé ≤ 130 : skate, vélo, moto) qui roule vers elle est arrêté net et prend 20 de dégâts, une fois ; un véhicule lourd est ralenti à 35 %. On peut toujours reculer ou la contourner. Abattue, son épave barre encore 6 m jusqu'à ce que le Commandant la dégage à pied (action « Dégager l'épave », à moins de 8 m). Pas d'autre avant 6 vagues.
 - En sortie : cercle et nom sur place, repère au bord de l'écran avec la distance, annonce quand on l'entend (600 m).
 
-Écart assumé : tuer la Meneuse en région rend la vague ordinaire ; cela n'applique pas la réduction de 12 % réservée à la Meneuse abattue au bord de la carte.
+Décision du 5 décembre 2026 : tuer la Meneuse en région rend la vague ordinaire ; cela n'applique pas la réduction de 12 % réservée à la Meneuse abattue au bord de la carte.
 
 Réserves : jamais joué en vraie sortie. Les hordes sauvages n'avancent que pendant une sortie : la migration de la Meneuse ne « traverse » pas la région vers D-17, son arrivée est constatée au numéro de vague. La Meneuse n'agrège pas les groupes voisins. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun poste ni convoi, et son épave n'est pas un objet de décor. Pas de marque sur la carte régionale ni l'atlas. Pas de silhouette propre.
 
@@ -1865,7 +1865,7 @@ corriger aurait changé la liste des lieux des campagnes existantes.
 
 - **Trouvailles** : un lieu remarquable sur quatre garde, en plus de son lot, une chose que la cité ne fabrique pas. Elle est fixée par la graine et l'identifiant du lieu, connue une fois le lieu repéré, prise sur place une seule fois quand le nid est vidé.
   - **Plan** : chaque pose du bâtiment rend 20 % de son prix (mirador, ferme, dortoir, entrepôt, générateur, clinique).
-  - **Machine** : un bâtiment de production se pose sans attendre son âge (scierie, centre de recyclage, concasseur, micro-raffinerie, manufacture de munitions).
+  - **Machine** : un bâtiment de production se pose avant son âge, de deux âges au plus (scierie, centre de recyclage, concasseur, micro-raffinerie, manufacture de munitions) ; plus loin, la machine attend.
   - **Pièce de grand ouvrage** : la prochaine tranche lancée coûte 25 % de moins ; une pièce par tranche, quatre en réserve au plus.
   - **Recrue qualifiée** : un secouriste ou un ingénieur rejoint D-17 sans coût, dès qu'un logement est libre.
   - Un plan ou une machine que la cité a déjà vaut une pièce.
@@ -1979,7 +1979,7 @@ littorale. Sur les huit graines de référence, quatre tombent en forêt.
 | Hauteurs pierreuses | Préparation du gibier +15 % | Pêche −15 % |
 | Friche urbaine | Pêche +10 % | Cueillette −15 % |
 
-- **Gisements de D-17 [à confirmer par l'utilisateur]** : une seule fois, à la fondation, la quantité des gisements du type avantagé monte de 15 % et celle du type contraint baisse de 15 % (bois, pierre, ferraille seulement). Aucun gisement n'est créé, déplacé ni retiré ; la génération ne change pas. La fiche de graine continue d'afficher les quantités générées.
+- **Gisements de D-17 [DÉCISION du 5 décembre 2026 : ±15 %]** : une seule fois, à la fondation, la quantité des gisements du type avantagé monte de 15 % et celle du type contraint baisse de 15 % (bois, pierre, ferraille seulement). Aucun gisement n'est créé, déplacé ni retiré ; la génération ne change pas. La fiche de graine continue d'afficher les quantités générées.
 
 Réserves : jamais joué en partie réelle. Le **placement** des gisements ne varie toujours pas ; seule leur quantité change. Le facteur de nature vaut pour toute la région.
 

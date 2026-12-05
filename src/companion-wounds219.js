@@ -1,7 +1,7 @@
 /* Blessures des compagnons (docs/GAME_BIBLE.md §2.7), pour les NOUVELLES campagnes seulement.
    - Un compagnon qui tombe est d'abord blessé gravement : évacué, indisponible jusqu'à la fin d'un assaut.
    - Chaque blessure grave laisse une marque ; la troisième est la dernière survécue, la suivante est mortelle.
-   - Une convalescence de trois assauts à l'hôpital efface une marque : le compagnon ne sort ni ne s'entraîne.
+   - Une convalescence de trois assauts dans un bâtiment de soins (dès la clinique) efface une marque : le compagnon ne sort ni ne s'entraîne.
    - Une mort est définitive : le nom entre au registre des pertes ; un compagnon mort dans la cité laisse une dépouille
      ordinaire (src/unit-remains218.js), qui peut se relever comme n'importe quel corps.
    Aujourd'hui, un compagnon ne s'expose qu'en sortie : il tombe quand des infectés restent à son contact. Aucun tirage :
@@ -51,7 +51,7 @@
   const waves=()=>{const n=Number(g.stats?.wavesSurvived);return Number.isFinite(n)?n:0;};
   const team=()=>{try{return g.worldEvolution?.snapshot?.().companions||[];}catch(error){return[];}};
   const careOpen=()=>{try{for(const b of g.world.buildings.values())if(R.careBuildings.includes(b.type)&&b.completed&&!b.dead)return true;}catch(error){/* monde absent */}return false;};
-  const careNames=()=>R.careBuildings.map(type=>(C.BUILDINGS?.[type]?.name||type).toLowerCase()).join(' ou ');
+  const careNames=()=>{const names=R.careBuildings.map(type=>(C.BUILDINGS?.[type]?.name||type).toLowerCase());return names.length>1?names.slice(0,-1).join(', ')+' ou '+names.at(-1):names.join('');};
   const count=id=>marks(id)+' marque'+(marks(id)>1?'s':'')+' sur '+R.marks;
   // Lecture courte du compte, pour la fiche de l'équipe : vide tant qu'un compagnon n'a rien.
   function tag(id){

@@ -3921,7 +3921,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // lui en retire `harmPerEnemy` par seconde, et il en reprend `recovery` par seconde dès qu'aucun n'est à portée. À zéro,
   // il tombe. Aucun tirage : un infecté isolé laisse 40 s, une mêlée de quatre en laisse 10 ; la pression vient du nombre. `remainsKind` : profil de la dépouille d'un
   // compagnon mort dans la cité (src/unit-remains218.js).
-  C.CompanionWounds219Rules=Object.freeze({version:1,marks:3,woundAssaults:1,careAssaults:3,careBuildings:Object.freeze(['hospital','regionalHospital']),
+  C.CompanionWounds219Rules=Object.freeze({version:1,marks:3,woundAssaults:1,careAssaults:3,careBuildings:Object.freeze(['clinic','hospital','regionalHospital']),
    endurance:100,contact:2,harmPerEnemy:2.5,maxEnemies:4,recovery:1,
    remainsKind:Object.freeze({lea:'soldier',samir:'medic',ines:'engineer',malik:'soldier'})});
   // Rôles des trois géants (GAME_BIBLE §3.5, src/giant-roles219.js), nouvelles campagnes seulement. Ni points de vie ni
@@ -3965,7 +3965,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    plan:Object.freeze({refund:.2,buildings:Object.freeze(['watchtower','farm','house','warehouse','generator','clinic'])}),
    piece:Object.freeze({discount:.25,max:4}),
    recruit:Object.freeze({kinds:Object.freeze(['medic','engineer'])}),
-   machine:Object.freeze({buildings:Object.freeze(['lumber','scrapyard','quarry','refinery','ammoFactory'])}),
+   machine:Object.freeze({ahead:2,buildings:Object.freeze(['lumber','scrapyard','quarry','refinery','ammoFactory'])}),
    kinds:Object.freeze({water:Object.freeze(['piece','plan']),hospital:Object.freeze(['recruit','plan']),barracks:Object.freeze(['recruit','plan']),
     fuel:Object.freeze(['machine','piece']),silo:Object.freeze(['plan','machine']),station:Object.freeze(['machine','piece']),dam:Object.freeze(['piece','machine']),
     transmitter:Object.freeze(['plan','recruit']),power:Object.freeze(['machine','piece'])})});

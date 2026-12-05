@@ -126,11 +126,15 @@ test('trouvailles 219 : plan — la pose rend une part du prix ; sans plan, rien
 test('trouvailles 219 : machine — un bâtiment de production sans attendre son âge',()=>{
   const {g}=campaign();
   for(const k of ['wood','stone','scrap','fuel'])g.resources[k]=400;
-  assert.equal(g.tier.id,0);assert.ok(C.BUILDINGS.ammoFactory.unlockTier>g.tier.id);
+  assert.equal(g.tier.id,0);assert.equal(C.BUILDINGS.ammoFactory.unlockTier,3);
   const a=spot(g,'ammoFactory');assert.equal(g.placeOne('ammoFactory',a.gx,a.gy),false,'sans machine : technologie non disponible');
   assert.equal(g.sitePrizes219.unlocked('ammoFactory'),false);
   withState(g,{version:1,active:true,claimed:['P0001'],plans:[],machines:['ammoFactory'],pieces:0,recruits:[]});
   for(const k of ['wood','stone','scrap','fuel'])g.resources[k]=400;
+  // Deux âges d'avance au plus : à l'âge 0, la manufacture (âge 3) attend encore ; à l'âge 1, elle se pose.
+  assert.equal(R.machine.ahead,2);assert.equal(g.sitePrizes219.unlocked('ammoFactory'),false,'trois âges d’avance : la machine attend');
+  assert.equal(g.placeOne('ammoFactory',spot(g,'ammoFactory').gx,spot(g,'ammoFactory').gy),false);
+  Object.defineProperty(g,'tier',{get:()=>C.CITY_TIERS[1],set(){},configurable:true});
   assert.equal(g.sitePrizes219.unlocked('ammoFactory'),true);assert.equal(g.sitePrizes219.unlocked('quarry'),false);
   const b=spot(g,'ammoFactory'),stock={...g.resources};assert.equal(g.placeOne('ammoFactory',b.gx,b.gy),true);
   for(const[k,n]of Object.entries(C.BUILDINGS.ammoFactory.cost))assert.equal(g.resources[k],stock[k]-n,'prix entier : la machine n’est pas un rabais');
