@@ -8,7 +8,7 @@ const arcs=[
   ['journal','Le dernier quart connu','Journal de quart · Luc','J’ai laissé le double de la clé dans la boîte sèche, à l’entrée. Le convoi repart sans nous. Nous ne tenons pas une frontière : nous gardons un endroit où revenir. La page suivante est vierge.']
  ]},
  {id:'water',title:'L’eau compte deux fois',types:[['grocer','market'],['cabin','house']],mission:'Suivre les marques de distribution sans confondre réserve et eau potable.',records:[
-  ['papier','Deux colonnes','Bordereau rapporté à D-17 · Aline','À boire / à laver. Les deux colonnes doivent rester séparées. Personne n’a contrôlé les citernes depuis la coupure. Un récipient plein n’est pas une garantie.'],
+  ['papier','Deux colonnes','Bordereau rapporté à D-17 · Aline, témoin du barrage','À boire / à laver. Les deux colonnes doivent rester séparées. Personne n’a contrôlé les citernes depuis la coupure. Un récipient plein n’est pas une garantie.'],
   ['note','La craie sur les bidons','Note de comptoir · Aline','Les bidons marqués d’un trait servent au nettoyage. Ceux marqués de deux traits ont été traités ce matin. Demain, recommencez. Ne réutilisez pas la marque sans refaire le travail.'],
   ['journal','Le jardin fermé','Carnet domestique · auteur inconnu','Nous avons cessé de remplir la petite piscine. L’eau nourrit le jardin et nettoie les outils. La bouteille sur la table est pour notre voisine ; personne n’est venu la chercher.']
  ]},
@@ -34,7 +34,7 @@ const arcs=[
  ]},
  {id:'quarry',title:'Sous la poussière',types:[['quarry','mine'],['sawmill','warehouse']],mission:'Suivre la chaîne d’un chantier interrompu ; les matériaux restants sont des réserves finies.',records:[
   ['note','Le camion qui manque','Commande non soldée de D-17 · atelier','Le chargement était destiné au second passage du dépôt. Rien n’a été livré. Ne tracez pas le chantier comme terminé parce que la facture porte un tampon.'],
-  ['papier','Chargement arrêté','Feuille de pesée · Basile','Le pont-bascule s’est arrêté avant la seconde pesée. J’ai posé les cales. Aucun chargement ne doit repartir sans contrôle ; le poids indiqué plus haut concerne un autre camion.'],
+  ['papier','Chargement arrêté','Feuille de pesée · Basile, témoin du barrage','Le pont-bascule s’est arrêté avant la seconde pesée. J’ai posé les cales. Aucun chargement ne doit repartir sans contrôle ; le poids indiqué plus haut concerne un autre camion.'],
   ['journal','La pièce gardée','Carnet d’atelier · Basile','J’ai réservé une pièce pour remettre la pompe en route. Le chantier attendra. Celui qui viendra après nous devra choisir encore : réparer l’outil ou prendre son métal.']
  ]},
  {id:'radio',title:'Qui répond au relais',types:[['townhall','school'],['bunker','warehouse']],mission:'Vérifier les traces d’un relais ancien avant de recopier sa promesse.',choice:{question:'Que conserver de la liaison ?',options:[['facts','Transmettre les faits datés','Le carnet de liaison ne transmettra que des lieux visités et des faits datés.'],['uncertain','Conserver aussi les appels incertains','Les appels non vérifiés seront conservés dans une colonne séparée, clairement signalée.']]},records:[
@@ -86,6 +86,12 @@ const companionArcs=Object.freeze([
   ['Qui donne l’ordre','« D-17 est une ville et vous ne pouvez plus être à chaque porte. Un jour, l’ordre n’arrivera pas à temps. Je veux savoir avant ce jour-là à qui j’obéis : à vous, au registre, ou à ceux qui sont derrière moi. Je n’ai pas la réponse. »']
  ])
 ]);
-const api=Object.freeze({arcs:Object.freeze(arcs.map(Object.freeze)),records:Object.freeze(records),scenes,voices,companionArcs});
+// Aline et Basile, témoins du barrage et des ordres contradictoires (bible §2.6) : le lien passe par leur signature et
+// par une ligne du carnet, sans réécrire leurs documents. Leur sort reste inconnu. Textes PROVISOIRES, à valider.
+const barrage=Object.freeze({provisoire:true,dossier:'doors',companion:'malik',witnesses:Object.freeze([
+ Object.freeze({name:'Aline',records:Object.freeze(['water-0','water-1']),note:'Aline distribuait l’eau au barrage le jour des deux ordres. Elle a vu fermer le passage, puis sortir les familles à pied. Ses papiers ne disent pas ce qu’elle a fait ensuite.'}),
+ Object.freeze({name:'Basile',records:Object.freeze(['quarry-1','quarry-2']),note:'Le camion de Basile attendait au barrage le jour des deux ordres. Il a vu fermer le passage, puis sortir les familles à pied. Ses papiers ne disent pas où il est allé ensuite.'})
+])});
+const api=Object.freeze({barrage,arcs:Object.freeze(arcs.map(Object.freeze)),records:Object.freeze(records),scenes,voices,companionArcs});
 root.DeadwallChronicles131Data=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

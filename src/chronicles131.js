@@ -78,7 +78,7 @@ function install(g){
  }
  function read(id){if(!can()||!state.collected.includes(id))return fail('Ce document n’a pas été relevé.');const r=D.records.find(r=>r.id===id);state.selected=D.arcs.findIndex(a=>a.id===r.arc);state.page=r.index;if(!state.read.includes(id)){state.read.push(id);g.save(false);}return{ok:true};}
  function choose(id,value){const a=D.arcs.find(a=>a.id===id);if(!can()||!home()||!a?.choice||state.choices[id]||!a.choice.options.some(o=>o[0]===value)||a.records.some((_,i)=>!state.collected.includes(id+'-'+i)))return fail('Décision disponible au dépôt, une fois le dossier complet.');state.choices[id]=value;announce(a.choice.options.find(o=>o[0]===value)[2]);g.save(false);return{ok:true};}
- function companionAvailable(id){return home()&&!!g.worldEvolution?.snapshot().companions.some(c=>c.id===id&&c.health>0);}
+ function companionAvailable(id){return home()&&!g.companionWounds219?.sidelined?.(id)&&!!g.worldEvolution?.snapshot().companions.some(c=>c.id===id&&c.health>0);}
  function speak(id){const v=D.voices.find(v=>v.id===id);if(!can()||!v||state.voices.includes(id)||!state.collected.includes(v.arc+'-0')||!companionAvailable(id))return fail('Retrouvez cet équipier vivant au dépôt après le premier relevé du dossier.');state.voices.push(id);state.selected=D.arcs.findIndex(a=>a.id===v.arc);announce(v.name+' a confié son souvenir au carnet.');g.save(false);return{ok:true};}
  function startPrologue(){if(!can()||!home()||state.prologue.status!=='available')return fail('Les premiers gestes se préparent au dépôt.');state.prologue={status:'active',stage:0,gathered:g.stats.gathered,deposited:0,completed:[...g.world.buildings.values()].filter(b=>b.completed&&!b.dead).map(b=>b.id).slice(0,R.maxBaselineBuildings)};g.save(false);return{ok:true,message:'Rapportez quelques matériaux : chaque main compte.'};}
  function skipPrologue(){if(!can()||!['available','active'].includes(state.prologue.status))return fail('Prologue déjà terminé.');state.prologue.status='skipped';g.save(false);return{ok:true,message:'Les premiers gestes restent décrits dans l’aide du dépôt.'};}
@@ -94,7 +94,7 @@ function install(g){
  // Faits lus, jamais créés : affectation réelle, relevé achevé, brèche ou secteur perdu de la nuit en cours, âge atteint.
  function arcFacts(){
   const team=g.worldEvolution?.snapshot?.().companions||[],order=g.fallbackOrder,log=order?.nightLog?.(),breach=order?.status?.().lastBreach,done=C.NARRATIVE_RULES.surveySeconds;
-  return{alive:id=>team.some(c=>c.id===id&&c.health>0),
+  return{alive:id=>team.some(c=>c.id===id&&c.health>0)&&!g.companionWounds219?.sidelined?.(id),
    trace:a=>g.narrative?.sectors?.[a.sector]?.survey===done||!!a.record&&state.collected.includes(a.record),
    trial:g.phase==='assault'&&(!!log&&log.wave===g.wave&&log.lost.length>0||!!breach&&breach.wave===g.wave),
    city:(g.tier?.id??0)>=ARC_CITY_TIER};
@@ -134,6 +134,8 @@ function install(g){
   const rows=[{label:'Dossier',value:(state.selected+1)+' / '+D.arcs.length+' · '+a.title},{label:'Prochaine piste',value:n?(p?.domain==='local'?'Registre de D-17':k?p.name+' · accès extérieur':n.types.map(t=>G.BY[t]?.name||t).join(' / ')):'Dossier complet'},{label:'Documents',value:state.collected.length+' / '+ids.length+' · '+(state.collected.length-state.read.length)+' non lus'},{label:'Premiers gestes',value:prologueText()}];
   if(found){rows.push({label:r.title,value:r.source},{label:r.kind==='transcription'?'Copie écrite · aucun son conservé':r.kind,value:r.text});}
   else rows.push({label:'Page '+(state.page+1),value:'Cette trace reste à relever sur place.'});
+  // Témoin du barrage : le lien se lit sous le document relevé, sans rien ajouter au document lui-même.
+  if(found)for(const w of D.barrage.witnesses)if(w.records.includes(r.id))rows.push({label:'Lien · le barrage · '+w.name,value:w.note});
   if(consequence(a.id))rows.push({label:'Consigne retenue',value:consequence(a.id)});
   if(decision)rows.push({label:'Décision consignée',value:a.choice.options.find(o=>o[0]===decision)[2]});
   for(const v of D.voices.filter(v=>v.arc===a.id&&state.voices.includes(v.id)))rows.push({label:'Propos recueillis auparavant · '+v.name+' · '+v.title,value:v.text});

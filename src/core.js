@@ -3914,6 +3914,16 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    crops:Object.freeze({perFood:.05,dryYield:.5,rationYield:.8}),
    well:Object.freeze({perSecond:.06,caps:Object.freeze([1,1,2,2,3,3,4]),cost:Object.freeze({stone:60,scrap:30,wood:20}),digSeconds:120}),
    factorRange:Object.freeze([.25,2]),pourReach:100});
+  // Blessures des compagnons (GAME_BIBLE §2.7 ; src/companion-wounds219.js), nouvelles campagnes seulement.
+  // `marks` : blessures graves survécues ; la suivante est mortelle. `woundAssaults` : assauts d'indisponibilité après une
+  // blessure grave. `careAssaults` : assauts de convalescence qui effacent une marque, dans un bâtiment de `careBuildings`.
+  // En sortie, un compagnon tient `endurance` : chaque infecté à moins de `contact` mètres (`maxEnemies` comptés au plus)
+  // lui en retire `harmPerEnemy` par seconde, et il en reprend `recovery` par seconde dès qu'aucun n'est à portée. À zéro,
+  // il tombe. Aucun tirage : un infecté isolé laisse 40 s, une mêlée de quatre en laisse 10 ; la pression vient du nombre. `remainsKind` : profil de la dépouille d'un
+  // compagnon mort dans la cité (src/unit-remains218.js).
+  C.CompanionWounds219Rules=Object.freeze({version:1,marks:3,woundAssaults:1,careAssaults:3,careBuildings:Object.freeze(['hospital','regionalHospital']),
+   endurance:100,contact:2,harmPerEnemy:2.5,maxEnemies:4,recovery:1,
+   remainsKind:Object.freeze({lea:'soldier',samir:'medic',ines:'engineer',malik:'soldier'})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

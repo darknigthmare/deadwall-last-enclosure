@@ -58,7 +58,7 @@ function install(g){
  if(g.companionsPack)return g.companionsPack;
  let state=initial(),message='';
  const can=()=>g.expansions.canAct();
- const team=()=>g.worldEvolution.overview().companions.filter(c=>c.health>0);
+ const team=()=>g.worldEvolution.overview().companions.filter(c=>c.health>0&&!g.companionWounds219?.sidelined?.(c.id));
  const assigned=id=>team().some(c=>c.id===id);
  const atHome=()=>!g.frontier.active()&&!g.expeditions.driving()&&g.core()&&g.workerCanWorkAt(g.player,g.core(),R.homeReach);
  const fail=reason=>{message=reason;return{ok:false,reason};};
@@ -119,7 +119,7 @@ function install(g){
   if(t&&trainingAvailable(t)&&atHome()&&g.phase==='calm'&&assigned(t.id)&&!handlingReason()){t.left=Math.max(0,t.left-Math.min(.1,dt));if(t.left===0){const exercise=t.exercise||'specialty';state.trained.push(skill(t.id,exercise));state.training=null;message=info(t.id).name+' a terminé '+trainingOption(exercise).name.toLowerCase()+'.';g.notify?.(message,'success');g.save(false);}}
  }
  const orderNames={follow:'Suivre',hold:'Tenir',rally:'Regrouper'};
- function overview(){const t=state.training,option=t&&trainingOption(t.exercise||'specialty');return{summary:message||'Préparez l’équipe au dépôt ; commandez ses déplacements sur le terrain.',rows:[{label:'Ordre',value:orderNames[state.order]},{label:'Formation',value:R.formations[state.formation].name},{label:'Discipline',value:R.disciplines[state.discipline].name},{label:'Entraînement',value:t?info(t.id).name+' · '+option.name+' · '+Math.ceil(t.left)+' s, au dépôt en phase calme'+(option.tier!==undefined&&trainingThreatened()?' · Suspendu : infectés proches · mains libres pour se défendre':''):'Disponible au dépôt'},...team().map(c=>({label:c.name,value:(state.trained.includes(c.id)?'Spécialité entraînée · ':'')+Object.entries(exercises()).filter(([exercise])=>state.trained.includes(skill(c.id,exercise))).map(([,option])=>option.name+' acquis · ').join('')+types.map(k=>Math.round(state.reserves[c.id][k]*10)/10+' '+({ammo:'mun.',medicine:'méd.',scrap:'ferr.'}[k])).join(' / ')}))]};}
+ function overview(){const t=state.training,option=t&&trainingOption(t.exercise||'specialty');return{summary:message||'Préparez l’équipe au dépôt ; commandez ses déplacements sur le terrain.',rows:[{label:'Ordre',value:orderNames[state.order]},{label:'Formation',value:R.formations[state.formation].name},{label:'Discipline',value:R.disciplines[state.discipline].name},{label:'Entraînement',value:t?info(t.id).name+' · '+option.name+' · '+Math.ceil(t.left)+' s, au dépôt en phase calme'+(option.tier!==undefined&&trainingThreatened()?' · Suspendu : infectés proches · mains libres pour se défendre':''):'Disponible au dépôt'},...team().map(c=>({label:c.name,value:(g.companionWounds219?.tag?.(c.id)?g.companionWounds219.tag(c.id)+' · ':'')+(state.trained.includes(c.id)?'Spécialité entraînée · ':'')+Object.entries(exercises()).filter(([exercise])=>state.trained.includes(skill(c.id,exercise))).map(([,option])=>option.name+' acquis · ').join('')+types.map(k=>Math.round(state.reserves[c.id][k]*10)/10+' '+({ammo:'mun.',medicine:'méd.',scrap:'ferr.'}[k])).join(' / ')}))]};}
  function actions(){
   const out=[],add=(id,label,reason,run,close=false)=>out.push({id,label,disabled:!!reason,reason:reason||'',run,close});
   for(const id of ['follow','hold','rally'])add('order-'+id,orderNames[id],state.order===id?'Ordre actif.':fieldReason(),()=>setOrder(id),true);
