@@ -1766,6 +1766,7 @@
         if(this.siege?.updateAssignedUnit(u,dt))continue;
         if(this.territories?.updateAssignedUnit(u,dt))continue;
         if(this.earthworks217?.updateAssignedUnit(u,dt))continue;
+        if(this.groundworks219?.updateAssignedUnit(u,dt))continue;
         const danger=this.nearestZombie(u.x,u.y,C.SURVIVORS[u.kind]?.specialist?C.NPC_RULES.dangerRange:105);
         if(u.kind==='worker'){
           if(danger){u.state='flee';this.moveUnitToward(u,core,dt,u.speed*1.25);continue;}
@@ -2120,6 +2121,8 @@
       this.zombies.push(new Zombie(this.nextId++,kind,x,y,this.difficulty,this.wave,this.local));return true;
     }
 
+    // Dépouille relevée (src/unit-remains218.js) : un marcheur ordinaire au point de chute, sans tirage de simulation.
+    raiseRemains218(x,y){if(!Number.isFinite(x)||!Number.isFinite(y)||this.zombies.length>=PERFORMANCE_LIMITS.zombies||this.nextId>=0x7ffffffe)return null;const z=new Zombie(this.nextId++,'walker',x,y,this.difficulty,this.wave,this.local);this.zombies.push(z);return z;}
     get remainingAssault(){return this.spawnQueue.length+spawnCount(this.pendingSpawns)+this.zombies.filter(z=>!z.dead).length;}
 
     stalkerScanClaims(dt){
@@ -2265,7 +2268,7 @@
         if(z.kind==='charger'){const charge=this.updateZombieCharge(z,dir,dt,staggered);dir=charge.dir;speed*=charge.speed;z.facing=Math.atan2(dir.y,dir.x);}
         if(this.fieldcraft&&(z.kind!=='charger'||z.charge.stage!=='rush'))dir=this.fieldcraft.steerZombie(z,dir,speed*dt);
         let victim=null,best=34*34;if(!this.player.dead&&!this.player.regionAbsent){const d=distSq(z,this.player);if(d<best&&this.hostileLineClear(z,this.player,false)){best=d;victim=this.player;}}for(const u of this.units){if(u.dead)continue;const d=distSq(z,u);if(d<best&&this.hostileLineClear(z,u,false)){best=d;victim=u;}}
-        if(victim){this.endZombieCharge(z);if(z.kind==='shielded')z.facing=Math.atan2(victim.y-z.y,victim.x-z.x);if(z.attackCooldown<=0){z.attackCooldown=1/def.attackRate;const health=victim.health;if(victim===this.player)this.damagePlayer(def.damage*this.difficulty.enemyDamage);else this.damageUnit(victim,def.damage*this.difficulty.enemyDamage);if(victim.health<health)this.recordActorAction159(z,'attack',1/def.attackRate,{facing:Math.atan2(victim.y-z.y,victim.x-z.x)});}continue;}
+        if(victim){this.endZombieCharge(z);if(z.kind==='shielded')z.facing=Math.atan2(victim.y-z.y,victim.x-z.x);if(z.attackCooldown<=0){z.attackCooldown=1/def.attackRate;const health=victim.health;this.zombieStrike219=z;try{if(victim===this.player)this.damagePlayer(def.damage*this.difficulty.enemyDamage);else this.damageUnit(victim,def.damage*this.difficulty.enemyDamage);}finally{this.zombieStrike219=null;}if(victim.health<health)this.recordActorAction159(z,'attack',1/def.attackRate,{facing:Math.atan2(victim.y-z.y,victim.x-z.x)});}continue;}
         let blocker=this.world.at(z.x+dir.x*look,z.y+dir.y*look);if(T.openGate(blocker))blocker=null;
         if(blocker&&!blocker.dead&&blocker.type!=='core'){
           if(blocker.type==='spikes'&&this.damageZombieBuilding(z,blocker,def.damage*dt*.13)){z.health-=blocker.def.trapDamage*dt;if(z.health<=0){this.killZombie(z,false);continue;}}
@@ -3755,7 +3758,7 @@
   }
   function overview(){reconcile();const bs=buildings(),list=engine.state.fires.map(f=>{const b=g.world.buildings.get(f.id);return{...f,name:b?.def.name||'Structure',health:b?.health||0};});
     return{fires:list,water:engine.state.tanks.reduce((n,t)=>n+t.water,0),tanks:engine.state.tanks.map(t=>({...t,name:g.world.buildings.get(t.id)?.def.name||'Citerne'})),crew:engine.state.crew.map(c=>({...c,job:jobs.get(c.id)?.state||'Prise de poste'})),slots:freeSlots(),tool,playerWater:engine.state.playerWater,lastWave:engine.state.lastWave,history:engine.state.history,stats:{...engine.state.stats},notice,
-      vulnerable:bs.filter(b=>operational(b)&&b.def.wall&&(b.health/b.maxHealth<.35||b.corpseLoad>15)).length};}
+      vulnerable:bs.filter(b=>operational(b)&&b.def.wall&&(b.health/b.maxHealth<.35||b.corpseLoad>15+(g.earthworks217?.rampBonus?.(b)||0))).length};}
   function assaultPattern(){ensure();const profile=engine.state.lastWave;return profile?.wave===g.wave?F.PROFILE_BY_ID[profile.id]?.frontPattern:undefined;}
   g.siege=Object.freeze({version:'1.3.0-candidate.1',playerDown:()=>{ensure();engine.playerDown();tool=false;},snapshot:()=>{reconcile();return engine.snapshot();},overview,assaultPattern,assign,release,toggleTool,selectBuilding,updateAssignedUnit,
     carriedWater199:()=>ensure().state.playerWater,

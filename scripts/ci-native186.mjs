@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {canonicalSourceMap, parseNativeCounts} from './ci-native-receipt160.mjs';
+import {canonicalSourceMap, gitlinkFingerprint, parseNativeCounts, trackedGitlinks} from './ci-native-receipt160.mjs';
 import {assertNativeNodeEnvironment} from './ci-native-node-policy.cjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -52,9 +52,12 @@ function captureSource(directory) {
   const tree = git(directory, ['rev-parse', 'HEAD^{tree}']).trim();
   assert.match(head, /^[a-f0-9]{40}$/); assert.match(tree, /^[a-f0-9]{40}$/);
   const names = git(directory, ['ls-files', '-z']).split('\0').filter(Boolean).sort(), files = {};
-  assert.ok(names.length > 4200, 'Full tracked source inventory required');
+  // Optional pinned upstreams are opaque Gitlinks: bound by commit and empty placeholder, never read.
+  const links = trackedGitlinks(args => git(directory, args));
+  assert.ok(names.length - links.size > 4200, 'Full tracked source inventory required');
   for (const name of names) {
     assert.ok(!path.isAbsolute(name) && !name.split('/').some(part => part === '.' || part === '..') && !/[\x00-\x1f]/.test(name), 'Invalid tracked path');
+    if (links.has(name)) { files[name] = gitlinkFingerprint(directory, name, links.get(name)); continue; }
     const filename = path.join(directory, name), before = fs.lstatSync(filename);
     assert.ok(before.isFile() && !before.isSymbolicLink(), 'Tracked file must be regular: ' + name);
     files[name] = hash(fs.readFileSync(filename));

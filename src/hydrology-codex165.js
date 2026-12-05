@@ -67,7 +67,7 @@
    risks:'La présence est probabiliste. Les animaux n’attaquent pas et ne constituent pas une escorte. Les voies, parcelles et '+number(P.homeExclusion)+' m autour de D-17 excluent les apparitions naturelles.',
    variants:'Quatre variantes visuelles par espèce, sans modifier vitesse, santé ou stock. Au plus '+number(P.animalBudget)+' animaux actifs dans le voisinage chargé ; ce plafond ne décrit pas une population mondiale.',
    interactions:'Biomes, eau douce ou salée, déplacement, bruit, visibilité et persistance. Les blessures et les morts gardent leur identité ; quitter un secteur ou continuer la partie ne les réinitialise pas.'}));
-  const profiles=Object.values(B.enemies).map(d=>d.name+' : '+number(d.health)+' PV, '+number(d.speed)+' m/s, '+number(d.damage)+' dégâts par contact toutes les '+number(d.interval)+' s').join(' ; ');
+  const profiles=Object.values(B.enemies).map(d=>(C.Clarity218Rules?.contactNames?.[d.id]||d.name)+' : '+number(d.health)+' PV, '+number(d.speed)+' m/s, '+number(d.damage)+' dégâts par contact toutes les '+number(d.interval)+' s').join(' ; ');
   list.push(Object.freeze({...common,id:'hydrology165-infected',title:'Infectés naturels et milieux régionaux',family:'systemes',
    summary:'Les espaces naturels accueillent des contacts régionaux pondérés par le biome. Ils reprennent les six profils existants, avec leurs collisions, poursuites et statistiques régionales.',
    layout:profiles+'. Au plus '+number(P.contactBudget)+' contacts naturels actifs dans le voisinage chargé ; aucun quota ne garantit un ennemi dans chaque secteur.',

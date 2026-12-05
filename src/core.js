@@ -1996,7 +1996,7 @@ C.SAVE_VERSION=20;C.SAVE_KEY='deadwall-save-v20';C.SAVE_BACKUP_KEY='deadwall-sav
  profiles:Object.freeze({
  commander:Object.freeze({name:'Commandant',description:'Le premier commandant de D-17.',health:100,speed:1,capacity:36,construction:1}),
  scout:Object.freeze({name:'Éclaireuse',description:'Une volontaire habituée aux longues reconnaissances.',health:90,speed:1.08,capacity:32,construction:1,advantages:['Déplacement à pied +8 %'],tradeoffs:['90 points de vie','Sac de 32 portions']}),
- porter:Object.freeze({name:'Manutentionnaire',description:'Un réfugié rompu au transport des charges et aux allers-retours du dépôt.',health:100,speed:.94,capacity:44,construction:1,advantages:['Sac de 44 portions'],tradeoffs:['Déplacement à pied −6 %']}),
+ porter:Object.freeze({name:'Manutentionnaire',description:'Une réfugiée rompue au transport des charges et aux allers-retours du dépôt.',health:100,speed:.94,capacity:44,construction:1,advantages:['Sac de 44 portions'],tradeoffs:['Déplacement à pied −6 %']}),
  builder:Object.freeze({name:'Bâtisseuse',description:'Une ouvrière du refuge capable de reprendre les chantiers interrompus.',health:100,speed:.98,capacity:38,construction:1.15,advantages:['Construction manuelle +15 %','Sac de 38 portions'],tradeoffs:['Déplacement à pied −2 %']})
  })
 });})(globalThis);
@@ -3454,6 +3454,17 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   talus:Object.freeze({earth:2,buildSeconds:6,rampBonus:8,slowFactor:.85,maxBanks:256}),
   moat:Object.freeze({fillWater:4,upkeepPerSecond:.004,slowFactor:.4,flowCost:20,capacity:12}),
   backfill:Object.freeze({earth:1,stone:2,seconds:5})});
+ // Suite des travaux de terrain (GAME_BIBLE §7.13), nouvelles campagnes seulement (src/groundworks219.js). Valeurs non éprouvées en partie réelle.
+ // quarry (carrière) : âge requis, prix du chantier, secondes de travail, pierre du gisement fini, rayon du gisement (unités de
+ // la carte ; assez petit pour qu'un ouvrage posé sur la case voisine ne l'efface pas), nombre de carrières par campagne (épuisées comprises : la cicatrice reste), portée de travail.
+ // clearing (défrichage) : rayon du marquage autour du Commandant (cases), taille du registre, marge du couvert d'un arbre
+ // debout (unités) et distance sous laquelle un tireur de la cité voit quand même un infecté sous le couvert.
+ // cover (couvert du talus) : part des dégâts de contact reçus par un tireur posté sur un talus dressé, et distance à
+ // laquelle un infecté compte comme au contact.
+ C.Groundworks219Rules=Object.freeze({
+  quarry:Object.freeze({unlockTier:1,cost:Object.freeze({wood:10,scrap:6}),digSeconds:24,stone:220,radius:9,maxQuarries:3,workRange:48}),
+  clearing:Object.freeze({radiusTiles:6,maxMarked:64,canopyMargin:8,closeRange:160}),
+  cover:Object.freeze({damageFactor:.7,contactRange:48})});
  // Factions (GAME_BIBLE §4), première tranche, nouvelles campagnes seulement. Valeurs non éprouvées en partie réelle.
  // factions : bornes de réputation ; ententeAt / hostileAt : seuils des états affichés. reach : portée du dépôt.
  // raid (Les Rouleurs) : un fourgon compte comme « chargé » avec `minCargo` unités au coffre au-delà de `awayDistance`
@@ -3856,6 +3867,32 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // reprise tiré par la crypto du navigateur, hors simulation) ; essais de l'invité (millisecondes, le dernier se répète) ;
   // l'hôte qui perd le relais réessaie pendant `hostRetrySeconds` avant de fermer sa cité.
   C.CoopResume217Rules=Object.freeze({version:1,graceSeconds:45,tokenChars:16,retryMs:Object.freeze([400,1000,2000,4000]),hostRetrySeconds:30,storageKey:'deadwall.coop217.resume'});
+  // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte au sol
+  // dans la cité laisse un corps. Chance et délai sont ceux de la réanimation ordinaire (SuccessionRules), lus ici et
+  // jamais recopiés. Un corps relevé est un marcheur de `risenHealth` points de vie au plus : la pression vient du
+  // nombre de morts, pas de sa robustesse. `carrySeconds` et `reach` (pixels) : le Commandant emporte un corps frais.
+  C.UnitRemains218Rules=Object.freeze({chance:root.DeadwallCore.SuccessionRules.reanimationChance,minSeconds:root.DeadwallCore.SuccessionRules.reanimationMin,maxSeconds:root.DeadwallCore.SuccessionRules.reanimationMax,
+   risenHealth:root.DeadwallCore.SuccessionRules.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45});
+  // Habitants visibles et figures nommées (docs/GAME_BIBLE.md §7.4, src/citizens218.js), nouvelles campagnes seulement.
+  // `figures` : habitants nommés à la fois, pris parmi les unités réelles de la cité ; `registerMax` : pertes gardées au
+  // registre (le total reste compté au-delà). `drawn` : silhouettes de rue, simple dessin de la population réelle —
+  // `perInhabitant` silhouette par habitant, `max` au plus (`maxLow` en qualité légère), `walk` et `flee` en unités de
+  // monde par seconde, `cycle` : durée d'un trajet (bornes, secondes), `square` : profondeur de la place, en anneau autour du dépôt,
+  // `labelZoom` : zoom à partir duquel le prénom d'une figure se lit. Aucune de ces valeurs ne touche stock, dégât ou vague.
+  // `data` : prénoms épicènes et métiers par profil d'unité, PROVISOIRES (à valider) ; aucun n'est l'un de « ceux d'avant »
+  // (§2.6) ni un compagnon (§2.7).
+  C.Citizens218Rules=Object.freeze({version:1,figures:12,registerMax:200,
+   drawn:Object.freeze({perInhabitant:1,max:40,maxLow:16,walk:26,flee:58,cycle:Object.freeze([20,40]),square:70,labelZoom:.9}),
+   data:Object.freeze({
+    names:Object.freeze(['Alex','Alix','Andréa','Ange','Ariel','Camille','Candide','Céleste','Charlie','Clarence','Claude','Dany','Dominique','Eden','Élie','Gaby','Jo','Jude','Kim','Lior','Loïs','Lou','Louison','Maé','Mahé','Marley','Maxime','Morgan','Noa','Noor','Robin','Sacha','Swann','Valéry','Yaël','Yannick']),
+    trades:Object.freeze({worker:Object.freeze(['manœuvre','ébéniste','machiniste','cariste']),soldier:Object.freeze(['sentinelle','garde','vigie']),
+     medic:Object.freeze(['secouriste','herboriste']),engineer:Object.freeze(['géomètre','mécano','topographe'])})})});
+  // Objectifs d'âge (GAME_BIBLE §6.1 et §6.3), nouvelles campagnes seulement : `perAge` objectifs courts au plus par âge,
+  // `shown` affichés à la fois ; un objectif cesse d'être proposé `keepAges` âges après le sien. Aucune récompense.
+  C.AgeGoals218Rules=Object.freeze({version:1,perAge:3,shown:3,keepAges:1});
+  // Vocabulaire affiché (GAME_BIBLE §2.8 et §3.4) : un contact de région qui tient le rôle d'un profil de D-17 en porte le
+  // nom dans les textes. Affichage seulement : identifiants, profils, valeurs et noms générés de `BiomeRules135` inchangés.
+  C.Clarity218Rules=Object.freeze({version:1,contactNames:Object.freeze({armored:'Infecté protégé',breacher:'Briseur',stalker:'Traqueur'})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

@@ -6,7 +6,7 @@
   const panel=get('commandPanel-field');if(!panel)return;panel.replaceChildren();
   const nav=el('nav',undefined,'field-nav');nav.setAttribute('aria-label','Dossiers de terrain');panel.appendChild(nav);
   const sections={},buttons={},portraits=[],recruitCards=new Map();let current='infected',rosterKey='',sectorKey='';
-  for(const [id,label]of [['infected','INFECTÉS'],['crew','ÉQUIPE'],['sectors','SECTEURS']]){
+  for(const [id,label]of [['infected','INFECTÉS'],['crew','ÉQUIPE'],['sectors','VESTIGES']]){
     const button=el('button',label);button.type='button';button.dataset.fieldView=id;nav.appendChild(button);buttons[id]=button;
     const section=el('section');section.id='field-'+id;sections[id]=section;panel.appendChild(section);
     button.setAttribute('aria-controls',section.id);button.addEventListener('click',()=>choose(id));
@@ -17,13 +17,13 @@
     canvas.width=160;canvas.height=140;canvas.setAttribute('aria-hidden','true');portraits.push({canvas,kind});
     copy.append(el('small',meta),el('h3',title));head.append(canvas,copy);card.appendChild(head);return card;
   }
-  sections.infected.appendChild(el('p',Object.keys(C.ENEMIES).length+' profils, des réponses différentes. Les seuils indiquent l’entrée dans la composition des hordes ; l’effectif de chaque profil dépend ensuite de la vague. Les points de vie ci-dessous sont les valeurs de base, avant protocole et progression.','command-note'));
+  sections.infected.appendChild(el('p',Object.keys(C.ENEMIES).length+' profils, des réponses différentes. Hurleurs et Engorgés ne se forment que dans les grandes masses : on les croise autour des cités, jamais sur les routes de la région. Les seuils indiquent l’entrée dans la composition des hordes ; l’effectif de chaque profil dépend ensuite de la vague. Les points de vie ci-dessous sont les valeurs de base, avant protocole et progression.','command-note'));
   const bestiary=el('div',undefined,'field-grid');sections.infected.appendChild(bestiary);
   for(const [kind,def]of Object.entries(C.ENEMIES).sort((a,b)=>a[1].unlockWave-b[1].unlockWave)){
     const card=portraitCard(kind,def.name,'DÈS LA VAGUE '+def.unlockWave+' · '+def.health+' PV');card.dataset.enemyProfile=kind;
     card.append(el('p',def.description),el('p','RÉPONSE : '+def.weakness,'field-counter'));bestiary.appendChild(card);
   }
-  sections.crew.appendChild(el('p','Chaque survivant occupe une place de logement et consomme des rations. Les spécialistes fuient les menaces proches et suivent l’ordre REPLI des ouvriers ; les fusiliers gardent leur ralliement. Aucun bonus permanent ni personnage immortel.','command-note'));
+  sections.crew.appendChild(el('p','Chaque survivant occupe une place de logement et consomme des rations. Les spécialistes (secouriste et ingénieur) fuient les menaces proches et suivent l’ordre REPLI des ouvriers ; les fusiliers gardent leur ralliement. Aucun bonus permanent ni personnage immortel.','command-note'));
   const crewCards=el('div',undefined,'field-grid');sections.crew.appendChild(crewCards);
   const details={
     worker:'Rapporte les ressources avant leur utilisation. Les portes et l’accès aux chantiers déterminent son efficacité.',
@@ -39,9 +39,9 @@
   }
   sections.crew.appendChild(el('h3','PERSONNEL EN SERVICE'));
   const roster=el('ul',undefined,'field-roster');roster.id='fieldRoster';sections.crew.appendChild(roster);
-  sections.sectors.appendChild(el('p','Six secteurs de récupération sont répartis loin du dépôt initial. Leurs vestiges et véhicules sont des gisements traversables, pas des abris défensifs. Récoltez puis déposez : rien n’est crédité à distance. La même graine conserve les mêmes emplacements.','command-note'));
+  sections.sectors.appendChild(el('p','Six lieux de récupération sont répartis loin du dépôt initial. Leurs vestiges et véhicules sont des gisements traversables, pas des abris défensifs. Récoltez puis déposez : rien n’est crédité à distance. La même graine conserve les mêmes emplacements.','command-note'));
   const sectorLegend=el('p','','command-note');sections.sectors.appendChild(sectorLegend);
-  const sectorMap=el('canvas',undefined,'field-sector-map');sectorMap.width=480;sectorMap.height=480;sectorMap.setAttribute('role','img');sectorMap.setAttribute('aria-label','Carte des secteurs : les coordonnées et ressources sont détaillées dans la liste suivante.');sections.sectors.appendChild(sectorMap);
+  const sectorMap=el('canvas',undefined,'field-sector-map');sectorMap.width=480;sectorMap.height=480;sectorMap.setAttribute('role','img');sectorMap.setAttribute('aria-label','Carte des vestiges : les coordonnées et ressources sont détaillées dans la liste suivante.');sections.sectors.appendChild(sectorMap);
   const sectorList=el('div',undefined,'field-sector-list');sections.sectors.appendChild(sectorList);
   const names=['Camille','Sacha','Alex','Lou','Charlie','Noa','Dominique','Claude','Morgan','Alix','Andrea','Eden'];
   const tasks={idle:'Disponible',move:'En déplacement',haul:'Transport',gather:'Récolte',build:'Chantier',repair:'Soutien',clear:'Déblaiement',return:'Retour au dépôt',flee:'Mise à l’abri'};
@@ -61,7 +61,7 @@
     if(current==='crew'){
       const units=playing?game.units.filter(u=>!u.dead):[],key=game.world.seed+':'+units.map(u=>[u.id,u.kind,Math.ceil(u.health),u.state,u.supportActive].join('/')).join(',');
       if(key!==rosterKey){rosterKey=key;roster.replaceChildren();if(!units.length)roster.appendChild(el('li','Aucun personnel en service dans ce dossier.'));
-        for(const u of units.slice(0,100)){const row=el('li'),copy=el('div'),hash=Math.floor(C.seededHash(u.id,73,game.world.seed)*1e8);copy.append(el('strong',names[hash%names.length]+' '+String.fromCharCode(65+Math.floor(hash/names.length)%26)+'. · '+C.SURVIVORS[u.kind].name),el('small',u.supportActive?(u.kind==='medic'?'Soins en cours':'Réparation en cours'):(tasks[u.state]||'Disponible')));row.append(copy,el('span',Math.ceil(u.health)+' / '+u.maxHealth+' PV'));roster.appendChild(row);}
+        for(const u of units.slice(0,100)){const row=el('li'),copy=el('div'),hash=Math.floor(C.seededHash(u.id,73,game.world.seed)*1e8);const figure=game.citizens218?.active?.()?game.citizens218.figures().find(f=>f.id===u.id):null;copy.append(el('strong',(figure?figure.name:names[hash%names.length]+' '+String.fromCharCode(65+Math.floor(hash/names.length)%26)+'.')+' · '+C.SURVIVORS[u.kind].name),el('small',u.supportActive?(u.kind==='medic'?'Soins en cours':'Réparation en cours'):(tasks[u.state]||'Disponible')));row.append(copy,el('span',Math.ceil(u.health)+' / '+u.maxHealth+' PV'));roster.appendChild(row);}
         if(units.length>100)roster.appendChild(el('li',(units.length-100)+' autres survivants en service.'));}}
     if(current==='sectors'){
       const sites=game.world.sites||[],key=[game.world.seed,game.world.cityGeometry202,game.exploration125?.plan?.seed,game.exploration125?.plan?.layoutRevision,playing,game.fieldMarker,...sites.map(site=>game.world.nodes.filter(n=>n.siteId===site.id&&!n.depleted).map(n=>n.id+':'+Math.floor(n.amount)).join(','))].join('/');
@@ -69,7 +69,7 @@
       if(key!==sectorKey){sectorKey=key;sectorList.replaceChildren();for(const [i,site]of sites.entries()){
         const nodes=game.world.nodes.filter(n=>n.siteId===site.id&&!n.depleted),stock=C.makeBag();for(const n of nodes)stock[n.type]+=n.amount;
         const card=el('article');card.dataset.siteId=site.id;card.dataset.marked=String(game.fieldMarker===site.id);
-        card.append(el('h3',(i+1)+' · '+site.name),el('p',({housing:'Lotissement',market:'Commerces',aid:'Secours',industry:'Industrie',transit:'Transport',checkpoint:'Barrage'})[site.theme]+' · '+Math.floor(site.x/C.TILE)+','+Math.floor(site.y/C.TILE)+' · '+Math.round(Math.hypot(site.x-(game.local||C.LOCAL_MAP217).size/2,site.y-(game.local||C.LOCAL_MAP217).size/2))+' unités du dépôt'),el('p',nodes.length?C.resourceText(stock)+' · '+nodes.length+' gisements restants':'Secteur épuisé ou recouvert par la cité.'));
+        card.append(el('h3',(i+1)+' · '+site.name),el('p',({housing:'Lotissement',market:'Commerces',aid:'Secours',industry:'Industrie',transit:'Transport',checkpoint:'Barrage'})[site.theme]+' · '+Math.floor(site.x/C.TILE)+','+Math.floor(site.y/C.TILE)+' · '+Math.round(Math.hypot(site.x-(game.local||C.LOCAL_MAP217).size/2,site.y-(game.local||C.LOCAL_MAP217).size/2))+' unités du dépôt'),el('p',nodes.length?C.resourceText(stock)+' · '+nodes.length+' gisements restants':'Lieu épuisé ou recouvert par la cité.'));
         const point=game.narrativeSurveyPoint(site.theme);card.appendChild(el('p',point?'Point de relevé · cellule '+Math.floor(point.x/C.TILE)+','+Math.floor(point.y/C.TILE):'Point de relevé indisponible sur cette carte.'));
         const button=el('button',game.fieldMarker===site.id?'EFFACER LE REPÈRE':'MARQUER SUR LA CARTE');button.type='button';button.disabled=!playing||!point;button.dataset.markSite=site.id;card.appendChild(button);
         button.addEventListener('click',()=>{if(button.disabled||!game.narrativeSurveyPoint(site.theme))return;game.fieldMarker=game.fieldMarker===site.id?null:site.id;sectorKey='';get('commandStatus').textContent=game.fieldMarker?'Repère posé : '+site.name+'. Il ne donne aucun ordre de déplacement.':'Repère retiré.';refresh();sectorList.querySelector('[data-mark-site="'+site.id+'"]')?.focus({preventScroll:true});});

@@ -223,7 +223,7 @@ Ce que les survivants ont appris à leurs dépens, et que le jeu applique :
 
 | Fait observé | Règle de jeu |
 |---|---|
-| Une partie des morts se relève. | Risque de réanimation de 30 % après 75 à 150 s **[LIVRÉ]**. Règle fictionnelle d'équilibrage, pas une estimation médicale. |
+| Une partie des morts se relève. | Risque de réanimation de 30 % après 75 à 150 s **[LIVRÉ]**, pour le survivant joué et, dans les nouvelles campagnes, pour toute unité morte au sol dans la cité (§8.7). Règle fictionnelle d'équilibrage, pas une estimation médicale. |
 | Une morsure n'est pas un diagnostic. | Aucune contagion simulée aujourd'hui **[LIVRÉ]**. Une chaîne de quarantaine reste une piste (§9.4). |
 | Les infectés suivent le bruit, la lumière et la masse. | Signature et champ de flux **[LIVRÉ]**. |
 | Ils ne guérissent pas. | Aucun soin, aucun retour **[LIVRÉ]**. |
@@ -412,6 +412,17 @@ Un profil n'entre dans le jeu que s'il répond « oui » aux quatre questions :
 4. Se **reconnaît-il à sa silhouette** au milieu de 700 autres ?
 
 ### 3.4 Harmonisation à faire
+
+**[LIVRÉ, affichage seulement]** L'onglet des vestiges s'appelle
+« VESTIGES » et la deuxième échelle d'exploration « Les routes » ;
+« secteur » reste réservé à la cité. Les contacts de région portent dans le
+guide les noms de D-17 quand le rôle est le même (Infecté protégé, Briseur,
+Traqueur) ; profils, valeurs, identifiants et noms générés sont inchangés.
+Le dossier des infectés dit que Hurleurs et Engorgés ne se forment que dans
+les grandes masses, autour des cités. La fiche de la Manutentionnaire
+s'accorde : « Une réfugiée ». Reste : audit complet Migration / Vague /
+Assaut / Siège ; §6.2 et §7.9 disent encore « secteurs » pour la deuxième
+échelle.
 
 - Les contacts régionaux utilisent d'autres noms (« Agent protégé », « Ouvrier
   infecté », « Infecté mobile »). **[PROPOSITION]** Garder leurs profils et
@@ -1030,12 +1041,41 @@ Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 - L'état de la première tranche, s'il figure dans une sauvegarde, est
   accepté et converti sans effet rétroactif.
 
-**Écart avec la décision** : les morts de soif **ne se relèvent pas**. Dans
-le jeu actuel, seule la dépouille du survivant joué peut se relever (§2.4) ;
-les unités ne laissent pas de corps. Il faut d'abord un système de dépouilles
-pour toutes les unités.
+**Deuxième tranche [LIVRÉ]** (`src/age-reveal.js` table v2,
+`src/age-goals218.js`, tests `age-reveal` et `age-goals218`).
 
-Restent à faire : ce système de dépouilles ; le départ d'autres habitants
+- **Fiches d'opérations** : une fiche dont le système est encore fermé
+  quitte la liste des opérations et y revient à l'âge lu dans ses règles :
+  Corps et salubrité et Avant-postes (âge 3), Eau de la cité (âge 5), Lois
+  de la cité (âge 8), Grands ouvrages (âge 10). Une fiche déjà ouverte reste
+  lisible.
+- **Districts et circuits** : la liste des districts attend l'âge 6. Le
+  réglage des circuits électriques aussi, sauf si la cité a déjà une
+  batterie : il s'ouvre alors tout de suite (décision du 5 décembre 2026 :
+  on ne retire jamais un contrôle utile). Le constat de fermeture, la ligne
+  de repli, les batteries et la lecture d'énergie restent visibles.
+- **Raccourcis** : la touche d'un système masqué est retenue avec un rappel
+  (G et T : ralliement, âge 2 ; K : entretien des lignes, âge 3 ; 4-5-6 :
+  sections, âge 4). La touche V n'est jamais retenue.
+- **Objectifs d'âge**, nouvelles campagnes seulement : chaque menu ouvert
+  vient avec un objectif court tenu par un geste réel (recruter, poser un
+  ralliement, choisir une section, ouvrir le menu). Trois au plus par âge,
+  proposés jusqu'à un âge après le leur. Aucune récompense ni pénalité. Le
+  premier, dès le Refuge, demande de recruter un ouvrier (§6.3).
+- Écarts volontaires : Armurerie, Citadelle verticale, Factions, Radio et
+  consignes, Repli et secteurs, Météo et Récupérateurs de pluie ne sont
+  jamais masqués ; la coopération se règle hors partie.
+- Limites : les options masquées d'une liste déroulante restent visibles
+  sous Safari ; ouvrir le menu suffit à tenir la plupart des objectifs ; pas
+  d'activation sur une campagne ancienne ; le §6.3 n'est pas vérifié écran
+  par écran.
+
+**Dépouilles [LIVRÉ]** : dans les nouvelles campagnes, les morts de soif
+laissent un corps dans les murs, avec le risque de réanimation ordinaire
+(§2.4). Le système vaut pour toute unité qui meurt au sol dans la cité
+(§8.7).
+
+Restent à faire : le départ d'autres habitants
 que les ouvriers ; cultures, élevage, clinique ; l'unité commune avec
 abreuvoirs et tonneaux ; puits et réseau ; les saisons. Le moral tombe à
 zéro vers 7 à 8 min de pénurie, bien avant les premiers départs : cet
@@ -1050,7 +1090,7 @@ enchaînement n'a pas été observé en partie.
   + 0,35 × nombre de structures. Effet : jusqu'à +80 % d'effectif.
 - Propriétaires : `urban.js`, `power-grid.js`, `power-network173.js`,
   `vertical-network179.js`, `core.js`.
-- **Habitants visibles et nommés [DÉCISION]** :
+- **Habitants visibles et nommés [DÉCISION, première tranche LIVRÉE]** :
   - On **voit** les habitants circuler, travailler, puis se réfugier pendant
     l'assaut. C'est un dessin de la population réelle, pas une seconde
     simulation : aucun besoin individuel, aucune jauge par personne.
@@ -1069,6 +1109,26 @@ enchaînement n'a pas été observé en partie.
   ratio global devient l'indicateur de cité ; les circuits en sont le détail,
   révélé à l'âge 6. La signature doit être **visible et expliquée** dès
   l'âge 3 : c'est la règle la plus importante et la moins lisible du jeu.
+
+**Habitants, première tranche livrée** (`src/citizens218.js`,
+`C.Citizens218Rules`, `tests/citizens218.test.cjs`), nouvelles campagnes
+seulement. Douze **figures nommées** sont des unités réelles de la cité :
+prénom épicène et métier dérivés de la graine et de l'identifiant d'unité,
+sans tirage. Une figure tuée ou partie entre au **registre des pertes** ;
+une autre unité sort du rang ; un nom perdu n'est jamais redonné. Des
+**silhouettes de rue**, une par habitant, 40 au plus (16 en qualité légère),
+vont du logis au travail et à la place du dépôt, rentrent à l'alerte, et
+fuient vers le dépôt quand leur côté de la cité est perdu. C'est un dessin :
+ni besoin, ni jauge, ni collision. Les 36 prénoms épicènes et les métiers
+sont ceux de `C.Citizens218Rules.data`, retenus le 5 décembre 2026. Restent à
+faire : promotion en responsable de district (§8.2), pertes des compagnons
+au registre (§2.7), fuite vers l'enceinte intérieure réelle, silhouettes en
+vue à la première personne, activation des anciennes campagnes.
+
+**Une seule lecture de l'énergie [LIVRÉ en partie]** : le panneau du réseau
+s'ouvre sur « ÉNERGIE DE LA CITÉ : n % de la demande servie », le ratio du
+bandeau ; batteries et circuits en sont le détail, et le réglage des
+circuits attend l'âge 6 ou la première batterie.
 
 ### 7.5 Enceintes, portes et cadavres **[LIVRÉ]**
 
@@ -1108,7 +1168,9 @@ enchaînement n'a pas été observé en partie.
   uniquement le secouriste et l'ingénieur. Les affectations temporaires
   (pompier, analyste, agent de quartier, récupération) s'appellent
   **détachements**. Les programmes de `frontier-specialists.js` s'appellent
-  **programmes**.
+  **programmes**. **[LIVRÉ en partie]** « Détachements » remplace
+  « affectations spéciales » dans l'entretien des lignes ; le dossier
+  d'équipe précise « spécialistes (secouriste et ingénieur) ».
 
 ### 7.8 Armurerie et équipement **[LIVRÉ]**
 
@@ -1929,14 +1991,40 @@ alors que la direction le veut payant.
 - Tout travail à la main du Commandant demande **ACTION / E**.
 - La sauvegarde de la première tranche est convertie.
 
-Réserves : rien n'a été joué en vraie vague. Le talus ne protège pas encore
-un tireur (aucun couvert). Talus et douve ne sont pas dessinés dans la vue
-à la première personne. Deux lectures de risque existantes annoncent encore
-un franchissement un peu trop tôt contre un mur adossé à un talus. La mise
-en eau reste permise pendant l'alerte.
+Réserves : rien n'a été joué en vraie vague.
 
-Restent à faire : défrichage, carrière, couvert du talus, travaux aux
-avant-postes.
+**Troisième tranche livrée [LIVRÉ] : carrière, défrichage, couvert du talus,
+vue à la première personne**, nouvelles campagnes seulement
+(`src/groundworks219.js`, valeurs dans `C.Groundworks219Rules`, test
+`tests/groundworks219.test.cjs`).
+
+- La **carrière** se choisit au catalogue, onglet Industrie, dès l'âge Camp
+  fortifié. C'est un chantier d'une case dans l'emprise de la cité : 10 bois
+  et 6 ferraille, puis 24 s de travail des ouvriers ou du Commandant
+  (ACTION / E). Ouverte, elle devient un gisement de 220 pierre, récolté
+  comme les autres. Épuisée, elle reste une **cicatrice** sauvegardée où
+  rien ne se bâtit. Trois carrières par campagne, épuisées comprises.
+- Le **défrichage** marque des arbres de l'emprise (autour du Commandant, ou
+  ceux qui masquent un poste de tir). Les ouvriers en récolte les abattent
+  d'abord ; le bois est un prélèvement ordinaire. Un arbre debout cache aux
+  tourelles et aux fusiliers l'infecté qui passe dessous, sauf à moins de
+  5 cases : défricher dégage le champ de tir.
+- Le **talus protège un tireur** : un fusilier ou le Commandant posté sur un
+  talus dressé ne reçoit que 70 % des dégâts d'un infecté au contact.
+- Plus de **mise en eau** d'une douve de l'alerte à la fin de l'assaut.
+- Les lectures de risque (entretien de la ligne, coordination, amas de
+  corps) comptent le talus adossé : elles n'annoncent plus un franchissement
+  avant qu'il ait lieu.
+- Fossés, douves, talus et carrières sont dessinés dans la **vue à la
+  première personne**.
+
+Réserves : aucune vague réelle n'a été jouée. Dans la vue à la première
+personne, un fossé est une dalle sombre bordée de déblais, pas un creux. Le
+couvert des arbres est une règle nouvelle, jamais éprouvée. Les soldats ne
+vont pas d'eux-mêmes se poster sur un talus. Les invités de la coopération
+ne voient pas ces travaux.
+
+Reste à faire : travaux de terrain aux avant-postes.
 
 ### 7.14 Se déplacer dans le monde **[DÉCISION]**
 
@@ -2852,6 +2940,33 @@ radio relaie les paliers de maladie pendant une sortie.
 
 Restent à faire : effet par secteur, fosse comme emprise réelle hors des
 murs, chaleur, rôle propre de la Nécropole dans la filière.
+
+#### Dépouilles des unités **[LIVRÉ]**, nouvelles campagnes seulement
+
+- Toute unité qui meurt au sol dans la cité (combat, chute, soif, fièvre des
+  charniers) laisse une **dépouille** au point de chute. Un départ n'est pas
+  une mort et ne laisse rien.
+- **Réanimation ordinaire** (§2.4) : 30 % des corps se relèvent, 75 à 150 s
+  après la mort, là où ils sont tombés. Le corps relevé est un marcheur
+  ordinaire de 65 points de vie au plus : la menace vient du nombre de
+  morts, pas de sa robustesse.
+- Le sort d'un corps est fixé par la graine et son numéro : aucun tirage de
+  simulation, et recharger ne le change pas. La fiche n'annonce jamais quel
+  corps se relèvera.
+- **Parade** : le Commandant emporte un corps frais en restant à côté,
+  ACTION / E maintenue 4 s. Passé 150 s, un corps ne se relèvera plus et la
+  cité le ramasse. Dans les deux cas il rejoint les corps à brûler ou à
+  ensevelir.
+- Chaque mort est annoncée avec son lieu ; chaque réanimation aussi.
+- Fiche « Dépouilles » dans les dossiers D-17. Valeurs dans
+  `C.UnitRemains218Rules` (`src/core.js`), module `src/unit-remains218.js`,
+  test `tests/unit-remains218.test.cjs`.
+
+Restent à faire : ouvriers chargés d'emporter les corps ; corps des unités
+tuées en hauteur ; corps en région et aux avant-postes ; repère sur la
+minicarte ; vue à la première personne et image de l'invité en coopération ;
+compagnons ; lois qui s'appuient sur ce système (§8.5). Ces valeurs n'ont
+été éprouvées par aucune campagne humaine.
 
 ### 8.8 Ce que la fin de jeu ne doit pas devenir
 

@@ -183,6 +183,13 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .wave-card p, .objective-card p, .selection-card p { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
 .objective-card h3, .selection-card h3 { margin: 7px 0 0; font-size: 15px; }
 .objective-card > strong { display: block; color: var(--ok); font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+#ageGoals218 { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .1); }
+#ageGoals218[hidden] { display: none; }
+#ageGoals218 small { display: block; color: var(--accent-bright); font-size: 9px; letter-spacing: 1.8px; }
+#ageGoals218 p { margin-top: 4px; }
+/* Réseau électrique : carte sombre dans le carnet clair, l'encre du carnet y était illisible. */
+.player-menus194 #commandModal .command-body .grid12 p, .player-menus194 #commandModal .command-body .grid12 small, .player-menus194 #commandModal .command-body .grid12 label, .player-menus194 #commandModal .command-body .grid12 span { color: #c0cdb6; }
+.player-menus194 #commandModal .command-body .grid12 h2, .player-menus194 #commandModal .command-body .grid12 h3, .player-menus194 #commandModal .command-body .grid12 strong, .player-menus194 #commandModal .command-body .grid12 .grid12-status { color: #e7d7ab; }
 .selection-title { display: flex; align-items: center; justify-content: space-between; }
 .selection-title button { min-width: 40px; padding: 0; font-size: 24px; }
 .selection-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; font-size: 10px; color: var(--muted); line-height: 1.5; }

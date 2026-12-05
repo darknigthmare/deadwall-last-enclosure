@@ -10,7 +10,7 @@ const ids=needs=>needs.map(need=>need.id);
 
 test('échelles : la table range des entrées réellement présentes dans le code, sans doublon',()=>{
   assert.deepEqual(Scales.SCALES.map(s=>s.id),['abords','secteurs','region']);
-  assert.deepEqual(Scales.SCALES.map(s=>s.name),['Les abords','Les secteurs','La région']);
+  assert.deepEqual(Scales.SCALES.map(s=>s.name),['Les abords','Les routes','La région']);
   assert.ok(Object.isFrozen(Scales.SCALES)&&Object.isFrozen(Scales.SCALES[0].entries)&&Object.isFrozen(Scales.SCALES[0].entries[0]));
   const all=Scales.SCALES.flatMap(s=>s.entries),keys=all.map(e=>e.kind+':'+e.id);
   assert.equal(new Set(keys).size,keys.length);
@@ -111,7 +111,7 @@ test('échelles : le carnet affiche besoins et échelles sans modifier la partie
   assert.ok(pure.filter(n=>n.id.startsWith('stock-')).length<=3);
   const cards=doc.getElementById('explorationScalesWhere').children;
   assert.deepEqual(cards.map(card=>card.dataset.scale),['abords','secteurs','region']);
-  assert.deepEqual(cards.map(card=>card.children[0].textContent),['1. Les abords','2. Les secteurs','3. La région']);
+  assert.deepEqual(cards.map(card=>card.children[0].textContent),['1. Les abords','2. Les routes','3. La région']);
   // Un besoin réel suit l'état : un chantier posé apparaît, puis disparaît une fois achevé.
   const before=g.explorationScales.needs().some(n=>n.id==='sites');
   const b=[...g.world.buildings.values()].find(x=>x.completed&&x.type!=='core')||[...g.world.buildings.values()][0],progress=b.progress;
@@ -140,7 +140,7 @@ test('échelles : une entrée voilée par l’âge n’est jamais proposée, et 
   assert.ok(offered().includes('control:expOpen'),'elles reparaissent à l’âge 5');
   g.resources.fuel=0;g.showCommand(true,'field');
   const fuel=doc.getElementById('explorationScalesNeeds').children.find(n=>n.dataset.need==='stock-fuel');
-  assert.ok(fuel);assert.equal(g.explorationScales.offers()[1].entries.length>0,true);assert.equal(fuel.children[2].textContent,'→ Les secteurs');
+  assert.ok(fuel);assert.equal(g.explorationScales.offers()[1].entries.length>0,true);assert.equal(fuel.children[2].textContent,'→ Les routes');
   // Le clic délègue à l'onglet d'origine : on compte ses propres clics.
   let clicks=0;tab('recon').addEventListener('click',()=>clicks++);
   button('fieldView','recon').click();assert.equal(clicks,1);
