@@ -114,6 +114,8 @@
   function onKey(event){
    if(!event||event.ctrlKey||event.altKey||event.metaKey)return false;
    if(event.target?.closest?.('input,select,textarea,[contenteditable="true"]'))return false;
+   // En région, ces touches ont un autre sens (T : cible suivante) : la table de la cité ne s'y applique pas.
+   if(g.frontier?.active?.())return false;
    const entry=shortcutVeiled(event.code);if(!entry)return false;
    event.stopPropagation?.();event.preventDefault?.();
    const now=Number(g.elapsed)||0;

@@ -202,11 +202,16 @@ test('couvert du talus : un tireur posté sur un talus dressé reçoit moins de 
   const g=campaign(),api=g.groundworks219,h=home(g),x=h.x+7,y=h.y+5;
   withState(g,G.fresh(),{version:2,active:true,earth:0,ditches:[{x,y,dug:E.digSeconds,fill:0,wet:false,back:null}],banks:[{x,y:y+1,built:E.talus.buildSeconds},{x:x+1,y:y+1,built:2}]});
   const on={x:x*TILE+TILE/2,y:(y+1)*TILE+TILE/2},site={x:(x+1)*TILE+TILE/2,y:on.y},off={x:(x+4)*TILE+TILE/2,y:on.y};
-  const soldier=p=>({kind:'soldier',x:p.x,y:p.y,health:100,dead:false}),hit=(u,n=10)=>{const before=u.health;g.damageUnit(u,n);return before-u.health;};
+  const soldier=p=>({kind:'soldier',x:p.x,y:p.y,health:100,dead:false});let hit=(u,n=10)=>{const before=u.health;g.damageUnit(u,n);return before-u.health;};
   for(const z of g.zombies)z.dead=true;g.rebuildBuckets();
   // Sans infecté au contact : le couvert ne lit ni la faim ni un incendie.
   let u=soldier(on);assert.equal(api.covered(u),true);near(hit(u),10);
-  walker(g,on.x+V.contactRange-6,on.y);
+  const z=walker(g,on.x+V.contactRange-6,on.y);
+  // Infecté au contact, mais le dégât ne vient pas de lui (soif, fièvre) : aucun couvert, une mort reste une mort.
+  u=soldier(on);near(hit(u),10,'dégât sans coup d’infecté');u={...soldier(on),health:10};g.damageUnit(u,u.health);assert.equal(u.dead,true,'mort de soif non empêchée');
+  // Le moteur pose `zombieStrike219` le temps du coup d'un infecté.
+  const strike=fn=>{g.zombieStrike219=z;try{return fn();}finally{g.zombieStrike219=null;}},direct=hit;hit=(u,n)=>strike(()=>direct(u,n));
+  assert.ok(fs.readFileSync(path.join(root,'src/game.js'),'utf8').includes('this.zombieStrike219=z;try{if(victim===this.player)this.damagePlayer('));
   u=soldier(on);near(hit(u),10*V.damageFactor,'fusilier à couvert');
   u=soldier(site);assert.equal(api.covered(u),false);near(hit(u),10,'talus en chantier : aucun couvert');
   u=soldier(off);near(hit(u),10,'hors du talus');
@@ -214,7 +219,7 @@ test('couvert du talus : un tireur posté sur un talus dressé reçoit moins de 
   // Le Commandant.
   g.player.invulnerable=0;g.player.x=on.x;g.player.y=on.y;assert.equal(api.covered(g.player),true);
   const absorb=g.playerOps131?.absorbDamage;if(g.playerOps131&&absorb)Object.defineProperty(g,'playerOps131',{value:Object.create(g.playerOps131,{absorbDamage:{value:a=>a}}),configurable:true,writable:true});
-  let before=g.player.health;g.damagePlayer(10);near(before-g.player.health,10*V.damageFactor,'Commandant à couvert');
+  let before=g.player.health;strike(()=>g.damagePlayer(10));near(before-g.player.health,10*V.damageFactor,'Commandant à couvert');
   g.player.x=off.x;g.player.invulnerable=0;before=g.player.health;g.damagePlayer(10);near(before-g.player.health,10,'Commandant hors du talus');
   assert.match(api.overview().rows.find(r=>r.label==='Couvert du talus').value,/70 %/);
 });
@@ -287,4 +292,13 @@ test('absence d’effet de bord : une campagne neuve sans travaux garde ses cibl
   // La règle de pose des ouvrages reste celle du monde hors des carrières.
   const h=home(g);let free=null;for(let d=6;d<30&&!free;d++)if(g.world.placement(C.BUILDINGS.woodWall,h.x+d,h.y,0).valid)free=h.x+d;assert.ok(free);
   assert.equal(api.at(free,h.y),null);assert.equal(typeof api.canopy(g.player.x,g.player.y),'boolean');
+});
+
+test('carrière : une chaussée à préserver refuse la carrière, même là où un mur passerait',()=>{
+  const g=campaign(),api=g.groundworks219;age(g);rich(g);const h=home(g);let found=null;
+  for(let d=1;d<E.cityRadiusTiles&&!found;d++)for(let dy=-E.cityRadiusTiles;dy<=E.cityRadiusTiles&&!found;dy++)for(const dx of[-d,d]){
+    const x=h.x+dx,y=h.y+dy;if(g.world.placement(C.BUILDINGS.woodWall,x,y,0).valid&&!g.world.placement(C.BUILDINGS.perimeterLight,x,y,0).valid){found={x,y};break;}}
+  assert.ok(found,'la graine a une case où seul un mur est admis');
+  const q=api.quote(found.x,found.y);assert.equal(q.ok,false);assert.equal(q.reason,g.world.placement(C.BUILDINGS.perimeterLight,found.x,found.y,0).reason);
+  assert.equal(g.placeOne(ID,found.x,found.y),false);assert.equal(state(g).quarries.length,0);
 });

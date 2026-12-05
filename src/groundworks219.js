@@ -147,6 +147,8 @@
    if(g.world.terrain217&&g.world.terrainAt217(gx*TILE+TILE/2,gy*TILE+TILE/2)?.kind===2)return{ok:false,reason:'Pas de carrière sur une rampe.'};
    const core=g.core?.();
    if(!core||Math.max(Math.abs(gx-C.grid(core.x)),Math.abs(gy-C.grid(core.y)))>E.cityRadiusTiles)return{ok:false,reason:'Hors de l’emprise de la cité'};
+   // Un mur a le droit de couper une chaussée, pas une carrière : seconde sonde avec une emprise d'une case qui n'est pas un mur.
+   const ground=g.world.placement(C.BUILDINGS.perimeterLight,gx,gy,0);if(!ground.valid)return{ok:false,reason:ground.reason};
    if(state.quarries.length>=Q.maxQuarries)return{ok:false,reason:'Limite atteinte : '+Q.maxQuarries+' carrières par campagne'};
    return{ok:true};
   }
@@ -300,8 +302,9 @@
   const shooterKind=e=>e===g.player||e?.kind==='soldier';
   // Tireur posté sur un talus dressé.
   const covered=e=>active()&&shooterKind(e)&&!e.dead&&onBank(e);
-  // Le couvert ne joue que contre un infecté au contact : ni la faim, ni un incendie, ni une chute ne le lisent.
-  const bitten=e=>covered(e)&&Boolean(g.nearestZombie?.(e.x,e.y,V.contactRange));
+  // Le couvert ne joue que contre le coup d'un infecté au contact (`zombieStrike219`, posé par le moteur le temps du coup) :
+  // ni la soif, ni la fièvre, ni un incendie, ni une chute ne le lisent.
+  const bitten=e=>covered(e)&&Boolean(g.zombieStrike219)&&Boolean(g.nearestZombie?.(e.x,e.y,V.contactRange));
   const hurtUnit=g.damageUnit;
   if(typeof hurtUnit==='function')g.damageUnit=function(unit,amount,...rest){return hurtUnit.call(this,unit,amount>0&&bitten(unit)?amount*V.damageFactor:amount,...rest);};
   const hurtPlayer=g.damagePlayer;

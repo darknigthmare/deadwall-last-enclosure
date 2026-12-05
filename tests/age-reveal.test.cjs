@@ -134,6 +134,10 @@ test('révélation par âge, tranche 2 : la touche d’un système masqué est r
   assert.equal(press('KeyG',{repeat:true})[0],true);
   for(const code of ['KeyV','KeyE','KeyR','KeyM','Digit1','Space']){[held,event]=press(code);assert.equal(held,false,code);assert.equal(event.stopped,0);}
   assert.equal(press('KeyG',{ctrlKey:true})[0],false,'les raccourcis du navigateur passent');
+  // En région, T désigne la cible suivante : la table de la cité ne s'applique pas.
+  const frontier=g.frontier;Object.defineProperty(g,'frontier',{value:Object.create(frontier,{active:{value:()=>true}}),configurable:true,writable:true});
+  [held,event]=press('KeyT');assert.equal(held,false,'T libre en région');assert.equal(event.stopped,0);assert.equal(press('KeyG')[0],false);
+  Object.defineProperty(g,'frontier',{value:frontier,configurable:true,writable:true});assert.equal(press('KeyT')[0],true,'retenue de nouveau dans la cité');
   assert.equal(press('KeyG',{target:{closest:()=>({})}})[0],false,'la saisie dans un champ passe');
   assert.equal(g.ageReveal.shortcutVeiled('KeyK').key,'linecare');
   assert.equal(frozen(),before,'aucun état modifié par une touche retenue');

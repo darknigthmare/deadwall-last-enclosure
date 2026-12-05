@@ -230,3 +230,9 @@ test('habitants : module enregistré, listé dans l’index des opérations et s
   assert.equal(entry.title,'Habitants');assert.equal(typeof g.citizens218.overview,'function');
   assert.ok(Object.hasOwn(g.serialize().expansions127.modules,'citizens218'));
 });
+
+test('habitants : le dossier d’équipe reprend le prénom de la figure ; les autres unités gardent leur nom historique',()=>{
+  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','src/content-ui.js'),'utf8');
+  assert.ok(source.includes("const figure=game.citizens218?.active?.()?game.citizens218.figures().find(f=>f.id===u.id):null;"));
+  assert.ok(source.includes("(figure?figure.name:names[hash%names.length]+' '+String.fromCharCode(65+Math.floor(hash/names.length)%26)+'.')+' · '+C.SURVIVORS[u.kind].name"));
+});
