@@ -3924,6 +3924,25 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   C.CompanionWounds219Rules=Object.freeze({version:1,marks:3,woundAssaults:1,careAssaults:3,careBuildings:Object.freeze(['hospital','regionalHospital']),
    endurance:100,contact:2,harmPerEnemy:2.5,maxEnemies:4,recovery:1,
    remainsKind:Object.freeze({lea:'soldier',samir:'medic',ines:'engineer',malik:'soldier'})});
+  // Rôles des trois géants (GAME_BIBLE §3.5, src/giant-roles219.js), nouvelles campagnes seulement. Ni points de vie ni
+  // dégâts ne changent : seul le choix de la cible et le poids des corps tombés près d'une Porte-charniers arrêtée.
+  // `breaker.reach` (pixels) : distance au-delà de laquelle une porte ou un pan fissuré n'attire plus la Porte-faille ;
+  // `carrier.radius` (pixels) et `carrier.extra` : un infecté abattu à moins de `radius` d'une Porte-charniers arrêtée
+  // contre un mur y pèse `extra` fois de plus ; `colossus.minHeight`/`maxHeight` (mètres) : remparts dont elle vise le sommet.
+  C.GiantRoles219Rules=Object.freeze({version:1,breaker:Object.freeze({reach:3200}),carrier:Object.freeze({radius:160,extra:1}),colossus:Object.freeze({minHeight:12,maxHeight:24})});
+  // Signes avant-coureurs d'une brèche (GAME_BIBLE §8.6, src/breach-signs219.js) : lecture seule. `heapLoad` : charge de
+  // corps moyenne par ouvrage d'un pan menacé à partir de laquelle l'amas est signalé ; `approach` (pixels) : distance
+  // sous laquelle une abomination est dite en approche du pan ; `cracks` : traits de fissure par ouvrage, au plus.
+  C.BreachSigns219Rules=Object.freeze({version:1,heapLoad:8,approach:420,cracks:3});
+  // Abominations de région (GAME_BIBLE §3.5, src/region-abominations219.js), nouvelles campagnes seulement. Aucune n'est
+  // créée : le premier infecté d'une horde sauvage lointaine en tient lieu, avec les points de vie d'un contact ordinaire.
+  // `minDistance` (mètres) : jamais plus près de D-17 ; `hear` (mètres) : distance d'annonce en sortie.
+  // Meneuse : noyau d'une migration, désignée pour la prochaine vague menée ; abattue en région, cette vague reste ordinaire.
+  // Traîne-épave : `firstWave`, puis une nouvelle au plus `every` vagues après le dégagement de la précédente ; `block`
+  // (mètres) : rayon barré autour d'elle, `wreck` : rayon barré par l'épave au sol ; véhicule léger (santé ≤ `lightHealth`)
+  // renversé : arrêté net et `overturn` de dégâts une fois ; véhicule lourd ralenti à `heavyFactor` ; `reach` : dégagement à pied.
+  C.RegionAbominations219Rules=Object.freeze({version:1,minDistance:6000,hear:600,
+   wreck:Object.freeze({firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),
