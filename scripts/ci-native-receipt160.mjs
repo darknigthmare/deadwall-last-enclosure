@@ -16,6 +16,30 @@ export function canonicalSourceMap(map){
   return'{'+keys.map(key=>JSON.stringify(key)+':'+JSON.stringify(map[key])).join(',')+'}';
 }
 
+/** Opaque optional Gitlinks (mode 160000) are part of the tracked source graph but hold no file bytes.
+ * Each must stay an uninitialized placeholder (absent or an empty real directory); its fingerprint binds the
+ * exact pinned commit and that placeholder state. No upstream content is read, executed or certified. */
+export function trackedGitlinks(git){
+  const links=new Map();
+  for(const row of git(['ls-files','--stage','-z']).split('\0').filter(Boolean)){
+    const match=row.match(/^(\d{6}) ([a-f0-9]{40}) ([0-3])\t([\s\S]+)$/);
+    requireCondition(match&&match[3]==='0','Invalid or unresolved index source entry');
+    if(match[1]==='160000')links.set(match[4],match[2]);
+  }
+  return links;
+}
+export function gitlinkFingerprint(directory,name,commit){
+  requireCondition(/^[a-f0-9]{40}$/.test(commit),'Invalid Gitlink commit: '+name);
+  const location=path.join(directory,name);let status;
+  try{status=fs.lstatSync(location);}catch(error){if(error.code!=='ENOENT')throw error;}
+  if(status){
+    requireCondition(status.isDirectory()&&!status.isSymbolicLink(),'Gitlink placeholder is not a real directory: '+name);
+    requireCondition(fs.realpathSync(location)===path.join(fs.realpathSync(directory),name),'Gitlink placeholder outside source: '+name);
+    requireCondition(fs.readdirSync(location).length===0,'Gitlink must remain uninitialized and empty: '+name);
+  }
+  return hash('gitlink 160000 '+commit+' '+(status?'empty':'absent'));
+}
+
 export function parseNativeCounts(text){
   const clean=String(text).replace(/\x1b\[[0-9;]*m/g,'').replaceAll('\r\n','\n');
   let counts={},started=false,valid=true;
@@ -58,16 +82,17 @@ export function qualifyNativeReceipt(started,sourceAfter,details){
 
 function git(args){return execFileSync('git',['--no-optional-locks',...args],{cwd:root,encoding:'utf8',env:{...process.env,GIT_OPTIONAL_LOCKS:'0'}});}
 function sourceMap(){
-  const names=[...new Set(git(['ls-files','-z']).split('\0').filter(Boolean))].sort(),result={};
+  const names=[...new Set(git(['ls-files','-z']).split('\0').filter(Boolean))].sort(),result={},links=trackedGitlinks(git);
   for(const name of names){
     requireCondition(!path.isAbsolute(name)&&!name.split('/').some(part=>part==='..'||part==='.')&&!/[\x00-\x1f]/.test(name),'Invalid tracked source path');
+    if(links.has(name)){result[name]=gitlinkFingerprint(root,name,links.get(name));continue;}
     const filename=path.join(root,name),before=fs.lstatSync(filename);
     requireCondition(before.isFile()&&!before.isSymbolicLink(),'Tracked source must be a regular file: '+name);
     const bytes=fs.readFileSync(filename),after=fs.lstatSync(filename);
     requireCondition(before.size===after.size&&before.mtimeMs===after.mtimeMs&&before.mode===after.mode,'Source changed during capture: '+name);
     result[name]=hash(bytes);
   }
-  requireCondition(names.length>4200,'Full tracked source inventory required');return result;
+  requireCondition(names.length-links.size>4200,'Full tracked source inventory required');return result;
 }
 const gitHead=()=>{const value=git(['rev-parse','HEAD']).trim();requireCondition(/^[a-f0-9]{40}$/.test(value),'Invalid actual Git HEAD');return value;};
 const checkoutClean=()=>git(['status','--porcelain']).trim()==='';
