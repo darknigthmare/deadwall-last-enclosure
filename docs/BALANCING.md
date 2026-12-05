@@ -624,3 +624,17 @@ Habitants (`C.Citizens218Rules`, présentation) : `figures` 12 ; `registerMax` 2
 Travaux de terrain, troisième tranche (`C.Groundworks219Rules`, non éprouvé en partie réelle) — carrière : âge 1, 10 bois + 6 ferraille, 24 s, 220 pierre, 3 par campagne, rayon du gisement 9 ; défrichage : marquage à 6 cases, 64 arbres marqués au plus, marge du couvert 8 unités, tir de près 160 unités ; couvert du talus : dégâts de contact ×0,7, contact à 48 unités. À surveiller : 660 pierre par campagne pour un prix bas ; le couvert des arbres affaiblit tourelles et fusiliers tant qu'on ne défriche pas.
 
 Objectifs d'âge (`C.AgeGoals218Rules`, présentation) : `perAge` 3, `shown` 3, `keepAges` 1, aucune récompense. `C.Clarity218Rules.contactNames` : table d'affichage, sans effet sur les valeurs.
+
+Eau de cité, suite (`C.CityWater219Rules`, nouvelles campagnes) : `care.perSecond` 0,01 (0,6/min par bâtiment de soins) ; `care.dryFactor` 0,5 ; `crops.perFood` 0,05 (ferme 0,42/s → 1,3/min) ; `crops.dryYield` 0,5 ; `crops.rationYield` 0,8 ; `well.perSecond` 0,06 (3,6/min ; pompe alimentée : 33) ; `well.caps` 1,1,2,2,3,3,4 (âges 4 à 10+) ; `well.cost` 60 pierre, 30 ferraille, 20 bois × rang ; `well.digSeconds` 120 ; `factorRange` 0,25–2. Un puits couvre une Ville naissante ; une cité de 300 habitants boit 72/min. Non éprouvé. Risques : réserve d'incendie fond plus vite ; Complexe nourricier boit 15/min ; cumul avec biome217 ; serres de citadelle ne boivent pas.
+
+**Blessures des compagnons** (`C.CompanionWounds219Rules`, nouvelles campagnes) : `marks` 3 ; `woundAssaults` 1 ; `careAssaults` 3 ; `careBuildings` hospital, regionalHospital ; `endurance` 100 ; `contact` 2 m ; `harmPerEnemy` 2,5/s ; `maxEnemies` 4 ; `recovery` 1/s ; `remainsKind` léa et malik → fusilier, samir → secouriste, inès → ingénieur. Aucune valeur ne touche points de vie, dégâts ni vagues. Non joué.
+
+**Rôles des géants** (`C.GiantRoles219Rules`) : `breaker.reach` 3200 px (100 m) ; `carrier.radius` 160 px (5 m), `carrier.extra` 1 (charge doublée) ; `colossus.minHeight`/`maxHeight` 12 et 24 m.
+**Signes de brèche** (`C.BreachSigns219Rules`) : `heapLoad` 8 ; `approach` 420 px (13 m) ; `cracks` 3.
+**Abominations de région** (`C.RegionAbominations219Rules`) : `minDistance` 6000 m ; `hear` 600 m ; Traîne-épave : `firstWave` 10, `every` 6, `block` 14 m, `wreck` 6 m, `lightHealth` 130, `overturn` 20, `heavyFactor` 0,35, `reach` 8 m. Aucune valeur jouée.
+
+**Lieux et nature, nouvelles campagnes**
+- `C.BiomeNature219Rules` : production (`lumber`, `quarry`, `cementWorks`, `scrapyard`, `recyclingPlant`) au facteur de récolte de la famille ; nature par famille (0,85 à 1,2 sur la cadence) ; gisements riches ×1,15, pauvres ×0,85.
+- `C.SitePrizes219Rules` : `every` 4 (9 à 12 trouvailles par région sur quatre graines) ; plan `refund` 0,2 ; pièce `discount` 0,25, `max` 4 ; recrue `medic` ou `engineer` ; cinq machines.
+- `C.Singular219Rules` : 3 à 5 lieux, `homeClearance` 3 000 m, `spacing` 4 000 m, `spot` 600 m, `reach` 12 m ; moral ±2 à ±4, lot de 8 à 12 unités.
+Risques : manufacture de munitions possible à l'âge 0 par trouvaille ; recrue sans atelier ; −15 % de gisement cumulé avec la cadence −15 %.
