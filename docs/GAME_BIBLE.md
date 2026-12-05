@@ -269,13 +269,15 @@ un même événement.
 | **Oumar** | Conducteur | Second conducteur du dernier convoi, avec Sami V. | [DÉCISION] |
 | **Nora** et **Héloïse** | Soignantes | Deux soignantes du même dispensaire : les soins sans diagnostic | [DÉCISION] |
 | **Lina** et **Solène** | Habitantes | Deux voisines de la même rue : la liste des voisins, le mot sous la porte | [DÉCISION] |
-| **Aline**, **Basile** | Habitants | Témoins du barrage et des ordres contradictoires | [DÉCISION] |
+| **Aline**, **Basile** | Habitants | Témoins du barrage et des ordres contradictoires | [LIVRÉ], textes provisoires |
 
 Règles qui ne changent pas **[LIVRÉ]** :
 
 - le sort de ces personnes reste **inconnu** ;
 - ce ne sont pas des PNJ présents, et aucun ne revient ;
 - aucun appel radio ne les déclare vivants.
+
+Aline et Basile sont reliés au barrage par leur signature (« témoin du barrage ») et par une ligne du carnet affichée sous leurs documents relevés (`D.barrage`, textes provisoires). Leurs documents ne sont pas réécrits ; leur sort reste inconnu.
 
 ### 2.7 Les quatre compagnons **[DÉCISION : arc court]**
 
@@ -346,9 +348,21 @@ question sans offrir encore la décision (district confié ou non). Le jeu
 limite à deux compagnons à la fois : une campagne voit deux arcs en même
 temps.
 
-Restent à faire : blessures, marques et mort définitive ; la décision du
-Choix avec les districts ; relier Aline et Basile au barrage ; les
-chapitres V à VII.
+**Deuxième tranche livrée [LIVRÉ]**, nouvelles campagnes seulement
+
+Blessures, marques, convalescence et mort (`src/companion-wounds219.js`, `C.CompanionWounds219Rules`, test `tests/companion-wounds219.test.cjs`).
+
+- Un compagnon ne s'expose aujourd'hui qu'en sortie. Chaque infecté à moins de 2 m use sa tenue (4 comptés au plus) ; à zéro, il tombe. Aucun tirage : un infecté isolé laisse 40 s, une mêlée de quatre en laisse 10.
+- Tomber, c'est une blessure grave : une marque, évacuation, indisponibilité jusqu'à la fin d'un assaut. Trois marques sont survécues ; la suivante est mortelle.
+- Une convalescence de trois assauts efface une marque. Elle demande un bâtiment de soins debout — Clinique, Hôpital de ville ou Centre hospitalier (décision du 5 décembre 2026 : dès la clinique) ; un assaut passé sans lui ne compte pas. Entré blessé en convalescence, un compagnon doit toujours son assaut d'indisponibilité : interrompre avant la fin de cet assaut le laisse blessé, pas en service. Le compagnon ne sort ni ne s'entraîne.
+- Le compte se lit dans la fiche « Blessures de l'équipe » et dans la fiche de l'équipe.
+- Une mort est définitive : nom au registre des pertes, plus d'entretien ni d'affectation. Mort dans la cité, le compagnon laisse une dépouille ordinaire qui peut se relever ; mort en sortie, son corps reste hors des murs.
+- Les marques appartiennent à la campagne : la relève du Commandant ne les efface pas.
+- Une campagne antérieure garde des compagnons qui ne sont jamais blessés.
+
+Écarts : aucun compagnon n'est posté dans la cité, donc aucune chute pendant un assaut ni dépouille de compagnon dans les murs tant que l'affectation à un district n'existe pas (§8.2) ; « son district change de responsable » attend la même tranche. L'écran d'affectation ne montre pas encore la raison d'un refus, qui arrive par notification.
+
+Restent à faire : la décision du Choix avec les districts ; l'Épreuve liée au secteur ; les chapitres V à VII.
 
 ### 2.8 Vocabulaire canonique **[PROPOSITION]**
 
@@ -583,9 +597,27 @@ rampe dès le premier contact. La Traîne-épave est livrée au siège, alors qu
 cette section la place en région ; son épave n'est pas un objet de décor
 déplacé. Pas de silhouette propre.
 
-Restent à faire : la Meneuse en région (noyau d'une migration),
-sa présence dans la marée à l'horizon, la Comble-fossé, la Traîne-épave, les
-rôles propres des trois géants.
+**Quatrième tranche livrée [LIVRÉ] : rôles des trois géants**, nouvelles campagnes seulement (`src/giant-roles219.js`, `C.GiantRoles219Rules`, `tests/giant-roles219.test.cjs`)
+
+- **Porte-faille, ouvre** : quand elle choisit une cible, elle prend la porte ou l'ouvrage d'un pan déjà menacé le plus proche (100 m au plus). Sans porte ni pan fissuré, cible d'origine.
+- **Porte-charniers, élève** : arrêtée contre un mur, chaque infecté abattu à moins de 5 m d'elle y pèse une fois de plus (charge de corps doublée), sur la même charge que lisent la rampe, l'amas et le déblaiement. Abattue loin du rempart : rien.
+- **Colosse de siège, franchit** : elle marche sur le rempart de 12 à 24 m le plus proche.
+- Points de vie, dégâts, pas, annonce et plafond de trois inchangés ; aucun tirage. Le rôle est annoncé une fois par géant et par ouvrage, marqué au sol (OUVRE, ÉLÈVE, FRANCHIT) et décrit dans la fiche « Rôles des géants », révélée à l'âge 7.
+
+Réserves : équilibrage non joué. Une Porte-charniers au pied d'une porte double l'amas de toute la mêlée voisine ; la Porte-faille abrège la vie d'un pan déjà menacé. Le Colosse ne fait que choisir sa cible : il ne frappe pas le sommet ni la garnison. Le moteur garde son contournement : un géant bloqué par un autre ouvrage s'en prend d'abord à lui.
+
+**Cinquième tranche livrée [LIVRÉ] : abominations de région**, nouvelles campagnes seulement (`src/region-abominations219.js`, `C.RegionAbominations219Rules`, `tests/region-abominations219.test.cjs`)
+
+- Aucune n'est créée : le premier infecté d'une horde sauvage déjà présente en tient lieu, avec les points de vie d'un contact ordinaire. Jamais à moins de 6 km de D-17. Le choix de la horde se fait par hachage de la graine et de la vague, sans tirage ni flux de génération.
+- **Meneuse de région** : au centre d'une migration lointaine, désignée pour la prochaine vague menée et annoncée avec sa direction et sa distance. Abattue en région avant le calme de cette vague, sa migration se disperse : pas de Meneuse au bord de la carte, pas de surcroît de 20 %, vague ordinaire. Sinon elle quitte la région et rassemble aux abords de D-17 comme avant.
+- **Traîne-épave de région** : dans un attroupement lointain, à partir de la vague 10, une seule à la fois. À moins de 14 m, un véhicule léger (santé ≤ 130 : skate, vélo, moto) qui roule vers elle est arrêté net et prend 20 de dégâts, une fois ; un véhicule lourd est ralenti à 35 %. On peut toujours reculer ou la contourner. Abattue, son épave barre encore 6 m jusqu'à ce que le Commandant la dégage à pied (action « Dégager l'épave », à moins de 8 m). Pas d'autre avant 6 vagues.
+- En sortie : cercle et nom sur place, repère au bord de l'écran avec la distance, annonce quand on l'entend (600 m).
+
+Décision du 5 décembre 2026 : tuer la Meneuse en région rend la vague ordinaire ; cela n'applique pas la réduction de 12 % réservée à la Meneuse abattue au bord de la carte.
+
+Réserves : jamais joué en vraie sortie. Les hordes sauvages n'avancent que pendant une sortie : la migration de la Meneuse ne « traverse » pas la région vers D-17, son arrivée est constatée au numéro de vague. La Meneuse n'agrège pas les groupes voisins. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun poste ni convoi, et son épave n'est pas un objet de décor. Pas de marque sur la carte régionale ni l'atlas. Pas de silhouette propre.
+
+Restent à faire : silhouettes propres (planches), Meneuse qui agrège les groupes et dont la migration marche réellement sur D-17, abomination qui ruine un poste, épave comme objet de décor, repères sur la carte régionale.
 
 ---
 
@@ -1075,11 +1107,55 @@ laissent un corps dans les murs, avec le risque de réanimation ordinaire
 (§2.4). Le système vaut pour toute unité qui meurt au sol dans la cité
 (§8.7).
 
-Restent à faire : le départ d'autres habitants
-que les ouvriers ; cultures, élevage, clinique ; l'unité commune avec
-abreuvoirs et tonneaux ; puits et réseau ; les saisons. Le moral tombe à
-zéro vers 7 à 8 min de pénurie, bien avant les premiers départs : cet
-enchaînement n'a pas été observé en partie.
+Le moral tombe à zéro vers 7 à 8 min de pénurie, bien avant les premiers
+départs : cet enchaînement n'a pas été observé en partie.
+
+#### Troisième tranche livrée **[LIVRÉ]**
+
+Nouvelles campagnes seulement (`src/city-water219.js`, valeurs dans
+`C.CityWater219Rules`, test `tests/city-water219.test.cjs`). Fiche « Puits et
+usages de l'eau », révélée à l'âge Ville.
+
+- **Débouchés.** Après la population, les **soins** (clinique, hôpitaux en
+  service : 0,6 unité par minute chacun) puis les **cultures** (tout bâtiment
+  qui produit réellement de la nourriture — alimenté, approvisionné, avec de
+  la place en stock ; arrêté, il ne boit pas et ne déplace pas le prix du
+  rationnement : 0,05 unité d'eau par unité de nourriture,
+  soit 1,3 par minute pour une ferme protégée) puisent dans les citernes.
+  Les incendies prennent ce qui reste.
+- **Ralentir.** Mal servis, les soins et le rendement des cultures baissent en
+  proportion, jusqu'à 50 %. Une annonce au manque, une au retour durable.
+- **Puits.** Décidé au dépôt, chantier de 2 min, puis 3,6 unités par minute
+  versées dans les citernes, sans courant ni carburant et jamais au-delà de
+  leur capacité. Un puits aux âges 4 et 5, deux aux âges 6 et 7, trois aux
+  âges 8 et 9, quatre ensuite. Le n-ième coûte n fois 60 pierre, 30 ferraille,
+  20 bois. L'eau des puits est versée avant que la population boive : même
+  citernes vides, elle sert la population d'abord, puis les soins, puis les
+  cultures.
+- **Une seule unité.** La fiche additionne citernes, seau, abreuvoirs et
+  tonneaux. Le seau se verse désormais dans les citernes, au dépôt ou près
+  d'une citerne, sans perte. Les quatre réserves restent des objets distincts.
+- **Départs.** Faute d'ouvrier disponible, un autre habitant sans affectation
+  ni nom part à son tour, le dernier arrivé d'abord, jamais le dernier de son
+  métier.
+- **Saisons.** Le module accepte un facteur sur l'apport des puits et sur les
+  besoins des soins et des cultures (`g.cityWater219.seasonal`), borné de
+  0,25 à 2.
+
+Écarts et réserves :
+
+- **L'élevage n'est pas un débouché automatique** : les enclos sont en région
+  et leur abreuvoir se remplit toujours au seau. Il est compté, pas alimenté.
+- **Le puits n'est pas un objet du monde** : ni dessiné, ni destructible, ni
+  cible de la horde.
+- **Aucune migration de contenu** : les réserves s'échangeaient déjà à 1 pour
+  1 ; seuls le compte commun et le retour du seau aux citernes sont nouveaux.
+- Château d'eau et réseau, lien avec les saisons : non livrés ici.
+- Campagnes existantes : inchangées, sans activation possible pour l'instant.
+- Ces valeurs n'ont été éprouvées par aucune campagne humaine.
+
+Restent à faire : élevage alimenté par les citernes ; puits comme objet du
+monde ; château d'eau et réseau ; effet des saisons.
 
 ### 7.4 Économie urbaine, énergie et signature **[LIVRÉ]**
 
@@ -1276,8 +1352,9 @@ sont à vol d'oiseau, sans durée ni carburant. **[DÉCISION]** L'entrée « Exp
 voiture » est voilée jusqu'à l'âge 5, comme les quartiers : les haltes
 d'expédition ne sont plus proposées avant.
 
-Restent à faire : le besoin « route coupée », une durée de trajet, la chasse
-et la pêche comme sources, le renommage des onglets d'origine.
+**Chasse et pêche comme sources [LIVRÉ]** : pour le besoin de nourriture, le carnet propose le gibier vivant, les dépouilles à préparer et les poissons à portée, à moins de 60 m du Commandant, comptés à ce que l'espèce donne encore. Seulement dehors ; le bouton ouvre « Chasse et pêche ». Présentation seule. Réserve : depuis la cité, rien n'est proposé.
+
+Restent à faire : le besoin « route coupée », une durée de trajet.
 
 ### 7.10 Météo, élevage, cueillette **[LIVRÉ]**
 
@@ -1788,8 +1865,19 @@ sortie, donc le repeuplement se produit surtout pendant une sortie. Une
 clinique vétérinaire reste du genre « hôpital » (lot de médicaments) : la
 corriger aurait changé la liste des lieux des campagnes existantes.
 
-Restent à faire : le rang singulier, des récompenses autres que des
-ressources (machine, plan, pièce de grand ouvrage, recrue qualifiée).
+**Troisième tranche livrée [LIVRÉ] : trouvailles et lieux singuliers**, nouvelles campagnes seulement (`src/site-prizes219.js`, `src/singular219.js`, valeurs dans `C.SitePrizes219Rules` et `C.Singular219Rules`, tests `tests/site-prizes219.test.cjs`, `tests/singular219.test.cjs`)
+
+- **Trouvailles** : un lieu remarquable sur quatre garde, en plus de son lot, une chose que la cité ne fabrique pas. Elle est fixée par la graine et l'identifiant du lieu, connue une fois le lieu repéré, prise sur place une seule fois quand le nid est vidé.
+  - **Plan** : chaque pose du bâtiment rend 20 % de son prix (mirador, ferme, dortoir, entrepôt, générateur, clinique).
+  - **Machine** : un bâtiment de production se pose avant son âge, de deux âges au plus (scierie, centre de recyclage, concasseur, micro-raffinerie, manufacture de munitions) ; plus loin, la machine attend.
+  - **Pièce de grand ouvrage** : la prochaine tranche lancée coûte 25 % de moins ; une pièce par tranche, quatre en réserve au plus.
+  - **Recrue qualifiée** : un secouriste ou un ingénieur rejoint D-17 sans coût, dès qu'un logement est libre.
+  - Un plan ou une machine que la cité a déjà vaut une pièce.
+- **Rang singulier [DÉCISION : trois à cinq par région]** : des lieux déjà générés, à 3 km au moins de D-17, espacés de 4 km, jamais remarquables. Vus de loin sans nom, repérés en sortie à 600 m (nom et trace), puis une décision sur place à deux issues, prise une seule fois : emporter (un lot dans le sac, le moral baisse) ou laisser (le moral monte). Le prix est annoncé avant le choix. Chaque lieu est lié au récit ou à une faction ; le lien est gardé avec la décision.
+
+Réserves : rien n'a été joué en partie réelle. Les huit textes sont provisoires. Le lieu hôte est tiré sans regard pour son usage (un « Relais muet » peut tomber dans une librairie). La « menace propre au lieu » n'existe pas. Le lien de faction ne change aucune relation. Le plan est une remise après la pose. La recrue ignore l'âge et le bâtiment requis. Aucun lieu singulier en génération 12. Les trouvailles n'ont aucun repère sur l'atlas.
+
+Restent à faire : la menace propre au lieu, l'effet d'une décision sur une faction, les textes définitifs.
 
 #### Direction : un terrain modifiable
 
@@ -1882,9 +1970,24 @@ Réserves : jamais joué en partie réelle. Il n'existe pas de milieu
 « littoral » (la côte relève de l'hydrologie), donc pas de famille
 littorale. Sur les huit graines de référence, quatre tombent en forêt.
 
-Restent à faire : cueillette, gibier et pêche ; bâtiments de production
-automatisée ; faire varier le placement des gisements locaux pour les
-campagnes futures.
+**Deuxième tranche livrée [LIVRÉ] : le milieu sur la production, la nature et les gisements**, nouvelles campagnes seulement (`src/biome-nature219.js`, valeurs dans `C.BiomeNature219Rules`, test `tests/biome-nature219.test.cjs`)
+
+- **Production automatisée** : scierie, concasseur, complexe de granulats, centre de recyclage et usine de valorisation reprennent le facteur de récolte de la famille.
+- **Nature** : la durée du geste change, pas la quantité.
+
+| Famille | Avantage | Contrainte |
+|---|---|---|
+| Forêt | Cueillette +20 % | Pêche −10 % |
+| Plaine cultivée | Préparation du gibier +15 % | Cueillette −10 % |
+| Zone humide | Pêche +20 % | Préparation du gibier −10 % |
+| Hauteurs pierreuses | Préparation du gibier +15 % | Pêche −15 % |
+| Friche urbaine | Pêche +10 % | Cueillette −15 % |
+
+- **Gisements de D-17 [DÉCISION du 5 décembre 2026 : ±15 %]** : une seule fois, à la fondation, la quantité des gisements du type avantagé monte de 15 % et celle du type contraint baisse de 15 % (bois, pierre, ferraille seulement). Aucun gisement n'est créé, déplacé ni retiré ; la génération ne change pas. La fiche de graine continue d'afficher les quantités générées.
+
+Réserves : jamais joué en partie réelle. Le **placement** des gisements ne varie toujours pas ; seule leur quantité change. Le facteur de nature vaut pour toute la région.
+
+Restent à faire : faire varier le placement des gisements locaux (nouvelle version de génération).
 
 **Première tranche livrée [LIVRÉ] : la fiche de graine**, toutes campagnes
 (`src/seed-card217.js`, présentation seule, test
@@ -2638,8 +2741,10 @@ Règles propres aux lois dures :
 
 - **Extinction des feux n'est pas livrée**, et pour une raison de fond :
   voir §11.3. La signature ne peut plus rien changer aux hordes à cet âge.
-- Le rationnement de l'eau coûte du moral, pas le rendement des fermes prévu
-  plus haut.
+- Rationnement de l'eau : dans les nouvelles campagnes (`src/city-water219.js`),
+  la loi rationne aussi les cultures et se paie en rendement (−20 %) tant
+  qu'au moins une culture produit ; sans culture en service, elle garde son
+  prix en moral. Dans les campagnes antérieures, elle coûte toujours du moral.
 - Le moral n'agit dans le jeu qu'en dessous de 20 : avec une seule loi de
   rationnement, il faut environ 33 min pour y descendre. Le prix est
   probablement trop doux.
@@ -2855,10 +2960,16 @@ une section postée sur le pan peut perdre plusieurs équipiers d'un coup.
 plus (auparavant 3 et 8). Leviers restants : passer à 5, ou réduire encore
 le nombre d'ouvrages emportés.
 
-Restent à faire : montrer les pans menacés sur la carte (fissures) ; les
-autres signes avant-coureurs (poids de l'amas, abomination en approche) ;
-la décision tenir, évacuer ou sacrifier avec les districts ; une seule
-brèche nommée par rupture dans l'état des secteurs.
+**Deuxième tranche livrée [LIVRÉ] : signes avant-coureurs** (`src/breach-signs219.js`, `C.BreachSigns219Rules`, `tests/breach-signs219.test.cjs`), présentation seule, sans sauvegarde
+
+- **Fissures** : chaque ouvrage d'un pan menacé porte trois fissures, toujours les mêmes pour un ouvrage donné ; un trait clair marque le pan sur la carte réduite. Réparer un ouvrage au-dessus du seuil les efface.
+- **Poids de l'amas** : signalé quand la charge de corps moyenne du pan atteint 8 par ouvrage.
+- **Abomination en approche** : géant qui vise un ouvrage du pan ou se tient à moins de 13 m, Comble-fossé, Traîne-épave ou Meneuse dérangée à cette distance.
+- Carte « SIGNES DE BRÈCHE » dans le dossier de situation ; chaque signe est annoncé une fois par pan, jamais au chargement. Une campagne d'avant la règle des pans n'a aucun signe.
+
+Réserves : non joué. Les fissures sont peu lisibles sous un amas dessiné, et la vue FPS ne les montre pas. Le seuil de 8 est arbitraire.
+
+Restent à faire : fissures en vue FPS ; l'engouffrement montré ; la décision tenir, évacuer ou sacrifier avec les districts ; une seule brèche nommée par rupture dans l'état des secteurs.
 
 ### 8.7 La filière des corps **[DÉCISION]**
 
