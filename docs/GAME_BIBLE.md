@@ -354,7 +354,7 @@ Blessures, marques, convalescence et mort (`src/companion-wounds219.js`, `C.Comp
 
 - Un compagnon ne s'expose aujourd'hui qu'en sortie. Chaque infecté à moins de 2 m use sa tenue (4 comptés au plus) ; à zéro, il tombe. Aucun tirage : un infecté isolé laisse 40 s, une mêlée de quatre en laisse 10.
 - Tomber, c'est une blessure grave : une marque, évacuation, indisponibilité jusqu'à la fin d'un assaut. Trois marques sont survécues ; la suivante est mortelle.
-- Une convalescence de trois assauts efface une marque. Elle demande un bâtiment de soins debout — Clinique, Hôpital de ville ou Centre hospitalier (décision du 5 décembre 2026 : dès la clinique) ; un assaut passé sans lui ne compte pas. Le compagnon ne sort ni ne s'entraîne.
+- Une convalescence de trois assauts efface une marque. Elle demande un bâtiment de soins debout — Clinique, Hôpital de ville ou Centre hospitalier (décision du 5 décembre 2026 : dès la clinique) ; un assaut passé sans lui ne compte pas. Entré blessé en convalescence, un compagnon doit toujours son assaut d'indisponibilité : interrompre avant la fin de cet assaut le laisse blessé, pas en service. Le compagnon ne sort ni ne s'entraîne.
 - Le compte se lit dans la fiche « Blessures de l'équipe » et dans la fiche de l'équipe.
 - Une mort est définitive : nom au registre des pertes, plus d'entretien ni d'affectation. Mort dans la cité, le compagnon laisse une dépouille ordinaire qui peut se relever ; mort en sortie, son corps reste hors des murs.
 - Les marques appartiennent à la campagne : la relève du Commandant ne les efface pas.
@@ -1118,7 +1118,9 @@ usages de l'eau », révélée à l'âge Ville.
 
 - **Débouchés.** Après la population, les **soins** (clinique, hôpitaux en
   service : 0,6 unité par minute chacun) puis les **cultures** (tout bâtiment
-  qui produit de la nourriture : 0,05 unité d'eau par unité de nourriture,
+  qui produit réellement de la nourriture — alimenté, approvisionné, avec de
+  la place en stock ; arrêté, il ne boit pas et ne déplace pas le prix du
+  rationnement : 0,05 unité d'eau par unité de nourriture,
   soit 1,3 par minute pour une ferme protégée) puisent dans les citernes.
   Les incendies prennent ce qui reste.
 - **Ralentir.** Mal servis, les soins et le rendement des cultures baissent en
@@ -1127,7 +1129,9 @@ usages de l'eau », révélée à l'âge Ville.
   versées dans les citernes, sans courant ni carburant et jamais au-delà de
   leur capacité. Un puits aux âges 4 et 5, deux aux âges 6 et 7, trois aux
   âges 8 et 9, quatre ensuite. Le n-ième coûte n fois 60 pierre, 30 ferraille,
-  20 bois.
+  20 bois. L'eau des puits est versée avant que la population boive : même
+  citernes vides, elle sert la population d'abord, puis les soins, puis les
+  cultures.
 - **Une seule unité.** La fiche additionne citernes, seau, abreuvoirs et
   tonneaux. Le seau se verse désormais dans les citernes, au dépôt ou près
   d'une citerne, sans perte. Les quatre réserves restent des objets distincts.
