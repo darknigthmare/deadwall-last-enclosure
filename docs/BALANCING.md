@@ -616,3 +616,11 @@ Chef de sortie (`C.CoopSortie217Rules`) : 100 PV, 3,5 m/s, chargeur de 15 pris a
 Décor des quartiers (`C.QuarterDecor218Rules`, v1, génération 12, en mètres) : place libre demi-côté 4 ; anneau dégagé 2 ; ruelle minimale 2 ; écart aux routes 1, aux lieux posés 2, aux gisements 0 ; centre ≥ 22, bord ≥ 10, passages ≥ 12 ; recherche 14 (pièces), 16 (parcelles) ; ruelle peinte 2 m, 26 m au plus ; parcelles 12 × 10 puis 10 × 8, 2 visées par quartier. Sur 60 graines : 26 pièces et 8,8 parcelles par cité ; 2 quartiers sur 360 sans pièce, 66 sans parcelle ; aucune case atteinte coupée ; champ de flux ≈ +4 %.
 
 Nature des cantons (`C.OpenLife218Rules`) : berges à 50 m, 16 cantons vérifiés à la reprise, canton « épuisé » dès 50 % de ses animaux abattus (6 cantons au carnet). Densités et profils de la région finie ; sur 17117, ≈ 5 errants et ≈ 124 ramassages par km². Plafonds : 15 000 contacts suivis, 18 432 ramassages, 8 enclos, 64 animaux.
+
+Dépouilles (`C.UnitRemains218Rules`) : chance 0,30 et délai 75–150 s lus dans `SuccessionRules` ; marcheur relevé à 65 PV au plus ; emport 4 s à 46 px ; 64 corps suivis au plus ; une annonce de corps toutes les 45 s au plus. Non éprouvé en partie réelle. À surveiller : une vague meurtrière ajoute, 75 à 150 s plus tard, environ 0,3 marcheur par mort à l'intérieur des murs.
+
+Habitants (`C.Citizens218Rules`, présentation) : `figures` 12 ; `registerMax` 200 ; `drawn` : `perInhabitant` 1, `max` 40, `maxLow` 16, `walk` 26 et `flee` 58 unités de monde par seconde, `cycle` 20–40 s, `square` 70, `labelZoom` 0,9. `data` (`provisoire:true`) : 36 prénoms, métiers par profil d'unité.
+
+Travaux de terrain, troisième tranche (`C.Groundworks219Rules`, non éprouvé en partie réelle) — carrière : âge 1, 10 bois + 6 ferraille, 24 s, 220 pierre, 3 par campagne, rayon du gisement 9 ; défrichage : marquage à 6 cases, 64 arbres marqués au plus, marge du couvert 8 unités, tir de près 160 unités ; couvert du talus : dégâts de contact ×0,7, contact à 48 unités. À surveiller : 660 pierre par campagne pour un prix bas ; le couvert des arbres affaiblit tourelles et fusiliers tant qu'on ne défriche pas.
+
+Objectifs d'âge (`C.AgeGoals218Rules`, présentation) : `perAge` 3, `shown` 3, `keepAges` 1, aucune récompense. `C.Clarity218Rules.contactNames` : table d'affichage, sans effet sur les valeurs.
