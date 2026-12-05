@@ -87,8 +87,8 @@
     },
     {
       "path": "src/age-reveal.js",
-      "bytes": 9259,
-      "sha256": "7c4e8dc161146ffd579a226110a4e3b7efb6b33ec0eebf296c482eec7597dcf5"
+      "bytes": 9719,
+      "sha256": "b90d3ed1a42d1aee9274de3f7d2ce16cc8011ae934173d5d95aef4f605739826"
     },
     {
       "path": "src/arsenal-ui134.js",
@@ -462,8 +462,8 @@
     },
     {
       "path": "src/content-ui.js",
-      "bytes": 12514,
-      "sha256": "745f7777239f0b806ade288958d0e79ffb8af20105356f50e3ed719241a5e206"
+      "bytes": 12633,
+      "sha256": "aff7ccf2ff4b517d9576eda2bde058570fe63f6c083ed1240bb4e3fa0327c6da"
     },
     {
       "path": "src/context-art160.js",
@@ -517,8 +517,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 401649,
-      "sha256": "b5c7bcc76a62bc1757aa3928c95d72747645cb3f223bb1387c23e4015abcdcb1"
+      "bytes": 401633,
+      "sha256": "005a5b0efab4de0a141d12bcd2547cb33ff80215e6d36807508f72450a734453"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -802,8 +802,8 @@
     },
     {
       "path": "src/game.js",
-      "bytes": 494046,
-      "sha256": "3d07a664a17650a8fc10e9f8af123c162c21245b519fb63ae88fa57950e04e3c"
+      "bytes": 494109,
+      "sha256": "d3eafbd8d9df58bdffa66839cd79bd489d852ebf15ec11d92aabc67f7db4f164"
     },
     {
       "path": "src/geography135.js",
@@ -822,8 +822,8 @@
     },
     {
       "path": "src/groundworks219.js",
-      "bytes": 33996,
-      "sha256": "8ef3a84ae2ba0792cfbd71f2a2a2b83fde3e3e75c4c013f3b482b1a03374eaf3"
+      "bytes": 34371,
+      "sha256": "595db171902f10613bd3c16b0e83b125603c0bb91257efe5dccdd8e3e77e2b63"
     },
     {
       "path": "src/hero-actions133.js",
@@ -1544,8 +1544,8 @@
     },
     {
       "path": "src/age-reveal.js",
-      "bytes": 9259,
-      "sha256": "7c4e8dc161146ffd579a226110a4e3b7efb6b33ec0eebf296c482eec7597dcf5"
+      "bytes": 9719,
+      "sha256": "b90d3ed1a42d1aee9274de3f7d2ce16cc8011ae934173d5d95aef4f605739826"
     },
     {
       "path": "src/arsenal-ui134.js",
@@ -1919,8 +1919,8 @@
     },
     {
       "path": "src/content-ui.js",
-      "bytes": 12514,
-      "sha256": "745f7777239f0b806ade288958d0e79ffb8af20105356f50e3ed719241a5e206"
+      "bytes": 12633,
+      "sha256": "aff7ccf2ff4b517d9576eda2bde058570fe63f6c083ed1240bb4e3fa0327c6da"
     },
     {
       "path": "src/context-art160.js",
@@ -1974,8 +1974,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 401649,
-      "sha256": "b5c7bcc76a62bc1757aa3928c95d72747645cb3f223bb1387c23e4015abcdcb1"
+      "bytes": 401633,
+      "sha256": "005a5b0efab4de0a141d12bcd2547cb33ff80215e6d36807508f72450a734453"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -2259,8 +2259,8 @@
     },
     {
       "path": "src/game.js",
-      "bytes": 494046,
-      "sha256": "3d07a664a17650a8fc10e9f8af123c162c21245b519fb63ae88fa57950e04e3c"
+      "bytes": 494109,
+      "sha256": "d3eafbd8d9df58bdffa66839cd79bd489d852ebf15ec11d92aabc67f7db4f164"
     },
     {
       "path": "src/geography135.js",
@@ -2279,8 +2279,8 @@
     },
     {
       "path": "src/groundworks219.js",
-      "bytes": 33996,
-      "sha256": "8ef3a84ae2ba0792cfbd71f2a2a2b83fde3e3e75c4c013f3b482b1a03374eaf3"
+      "bytes": 34371,
+      "sha256": "595db171902f10613bd3c16b0e83b125603c0bb91257efe5dccdd8e3e77e2b63"
     },
     {
       "path": "src/hero-actions133.js",
