@@ -252,8 +252,8 @@
     },
     {
       "path": "src/city-water219.js",
-      "bytes": 15243,
-      "sha256": "7d4bb11807f308b45b9ffcc3f83f4492461cfca62fdc7614c869fdde95f5a6ff"
+      "bytes": 16201,
+      "sha256": "2198c93bc7f9f21e0550ba02868f60eede9121c286453cd212f9c29850ff8c51"
     },
     {
       "path": "src/codex-anchors160.js",
@@ -437,8 +437,8 @@
     },
     {
       "path": "src/companion-wounds219.js",
-      "bytes": 15786,
-      "sha256": "967ca75feb1c7aa0739d48f6ac7918049c7e6127125e499bb0a47a445996734b"
+      "bytes": 16722,
+      "sha256": "1e95b6293b6f0973bf85bdc6d05de17481f4437779a96fc6f8b8787b48390e75"
     },
     {
       "path": "src/companions-pack.js",
@@ -1032,8 +1032,8 @@
     },
     {
       "path": "src/region-abominations219.js",
-      "bytes": 18690,
-      "sha256": "8f6e0edb1b9bc9047fa0d9df7b6cd232e8e7499d24dc1f057f6e96b6bc3373de"
+      "bytes": 18949,
+      "sha256": "5d22f074b9f93f1c100f61b2f1b5464b1fceace737165dd87ee48c8b88d642a4"
     },
     {
       "path": "src/region-roadkit.js",
@@ -1664,8 +1664,8 @@
     },
     {
       "path": "src/city-water219.js",
-      "bytes": 15243,
-      "sha256": "7d4bb11807f308b45b9ffcc3f83f4492461cfca62fdc7614c869fdde95f5a6ff"
+      "bytes": 16201,
+      "sha256": "2198c93bc7f9f21e0550ba02868f60eede9121c286453cd212f9c29850ff8c51"
     },
     {
       "path": "src/codex-anchors160.js",
@@ -1849,8 +1849,8 @@
     },
     {
       "path": "src/companion-wounds219.js",
-      "bytes": 15786,
-      "sha256": "967ca75feb1c7aa0739d48f6ac7918049c7e6127125e499bb0a47a445996734b"
+      "bytes": 16722,
+      "sha256": "1e95b6293b6f0973bf85bdc6d05de17481f4437779a96fc6f8b8787b48390e75"
     },
     {
       "path": "src/companions-pack.js",
@@ -2444,8 +2444,8 @@
     },
     {
       "path": "src/region-abominations219.js",
-      "bytes": 18690,
-      "sha256": "8f6e0edb1b9bc9047fa0d9df7b6cd232e8e7499d24dc1f057f6e96b6bc3373de"
+      "bytes": 18949,
+      "sha256": "5d22f074b9f93f1c100f61b2f1b5464b1fceace737165dd87ee48c8b88d642a4"
     },
     {
       "path": "src/region-roadkit.js",
