@@ -1723,7 +1723,7 @@
         if(b.type==='clinic'&&b.powered&&b.health>0&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!b.gridOffline&&Number.isFinite(dt)&&dt>0){
           const r=C.NPC_RULES;
           for(const u of [...this.units,this.player])if(!u.dead&&u.health>0&&!u.regionAbsent&&distSq(u,b)<r.clinicRange*r.clinicRange&&this.workerCanWorkAt(u,b,r.clinicRange)){
-            const rate=u===this.player?r.clinicPlayerHealPerSecond:r.clinicUnitHealPerSecond;
+            const rate=(u===this.player?r.clinicPlayerHealPerSecond:r.clinicUnitHealPerSecond)*(this.cityWater219?.careFactor()??1);
             const healed=Math.max(0,Math.min(u.maxHealth-u.health,dt*rate,this.resources.medicine/r.clinicMedicinePerHealth));
             if(healed>0){u.health+=healed;this.resources.medicine=Math.max(0,this.resources.medicine-healed*r.clinicMedicinePerHealth);}
           }
@@ -2405,7 +2405,7 @@
           if(fraction<=0)continue;
           activeSeconds=Math.max(activeSeconds,seconds*fraction);
           for(const [key,rate]of Object.entries(plan.consumes||{}))this.resources[key]-=rate*seconds*fraction;
-          for(const [key,rate]of Object.entries(plan.production||{}))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction*(this.biome217?.yieldFactor(b,key)??1));
+          for(const [key,rate]of Object.entries(plan.production||{}))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction*(this.biome217?.yieldFactor(b,key)??1)*(this.cityWater219?.yieldFactor(b,key)??1));
         }
         if(activeSeconds>0)activity.set(b,{at:this.elapsed,duration:Math.max(.25,dt),seconds:activeSeconds});
       }
@@ -3156,7 +3156,7 @@
       text(ui.summary,engine.state.completed.length+' / '+O.CONTRACTS.length+' contrats livrés · '+Object.keys(O.BLUEPRINTS).filter(id=>engine.canBuild(id)).length+' / 4 plans récupérés');
     }
     if(!ui.logisticsPanel.classList.contains('hidden')){
-      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>g.biome217?.yieldFactor(b,key)??1});
+      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)});
       for(const row of report.rows){const cells=ui.rows.get(row.key);text(cells[0],Math.floor(row.stock)+' / '+row.capacity);text(cells[1],row.production.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[2],row.consumption.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[3],(row.net>=0?'+':'')+row.net.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));cells[3].dataset.negative=String(row.net<0);}
       text(ui.logisticsStatus,report.unpowered+' équipement(s) sans allocation complète · '+report.pausedIndustry+' industrie(s) arrêtée(s). Les tirs, récoltes, chantiers et variations futures de stocks ne sont pas projetés.');
     }
@@ -3765,6 +3765,9 @@
     // Eau de cité : lecture de la réserve et puisage dans les citernes existantes.
     cityReserve215:()=>{reconcile();const tanks=engine.state.tanks;return{tanks:tanks.length,water:tanks.reduce((n,t)=>n+t.water,0),capacity:tanks.length*R.waterCapacity};},
     drawCityWater215:amount=>{reconcile();return engine.cityWater(amount);},
+    // Suite de l'eau de cité : apport d'un puits aux citernes, et retour du seau du joueur dans les citernes.
+    supplyCityWater219:amount=>{reconcile();return engine.cityWaterIn(amount);},
+    pourBucketCity219:amount=>{reconcile();return playing()&&live(g.player)?engine.cityWaterIn(amount,true):0;},
     transferFieldWater199:(direction,amount)=>{
       const p=g.frontier?.position?.();
       // The field activity owns the source/destination geometry and rechecks it

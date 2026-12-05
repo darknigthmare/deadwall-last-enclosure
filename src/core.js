@@ -1193,6 +1193,13 @@
       for(const t of this.state.tanks){if(left<=0)break;const n=Math.min(t.water,left);t.water-=n;left-=n;}
       const used=amount-left;if(used>0)this.addStat('waterUsed',used);return used;
     }
+    // Suite de l'eau de cité (src/city-water219.js) : apport aux citernes, jamais au-delà de leur capacité.
+    // `fromBucket` : l'eau vient du seau du joueur (transfert, rien n'est produit) ; sinon c'est un apport (puits).
+    cityWaterIn(amount,fromBucket=false){
+      if(!finite(amount,Number.MIN_VALUE))return 0;const offered=fromBucket?Math.min(amount,this.state.playerWater):amount;let left=offered;
+      for(const t of this.state.tanks){if(left<=0)break;const n=Math.min(RULES.waterCapacity-t.water,left);if(n>0){t.water+=n;left-=n;}}
+      const stored=offered-left;if(stored>0){if(fromBucket)this.state.playerWater=Math.max(0,this.state.playerWater-stored);else this.addStat('waterProduced',stored);}return stored;
+    }
     // Shared physical bucket. Field collection/animal care and fire response
     // must never create a second water balance that survives death separately.
     fieldWater(direction,amount,ctx){
@@ -3893,6 +3900,20 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Vocabulaire affiché (GAME_BIBLE §2.8 et §3.4) : un contact de région qui tient le rôle d'un profil de D-17 en porte le
   // nom dans les textes. Affichage seulement : identifiants, profils, valeurs et noms générés de `BiomeRules135` inchangés.
   C.Clarity218Rules=Object.freeze({version:1,contactNames:Object.freeze({armored:'Infecté protégé',breacher:'Briseur',stalker:'Traqueur'})});
+  // Suite de l'eau de cité (docs/GAME_BIBLE.md §7.3 et §8.5, src/city-water219.js), nouvelles campagnes seulement.
+  // Valeurs prudentes, non éprouvées en partie réelle. Même unité que les citernes, le seau, les abreuvoirs et les tonneaux.
+  // `care` : chaque bâtiment de soins en service puise `perSecond` ; mal servi, sa cadence de soin tombe jusqu'à `dryFactor`.
+  // `crops` : chaque bâtiment qui produit de la nourriture puise `perFood` par unité de nourriture produite ; mal servi, son
+  // rendement tombe jusqu'à `dryYield`. `rationYield` : rendement sous la loi « Rationnement de l'eau », qui remplace alors
+  // son prix en moral. `well` : un puits verse `perSecond` dans les citernes, sans courant ni carburant ; `caps` : puits
+  // permis à l'âge de départ de l'eau (C.CityWater215Rules.startAge), puis aux âges suivants (le dernier vaut au-delà) ;
+  // le n-ième puits coûte n fois `cost` et demande `digSeconds`. `factorRange` : bornes d'un facteur saisonnier fourni
+  // par un autre module. `pourReach` (pixels) : portée du dépôt ou d'une citerne pour y verser le seau.
+  C.CityWater219Rules=Object.freeze({version:1,
+   care:Object.freeze({perSecond:.01,dryFactor:.5}),
+   crops:Object.freeze({perFood:.05,dryYield:.5,rationYield:.8}),
+   well:Object.freeze({perSecond:.06,caps:Object.freeze([1,1,2,2,3,3,4]),cost:Object.freeze({stone:60,scrap:30,wood:20}),digSeconds:120}),
+   factorRange:Object.freeze([.25,2]),pourReach:100});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

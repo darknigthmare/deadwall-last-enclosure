@@ -32,7 +32,7 @@
    {key:'squads',label:'Sections de fusiliers',age:3,ids:['squadCommandButton','hud143Squads'],keys:C.SQUAD_RULES?.keys||[]},
    {key:'logistics',label:'Logistique',age:3,fieldViews:['logistics']},
    {key:'weather',label:'Bulletin météo',age:4,ids:['weather193Open193']},
-   {key:'water',label:'Eau de la cité',age:C.CityWater215Rules?.startAge??4,packs:['cityWater215']},
+   {key:'water',label:'Eau de la cité',age:C.CityWater215Rules?.startAge??4,packs:['cityWater215','cityWater219']},
    {key:'territories',label:'Quartiers',age:5,fieldViews:['territories']},
    {key:'expeditions',label:'Expéditions et voiture',age:5,ids:['expOpen']},
    {key:'districts',label:'Districts',age:5,ids:['districtsList']},
