@@ -97,6 +97,31 @@ function reachedConstructionWorkPoint150({ id, range }) {
     target: b && { id: b.id, x: b.x, y: b.y, type: b.type } };
 }
 
+/**
+ * Hold one real direction until its waypoint, or until ordinary simulation time
+ * shows the body pinned. Touch release lands several frames late: the next
+ * perpendicular segment then starts beside the planned line and can meet a
+ * collider that line cleared. The caller re-plans from the actual position;
+ * this helper never writes a position and never extends the wall-clock budget.
+ */
+let walkSerial150 = 0;
+async function walkSegment150(page, context, touch, segment, timeout) {
+  const keys = { up: 'w', down: 's', left: 'a', right: 'd' };
+  const axis = ['left', 'right'].includes(segment.direction) ? 'x' : 'y', sign = ['left', 'up'].includes(segment.direction) ? -1 : 1;
+  return withHold(page, context, touch, keys[segment.direction], '#touchControls [data-dir="' + segment.direction + '"]', async () => {
+    const handle = await page.waitForFunction(({ axis, sign, target, serial }) => {
+      const g = DEADWALL, p = g.player;
+      if (sign * (p[axis] - target[axis]) >= -2) return 'reached';
+      let watch = globalThis.__CITY150_WALK__;
+      if (watch?.serial !== serial) watch = globalThis.__CITY150_WALK__ = { serial, x: p.x, y: p.y, since: g.elapsed };
+      if (watch.x !== p.x || watch.y !== p.y || !g.input.keys.size) Object.assign(watch, { x: p.x, y: p.y, since: g.elapsed });
+      // Simulation seconds, not wall time: a slow or paused frame is never a wall.
+      return g.elapsed - watch.since >= .75 ? 'blocked' : false;
+    }, { axis, sign, target: segment.target, serial: ++walkSerial150 }, { timeout });
+    try { return await handle.jsonValue(); } finally { await handle.dispose(); }
+  });
+}
+
 async function navigate(page, context, touch, request, deadline = null) {
   if (request.construction) {
     // A prepared exterior point may already be a genuine work goal. Do not walk
@@ -105,20 +130,20 @@ async function navigate(page, context, touch, request, deadline = null) {
     const reached = await page.evaluate(reachedConstructionWorkPoint150, request);
     if (reached.ready) return { target: reached.target, segments: [], reachedConstructionWorkPoint: reached };
   }
-  const route = await planRoute(page, request);
-  const keys = { up: 'w', down: 's', left: 'a', right: 'd' };
-  for (const segment of route.segments) {
-    const axis = ['left', 'right'].includes(segment.direction) ? 'x' : 'y';
-    const sign = ['left', 'up'].includes(segment.direction) ? -1 : 1;
-    const timeout = deadline === null ? 15000 : Math.min(15000, deadline - Date.now());
-    assert.ok(timeout > 0, 'Global construction work deadline expired during the physical route');
-    if (deadline !== null) page.setDefaultTimeout(timeout);
-    await withHold(page, context, touch, keys[segment.direction], '#touchControls [data-dir="' + segment.direction + '"]', () =>
-      page.waitForFunction(({ axis, sign, target }) => sign * (DEADWALL.player[axis] - target[axis]) >= -2,
-        { axis, sign, target: segment.target }, { timeout: deadline === null ? 15000 : Math.max(1, Math.min(15000, deadline - Date.now())) }));
+  const blocked = [];
+  for (;;) {
+    const route = await planRoute(page, request); let pinned = null;
+    for (const segment of route.segments) {
+      const timeout = deadline === null ? 15000 : Math.min(15000, deadline - Date.now());
+      assert.ok(timeout > 0, 'Global construction work deadline expired during the physical route');
+      if (deadline !== null) page.setDefaultTimeout(timeout);
+      if (await walkSegment150(page, context, touch, segment, deadline === null ? 15000 : Math.max(1, Math.min(15000, deadline - Date.now()))) === 'blocked') { pinned = segment; break; }
+    }
+    await page.waitForFunction(() => DEADWALL.input.keys.size === 0);
+    if (!pinned) { if (blocked.length) route.replannedAfterBlocked = blocked; return route; }
+    blocked.push({ ...pinned, pinnedAt: await page.evaluate(() => ({ x: DEADWALL.player.x, y: DEADWALL.player.y })) });
+    assert.ok(blocked.length <= 3, 'Commander stayed pinned after three collision-safe routes re-planned from the actual body: ' + JSON.stringify(blocked));
   }
-  await page.waitForFunction(() => DEADWALL.input.keys.size === 0);
-  return route;
 }
 
 async function readEconomy(page) {
@@ -237,12 +262,12 @@ async function exposePlannedSite150(page, context, touch, type, site) {
         return null;
       }, { type, site });
       assert.ok(route?.segments.length, 'No collision-safe real-input route can expose the legally buildable unoccupied footprint: ' + JSON.stringify(diagnostic));
-      const keys = { up: 'w', down: 's', left: 'a', right: 'd' };
       for (const movement of route.segments) {
-        const axis = ['left', 'right'].includes(movement.direction) ? 'x' : 'y', sign = ['left', 'up'].includes(movement.direction) ? -1 : 1;
-        await withHold(page, context, touch, keys[movement.direction], '#touchControls [data-dir="' + movement.direction + '"]', () => page.waitForFunction(({ axis, sign, target }) => sign * (DEADWALL.player[axis] - target[axis]) >= -2, { axis, sign, target: movement.target }, { timeout: 15000 }));
+        const outcome = await walkSegment150(page, context, touch, movement, 15000);
         await page.waitForFunction(() => DEADWALL.input.keys.size === 0);
-        controls.movements.push({ ...movement, afterRelease: await page.evaluate(() => ({ x: DEADWALL.player.x, y: DEADWALL.player.y, held: [...DEADWALL.input.keys] })) });
+        controls.movements.push({ ...movement, outcome, afterRelease: await page.evaluate(() => ({ x: DEADWALL.player.x, y: DEADWALL.player.y, held: [...DEADWALL.input.keys] })) });
+        // A pinned body ends this route; the next bounded attempt re-plans from where it really stands.
+        if (outcome === 'blocked') break;
       }
     }
   }
