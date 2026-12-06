@@ -60,15 +60,23 @@ test('milieu et nature 219 : facteurs purs — production, gestes de terrain, ri
 
 test('milieu et nature 219 : forêt — gisements enrichis une fois, scierie plus rapide, ancienne campagne inchangée',()=>{
   const {g,notes}=boot();start(g,FOREST);
-  assert.deepEqual(state(g),N.fresh(),'rien d’appliqué à la création');
-  const before=totals(g),ids=g.world.nodes.map(n=>n.id),places=g.world.nodes.map(n=>[n.x,n.y]),origin=type=>g.world.nodes.filter(n=>n.type===type).reduce((sum,n)=>sum+n.maxAmount,0),woodOrigin=origin('wood'),stoneOrigin=origin('stone');
-  for(let i=0;i<10;i++)g.update(.05);
-  assert.deepEqual(state(g),{version:1,active:true,deposits:'forest'});
-  const after=totals(g);near(after.wood,before.wood*1.15,'bois enrichi',1e-6);
-  for(const key of ['scrap','stone','food','fuel'])near(after[key],before[key],key+' inchangé',1e-9);
+  // Appliqué à la fondation, avant tout pas de simulation et sans construire la région.
+  assert.deepEqual(state(g),{version:1,active:true,deposits:'forest'});assert.equal(g.frontier.worldReady(),false,'la fondation ne construit pas la région');
+  const generated=type=>g.world.nodes.filter(n=>n.type===type).reduce((sum,n)=>sum+(n.origin219??n.maxAmount),0);
+  const before=totals(g),ids=g.world.nodes.map(n=>n.id),places=g.world.nodes.map(n=>[n.x,n.y]),origin=type=>g.world.nodes.filter(n=>n.type===type).reduce((sum,n)=>sum+n.maxAmount,0),woodOrigin=generated('wood'),stoneOrigin=origin('stone');
+  const rich=g.world.nodes.filter(n=>n.type==='wood'&&!n.sceneryKind),decor=g.world.nodes.filter(n=>n.type==='wood'&&n.sceneryKind),sum=(list,key)=>list.reduce((total,n)=>total+n[key],0);
+  assert.ok(rich.length>20&&decor.length>0);assert.ok(rich.every(n=>n.origin219>0&&Math.abs(n.maxAmount-n.origin219*1.15)<1e-9&&(n.depleted?n.amount===0:Math.abs(n.amount-n.maxAmount)<1e-9)),'bois enrichi dès la fondation');
+  assert.ok(g.world.nodes.filter(n=>n.type!=='wood'||n.sceneryKind).every(n=>n.origin219===undefined),'ni les autres gisements ni les petits décors ne sont touchés');
+  near(origin('wood'),sum(rich,'origin219')*1.15+sum(decor,'maxAmount'),'quantité d’origine affichée',1e-6);near(woodOrigin,sum(rich,'origin219')+sum(decor,'maxAmount'),'quantité générée',1e-6);
+  assert.match(g.biomeNature219.overview().rows.find(r=>r.label==='Gisements').value,/^Gisements de bois \+15 %\. Appliqué une fois, à la fondation/,'lisible avant même le relevé de biome217');
+  const founded=g.world.nodes.map(n=>n.amount);g.update(.05);
+  assert.deepEqual(g.world.nodes.map(n=>n.amount),founded,'le premier pas de simulation ne change la quantité d’aucun gisement');
+  for(let i=0;i<9;i++)g.update(.05);
+  assert.deepEqual(state(g),{version:1,active:true,deposits:'forest'});assert.equal(g.biome217.family(),'forest','le relevé tardif de biome217 rend la même famille que la sonde');
+  const after=totals(g);
+  for(const key of ['wood','scrap','stone','food','fuel'])near(after[key],before[key],key+' inchangé par la simulation',1e-9);
   assert.deepEqual(g.world.nodes.map(n=>n.id),ids,'aucun gisement créé ni retiré');assert.deepEqual(g.world.nodes.map(n=>[n.x,n.y]),places,'aucun gisement déplacé');
-  near(origin('wood'),woodOrigin*1.15,'la quantité d’origine affichée suit',1e-6);near(origin('stone'),stoneOrigin,'pierre : quantité d’origine inchangée');
-  near(g.world.nodes.filter(n=>n.type==='wood').reduce((sum,n)=>sum+n.origin219,0),woodOrigin,'la quantité générée reste lisible pour la fiche de graine');
+  near(origin('stone'),stoneOrigin,'pierre : quantité d’origine inchangée');near(sum(rich,'origin219')+sum(decor,'maxAmount'),woodOrigin,'la quantité générée reste lisible pour la fiche de graine',1e-6);
   assert.match(g.seedCard217?.card?.().lines.find(l=>l[0]==='Ouverture')?.[1]||'Bois',/^Bois/);
   assert.deepEqual(mine(notes),['Gisements de D-17 relevés : gisements de bois +15 %. Le milieu pèse aussi sur la production, la cueillette, le gibier et la pêche.']);
   for(let i=0;i<60;i++)g.update(.05);near(totals(g).wood<=after.wood?1:0,1,'jamais réappliqué');assert.equal(mine(notes).length,1);
@@ -107,12 +115,62 @@ test('milieu et nature 219 : forêt — gisements enrichis une fois, scierie plu
 
 test('milieu et nature 219 : deux autres graines, deux autres ouvertures',()=>{
   const {g}=boot();
-  start(g,HIGHLAND);let before=totals(g);for(let i=0;i<10;i++)g.update(.05);
-  assert.equal(state(g).deposits,'highland');near(totals(g).stone,before.stone*1.15,'pierre, hauteurs',1e-6);near(totals(g).wood,before.wood,'bois, hauteurs');
+  const deposits=type=>g.world.nodes.filter(n=>n.type===type&&!n.sceneryKind),generated=type=>deposits(type).reduce((sum,n)=>sum+(n.origin219??n.maxAmount),0),shown=type=>deposits(type).reduce((sum,n)=>sum+n.maxAmount,0);
+  start(g,HIGHLAND);assert.equal(state(g).deposits,'highland','dès la fondation');assert.equal(g.frontier.worldReady(),false);
+  near(shown('stone'),generated('stone')*1.15,'pierre, hauteurs',1e-6);near(shown('wood'),generated('wood'),'bois, hauteurs');
+  let before=totals(g);for(let i=0;i<10;i++)g.update(.05);
+  assert.equal(state(g).deposits,'highland');near(totals(g).stone,before.stone,'pierre : aucun ajustement en cours de partie',1e-6);near(totals(g).wood,before.wood,'bois, hauteurs',1e-6);
+  assert.equal(g.biome217.family(),'highland');
   assert.equal(g.biomeNature219.yieldFactor({type:'quarry'},'stone'),1.2);assert.equal(g.biomeNature219.factor('game'),1.15);assert.equal(g.biomeNature219.factor('fish'),.85);
-  start(g,WETLAND);before=totals(g);for(let i=0;i<10;i++)g.update(.05);
-  assert.equal(state(g).deposits,'wetland');near(totals(g).scrap,before.scrap*.85,'ferraille, zone humide',1e-6);near(totals(g).stone,before.stone,'pierre, zone humide');
+  start(g,WETLAND);assert.equal(state(g).deposits,'wetland','dès la fondation');assert.equal(g.frontier.worldReady(),false);
+  near(shown('scrap'),generated('scrap')*.85,'ferraille, zone humide',1e-6);near(shown('stone'),generated('stone'),'pierre, zone humide');
+  before=totals(g);for(let i=0;i<10;i++)g.update(.05);
+  assert.equal(state(g).deposits,'wetland');near(totals(g).scrap,before.scrap,'ferraille : aucun ajustement en cours de partie',1e-6);near(totals(g).stone,before.stone,'pierre, zone humide',1e-6);
+  assert.equal(g.biome217.family(),'wetland');
   assert.equal(g.biomeNature219.yieldFactor({type:'scrapyard'},'scrap'),.85);assert.equal(g.biomeNature219.factor('fish'),1.2);assert.equal(g.biomeNature219.factor('game'),.9);
+});
+
+test('milieu et nature 219 : la sonde des milieux rend la famille du vrai monde, pour bien moins cher',()=>{
+  const W=require('../src/frontier-world.js'),B=require('../src/biome217.js'),K=C.Biome217Rules,current={detailVersion:13,ecologyVersion:1,hydrologyVersion:1};
+  // Graines de référence et graine du test de conservation 206, avec les versions d'une campagne neuve.
+  const cases=[[17117,current,'forest'],[1,current,'highland'],[42,current,'wetland'],[84329,current,null],[1872799123,{...current,landscape189:'balanced'},'highland'],[42,{...current,landscape189:'balanced'},null]];
+  let probing=0,building=0;
+  for(const [seed,effects,expected] of cases){
+    let t=process.hrtime.bigint();const probe=W.biomeProbe(seed,11,effects),family=B.dominant(probe);probing+=Number(process.hrtime.bigint()-t);
+    t=process.hrtime.bigint();const world=W.create(seed,11,effects),real=B.dominant(world);building+=Number(process.hrtime.bigint()-t);
+    assert.equal(family,real,'graine '+seed+' : sonde et monde réel');if(expected)assert.equal(family,expected,'graine '+seed);
+    assert.deepEqual(probe.home,world.home,'graine '+seed+' : même emprise de D-17');assert.deepEqual(Object.keys(probe),['home','biomeAt']);
+    // Chaque point du relevé, identifiant de milieu compris.
+    for(let dy=-K.radius;dy<=K.radius;dy+=K.step)for(let dx=-K.radius;dx<=K.radius;dx+=K.step)
+      assert.equal(probe.biomeAt(probe.home.x+dx,probe.home.y+dy)?.id,world.biomeAt(world.home.x+dx,world.home.y+dy)?.id,'graine '+seed+' point '+dx+','+dy);
+  }
+  assert.ok(probing<building/2,'la sonde coûte une fraction de la région : '+Math.round(probing/1e6)+' ms contre '+Math.round(building/1e6)+' ms');
+  // Avant la génération 6 : aucun milieu, donc aucune famille ; versions refusées comme par `create`.
+  assert.equal(B.dominant(W.biomeProbe(17117,4,{})),null);assert.equal(W.biomeProbe(17117,4,{}).biomeAt(4096,4096),null);
+  assert.throws(()=>W.biomeProbe(17117,13,{}),/Version du monde inconnue/);assert.throws(()=>W.biomeProbe(-1,11,current),/Graine régionale invalide/);
+  assert.throws(()=>W.biomeProbe(17117,11,{ecologyVersion:0,hydrologyVersion:1}),/Hydrologie régionale inconnue/);
+});
+
+test('milieu et nature 219 : sonde en échec ou sauvegarde de fondation — jamais d’ajustement pendant un pas',()=>{
+  const {g,notes}=boot(),W=globalThis.DeadwallFrontierWorld,amounts=()=>g.world.nodes.map(n=>n.amount);
+  // Sonde indisponible à la fondation : rien n'est appliqué, et le premier pas fige des gisements inchangés.
+  const real=W.biomeProbe;W.biomeProbe=()=>{throw Error('sonde indisponible');};
+  let foundation;
+  try{start(g,'84329');assert.deepEqual(state(g),N.fresh());foundation=copy(g.serialize());}finally{W.biomeProbe=real;}
+  const generated=amounts();g.update(.05);
+  assert.deepEqual(state(g),{version:1,active:true,deposits:'neutral'});assert.deepEqual(amounts(),generated,'aucune quantité modifiée pendant le pas');
+  for(let i=0;i<20;i++)g.update(.05);assert.equal(state(g).deposits,'neutral','jamais rattrapé en cours de partie');assert.equal(mine(notes).length,0);
+  assert.match(g.biomeNature219.overview().rows.find(r=>r.label==='Gisements').value,/^Inchangés\.$/);
+  // La sauvegarde prise à la fondation, avant l'application (forme écrite par la version précédente) : la richesse est
+  // appliquée à la reprise, hors de tout pas de simulation, puis plus jamais.
+  assert.equal(g.restoreSave(copy(foundation)),true);
+  const family=state(g).deposits;assert.ok(IDS.includes(family),'famille relevée à la reprise : '+family);assert.equal(mine(notes).length,1);
+  const restored=amounts();assert.equal(restored.length,generated.length);
+  g.world.nodes.forEach((n,i)=>near(n.amount,generated[i]*(n.sceneryKind?1:N.depositFactor(family,n.type)),'gisement '+n.id,1e-9));
+  assert.ok(g.world.nodes.some((n,i)=>n.amount!==generated[i]),'la richesse a bien été appliquée');
+  for(let i=0;i<10;i++)g.update(.05);
+  assert.ok(g.world.nodes.every((n,i)=>n.amount<=restored[i]+1e-9),'aucun enrichissement pendant la simulation');assert.equal(state(g).deposits,family);assert.equal(g.biome217.family(),family);
+  assert.equal(g.restoreSave(copy(g.serialize())),true);assert.equal(mine(notes).length,1,'une seconde reprise ne rejoue rien');
 });
 
 test('milieu et nature 219 : la pêche et la préparation du gibier suivent le milieu, quantités inchangées',()=>{

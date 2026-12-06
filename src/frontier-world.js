@@ -393,5 +393,41 @@ const contextSites160=(x,y,r=100)=>Number.isFinite(x)&&Number.isFinite(y)?nearPO
 function terrainAt160(x,y,z=0){if(z!==0||!Geometry160||!Number.isFinite(x)||!Number.isFinite(y))return null;for(const p of contextSites160(x,y,1)){const q=G.local(p,x,y);for(const o of [...(plan(p,0).terrain160||[])].reverse())if(terrainContains160(o,q.x,q.y))return{...o,poi:p.id,completed:o.completedKey?effects.contextCompleted160?.(o.completedKey)===true:false};}return null;}
 return{seed,generation:requestedGeneration,landscape189,ecologyVersion,hydrologyVersion,hydrology,hydrologyAt:(x,y)=>hydrology?.sample(x,y)||null,biomes:Biomes,size,...limits(size),site:siteById,sitesNear,sitesIn,seenSites,nearestSite,sitesByDistance,siteIndex:()=>new Map(pois.map(p=>[p.id,p])),home,geography,biomeAt:(x,y)=>isG6?Biomes.sample(seed,x,y,true,{generation:baseGeneration}):null,bounds:{x:0,y:0,w:size,h:size},sectors:settlementData?.sectors||[],codexCoverage,contextCoverage160,...(Campaign205?{campaignCoverage205,coveredAt205}:{}),contextSites160,contextPlan160:plan,terrainAt160,contextCompleted160:key=>effects.contextCompleted160?.(key)===true,opticalBlocked:(x,y,r=.05,z=0,inside=null,ignore=null)=>blocked(x,y,r,z,inside,ignore,true),movementLine:(a,b,z=0,inside=null,ignore=null,r=.32)=>line(a,b,z,inside,ignore,r,'movement'),streamStats:()=>({chunks:chunks.size,plans:plans.size,roadBins:roadBins.size,nearestChecks}),wildlifeWaterClear:(x,y,r)=>!blocked(x,y,r,0,null,null,false,true),wildlifeWaterLine:(a,b,r)=>line(a,b,0,null,null,r,'wildlifeWater'),roads,pois,towns:settlementData?.towns||TOWNS,junctions:settlementData?.junctions||null,nearestRoad,drivewayAt,frontageFor:frontage174.forSite,driveFor:frontage174.surface,connectionFor:frontage174.connection,nearPOI,plan,detailAt,chunk,prefetch,around,threatCount:p=>threatCount(seed,p),blocked,vehicleClear,line,containers,cacheSize:()=>chunks.size,planCacheSize:()=>plans.size};
 }
-const api={RULES,TOWNS,LINES,create,sizeForGeneration,limits,limitsForGeneration,threatCount};root.DeadwallFrontierWorld=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+/* Sonde des milieux : `{home,biomeAt}` de la région que `create()` produirait, SANS routes de parcelles, lieux ni plans.
+ * Elle refait, dans le même ordre et avec les mêmes modules, le seul début de `create()` dont `biomeAt` dépend :
+ * milieux de base → géographie (communautés) → topologie des routes → eau naturelle → écologie finale. Le découpage
+ * côtier et les ponts (`clipRoad`, `withRoads`) sont omis : ils ne changent que `movementBlocked` et `crossing`, que
+ * l'écologie ne lit pas. `create()` n'est pas modifié ; tests/biome-nature219.test.cjs compare la sonde au vrai monde.
+ * Génération 12 (monde sans bord) : le monde lui-même, diffusé par cantons et donc léger. Avant la génération 6 :
+ * aucun milieu. */
+function biomeProbe(seed,requestedGeneration=3,effects={}){
+ if(requestedGeneration===12&&open217()?.available()){if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Graine régionale invalide');return open217().region(seed,effects);}
+ if(![1,2,3,4,5,6,7,8,9,10,11].includes(requestedGeneration))throw Error("Version du monde inconnue");
+ if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Graine régionale invalide');
+ const load=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
+ const baseGeneration=Math.min(requestedGeneration,9),isG6=requestedGeneration>=6,size=sizeForGeneration(requestedGeneration);
+ const Landscape189=load('DeadwallLandscape189','./landscape189.js'),landscape189=Landscape189.normalize(effects.landscape189);
+ if(landscape189!=='classic'&&(requestedGeneration<8||effects.ecologyVersion!==1||effects.hydrologyVersion!==1))throw Error('Paysage189 incompatible avec cette génération');
+ const ecologyVersion=effects.ecologyVersion===undefined?0:effects.ecologyVersion;if(![0,1].includes(ecologyVersion)||ecologyVersion===1&&requestedGeneration<7)throw Error('Écologie régionale inconnue');
+ const hydrologyVersion=effects.hydrologyVersion===undefined?0:effects.hydrologyVersion;if(![0,1].includes(hydrologyVersion)||hydrologyVersion===1&&(requestedGeneration<8||ecologyVersion!==1))throw Error('Hydrologie régionale inconnue');
+ const Geo=load('DeadwallGeography135','./geography135.js'),home=Geo?Geo.home(seed,baseGeneration):{x:4096,y:4096,minX:4032,minY:4032,maxX:4160,maxY:4160,size:128};
+ if(!isG6)return Object.freeze({home,biomeAt:()=>null});
+ const HistoricBiomes=load('DeadwallBiomes135','./biomes135.js'),BaseBiomes=landscape189==='classic'?HistoricBiomes:Landscape189.create({base:HistoricBiomes,seed,preset:landscape189});
+ const Ecology164=ecologyVersion===1?load('DeadwallBiomes164','./biomes164.js'):null;if(ecologyVersion===1&&!Ecology164)throw Error('Écologie164 absente');
+ let Biomes=ecologyVersion===1?Ecology164.create({base:BaseBiomes,seed,settlements:[]}):BaseBiomes;
+ if(!Geo||!Biomes)throw Error('Géographie ou biomes 1.35 absents');
+ if(ecologyVersion===1){
+  const roads=[],addRoad=(a,b,width=7)=>{const r={id:'r'+roads.length,a:{x:a[0],y:a[1]},b:{x:b[0],y:b[1]},width};roads.push(r);return r;};
+  const geography=Geo.generate(seed,{addRoad,biomes:Biomes,generation:baseGeneration});
+  Biomes=Ecology164.create({base:BaseBiomes,seed,settlements:geography.towns});
+  if(hydrologyVersion===1){
+   const Hydro=load('DeadwallHydrology165','./hydrology165.js');if(!Hydro)throw Error('Hydrologie165 absente');
+   const network=load('DeadwallRoadKit','./region-roadkit.js').topology(roads,seed);
+   const hydrology=Hydro.create({seed,size,home,settlements:geography.towns,roads:network.roads,biomes:Biomes});
+   Biomes=Ecology164.create({base:BaseBiomes,seed,settlements:geography.towns,hydrology});
+  }
+ }
+ return Object.freeze({home,biomeAt:(x,y)=>Biomes.sample(seed,x,y,true,{generation:baseGeneration})});
+}
+const api={RULES,TOWNS,LINES,create,biomeProbe,sizeForGeneration,limits,limitsForGeneration,threatCount};root.DeadwallFrontierWorld=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);
