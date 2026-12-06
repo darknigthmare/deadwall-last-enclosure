@@ -205,7 +205,9 @@ try {
         Object.keys(before.bag).every(k => k === p.fixture.resource || commit.bag[k] === before.bag[k]));
       r.check('The final commit pays four stamina and consumes the node exactly once', Math.abs(commit.stamina - (commit.maxStamina - 4)) < 1e-8 && commit.history.harvested.filter(id => id === p.fixture.id).length === 1);
       r.check('Foraging sends no resources to the remote depot and consumes no combat RNG', Object.keys(before.depot).every(k => commit.depot[k] <= before.depot[k] + 1e-8) && commit.rng === before.rng);
-      r.check('The task actually ran through elapsed simulation time', commit.elapsed - before.elapsed >= p.fixture.seconds - .06);
+      // Bible §7.13 : le milieu de la cité change la durée du geste (jamais la quantité) ; la durée attendue est celle du milieu relevé.
+      p.completed.natureFactor = await page.evaluate(() => DEADWALL.biomeNature219?.factor?.('forage') ?? 1);
+      r.check('The task actually ran through elapsed simulation time', commit.elapsed - before.elapsed >= p.fixture.seconds / p.completed.natureFactor - .06);
       await r.screenshot('finite-lot-finished');
       p.recovery = await saveReloadContinue(page, viewport.touch);
       r.check('Native Save/menu/reload/Continue preserves every persistent owner', p.recovery.pass);

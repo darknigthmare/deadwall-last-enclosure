@@ -79,6 +79,8 @@
   const done=id=>IDS.includes(id)&&complete(state,id),sieged=()=>g.phase==='warning'||g.phase==='assault';
   const crew=()=>Array.isArray(g.units)&&g.units.some(u=>u&&!u.dead&&u.health>0&&u.kind==='worker'&&!u.regionAbsent);
   const cost=bag=>typeof g.maintenanceAmounts==='function'?g.maintenanceAmounts(bag):Object.entries(bag).map(([k,v])=>k+' '+v).join(', ');
+  // Pièce de grand ouvrage (src/site-prizes219.js) : prix de la prochaine tranche tant qu'une pièce est en réserve ; sans pièce, le prix d'origine.
+  const priceOf=bag=>g.sitePrizes219?.workCost?.(bag)??bag;
   function atDepot(){
    const core=g.core(),p=g.frontier?.position?.();
    return Boolean(g.expansions.canAct()&&!g.expansions.busy('greatWorks217')&&!(g.player.reload>0)&&!g.selectedBuild&&!g.fieldcraft?.context?.().mounted&&!p?.active&&!g.expeditions?.driving?.()&&core&&g.workerCanWorkAt(g.player,core,R.activationReach));
@@ -94,7 +96,7 @@
    if(sieged())return{ok:false,reason:'Aucune tranche ne se lance de l’alerte à la fin de l’assaut.'};
    if(w.wave!==null&&!(g.wave>w.wave))return{ok:false,reason:'Une seule tranche par nuit : la suivante après le prochain assaut repoussé.'};
    if(!Number.isInteger(g.wave)||g.wave<0||g.wave>MAX_WAVE)return{ok:false,reason:'Nuit de campagne illisible.'};
-   const price=R.works[id].steps[w.steps].cost;
+   const price=priceOf(R.works[id].steps[w.steps].cost);
    if(!C.canAfford(g.resources,price))return{ok:false,reason:'Stock insuffisant : il faut '+cost(price)+'.'};
    if(!atDepot())return{ok:false,reason:'Décidez-le au dépôt de D-17, à pied et les mains libres.'};
    return{ok:true,cost:price};
@@ -185,6 +187,7 @@
   function launch(id){
    const q=quote(id);if(!q.ok)return q;
    if(!C.spend(g.resources,q.cost))return{ok:false,reason:'Stock insuffisant.'};
+   g.sitePrizes219?.usePiece?.();
    const w=state.works[id],step=R.works[id].steps[w.steps];
    w.left=step.seconds;w.wave=g.wave;
    g.notify?.('Grand ouvrage : '+NAMES[id]+', tranche '+(w.steps+1)+' sur '+total(id)+' financée. Chantier de '+C.formatTime(step.seconds)+', arrêté pendant les assauts.');
@@ -219,7 +222,7 @@
    const rows=[{label:'Chantier',value:'Par tranches, payées au dépôt puis construites ; une tranche par ouvrage et par nuit, arrêtée de l’alerte à la fin de l’assaut.'},
     {label:'Emprise',value:IDS.map(id=>NAMES[id]+' '+size(id).join(' × ')+' cases : '+siteText(id)).join(' · ')+'. '+(state.ground?'Elle se choisit sur la carte avant la première tranche, à '+S.reach+' cases au plus du dépôt.':'Campagne commencée avec la première tranche : une emprise est facultative ; sans elle, l’ouvrage fonctionne comme avant.')+' Une tranche inachevée foulée par la horde pendant l’assaut perd '+S.trampleSeconds+' s de chantier par infecté et par seconde, au plus '+Math.round(S.maxLossShare*100)+' % de la tranche par assaut.'}];
    for(const id of IDS){
-    const w=state.works[id],next=w.steps<total(id)&&!(w.left>0)?' Prochaine tranche : '+cost(R.works[id].steps[w.steps].cost)+', '+C.formatTime(R.works[id].steps[w.steps].seconds)+' de chantier.':'';
+    const w=state.works[id],next=w.steps<total(id)&&!(w.left>0)?' Prochaine tranche : '+cost(priceOf(R.works[id].steps[w.steps].cost))+', '+C.formatTime(R.works[id].steps[w.steps].seconds)+' de chantier.':'';
     rows.push({label:NAMES[id],value:status(id)+' — Effet : '+TERMS[id].effect+'. Prix : '+TERMS[id].price+'.'+next});
    }
    const live=IDS.filter(done).map(id=>NAMES[id]);
@@ -238,7 +241,7 @@
    return IDS.filter(id=>state.works[id].steps<total(id)).map(id=>{
     const w=state.works[id],step=R.works[id].steps[w.steps],q=quote(id);
     return{id:'launch-'+id,label:'Lancer la tranche '+(w.steps+1)+' sur '+total(id)+' : '+NAMES[id],
-     description:'Coût : '+cost(step.cost)+'. Chantier : '+C.formatTime(step.seconds)+'. Une fois achevé — effet : '+TERMS[id].effect+' ; prix : '+TERMS[id].price+'.',
+     description:'Coût : '+cost(priceOf(step.cost))+'. Chantier : '+C.formatTime(step.seconds)+'. Une fois achevé — effet : '+TERMS[id].effect+' ; prix : '+TERMS[id].price+'.',
      disabled:!q.ok,reason:q.reason||'Le stock paie maintenant ; rien n’est rendu.',run:()=>launch(id)};
    });
   }

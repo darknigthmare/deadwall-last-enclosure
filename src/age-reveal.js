@@ -32,11 +32,12 @@
    {key:'squads',label:'Sections de fusiliers',age:3,ids:['squadCommandButton','hud143Squads'],keys:C.SQUAD_RULES?.keys||[]},
    {key:'logistics',label:'Logistique',age:3,fieldViews:['logistics']},
    {key:'weather',label:'Bulletin météo',age:4,ids:['weather193Open193']},
-   {key:'water',label:'Eau de la cité',age:C.CityWater215Rules?.startAge??4,packs:['cityWater215']},
+   {key:'water',label:'Eau de la cité',age:C.CityWater215Rules?.startAge??4,packs:['cityWater215','cityWater219']},
    {key:'territories',label:'Quartiers',age:5,fieldViews:['territories']},
    {key:'expeditions',label:'Expéditions et voiture',age:5,ids:['expOpen']},
    {key:'districts',label:'Districts',age:5,ids:['districtsList']},
    {key:'circuits',label:'Circuits électriques',age:5,ids:['grid12CircuitsTitle','grid12Filters','grid12Circuits','grid12Pages','grid12CircuitsNote']},
+   {key:'giants',label:'Rôles des géants',age:C.VerticalCitadel175?.siege?.kinds?.breaker?.tier??6,packs:['giantRoles219']},
    {key:'laws',label:'Lois de la cité',age:C.CityLaws217Rules?.startAge??7,packs:['cityLaws217']},
    {key:'works',label:'Grands ouvrages',age:C.GreatWorks217Rules?.startAge??9,packs:['greatWorks217']}
   ].map(entry=>Object.freeze({key:entry.key,label:entry.label,age:entry.age,ids:Object.freeze(entry.ids||[]),fieldViews:Object.freeze(entry.fieldViews||[]),packs:Object.freeze(entry.packs||[]),keys:Object.freeze([...(entry.keys||[])])})));

@@ -219,10 +219,18 @@
   // Donnée à la première vague menée, que la Meneuse ait trouvé un poste ou non : jamais deux fois.
   const firstLed=wave=>nextLed(R.firstWave,seed())===wave;
   const FIRST='Première vague menée de la campagne : la règle est décrite dans le carnet, fiche « Vagues menées ».';
+  const afar=wave=>{try{return Boolean(g.regionAbominations219?.dispersed?.(wave));}catch(error){return false;}};
   // Création par le moteur lui-même, avec un flux à part : le flux du jeu n'avance pas d'un tirage.
   function appear(){
    if(typeof g.spawnZombie!=='function'||g.zombies.length>=C.PERFORMANCE_LIMITS.zombies||g.nextId>=MAX_ID)return false;
-   const wave=g.wave,p=place(wave);
+   const wave=g.wave;
+   // Meneuse abattue en région (src/region-abominations219.js) : sa migration s'est dispersée, la vague reste ordinaire.
+   if(afar(wave)){
+    state.led={wave,id:0,status:'absent',delta:0};delete state.escort;ref=null;refs.clear();
+    say('Vague '+wave+' : la Meneuse a été abattue en région, sa migration s’est dispersée. Vague ordinaire, sans surcroît.'+(firstLed(wave)?' '+FIRST:''),'good');
+    return false;
+   }
+   const p=place(wave);
    if(!p){
     // Aucun point praticable de ce côté : pas de Meneuse, la vague reste une vague ordinaire.
     state.led={wave,id:0,status:'absent',delta:0};delete state.escort;ref=null;refs.clear();
@@ -355,7 +363,7 @@
   function line(){
    if(!state.active||!playing())return'';
    const l=current();
-   if(l&&l.status==='absent')return'Vague '+l.wave+' : aucun poste praticable pour une Meneuse, vague ordinaire.';
+   if(l&&l.status==='absent')return afar(l.wave)?'Vague '+l.wave+' : Meneuse abattue en région, migration dispersée. Vague ordinaire.':'Vague '+l.wave+' : aucun poste praticable pour une Meneuse, vague ordinaire.';
    if(l){
     const where=post(seed(),l.wave,frame()).where,total=g.wavePlan&&g.phase!=='calm'?g.wavePlan.total:estimate();
     if(l.status==='alive')return'Vague '+l.wave+' menée : Meneuse repérée '+where+(escort()?.woken?', dérangée : elle marche et frappe comme une Errante':', au bord de la carte')+'. Vivante à l’assaut : environ '+contacts(gain(total))+' de plus. Abattue avant : environ '+contacts(cut(total))+' de moins.'+guardText();

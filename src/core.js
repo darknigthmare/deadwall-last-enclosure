@@ -1193,6 +1193,13 @@
       for(const t of this.state.tanks){if(left<=0)break;const n=Math.min(t.water,left);t.water-=n;left-=n;}
       const used=amount-left;if(used>0)this.addStat('waterUsed',used);return used;
     }
+    // Suite de l'eau de cité (src/city-water219.js) : apport aux citernes, jamais au-delà de leur capacité.
+    // `fromBucket` : l'eau vient du seau du joueur (transfert, rien n'est produit) ; sinon c'est un apport (puits).
+    cityWaterIn(amount,fromBucket=false){
+      if(!finite(amount,Number.MIN_VALUE))return 0;const offered=fromBucket?Math.min(amount,this.state.playerWater):amount;let left=offered;
+      for(const t of this.state.tanks){if(left<=0)break;const n=Math.min(RULES.waterCapacity-t.water,left);if(n>0){t.water+=n;left-=n;}}
+      const stored=offered-left;if(stored>0){if(fromBucket)this.state.playerWater=Math.max(0,this.state.playerWater-stored);else this.addStat('waterProduced',stored);}return stored;
+    }
     // Shared physical bucket. Field collection/animal care and fire response
     // must never create a second water balance that survives death separately.
     fieldWater(direction,amount,ctx){
@@ -3893,6 +3900,117 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Vocabulaire affiché (GAME_BIBLE §2.8 et §3.4) : un contact de région qui tient le rôle d'un profil de D-17 en porte le
   // nom dans les textes. Affichage seulement : identifiants, profils, valeurs et noms générés de `BiomeRules135` inchangés.
   C.Clarity218Rules=Object.freeze({version:1,contactNames:Object.freeze({armored:'Infecté protégé',breacher:'Briseur',stalker:'Traqueur'})});
+  // Suite de l'eau de cité (docs/GAME_BIBLE.md §7.3 et §8.5, src/city-water219.js), nouvelles campagnes seulement.
+  // Valeurs prudentes, non éprouvées en partie réelle. Même unité que les citernes, le seau, les abreuvoirs et les tonneaux.
+  // `care` : chaque bâtiment de soins en service puise `perSecond` ; mal servi, sa cadence de soin tombe jusqu'à `dryFactor`.
+  // `crops` : chaque bâtiment qui produit de la nourriture puise `perFood` par unité de nourriture produite ; mal servi, son
+  // rendement tombe jusqu'à `dryYield`. `rationYield` : rendement sous la loi « Rationnement de l'eau », qui remplace alors
+  // son prix en moral. `well` : un puits verse `perSecond` dans les citernes, sans courant ni carburant ; `caps` : puits
+  // permis à l'âge de départ de l'eau (C.CityWater215Rules.startAge), puis aux âges suivants (le dernier vaut au-delà) ;
+  // le n-ième puits coûte n fois `cost` et demande `digSeconds`. `factorRange` : bornes d'un facteur saisonnier fourni
+  // par un autre module. `pourReach` (pixels) : portée du dépôt ou d'une citerne pour y verser le seau.
+  C.CityWater219Rules=Object.freeze({version:1,
+   care:Object.freeze({perSecond:.01,dryFactor:.5}),
+   crops:Object.freeze({perFood:.05,dryYield:.5,rationYield:.8}),
+   well:Object.freeze({perSecond:.06,caps:Object.freeze([1,1,2,2,3,3,4]),cost:Object.freeze({stone:60,scrap:30,wood:20}),digSeconds:120}),
+   factorRange:Object.freeze([.25,2]),pourReach:100});
+  // Blessures des compagnons (GAME_BIBLE §2.7 ; src/companion-wounds219.js), nouvelles campagnes seulement.
+  // `marks` : blessures graves survécues ; la suivante est mortelle. `woundAssaults` : assauts d'indisponibilité après une
+  // blessure grave. `careAssaults` : assauts de convalescence qui effacent une marque, dans un bâtiment de `careBuildings`.
+  // En sortie, un compagnon tient `endurance` : chaque infecté à moins de `contact` mètres (`maxEnemies` comptés au plus)
+  // lui en retire `harmPerEnemy` par seconde, et il en reprend `recovery` par seconde dès qu'aucun n'est à portée. À zéro,
+  // il tombe. Aucun tirage : un infecté isolé laisse 40 s, une mêlée de quatre en laisse 10 ; la pression vient du nombre. `remainsKind` : profil de la dépouille d'un
+  // compagnon mort dans la cité (src/unit-remains218.js).
+  C.CompanionWounds219Rules=Object.freeze({version:1,marks:3,woundAssaults:1,careAssaults:3,careBuildings:Object.freeze(['clinic','hospital','regionalHospital']),
+   endurance:100,contact:2,harmPerEnemy:2.5,maxEnemies:4,recovery:1,
+   remainsKind:Object.freeze({lea:'soldier',samir:'medic',ines:'engineer',malik:'soldier'})});
+  // Rôles des trois géants (GAME_BIBLE §3.5, src/giant-roles219.js), nouvelles campagnes seulement. Ni points de vie ni
+  // dégâts ne changent : seul le choix de la cible et le poids des corps tombés près d'une Porte-charniers arrêtée.
+  // `breaker.reach` (pixels) : distance au-delà de laquelle une porte ou un pan fissuré n'attire plus la Porte-faille ;
+  // `carrier.radius` (pixels) et `carrier.extra` : un infecté abattu à moins de `radius` d'une Porte-charniers arrêtée
+  // contre un mur y pèse `extra` fois de plus ; `colossus.minHeight`/`maxHeight` (mètres) : remparts dont elle vise le sommet.
+  C.GiantRoles219Rules=Object.freeze({version:1,breaker:Object.freeze({reach:3200}),carrier:Object.freeze({radius:160,extra:1}),colossus:Object.freeze({minHeight:12,maxHeight:24})});
+  // Signes avant-coureurs d'une brèche (GAME_BIBLE §8.6, src/breach-signs219.js) : lecture seule. `heapLoad` : charge de
+  // corps moyenne par ouvrage d'un pan menacé à partir de laquelle l'amas est signalé ; `approach` (pixels) : distance
+  // sous laquelle une abomination est dite en approche du pan ; `cracks` : traits de fissure par ouvrage, au plus.
+  C.BreachSigns219Rules=Object.freeze({version:1,heapLoad:8,approach:420,cracks:3});
+  // Abominations de région (GAME_BIBLE §3.5, src/region-abominations219.js), nouvelles campagnes seulement. Aucune n'est
+  // créée : le premier infecté d'une horde sauvage lointaine en tient lieu, avec les points de vie d'un contact ordinaire.
+  // `minDistance` (mètres) : jamais plus près de D-17 ; `hear` (mètres) : distance d'annonce en sortie.
+  // Meneuse : noyau d'une migration, désignée pour la prochaine vague menée ; abattue en région, cette vague reste ordinaire.
+  // Traîne-épave : `firstWave`, puis une nouvelle au plus `every` vagues après le dégagement de la précédente ; `block`
+  // (mètres) : rayon barré autour d'elle, `wreck` : rayon barré par l'épave au sol ; véhicule léger (santé ≤ `lightHealth`)
+  // renversé : arrêté net et `overturn` de dégâts une fois ; véhicule lourd ralenti à `heavyFactor` ; `reach` : dégagement à pied.
+  C.RegionAbominations219Rules=Object.freeze({version:1,minDistance:6000,hear:600,
+   wreck:Object.freeze({firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8})});
+  // Milieu et nature (GAME_BIBLE §7.13, « des graines qui comptent », suite), nouvelles campagnes seulement.
+  // `production` : bâtiments de production automatisée qui reprennent le facteur de récolte de leur famille de milieu
+  // (clés wood / stone / scrap de `Biome217Rules`). `nature` : par famille, facteur de CADENCE d'un geste de terrain
+  // (la durée est divisée par le facteur) — forage : cueillette et ramassage, game : préparation du gibier, fish : pêche.
+  // Les quantités, finies, ne changent pas. `deposits` : richesse des gisements de D-17, appliquée une seule fois à la
+  // fondation : quantité des gisements du type avantagé × `rich`, du type contraint × `poor` (bois, pierre, ferraille
+  // seulement). Aucun gisement créé, déplacé ni retiré ; la génération ne change pas.
+  C.BiomeNature219Rules=Object.freeze({version:1,
+   production:Object.freeze({wood:Object.freeze(['lumber']),stone:Object.freeze(['quarry','cementWorks']),scrap:Object.freeze(['scrapyard','recyclingPlant'])}),
+   nature:Object.freeze({forest:Object.freeze({forage:1.2,fish:.9}),farmland:Object.freeze({game:1.15,forage:.9}),wetland:Object.freeze({fish:1.2,game:.9}),
+    highland:Object.freeze({game:1.15,fish:.85}),brownfield:Object.freeze({fish:1.1,forage:.85})}),
+   deposits:Object.freeze({rich:1.15,poor:.85})});
+  // Trouvailles des lieux remarquables (GAME_BIBLE §7.13, récompenses autres que des ressources), nouvelles campagnes
+  // seulement. Un lieu remarquable sur `every` (hachage de la graine et de l'identifiant) porte, en plus de son lot, une
+  // trouvaille prise sur place, à `claimReach` mètres, une fois le nid vidé. `kinds` : les deux trouvailles possibles par
+  // genre de lieu. plan : chaque pose du bâtiment rend la part `refund` de son prix. piece : la prochaine tranche de grand
+  // ouvrage coûte `discount` de moins, une pièce par tranche, `max` en réserve. recruit : un spécialiste rejoint D-17 sans
+  // coût dès qu'un logement est libre. machine : le bâtiment de production s'ouvre au catalogue sans attendre son âge.
+  C.SitePrizes219Rules=Object.freeze({version:1,every:4,claimReach:12,
+   plan:Object.freeze({refund:.2,buildings:Object.freeze(['watchtower','farm','house','warehouse','generator','clinic'])}),
+   piece:Object.freeze({discount:.25,max:4}),
+   recruit:Object.freeze({kinds:Object.freeze(['medic','engineer'])}),
+   machine:Object.freeze({ahead:2,buildings:Object.freeze(['lumber','scrapyard','quarry','refinery','ammoFactory'])}),
+   kinds:Object.freeze({water:Object.freeze(['piece','plan']),hospital:Object.freeze(['recruit','plan']),barracks:Object.freeze(['recruit','plan']),
+    fuel:Object.freeze(['machine','piece']),silo:Object.freeze(['plan','machine']),station:Object.freeze(['machine','piece']),dam:Object.freeze(['piece','machine']),
+    transmitter:Object.freeze(['plan','recruit']),power:Object.freeze(['machine','piece'])})});
+  // Lieux singuliers (GAME_BIBLE §7.13, rang « singulier »), nouvelles campagnes seulement. `min` à `max` lieux DÉJÀ générés
+  // par région, choisis par hachage : à `homeClearance` mètres au moins de D-17, espacés de `spacing`, emprise d'au moins
+  // `minArea` m², jamais un lieu remarquable. Vu de loin à `sight`, repéré en sortie à `spot`, décision prise sur place à
+  // `reach` mètres, une seule fois. `places` : table PROVISOIRE (textes à fournir) — nom, lien (récit ou faction), trace,
+  // rencontre, et une décision à deux issues ; `effect` : moral de la cité et, au plus, un lot chargé dans le sac.
+  C.Singular219Rules=(()=>{
+   const o=(id,label,result,morale,carry)=>Object.freeze({id,label,result,effect:Object.freeze({morale,carry:carry?Object.freeze({resource:carry[0],amount:carry[1]}):null})});
+   const p=(id,name,link,trace,encounter,question,a,b)=>Object.freeze({id,name,link,trace,encounter,question,options:Object.freeze([a,b])});
+   return Object.freeze({version:1,min:3,max:5,homeClearance:3000,spacing:4000,minArea:200,maxGeneration:8,sight:2500,spot:600,reach:12,
+    places:Object.freeze({provisoire:true,list:Object.freeze([
+     p('registre','Le Registre','recit','Des centaines de noms à la craie, datés des premières semaines. Les derniers sont rayés d’une autre main.',
+      'Sous la dernière colonne, une caisse de rations scellée : « pour ceux qui reviendront ».','Que faire de la caisse ?',
+      o('a','Emporter la caisse','La caisse est dans le sac. Personne ne reviendra la chercher ; on le saura à D-17.',-3,['food',10]),
+      o('b','La laisser et inscrire D-17','Le nom de D-17 est au mur, sous les autres. La caisse reste scellée.',4,null)),
+     p('infirmerie','L’Infirmerie de fortune','recit','Des lits de camp alignés, des fiches de soin tenues jusqu’au bout, puis plus rien.',
+      'Une armoire fermée d’un fil de fer : les médicaments triés pour des malades qui ne sont plus là.','Que faire de l’armoire ?',
+      o('a','Vider l’armoire','Les boîtes sont dans le sac. Les fiches restent sur les lits.',-2,['medicine',8]),
+      o('b','Refermer et marquer le lieu','L’armoire est refermée, le lieu marqué pour qui passera après.',3,null)),
+     p('relais-muet','Le Relais muet','relais','Sous le toit, un poste des Relais, antenne debout, carnet d’écoute ouvert à la dernière page.',
+      'Le groupe électrogène a encore du carburant. Le poste pourrait reprendre sa veille.','Que faire du poste ?',
+      o('a','Siphonner le groupe','Le carburant est dans le sac. Le poste ne parlera plus.',-3,['fuel',10]),
+      o('b','Remettre le poste en veille','La porteuse repart. Quelqu’un, quelque part, entendra que le relais tient.',4,null)),
+     p('peage','Le Péage des Rouleurs','rouleurs','Devant l’entrée, une chicane de carcasses, des douilles, un tableau de comptes à la peinture.',
+      'Derrière la chicane, une cache de munitions que personne n’est revenu prendre.','Que faire de la cache ?',
+      o('a','Prendre les munitions','Les caisses sont dans le sac. Le tableau de comptes reste au mur.',-2,['ammo',12]),
+      o('b','Laisser la cache et relever le tableau','La cache reste. Le tableau, recopié, dit où ils passaient.',3,null)),
+     p('salle','La Salle des enfants','recit','Une salle barricadée de l’intérieur. Au mur, un tour de garde écrit d’une main d’enfant.',
+      'Dans des cartables, des provisions rangées par prénom.','Que faire des cartables ?',
+      o('a','Rassembler les provisions','Les provisions sont dans le sac. Les prénoms restent sur les cartables.',-4,['food',8]),
+      o('b','Laisser la salle comme elle est','La porte est refermée. On racontera la salle à D-17.',4,null)),
+     p('poste','Le Dernier poste','recit','Un barrage de sacs de sable tenu longtemps : les impacts sont tous du même côté.',
+      'Une radio de campagne démontée, ses pièces rangées sous une bâche.','Que faire du poste ?',
+      o('a','Démonter ce qui sert','La ferraille utile est dans le sac.',-2,['scrap',12]),
+      o('b','Relever les positions','Les positions sont relevées : on saura comment ils ont tenu.',3,null)),
+     p('listes','Le Mur des listes','recit','Des listes épinglées du sol au plafond : qui cherche qui, et où l’attendre.',
+      'Une boîte pleine de médicaments déposés en échange d’une nouvelle.','Que faire de la boîte ?',
+      o('a','Prendre les médicaments','Les médicaments sont dans le sac. Les listes ne recevront plus de réponse.',-4,['medicine',10]),
+      o('b','Épingler la position de D-17','La position de D-17 est épinglée en haut du mur.',4,null)),
+     p('citerne','La Citerne des convois','rouleurs','Dans la cour, un camion-citerne calé sur ses jantes, cerclé de traces de pneus anciennes.',
+      'Il reste un fond de cuve, et un mot : « servez-vous, laissez-en ».','Que faire du fond de cuve ?',
+      o('a','Tout prendre','Le fond de cuve est dans le sac. Le mot reste sous l’essuie-glace.',-3,['fuel',12]),
+      o('b','En laisser comme demandé','Le fond de cuve reste, le mot aussi.',3,null))])})});})();
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

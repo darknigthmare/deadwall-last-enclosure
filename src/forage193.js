@@ -85,7 +85,7 @@ function install(g){
   if(danger())return fail('Écartez les infectés avant de vous baisser.');
   if(g.player.stamina<R.staminaCost)return fail('Reprenez votre souffle avant de ramasser.');
   if(bagFree()+1e-7<q.amount)return fail('Le lot doit tenir dans le sac ; rapportez votre chargement au dépôt.');
-  return{ok:true,id:q.id,species:q.species,name:q.name,resource:q.resource,amount:q.amount,seconds:q.seconds,x:q.x,y:q.y,cost:{}};
+  return{ok:true,id:q.id,species:q.species,name:q.name,resource:q.resource,amount:q.amount,seconds:q.seconds/(g.biomeNature219?.factor('forage')??1),x:q.x,y:q.y,cost:{}};
  }
  function cancel(reason='Cueillette interrompue : aucun lot ni coût accordé.') {if(!task)return false;task=null;message=reason;return true;}
  function damageReceived(){return cancel('Blessure : cueillette interrompue sans gain.');}
@@ -104,7 +104,7 @@ function install(g){
  function actions(){
   if(!state.enabled){const q=activationQuote();return[{id:'activate',label:'Préparer le carnet — 4 rations du sac',disabled:!q.ok,reason:q.reason||'Activation définitive ; aucune redistribution du monde.',close:false,run:activate}];}
   if(task)return[{id:'cancel',label:'Interrompre la cueillette',close:false,run:()=>({ok:cancel()})}];
-  return visible().sort((a,b)=>Math.hypot(a.x-pos().x,a.y-pos().y)-Math.hypot(b.x-pos().x,b.y-pos().y)||a.id.localeCompare(b.id)).slice(0,R.actionLimit).map(q=>{const offer=quote(q.id);return{id:'gather:'+q.id,label:'Ramasser : '+q.name,description:q.amount+' '+C.RESOURCE_META[q.resource].label.toLowerCase()+' · '+q.seconds+' s · lot fini dans le sac.',disabled:!offer.ok,reason:offer.reason||'',close:true,run:()=>begin(q.id)};});
+  return visible().sort((a,b)=>Math.hypot(a.x-pos().x,a.y-pos().y)-Math.hypot(b.x-pos().x,b.y-pos().y)||a.id.localeCompare(b.id)).slice(0,R.actionLimit).map(q=>{const offer=quote(q.id);return{id:'gather:'+q.id,label:'Ramasser : '+q.name,description:q.amount+' '+C.RESOURCE_META[q.resource].label.toLowerCase()+' · '+Math.round(q.seconds/(g.biomeNature219?.factor('forage')??1)*10)/10+' s · lot fini dans le sac.',disabled:!offer.ok,reason:offer.reason||'',close:true,run:()=>begin(q.id)};});
  }
  const api=Object.freeze({activate,activationQuote,begin,quote,cancel,damageReceived,step,visible,presentation,active:()=>state.enabled,busy:()=>!!task,overview,actions,snapshot:()=>copy(state)});g.forage193=api;
  g.expansions.register({id:'forage193',title:'Cueillette & ramassage',overview,actions,busy:api.busy,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);spent=new Set(state.harvested);task=null;message='';displayCache=null;},reset:()=>{state={...initial(),enabled:true};spent=new Set();task=null;message='';displayCache=null;}});
