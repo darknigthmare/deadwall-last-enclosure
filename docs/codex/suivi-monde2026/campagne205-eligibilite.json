@@ -127,8 +127,8 @@
     },
     {
       "path": "src/biome-nature219.js",
-      "bytes": 9144,
-      "sha256": "48555bde3eeb5965836af6b24f5dcb1724c27dc21db83f3d234ea14eda600ed9"
+      "bytes": 12237,
+      "sha256": "008231ebac4bf86866bd94330eb1f7287f8a29054cc8c983af4f7ff49be97d4a"
     },
     {
       "path": "src/biome-population165.js",
@@ -782,8 +782,8 @@
     },
     {
       "path": "src/frontier-world.js",
-      "bytes": 55876,
-      "sha256": "31d4bef656297f57fb37466fc664cd16bb458dc32679ae0f3fc3d1a681a2f71e"
+      "bytes": 59656,
+      "sha256": "925a0cae7d75425d8738dcf5f90a3b23640dd95f561fa48b2054bbc0336359af"
     },
     {
       "path": "src/frontier.js",
@@ -1539,8 +1539,8 @@
     },
     {
       "path": "src/biome-nature219.js",
-      "bytes": 9144,
-      "sha256": "48555bde3eeb5965836af6b24f5dcb1724c27dc21db83f3d234ea14eda600ed9"
+      "bytes": 12237,
+      "sha256": "008231ebac4bf86866bd94330eb1f7287f8a29054cc8c983af4f7ff49be97d4a"
     },
     {
       "path": "src/biome-population165.js",
@@ -2194,8 +2194,8 @@
     },
     {
       "path": "src/frontier-world.js",
-      "bytes": 55876,
-      "sha256": "31d4bef656297f57fb37466fc664cd16bb458dc32679ae0f3fc3d1a681a2f71e"
+      "bytes": 59656,
+      "sha256": "925a0cae7d75425d8738dcf5f90a3b23640dd95f561fa48b2054bbc0336359af"
     },
     {
       "path": "src/frontier.js",
