@@ -634,7 +634,7 @@ Eau de cité, suite (`C.CityWater219Rules`, nouvelles campagnes) : `care.perSeco
 **Abominations de région** (`C.RegionAbominations219Rules`) : `minDistance` 6000 m ; `hear` 600 m ; Traîne-épave : `firstWave` 10, `every` 6, `block` 14 m, `wreck` 6 m, `lightHealth` 130, `overturn` 20, `heavyFactor` 0,35, `reach` 8 m. Aucune valeur jouée.
 
 **Lieux et nature, nouvelles campagnes**
-- `C.BiomeNature219Rules` : production (`lumber`, `quarry`, `cementWorks`, `scrapyard`, `recyclingPlant`) au facteur de récolte de la famille ; nature par famille (0,85 à 1,2 sur la cadence) ; gisements riches ×1,15, pauvres ×0,85.
+- `C.BiomeNature219Rules` : production (`lumber`, `quarry`, `cementWorks`, `scrapyard`, `recyclingPlant`) au facteur de récolte de la famille ; nature par famille (0,85 à 1,2 sur la cadence) ; gisements riches ×1,15, pauvres ×0,85, hors petits décors (souches, gravats), posés à la fondation et jamais en cours de partie.
 - `C.SitePrizes219Rules` : `every` 4 (9 à 12 trouvailles par région sur quatre graines) ; plan `refund` 0,2 ; pièce `discount` 0,25, `max` 4 ; recrue `medic` ou `engineer` ; cinq machines, `ahead` 2 (deux âges d'avance au plus).
 - `C.Singular219Rules` : 3 à 5 lieux, `homeClearance` 3 000 m, `spacing` 4 000 m, `spot` 600 m, `reach` 12 m ; moral ±2 à ±4, lot de 8 à 12 unités.
 Risques : recrue sans atelier ; −15 % de gisement cumulé avec la cadence −15 %.

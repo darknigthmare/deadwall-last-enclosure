@@ -1983,7 +1983,7 @@ littorale. Sur les huit graines de référence, quatre tombent en forêt.
 | Hauteurs pierreuses | Préparation du gibier +15 % | Pêche −15 % |
 | Friche urbaine | Pêche +10 % | Cueillette −15 % |
 
-- **Gisements de D-17 [DÉCISION du 5 décembre 2026 : ±15 %]** : une seule fois, à la fondation, la quantité des gisements du type avantagé monte de 15 % et celle du type contraint baisse de 15 % (bois, pierre, ferraille seulement). Aucun gisement n'est créé, déplacé ni retiré ; la génération ne change pas. La fiche de graine continue d'afficher les quantités générées.
+- **Gisements de D-17 [DÉCISION du 5 décembre 2026 : ±15 %]** : une seule fois, à la fondation, la quantité des gisements du type avantagé monte de 15 % et celle du type contraint baisse de 15 % (bois, pierre, ferraille seulement). Aucun gisement n'est créé, déplacé ni retiré ; la génération ne change pas. La fiche de graine continue d'afficher les quantités générées. L'ajustement est posé à la fondation de la campagne, avant tout pas de simulation : la famille est relevée par une sonde des milieux (`biomeProbe`, même relevé que `biome217`, sans construire la région). Les petits décors récoltables (souches, gravats) gardent la quantité de la graine. Une sauvegarde de fondation écrite avant ce correctif reçoit la richesse à sa reprise ; aucun pas de simulation ne modifie la quantité d'un gisement.
 
 Réserves : jamais joué en partie réelle. Le **placement** des gisements ne varie toujours pas ; seule leur quantité change. Le facteur de nature vaut pour toute la région.
 
