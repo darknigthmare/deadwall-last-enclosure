@@ -60,4 +60,4 @@ animations réduites figent l'eau et coupent les impacts et les sillages. Le mas
 ## Contrôle
 
 `tests/water-surface219.test.cjs`. Captures : `node scripts/capture-water219.mjs <port> <dossier> [scènes…]`.
-Parcours : nouvelle campagne standard, sortir par une porte, suivre la rivière au sud de D-17 jusqu'à un pont.
+Parcours : nouvelle campagne standard, sortir par une porte, marcher 430 m vers le nord jusqu'au pont de la rivière (graine 17117).

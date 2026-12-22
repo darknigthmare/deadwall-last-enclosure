@@ -186,7 +186,7 @@
  // Ce que l'eau absorbe et ce qu'elle diffuse, de l'eau claire du large à l'eau chargée des mares.
  vec3 absorb(float turbid){return mix(vec3(.46,.12,.09),vec3(1.05,.70,.95),turbid);}
  vec3 scatter(float turbid,float swell){return mix(mix(vec3(.012,.050,.052),vec3(.038,.050,.024),smoothstep(.15,.8,turbid)),vec3(.006,.050,.072),smoothstep(.7,1.,swell));}
- vec3 bottom(vec2 p,float turbid,float swell){float g=nz(p,190.)*.55+nz(p.yx,730.)*.45,stones=smoothstep(.66,.74,nz(p,1311.))*(1.-smoothstep(.5,.9,swell));return mix(vec3(.125,.103,.060),vec3(.40,.335,.215),smoothstep(.4,.95,swell))*(.4+1.15*g)*mix(1.15,.8,turbid)*(1.+stones*.55);}
+ vec3 bottom(vec2 p,float turbid,float swell){float g=nz(p,190.)*.55+nz(p.yx,730.)*.45,stones=smoothstep(.62,.68,nz(p,1310.)*.5+nz(p.yx,410.)*.5)*(1.-smoothstep(.5,.9,swell));return mix(vec3(.125,.103,.060),vec3(.40,.335,.215),smoothstep(.4,.95,swell))*(.4+1.15*g)*mix(1.15,.8,turbid)*(1.+stones*.55);}
  // Caustiques : réseau de lumière replié sur lui-même, vif sous peu d'eau.
  float caustic(vec2 p,float depth){vec2 q=mod(p*640./WRAP*6.28318,6.28318)-250.,i=q;float c=1.;for(int n=0;n<4;n++){float t=lightClock*(1.-3.5/float(n+1));i=q+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));c+=1./length(vec2(q.x*.005/sin(i.x+t),q.y*.005/cos(i.y+t)));}
   c=1.17-pow(c*.25,1.4);return clamp(pow(abs(c),8.),0.,1.4)*exp(-depth*.75)*smoothstep(.02,.22,depth);}
@@ -213,7 +213,7 @@
   float w=shoreWidth(swell)*beach,out0=-d/w,sea=smoothstep(.6,.95,swell),g=nz(p,97.)*.6+nz(p.yx,415.)*.4,fine=nz(p,1700.),reach=out0+(g-.5)*1.5+(fine-.5)*.7;
   float a=1.-smoothstep(.40,1.0,reach);float lap=.30+.55*sea*(.5+.5*sin(surf*6.283))+.8*(g-.3),damp=1.-smoothstep(lap*.5,lap+.35*sea+.25,-d);
   vec3 dry=mix(vec3(.205,.172,.105),vec3(.46,.375,.245),sea)*(.72+.56*g)*(.86+.28*fine);float ripple=sea*(nz(p*vec2(1.,.35),620.)-.5)*.16;dry*=1.+ripple;
-  float stone=smoothstep(.70,.76,nz(p.yx,1530.))*(1.-sea*.8)*smoothstep(.95,.3,out0);dry=mix(dry,vec3(.30,.29,.25)*(.6+.8*fine),stone*.6);dry*=mix(1.,.62,wet);
+  float stone=smoothstep(.64,.69,nz(p.yx,1210.)*.5+nz(p,370.)*.5)*(1.-sea*.8)*smoothstep(.95,.3,out0);dry=mix(dry,vec3(.30,.29,.25)*(.6+.8*fine),stone*.6);dry*=mix(1.,.62,wet);
   return vec4(dry*mix(1.,.58,damp),a);}
  void main(){
   vec2 u=(at/field.x+.5)/field.y,p=at+base;vec4 a=texture2D(shoreA,u),b=texture2D(shoreB,u);if(b.a<.5)discard;
