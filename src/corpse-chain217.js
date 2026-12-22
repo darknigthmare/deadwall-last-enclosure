@@ -232,7 +232,7 @@
   // Pendant l'assaut, ce que la maladie compte vraiment.
   const siegeText=()=>settling()?' · pendant l’assaut, la maladie n’en compte que '+whole(counted())+' : les corps au pied des murs pour '+Math.round(S.siegeWalls*100)+' %':'';
   function overview(){
-   if(!active())return{summary:'Cette campagne ne suit pas la filière des corps : elle vient avec les campagnes commencées après son arrivée. Les corps déblayés disparaissent comme avant.',rows:[{label:'Filière des corps',value:'Non suivie'}]};
+   if(!active())return{summary:'Cette campagne ne suit pas la filière des corps : elle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ». Les corps déblayés disparaissent comme avant.',rows:[{label:'Filière des corps',value:'Non suivie'}]};
    if(!open())return{summary:'La cité est encore assez petite pour enterrer ses morts sans y penser. La filière des corps viendra à l’âge '+START+'.',rows:[{label:'Filière des corps',value:'Aucune avant l’âge '+START}]};
    const s=stage(state.exposure),load=left(),cap=limit(),dose=clinic()?S.medicine.clinic:S.medicine.plain;
    const summary=s===6?'Maladie : les plus fragiles meurent tant que les corps restent là.':s===5?'Maladie : des habitants sont malades. Il y aura des morts si les corps ne sont pas traités.':s===4?'Maladie : des habitants tombent malades, un à la fois.'

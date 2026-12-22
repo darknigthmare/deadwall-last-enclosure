@@ -6,7 +6,7 @@
    - wood / stone / scrap : cadence de récolte des gisements de D-17, à la main et par les ouvriers ;
    - farm : nourriture produite par les fermes protégées ;
    - rain : pluie recueillie par les citernes.
-   Une campagne commencée avant cette règle garde tous ses facteurs à 1, sans activation possible. Ce module ne crée
+   Une campagne commencée avant cette règle garde tous ses facteurs à 1, sauf décision du joueur (src/campaign-renewal219.js). Ce module ne crée
    aucun stock, ne touche ni points de vie ni dégâts et ne tire aucun hasard. */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.Biome217Rules,F=R.families,IDS=Object.keys(F);
@@ -88,7 +88,7 @@
    if(p.family)g.notify?.('Milieu de la cité : '+p.name+'. Avantage : '+p.bonus.text+'. Contrainte : '+p.malus.text+'.');
   }
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : le milieu de D-17 reste un décor, tous ses rendements sont inchangés. Elle ne s’active pas en cours de campagne.',
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : le milieu de D-17 reste un décor, tous ses rendements sont inchangés. Elle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',
     rows:[{label:'Milieu',value:'Sans effet'},{label:'Avantage',value:'Aucun'},{label:'Contrainte',value:'Aucune'}]};
    const p=profile();
    if(!p.family)return{summary:state.family===null?'Le milieu de la cité sera relevé à la première sortie de la région.':'Cette région n’a pas de milieu marqué autour de D-17 : aucun rendement n’est modifié.',

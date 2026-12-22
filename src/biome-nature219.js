@@ -8,7 +8,8 @@
    - gisements de D-17 : une seule fois, à la fondation (avant tout pas de simulation), la quantité des gisements du type avantagé monte et celle du
      type contraint baisse. Aucun gisement n'est créé, déplacé ni retiré : la génération et ses flux sont intacts.
    Ce module lit la famille chez biome217 et n'y écrit rien. Une campagne commencée avant cette règle garde tous ses
-   facteurs à 1 et ses gisements tels quels, sans activation possible. */
+   facteurs à 1 et ses gisements tels quels, sauf décision du joueur ;
+   les gisements, eux, restent alors tels quels (src/campaign-renewal219.js). */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.BiomeNature219Rules,F=C.Biome217Rules.families;
  const KEYS=['version','active','deposits'],NEUTRAL='neutral',DEPOSITS=Object.keys(R.production),GESTURES=['forage','game','fish'];
@@ -114,7 +115,7 @@
   const capital=s=>s.charAt(0).toUpperCase()+s.slice(1);
   const join=list=>list.length?capital(list.map(e=>e.text).join(', '))+'.':'Sans effet.';
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : le milieu de D-17 ne pèse ni sur la production, ni sur la nature, ni sur les gisements. Elle ne s’active pas en cours de campagne.',
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : le milieu de D-17 ne pèse ni sur la production, ni sur la nature, ni sur les gisements. Elle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',
     rows:[{label:'Production',value:'Sans effet.'},{label:'Nature',value:'Sans effet.'},{label:'Gisements',value:'Inchangés.'}]};
    const f=shown(),d=describe(f),rich=known(state.deposits)?describe(state.deposits).deposits:[];
    if(!f)return{summary:state.deposits===NEUTRAL?'Cette région n’a pas de milieu marqué autour de D-17 : rien n’est modifié.':'Le milieu de la cité n’est pas encore relevé : ses effets suivront.',

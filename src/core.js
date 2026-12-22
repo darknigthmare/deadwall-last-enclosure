@@ -4218,6 +4218,17 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    low:Object.freeze({defenders:2,ammo:40,food:15}),
    roam:Object.freeze({startAge:4,waves:1,distance:1100,slow:2}),death:Object.freeze({morale:25}),
    estimate:Object.freeze({hit:.5,fight:60,calm:60,waves:5})});
+  // Nouveautés ouvertes aux campagnes plus anciennes (src/campaign-renewal219.js, docs/CAMPAIGN_RENEWAL_219.md). Un module se place
+  // après ceux dont il dépend. `closed` : jamais ouvert en cours de campagne ; `option` : absent aussi d'une campagne neuve ordinaire.
+  C.CampaignRenewal219Rules=(()=>{const lot=(id,...modules)=>Object.freeze({id,modules:Object.freeze(modules)});return Object.freeze({version:1,
+   lots:Object.freeze([
+    lot('city','balance217','cityWater215','cityWater219','unitRemains218','corpseChain217','cityLaws217','cityLaws219','citizens218','companionWounds219','ageGoals218'),
+    lot('defense','earthworks217','groundworks219','breach217','cityRadio217','districtCommand219','sectors219','lastStand219'),
+    lot('horde','abominations217','abominationsSiege217','giantRoles219','regionAbominations219','tide219','hordeMass219'),
+    lot('region','weather193','seasons219','biome217','biomeNature219','singular219','outposts217','roads219'),
+    lot('living','factions217','factions219','factionCombat219'),
+    lot('works','greatWorks217','greatWorks219')]),
+   closed:Object.freeze([lot('sites','remarkable217','sitePrizes219'),lot('deposits','biomeNature219'),Object.freeze({...lot('openworld','openworld217','openlife217','openlife218','quarterDecor218'),option:true})])});})();
   // Masses agrégées (GAME_BIBLE §8.6, src/horde-mass219.js), nouvelles campagnes seulement. Non éprouvé en partie réelle.
   // Emprise : `area` m² par corps, `aspect` largeur sur profondeur, `width` m au plus. Marche à `speed` m/s, s'arrête à `standoff` m
   // d'un ouvrage et à `core` m du centre de la carte. `spill` : secondes entre deux infectés déversés. `push` : dégâts par seconde

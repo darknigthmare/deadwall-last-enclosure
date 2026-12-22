@@ -443,7 +443,7 @@
    const rows=[{label:'Radio',value:SPEAKER+' transmet les faits de D-17 pendant vos sorties : front, brèche, secteur perdu, mur menacé, amas de corps, eau, moral, centre, munitions. '+(g.outposts217?.active?.()?'Portée : '+C.Outposts217Rules.radio.range+' m autour de D-17 et de chaque avant-poste ; au-delà, silence. Selon son rang, un avant-poste porte plus loin ('+C.Outposts217Rules.ranks.map(r=>r.name+' '+r.radio+' m').join(', ')+').':'Portée non limitée pour l’instant.')},
     {label:'Dernier message',value:last?line(last):'Aucun.'},
     {label:'Journal',value:many(log.length,'message','messages')+' sur '+R.journal+' gardés'+(s.active?', sauvegardés avec la campagne.':', non sauvegardés.')}];
-   if(!s.active)return{summary:'Cette campagne a commencé avant les consignes d’absence : la radio transmet, mais la cité ne donne aucun ordre sans vous. Les consignes ne s’activent pas en cours de campagne.',
+   if(!s.active)return{summary:'Cette campagne a commencé avant les consignes d’absence : la radio transmet, mais la cité ne donne aucun ordre sans vous. Les consignes ne s’activent pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',
     rows:[...rows,{label:'Consigne',value:'Sans objet.'}]};
    return{summary:'Avant de sortir, fixez une consigne. La cité l’applique seule par les ordres de repli existants ; elle n’improvise pas.',rows:[...rows,
     {label:'Consigne',value:ORDER_NAMES[s.order]+(s.ours?' · appliquée, repli en cours':s.applied!==null&&s.applied===g.wave?' · déjà appliquée à cette vague':'')},

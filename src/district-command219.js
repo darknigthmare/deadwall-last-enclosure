@@ -325,7 +325,7 @@
    return(s.lead?'responsable : '+leadName(s.lead)+' · priorité '+LEVELS[s.priority]:'sans responsable')+(held.length?' · garnison '+held.join(', '):'')+' · réserve '+(bag||'vide')+(closed(rank)?'':' · enceinte ouverte, commandement suspendu');
   }
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant les districts commandés. La règle ne s’active pas en cours de campagne.',rows:[{label:'Districts commandés',value:'Sans objet.'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant les districts commandés. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Districts commandés',value:'Sans objet.'}]};
    if(!open())return{summary:'Une enceinte fermée devient un district à commander à partir de l’âge '+C.tierLabel(R.startAge)+'.',rows:[{label:'Districts commandés',value:'Aucun avant cet âge.'}]};
    const list=rings().filter(r=>valid(r.rank)),ranks=commandedRanks(),rows=[
     {label:'Règle',value:'Un district demande une enceinte réellement fermée et un responsable, compagnon ou figure nommée. Un compagnon en poste ne sort plus ; il tombe si son côté est perdu.'},

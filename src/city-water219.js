@@ -155,7 +155,7 @@
    return{...parts,water:all.reduce((n,p)=>n+p.water,0),capacity:all.reduce((n,p)=>n+p.capacity,0)};
   }
   function overview(){
-   if(!active())return{summary:'Cette campagne garde l’eau de cité de sa création : ni puits, ni usages des soins et des cultures.',rows:[{label:'Suite de l’eau',value:'Non suivie'}]};
+   if(!active())return{summary:'Cette campagne garde l’eau de cité de sa création : ni puits, ni usages des soins et des cultures. Ils ne s’activent pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Suite de l’eau',value:'Non suivie'}]};
    const a=account(),part=p=>amount(p.water)+' / '+amount(p.capacity),cap=wellCap(age()),n=needs(),f=factors();
    const people=needed()?(g.population||0)*W.perPersonSecond*law():0;
    const rows=[

@@ -139,7 +139,7 @@
    return v.name+' · '+v.bearing+' '+metres(v.distance)+' · lié à : '+LINKS[e.place.link]+'. '+e.place.trace+(choice?' Décision prise : '+choice.label.toLowerCase()+'. '+choice.result:' Une décision reste à prendre sur place.');
   }
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : sa région n’a aucun lieu singulier. La règle ne s’active pas en cours de campagne.',rows:[{label:'Lieux singuliers',value:'Sans objet.'}]};
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : sa région n’a aucun lieu singulier. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Lieux singuliers',value:'Sans objet.'}]};
    const ready=g.frontier?.worldReady?.()===true,all=ready?list():[];
    const rows=[{label:'Lieux singuliers',value:ready?all.filter(v=>v.sighted).length+' repérés sur '+all.length+' dans la région · '+all.filter(v=>v.decided).length+' décisions prises.':'La région n’est pas encore relevée.'}];
    for(const v of all.filter(v=>v.sighted||v.far))rows.push({label:v.title||'Lieu singulier',value:card(entry(v.id),v)});

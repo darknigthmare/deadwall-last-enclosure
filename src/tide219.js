@@ -140,7 +140,7 @@
    return'Repérée'+(s.by==='outpost'?' par un avant-poste':'')+(b?' '+b.where+' de D-17, à '+b.text:' au '+NAMES[s.side])+'.'+(aligned()?' La vague '+s.wave+' frappera d’abord '+BY[s.side]+'.':' Le côté de l’assaut dépend '+(g.world?.terrain217?.sides?'du terrain.':'de la Meneuse.'))+(s.cut?' Entamée : '+contacts(s.cut)+' de moins.':'');
   }
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : le préavis reste celui du moteur. La règle ne s’active pas en cours de campagne.',rows:[{label:'Préavis',value:'Sans objet.'},{label:'Migration',value:'Sans objet.'}]};
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : le préavis reste celui du moteur. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Préavis',value:'Sans objet.'},{label:'Migration',value:'Sans objet.'}]};
    const q=sources(),w=warning(),factor=g.seasons219?.warningFactor?.()??1;
    return{summary:'Le temps entre le signal et l’assaut se gagne : ceux qui veillent voient venir la horde. Une migration de la région porte chaque vague ; on peut la repérer et l’entamer avant qu’elle n’arrive.',rows:[
     {label:'Préavis gagné',value:w&&g.phase!=='calm'?'+'+number(w.gain)+' s pour cette vague.':q.seconds?'+'+number(q.seconds*factor)+' s au prochain signal ('+detail(q)+')'+(factor===1?'.':', saison comprise.'):'Rien pour l’instant : personne ne veille.'},

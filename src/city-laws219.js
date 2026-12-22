@@ -260,7 +260,7 @@
     justice:t.executed&&many(t.executed,'exécuté','exécutés'),deathWatch:t.watched&&many(t.watched,'mort veillé','morts veillés')}[id]||'';
   }
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant ces lois : elles ne s’activent pas en cours de campagne.',rows:[{label:'Lois dures',value:'Sans objet.'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant ces lois : elles ne s’activent pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Lois dures',value:'Sans objet.'}]};
    if(!open())return{summary:'Ces lois viendront avec les autres, à l’âge '+C.tierLabel(L.startAge)+'.',rows:[{label:'Lois dures',value:'Aucune pour l’instant.'}]};
    const rows=[{label:'Lois engagées',value:(engaged(state)+g.cityLaws217.engaged())+' / '+g.cityLaws217.cap()+' à cet âge, toutes lois comprises.'}];
    for(const id of IDS){const paid=cost(id);rows.push({label:NAMES[id],value:status(id)+' — Effet : '+TERMS[id].effect+'. Prix : '+TERMS[id].price+'.'+(paid?' Déjà payé : '+paid+'.':'')});}

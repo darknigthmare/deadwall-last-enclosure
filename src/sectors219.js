@@ -227,7 +227,7 @@
   const doneText=steps=>steps.map(s=>(s.done?'fait':'à faire')+' : '+s.label.toLowerCase()).join(', ');
   const nightText=n=>'Vague '+n.wave+' : '+(n.lost.length?'perte de '+n.lost.map(the).join(', '):'aucun secteur perdu')+(n.retaken.length?' ; reprise de '+n.retaken.map(the).join(', '):'')+'.';
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant la règle des secteurs : l’état des côtés reste un constat. La règle ne s’active pas en cours de campagne.',rows:[{label:'Secteurs',value:'Sans objet.'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant la règle des secteurs : l’état des côtés reste un constat. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Secteurs',value:'Sans objet.'}]};
    const rows=[{label:'Perte',value:'Dès deux enceintes : '+R.loss.infected+' infectés ou plus dans un secteur, plus nombreux que ses défenseurs, pendant '+R.loss.seconds+' s. Il ne produit plus, ne loge plus, ne stocke plus ; sa signature reste. Ses structures se dégradent jusqu’à '+percent(R.loss.floor)+' au pire, sans disparaître.'},
     {label:'Sacrifice',value:'À partir de l’âge '+C.tierLabel(R.sacrifice.startAge)+', à donner avant la perte : '+percent(R.sacrifice.saved)+' des stocks du secteur et toute sa réserve sauvés, dégradation deux fois plus lente, arrêtée à '+percent(R.sacrifice.floor)+'.'},
     {label:'Reconquête',value:'Isoler : refermer la ligne. Nettoyer : éliminer ceux qui sont restés. Rétablir : au jour, repli levé. Le secteur isolé cesse de se dégrader.'}];

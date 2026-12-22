@@ -187,7 +187,7 @@
    return'Épave dégagée à la vague '+w.done+'. Pas d’autre Traîne-épave avant la vague '+(w.done+W.every)+'.';
   }
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : aucune abomination ne rôde en région. La règle ne s’active pas en cours de campagne.',rows:[
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : aucune abomination ne rôde en région. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[
     {label:'Meneuse de région',value:'Sans objet.'},{label:'Traîne-épave de région',value:'Sans objet.'}]};
    const km=(R.minDistance/1000).toLocaleString('fr-FR');
    return{summary:'Deux abominations rôdent parfois en région, au milieu d’une horde sauvage, jamais à moins de '+km+' km de D-17. On les voit et on les entend de loin : on choisit de les affronter. Elles ont les points de vie d’un infecté ordinaire ; ce qui les entoure est le danger.',rows:[

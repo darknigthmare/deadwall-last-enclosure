@@ -372,7 +372,7 @@
    return out.sort((a,b)=>a.d-b.d||(a.p.id<b.p.id?-1:1)).slice(0,OFFERS).map(c=>c.p);
   }
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : elle n’a ni avant-poste, ni route gardée, ni convoi. La règle ne s’active pas en cours de campagne.',
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : elle n’a ni avant-poste, ni route gardée, ni convoi. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',
     rows:[{label:'Avant-postes',value:'Sans objet.'},{label:'Routes gardées',value:'Sans objet.'}]};
    const n=state.posts.length,rows=[{label:'Avant-postes',value:open(age())?(n?n+' tenu'+(n>1?'s':'')+' : '+n*R.garrison+' fusiliers hors de la cité, '+bagText(scale(UPKEEP,n))+' par vague.':'Aucun.')+' Pas de plafond : la limite est celle des hommes et du stock.':'Aucun avant l’âge « '+C.CITY_TIERS[R.startAge].name+' ».'}];
    if(g.frontier)for(const p of state.posts)rows.push({label:title(site(p.id)),value:line(p)});

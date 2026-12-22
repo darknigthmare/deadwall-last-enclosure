@@ -402,7 +402,7 @@
    for(const d of state.ditches){if(!dug(d))out.site++;else if(d.back!==null)out.backfill++;else if(full(d))out.full++;else out.open++;if(d.wet)out.wet++;out.bodies+=d.fill;}
    for(const b of state.banks)if(!built(b))out.bankSites++;return out;};
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant les travaux de terrain : fossé et talus n’apparaissent pas à son catalogue. La règle ne s’active pas en cours de campagne.',rows:[{label:'Fossés',value:'Sans objet.'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant les travaux de terrain : fossé et talus n’apparaissent pas à son catalogue. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Fossés',value:'Sans objet.'}]};
    const rule='Un fossé ouvert ralentit l’infecté qui le traverse (vitesse ×'+num(R.slowFactor)+') et détourne une partie de la horde. Il ne bloque aucun passage et n’inflige aucun dégât. Chaque case absorbe '+R.capacity+' corps, puis elle est comblée et n’a plus d’effet.';
    if(!unlocked())return{summary:'Les travaux de terrain viendront à l’âge '+TIER+'.',rows:[{label:'Fossés',value:'Aucun avant l’âge '+TIER},{label:'Règle',value:rule}]};
    const t=tally();

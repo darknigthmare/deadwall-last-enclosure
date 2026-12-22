@@ -144,7 +144,7 @@
   }
   const todo=s=>s.infected?'Dégagez les abords du centre : '+many(s.infected,'infecté','infectés')+' à moins de '+Math.round(R.clear/C.TILE)+' m.':'Les abords du centre sont libres : rejoignez-le.';
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant cette règle : la chute du centre met fin à la partie, même en votre absence. La règle ne s’active pas en cours de campagne.',rows:[{label:'Dernier carré',value:'Sans objet.'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant cette règle : la chute du centre met fin à la partie, même en votre absence. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Dernier carré',value:'Sans objet.'}]};
    const s=stand();
    return{summary:s?'Dernier carré. '+left(s):state.retaken!==null?'Centre repris à la vague '+state.retaken+'. La cité se reconquiert secteur par secteur.':'Si le centre tombe pendant une sortie en région, les survivants tiennent un réduit et vous attendent.',rows:[
     {label:'Dernier carré',value:'Pendant une sortie en région seulement. Le réduit est l’enceinte intérieure si elle est fermée, sinon le dépôt. Il tient tant qu’il a des défenseurs, des munitions et des vivres.'},
