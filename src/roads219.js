@@ -16,7 +16,7 @@
  const P=need('DeadwallAtlasProjection','./atlas-projection.js');
  const R=C.Roads219Rules,WEAR=R.wear,LURE=R.lure,NIGHT=R.night;
  // Réglages techniques, sans effet sur l'équilibrage : cadences de relevé (secondes de jeu), bornes de la sauvegarde.
- const SURVEY=.25,REFRESH=.5,RETRACE=3,MAX_ROADS=4096,MAX_FAR=2048,MAX_WAVE=1e6,MAX_COORD=1e7;
+ const SURVEY=.25,REFRESH=.5,RETRACE=3,STRAY=12,MAX_ROADS=4096,MAX_FAR=2048,MAX_WAVE=1e6,MAX_COORD=1e7;
  const KEYS=['version','active','seen','far','wear','halt'],HALT=['kind','id','x','y','wave','slept'],KINDS=['camp','fire','outpost','relay'];
  const FAR=/^K(?:0|-?[1-9]\d{0,6})_(?:0|-?[1-9]\d{0,6}):[\w:-]{1,40}$/;
  const STATES=Object.freeze(['unknown','known','cleared','guarded']);
@@ -124,7 +124,7 @@
   function stateAt(x,y){const near=world().nearestRoad({x,y});return near&&near.d<=near.road.width/2+R.margin?roadState(near.road):'off';}
   function nameOf(s){
    const w=world(),town=(w.towns||[]).reduce((best,t)=>{const d=Math.hypot(t.x-s.x,t.y-s.y);return !best||d<best.d?{t,d}:best;},null),h=w.home;
-   return(CLASSES[s.roadClass]||'Route')+(town?' près de '+town.t.name:'')+(h?', '+metres(Math.hypot(s.x-h.x,s.y-h.y))+' '+cap(s.x-h.x,s.y-h.y)+' de D-17':'');
+   return(CLASSES[s.roadClass]||'Route')+(town?' · '+town.t.name:'')+(h?', '+metres(Math.hypot(s.x-h.x,s.y-h.y))+' '+cap(s.x-h.x,s.y-h.y)+' de D-17':'');
   }
   const describe=s=>{const st=stateOf(s);return{id:s.id,name:nameOf(s),x:s.x,y:s.y,metres:s.metres,roadClass:s.roadClass,state:st,label:NAMES[st],share:share(s),wrecks:st==='unknown'?null:toClear(s)};};
   function counts(){const out={unknown:0,known:0,cleared:0,guarded:0};for(const s of book().sections)out[stateOf(s)]++;return out;}
@@ -236,7 +236,15 @@
    // Véhicule : le temps suit l'état des routes. À pied, l'état choisit la route, il n'accélère pas la marche.
    return{path,metres:length,seconds:(driving?best.total+start.d:length)/speed,guarded:length?guarded/length:0,gate:best.gate.name};
   }
-  function retrace(){const f=position();trace=f.active?route({x:f.x,y:f.y},f.car?.driving===true):null;return trace;}
+  function retrace(){const f=position();const driving=f.car?.driving===true,r=f.active?route({x:f.x,y:f.y},driving):null;trace=r&&{...r,driving};return trace;}
+  // Suivi du tracé (un segment de longueur nulle ne donne pas de distance, il est ignoré) : tant que le Commandant le suit, la partie parcourue est retirée ; à l'écart, il est recalculé.
+  function follow(){
+   const f=position();let best=null;
+   for(let i=1;i<trace.path.length;i++){const q=G.nearest(f,trace.path[i-1],trace.path[i]);if(q.d>=0&&(!best||q.d<best.d))best={d:q.d,i};}
+   if(!best||best.d>STRAY||trace.driving!==(f.car?.driving===true))return retrace();
+   const path=[{x:f.x,y:f.y},...trace.path.slice(best.i)];let length=0;for(let i=1;i<path.length;i++)length+=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);
+   trace={...trace,path,seconds:trace.metres>0?trace.seconds*length/trace.metres:0,metres:length};return trace;
+  }
   const traceText=t=>metres(t.metres)+(t.gate?' par l’accès '+t.gate:'')+', environ '+duration(t.seconds)+(t.guarded>0?', dont '+Math.round(t.guarded*100)+' % de route gardée':', sans route gardée');
   function recall(){
    if(!outside())return{ok:false,reason:'Le Commandant est déjà à D-17.'};
@@ -312,7 +320,7 @@
    if(!out){trace=null;clocks.survey=clocks.trace=0;stepNight(dt);clocks.refresh+=dt;if(clocks.refresh>=REFRESH){clocks.refresh=0;facts=null;warnWear();}return;}
    clocks.refresh+=dt;if(clocks.refresh>=REFRESH||!facts){clocks.refresh=0;read();warnWear();}
    clocks.survey+=dt;if(clocks.survey>=SURVEY){clocks.survey=0;survey(position());}
-   if(trace){clocks.trace+=dt;if(clocks.trace>=RETRACE){clocks.trace=0;retrace();}}
+   if(trace){clocks.trace+=dt;if(clocks.trace>=RETRACE){clocks.trace=0;follow();}}
    notice();stepNight(dt);
   }
   const update=g.update;

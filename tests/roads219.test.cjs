@@ -86,6 +86,24 @@ test('routes 219 : le cap d’une migration tourne vers D-17 le long d’une rou
   }finally{Math.random=random;}
 });
 
+// Chaîne réelle : vrai avant-poste fondé au dépôt, vraie sortie, vraie migration du registre, pas du jeu (stepGroups).
+test('routes 219 : un avant-poste réel garde sa route et une migration réelle y remonte vers D-17',()=>{
+  const g=campaign(),marks=new Set(g.remarkable217.list().map(v=>v.id)),h=g.frontier.world().home,away=q=>Math.hypot(q.x-h.x,q.y-h.y);
+  const p=g.frontier.world().pois.filter(q=>q.occupation==='infected'&&!marks.has(q.id)&&g.frontier.world().threatCount(q)>0&&away(q)>L.stop+1200).sort((a,b)=>away(a)-away(b))[0];
+  const d=g.serialize(),age=C.Outposts217Rules.startAge;d.urban.peakScore=Math.max(d.urban.peakScore,C.CITY_TIERS[age].requiredScore);d.urban.progression151={version:1,age};
+  d.frontier.seen.push(p.id);for(let i=0;i<g.frontier.world().threatCount(p);i++)d.frontier.enemies[p.id+':e'+i]=0;d.frontier.kills=Object.keys(d.frontier.enemies).length;
+  assert.equal(g.restoreSave(d),true);g.refreshMetrics(true);
+  const core=g.core();for(let i=0;i<4;i++)g.createProtectedSurvivor('soldier',core.x-60+i*18,core.y+80);g.refreshMetrics(true);Object.assign(g.resources,{wood:200,scrap:200,food:300,fuel:40,ammo:200});
+  g.outposts217.found(p.id);assert.equal(g.outposts217.roads().length,1,g.outposts217.foundQuote(p.id).reason);
+  const line=g.roads219.guarded()[0].path;assert.equal(g.roads219.guarded().length,1);assert.ok(g.roads219.counts().guarded>0);
+  const on=line.reduce((b,q)=>Math.abs(away(q)-L.stop-600)<Math.abs(away(b)-L.stop-600)?q:b);
+  const data=g.serialize(),E=data.worldEvolution;data.frontier.active=true;data.frontier.anchor={x:data.player.x,y:data.player.y};Object.assign(data.frontier,{x:h.x+h.size/2+20,y:h.y,z:0,inside:null});
+  E.groups.push({id:'W0000',kind:'migrating',count:40,lost:0,wound:0,fallen:[],injuries:{},contacts:{},x:on.x+30,y:on.y+30,a:0,seen:false});E.serial=Math.max(E.serial,1);
+  const find=()=>g.worldEvolution.snapshot().groups.find(o=>o.id==='W0000'),run=()=>{assert.equal(g.restoreSave(data),true);g.paused=false;g.activeOverlay=null;const start=away(find());for(let i=0;i<300;i++)g.update(.1);return start-away(find());};
+  const roads=g.roads219,guided=run();g.roads219=undefined;const alone=run();g.roads219=roads;
+  assert.ok(guided>3&&guided>alone+3,'rapprochée de '+guided+' m avec la route gardée, '+alone+' m sans');
+});
+
 test('routes 219 : usure en mètres réels, moindre sur route gardée, bornée ; vitesse réduite, véhicule jamais perdu',()=>{
   const g=campaign(),pose=sortie(g,{x:0,y:0}),roads=axis(g,regional(g)[0]).slice(0,R.section),at=middle(roads[2]);Object.assign(pose,at);
   const car=g.expeditions.car()||{id:7,health:100,fuel:20,x:0,y:0};g.expeditions={...g.expeditions,car:()=>car,driving:()=>false};
@@ -123,6 +141,11 @@ test('routes 219 : le rappel trace un chemin jusqu’à une porte et ne déplace
     assert.deepEqual(r.path[0],{x:pose.x,y:pose.y});const end=r.path.at(-1);assert.ok(Math.max(Math.abs(end.x-h.x),Math.abs(end.y-h.y))<=h.size/2+1,'finit à une porte');
     let sum=0;for(let i=1;i<r.path.length;i++)sum+=Math.hypot(r.path[i].x-r.path[i-1].x,r.path[i].y-r.path[i-1].y);near(sum,r.metres,1e-6);
     assert.ok(r.metres>=Math.hypot(pose.x-end.x,pose.y-end.y)-1e-6&&r.guarded===0);near(r.seconds,r.metres/C.Frontier.RULES.walk,1e-6);
+    // Suivi : en avançant sur le tracé, il se raccourcit ; à l'écart, il est recalculé depuis la nouvelle position.
+    const mid=r.path[Math.floor(r.path.length/2)];Object.assign(pose,{x:mid.x,y:mid.y});for(let t=0;t<3.2;t+=DT)g.roads219.tick(DT);
+    const later=g.roads219.recallInfo();assert.ok(later.metres<r.metres&&later.path.length<r.path.length);assert.deepEqual(later.path[0],{x:mid.x,y:mid.y});
+    Object.assign(pose,{x:pose.x+400,y:pose.y+400});for(let t=0;t<3.2;t+=DT)g.roads219.tick(DT);
+    const again=g.roads219.recallInfo().metres;near(again,g.roads219.recall().metres,1e-6);Object.assign(pose,before);g.roads219.recall();
     // Garder tout le chemin le garde, et le véhicule y gagne du temps.
     pose.car={driving:true,x:pose.x,y:pose.y};const slow=g.roads219.recall();
     g.outposts217={...g.outposts217,roads:()=>[{id:'P0001',name:'Essai',x:0,y:0,guarded:true,metres:r.metres,path:r.path.slice().reverse()}]};refresh(g);
