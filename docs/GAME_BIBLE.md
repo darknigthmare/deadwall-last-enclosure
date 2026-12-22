@@ -2421,10 +2421,9 @@ Conséquences à connaître :
   rééquilibrage n'a été fait.
 - Les cités sans rempart vertical ne sont pas concernées.
 
-Restent à faire : bandes errantes pendant l'absence (avec une règle
-d'équité), consignes d'absence, radio et portée (les annonces arrivent
-aujourd'hui sans condition de portée), rappel par les routes gardées,
-estimation honnête au départ, dernier carré.
+Livrés depuis, dans ce chapitre : radio et portée, consignes d'absence,
+estimation au départ, bandes errantes sous condition d'équité, dernier carré.
+Reste à faire : rappel par les routes gardées.
 
 **Radio et consignes, première tranche [LIVRÉ]**
 (`src/city-radio217.js`, valeur dans `C.CityRadio217Rules`, test
