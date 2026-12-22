@@ -335,6 +335,8 @@
    g.notify?.('Talus arasé : '+B.earth+' terre retournent à la réserve.');g.audio?.build?.();g.save?.(false);return{ok:true};
   }
   // Douve : la tranchée continue qui part du fossé le plus proche, case par case tant que les citernes suivent.
+  // Crues et sécheresse (src/seasons219.js) : l'eau tirée des citernes pour une case suit la saison.
+  const season=()=>g.seasons219?.factor?.('moat')||1,fillWater=()=>M.fillWater*season();
   const watered=()=>Boolean(g.cityWater215?.active?.());
   const floodable=d=>open(d)&&!d.wet&&d.fill<R.capacity;
   function run(start,wanted){
@@ -349,16 +351,16 @@
    if(sieged()&&g.groundworks219?.flooding?.())return{ok:false,reason:'Aucune mise en eau de l’alerte à la fin de l’assaut.'};
    if(g.cityWater215.stage()>0)return{ok:false,reason:'Pénurie d’eau : la population passe avant les douves.'};
    const d=nearest(state.ditches,floodable);if(!d)return{ok:false,reason:'Rejoignez à pied un fossé ouvert et sec.'};
-   const line=run(d,floodable),water=g.cityWater215.reserve().water,count=Math.min(line.length,Math.floor((water+EPS)/M.fillWater));
-   if(count<1)return{ok:false,reason:'Citernes trop basses : '+M.fillWater+' eau par case.'};
-   return{ok:true,cells:line.slice(0,count),total:line.length,water:count*M.fillWater};
+   const line=run(d,floodable),water=g.cityWater215.reserve().water,count=Math.min(line.length,Math.floor((water+EPS)/fillWater()));
+   if(count<1)return{ok:false,reason:'Citernes trop basses : '+num(fillWater())+' eau par case.'};
+   return{ok:true,cells:line.slice(0,count),total:line.length,water:count*fillWater()};
   }
   function flood(){
    const q=floodQuote();if(!q.ok)return{ok:false,reason:q.reason};
-   const drawn=g.siege?.drawCityWater215?.(q.water)||0,count=Math.min(q.cells.length,Math.floor((drawn+EPS)/M.fillWater));
-   if(count<1)return{ok:false,reason:'Citernes trop basses : '+M.fillWater+' eau par case.'};
+   const drawn=g.siege?.drawCityWater215?.(q.water)||0,count=Math.min(q.cells.length,Math.floor((drawn+EPS)/fillWater()));
+   if(count<1)return{ok:false,reason:'Citernes trop basses : '+num(fillWater())+' eau par case.'};
    for(const d of q.cells.slice(0,count))d.wet=true;reroute();
-   g.notify?.(count<q.total?'Mise en eau partielle : '+count+' cases sur '+q.total+', les citernes ne suivent pas.':'Douve en eau : '+many(count,'case','cases')+' · '+num(count*M.fillWater)+' eau tirée des citernes.',count<q.total?'danger':'good');
+   g.notify?.(count<q.total?'Mise en eau partielle : '+count+' cases sur '+q.total+', les citernes ne suivent pas.':'Douve en eau : '+many(count,'case','cases')+' · '+num(count*fillWater())+' eau tirée des citernes.',count<q.total?'danger':'good');
    g.audio?.build?.();g.save?.(false);return{ok:true,count};
   }
   function drainQuote(){
@@ -377,7 +379,7 @@
   function upkeep(dt){
    if(!active()||!(dt>0)||!Number.isFinite(dt)||!playing())return 0;
    const wet=state.ditches.filter(d=>d.wet);if(!wet.length)return 0;
-   const need=wet.length*M.upkeepPerSecond*dt,lacking=!watered()||g.cityWater215.stage()>0,drawn=lacking?0:g.siege?.drawCityWater215?.(need)||0;
+   const need=wet.length*M.upkeepPerSecond*season()*dt,lacking=!watered()||g.cityWater215.stage()>0,drawn=lacking?0:g.siege?.drawCityWater215?.(need)||0;
    if(lacking||drawn<need-EPS)dry(wet,'Pénurie d’eau : les douves se vident et redeviennent des fossés.','danger');
    return drawn;
   }
@@ -399,7 +401,7 @@
     {label:'Règle',value:rule},
     {label:'Terre',value:num(t.earth)+' en réserve · '+R.earthPerDitch+' par case creusée.'},
     {label:'Talus',value:(t.banks?many(t.banks-t.bankSites,'dressé','dressés')+' · '+many(t.bankSites,'en chantier','en chantier')+'. ':'Aucun. ')+B.earth+' terre et '+B.buildSeconds+' s de travail par case, contre un mur ou au bord d’un fossé. Adossé à un mur : '+B.rampBonus+' corps de plus pour le franchir. Au bord d’un fossé ouvert : vitesse ×'+num(B.slowFactor)+' en plus. Il ne bloque rien.'},
-    {label:'Douve',value:!watered()?'Sans objet : cette campagne ne suit pas l’eau de cité.':many(t.wet,'case en eau','cases en eau')+'. '+M.fillWater+' eau de cité par case, puis '+num(M.upkeepPerSecond*60)+' par minute et par case. Vitesse ×'+num(M.slowFactor)+', '+M.capacity+' corps par case ; ils restent dans l’eau et comptent pour la salubrité. En pénurie, la douve se vide.'},
+    {label:'Douve',value:!watered()?'Sans objet : cette campagne ne suit pas l’eau de cité.':many(t.wet,'case en eau','cases en eau')+'. '+num(fillWater())+' eau de cité par case, puis '+num(M.upkeepPerSecond*season()*60)+' par minute et par case. Vitesse ×'+num(M.slowFactor)+', '+M.capacity+' corps par case ; ils restent dans l’eau et comptent pour la salubrité. En pénurie, la douve se vide.'},
     {label:'Déblaiement',value:'Ordre « déblayer » : les ouvriers vident les fossés après les murs, à la même cadence. Le Commandant à portée déblaie aussi avec ACTION / E, hors assaut.'},
     {label:'Remblai',value:F.earth+' terre, à défaut '+F.stone+' pierre, puis '+F.seconds+' s de travail par case. Un fossé qui porte des corps se déblaie d’abord.'}]};
   }
@@ -407,7 +409,7 @@
    if(!active())return[];
    const q=backfillQuote(),out=[{id:'backfill',label:'Remblayer le fossé le plus proche',description:'Finance le remblai de la case ('+F.earth+' terre, à défaut '+F.stone+' pierre) ; il reste '+F.seconds+' s de travail. Le bois du chantier n’est pas rendu.',disabled:!q.ok,reason:q.reason||'Hors assaut.',run:backfill}];
    if(state.banks.length){const l=levelQuote();out.push({id:'level',label:'Araser le talus le plus proche',description:'Défait le talus ; sa terre retourne à la réserve.',disabled:!l.ok,reason:l.reason||'Immédiat, hors assaut.',run:level});}
-   if(watered()){const f=floodQuote();out.push({id:'flood',label:'Mettre en eau la tranchée la plus proche',description:'Change en douve les fossés ouverts qui se touchent : '+M.fillWater+' eau de cité par case, puis un entretien continu tiré des citernes.',disabled:!f.ok,reason:f.reason||many(f.cells.length,'case','cases')+(f.cells.length<f.total?' sur '+f.total:'')+' · '+num(f.water)+' eau.',run:flood});}
+   if(watered()){const f=floodQuote();out.push({id:'flood',label:'Mettre en eau la tranchée la plus proche',description:'Change en douve les fossés ouverts qui se touchent : '+num(fillWater())+' eau de cité par case, puis un entretien continu tiré des citernes.',disabled:!f.ok,reason:f.reason||many(f.cells.length,'case','cases')+(f.cells.length<f.total?' sur '+f.total:'')+' · '+num(f.water)+' eau.',run:flood});}
    if(state.ditches.some(d=>d.wet)){const d=drainQuote();out.push({id:'drain',label:'Vider la douve la plus proche',description:'La tranchée redevient un fossé sec. L’eau n’est pas rendue.',disabled:!d.ok,reason:d.reason||'Immédiat.',run:drain});}
    return out;
   }

@@ -141,7 +141,7 @@
   function collectRain(dt){
    if(!state.collectors.length||g.world!==stateWorld||!Number.isFinite(g.weather)||!(g.weather>0))return;
    const w=world();if(w.generation!==R.generation||w.seed!==g.world.seed||typeof w.coveredAt205!=='function')return;
-   const sources=rainSources(w),rain=Math.min(1,g.weather)*R.rainPerSecond*dt;
+   const sources=rainSources(w),rain=Math.min(1,g.weather)*R.rainPerSecond*(g.seasons219?.factor?.('rain')??1)*dt;
    if(!Number.isFinite(rain)||rain<=0)return;
    for(const item of state.collectors){
     const point=sources.get(item.supportId);if(!point||destroyed(item.siteId)!==false||w.coveredAt205(point.x,point.y,0,null)!==false)continue;

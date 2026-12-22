@@ -160,7 +160,7 @@ function install(g){
    const ground=g.worldEvolution?.surface({...f,world:regional});if(ground)terrainRows.push({label:'Sol parcouru',value:ground.name+' · à pied : vitesse '+Math.round(ground.speed*100)+' % · bruit '+Math.round(ground.noise*100)+' %'});
   }else{
    terrainRows.push({label:'Carte & milieu',value:'Graine '+g.world.seed+' · D-17'});
-   const ground=g.exploration125?.generation===4?root.DeadwallExploration125?.surfaceAt(g.exploration125.plan,g.player.x,g.player.y,g.weather||0):null;
+   const ground=g.exploration125?.generation===4?root.DeadwallExploration125?.surfaceAt(g.exploration125.plan,g.player.x,g.player.y,(g.weather||0)*(g.seasons219?.factor?.('mud')??1)):null;
    if(ground)terrainRows.push({label:'Sol parcouru',value:ground.label+' · à pied : vitesse '+Math.round(ground.multiplier*100)+' %'});
   }
   return terrainRows;

@@ -51,6 +51,7 @@
   // Une culture ne compte que si elle produit réellement : mêmes conditions que le pas d'économie (src/game.js,
   // `economyTick`) — courant, intrants et place en stock. Arrêtée, elle ne boit pas et ne paie aucun rendement.
   function producing(b){
+   if(g.seasons219?.yieldFactor?.(b,'food')===0)return false;
    const grid=Boolean(g.powerGrid?.hasProduction?.(b.id));
    const power=b.def.powerUse?(b.powered?1:(b.powerShare||0)*(g.hasResearch?.('grid')?.7:.35)):1;
    if(power<=.05&&!grid)return false;

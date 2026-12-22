@@ -1375,6 +1375,8 @@
   }
 
   // Préalable O9 (a) : sur une cité de terrain, la route est celle de la description (`roads`), le reste est le sol commun.
+  // Pluie ressentie par le sol : la saison (src/seasons219.js) le détrempe plus ou moins vite.
+  function feltRain(game){return (game.weather||0)*(game.seasons219?.factor?.('mud')??1);}
   function surface217(game,plan,x,y,weather=0){
     const t=game.world?.terrain217;if(!t)return surfaceAt(plan,x,y,weather);
     const cell=game.world.terrainAt217(x,y);if(cell?.road)return {id:'asphalt',label:'route',multiplier:1};
@@ -1809,7 +1811,7 @@
     function renderInventory() {
       const p = game.player || { carry: {}, carryCapacity: 0, health: 0, maxHealth: 0, weapon: '—', magazine: {} };
       const regional = game.frontier?.active() ? game.worldEvolution?.overview() : null;
-      const packed = packInventory(p.carry || {}), surface=regional?.surface ? {label:regional.surface.name} : surface217(game,plan,p.x||0,p.y||0,game.weather||0), posture=regional?.posture?.key||p.posture||'stand';
+      const packed = packInventory(p.carry || {}), surface=regional?.surface ? {label:regional.surface.name} : surface217(game,plan,p.x||0,p.y||0,feltRain(game)), posture=regional?.posture?.key||p.posture||'stand';
       inventoryBody.replaceChildren();
       const equip = document.createElement('section'); equip.className = 'deadwall125-equip';
       const weaponRows=Object.entries(C?.WEAPONS||{}).map(([id,def])=>{const locked=(game.tier?.id||0)<def.tier;return `<div class="equip-slot ${id===p.weapon?'active':''}"><small>${locked?'À DÉBLOQUER':id===p.weapon?'ARME ACTIVE':'ARME DISPONIBLE'}</small><strong>${String(def.name||id).toUpperCase()}</strong><span>${locked?'Requiert '+(C.CITY_TIERS?.[def.tier]?.name||'le palier '+def.tier):`${Math.round(p.magazine?.[id]||0)} / ${def.magazine||0} dans le chargeur`}</span></div>`;}).join('');
@@ -1893,7 +1895,7 @@
     const baseUpdate=game.updatePlayer.bind(game),baseDraw=game.drawPlayer.bind(game),baseMove=game.moveFriendly.bind(game);
     game.moveFriendly=function moveWithPosture125(entity,dx,dy){
       if(entity===this.player&&isGeneration4(this)&&!this.frontier?.active()&&!this.expeditions?.driving()){
-        const factor=surface217(this,plan,entity.x,entity.y,this.weather||0).multiplier*postureMultiplier(entity.posture||'stand');
+        const factor=surface217(this,plan,entity.x,entity.y,feltRain(this)).multiplier*postureMultiplier(entity.posture||'stand');
         dx*=factor;dy*=factor;
       }
       return baseMove(entity,dx,dy);
@@ -1903,7 +1905,7 @@
       const active=isGeneration4(this)&&!this.frontier?.active()&&!this.expeditions?.driving(),posture=this.player.posture;let restoreShift=false;
       if(active&&posture!=='stand'&&this.input.keys.has('ShiftLeft')){this.input.keys.delete('ShiftLeft');restoreShift=true;}
       const result=baseUpdate(dt);if(restoreShift)this.input.keys.add('ShiftLeft');
-      if(active){const surface=surface217(this,plan,this.player.x,this.player.y,this.weather||0);this.exploration125.currentSurface=surface;const mobility=surface.multiplier*postureMultiplier(posture);this.player.vx*=mobility;this.player.vy*=mobility;if(indicator){const text=`${posture==='prone'?'ALLONGÉ':posture==='crouch'?'ACCROUPI':'DEBOUT'} · ${surface.label.toUpperCase()} · ${Math.round(mobility*100)}%`;if(indicator.textContent!==text)indicator.textContent=text;}}
+      if(active){const surface=surface217(this,plan,this.player.x,this.player.y,feltRain(this));this.exploration125.currentSurface=surface;const mobility=surface.multiplier*postureMultiplier(posture);this.player.vx*=mobility;this.player.vy*=mobility;if(indicator){const text=`${posture==='prone'?'ALLONGÉ':posture==='crouch'?'ACCROUPI':'DEBOUT'} · ${surface.label.toUpperCase()} · ${Math.round(mobility*100)}%`;if(indicator.textContent!==text)indicator.textContent=text;}}
       return result;
     };
     game.drawPlayer=function drawPlayer125(ctx){

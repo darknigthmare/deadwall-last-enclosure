@@ -1717,7 +1717,7 @@
 
     updateBuildings(dt) {
       for (const b of [...this.world.buildings.values()]) {
-        if (b.dead) continue; b.fireCooldown=Math.max(0,b.fireCooldown-dt);b.flash=Math.max(0,b.flash-dt);b.underAttack=Math.max(0,b.underAttack-dt);b.corpseLoad=Math.max(0,b.corpseLoad-dt*C.WORKER_RULES.passiveDecayPerSecond);
+        if (b.dead) continue; b.fireCooldown=Math.max(0,b.fireCooldown-dt);b.flash=Math.max(0,b.flash-dt);b.underAttack=Math.max(0,b.underAttack-dt);b.corpseLoad=Math.max(0,b.corpseLoad-dt*C.WORKER_RULES.passiveDecayPerSecond*(this.seasons219?.factor('rot')??1));
         if(!b.completed){if(b.work(dt*.075))this.completeBuilding(b);continue;}
         if(b.def.range&&b.powered&&this.resources.ammo>=(b.def.ammoPerShot||1)&&(!this.citadel||this.citadel.canFire(b.def.ammoPerShot||1))&&b.fireCooldown<=0){const target=this.fireTarget217(b.x,b.y,b.def.range,b.x,b.y-3);if(target){b.turretAngle=Math.atan2(target.y-b.y,target.x-b.x);b.fireCooldown=1/b.def.fireRate;this.resources.ammo-=b.def.ammoPerShot||1;b.flash=.06;this.fireFriendly(b.x,b.y-3,b.turretAngle,b.def.damage*(this.hasResearch('ballistics')?1.12:1),b.def.range,b.type==='heavyTurret'?'#ffc56e':'#ffe4a1');}}
         if(b.type==='clinic'&&b.powered&&b.health>0&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!b.gridOffline&&Number.isFinite(dt)&&dt>0){
@@ -2009,6 +2009,7 @@
 
     prepareWave() {
       this.wavePlan=wavePlan(this.wave,this.difficulty,this.signature,this.balance217?.curve());
+      if(this.seasons219)this.wavePlan=this.seasons219.wavePlan(this.wavePlan);
       if(this.world.terrain217?.sides)return this.prepareFronts217();
       const dirs=['north','east','south','west'];this.random.shuffle(dirs);this.fronts=dirs.slice(0,this.wavePlan.fronts);
     }
@@ -2404,10 +2405,10 @@
         const plans=this.vertical175?.productionPlans(b)||[b.def];let activeSeconds=0;
         for(const plan of plans){
           const fraction=productionFraction(this.resources,plan.production,plan.consumes,this.storage,seconds);
-          if(fraction<=0)continue;
+          if(fraction<=0||plan.production?.food>0&&this.seasons219?.yieldFactor(b,'food')===0)continue;
           activeSeconds=Math.max(activeSeconds,seconds*fraction);
           for(const [key,rate]of Object.entries(plan.consumes||{}))this.resources[key]-=rate*seconds*fraction;
-          for(const [key,rate]of Object.entries(plan.production||{}))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction*(this.biome217?.yieldFactor(b,key)??1)*(this.cityWater219?.yieldFactor(b,key)??1)*(this.biomeNature219?.yieldFactor(b,key)??1));
+          for(const [key,rate]of Object.entries(plan.production||{}))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction*(this.biome217?.yieldFactor(b,key)??1)*(this.cityWater219?.yieldFactor(b,key)??1)*(this.biomeNature219?.yieldFactor(b,key)??1)*(this.seasons219?.yieldFactor(b,key)??1));
         }
         if(activeSeconds>0)activity.set(b,{at:this.elapsed,duration:Math.max(.25,dt),seconds:activeSeconds});
       }
@@ -3158,7 +3159,7 @@
       text(ui.summary,engine.state.completed.length+' / '+O.CONTRACTS.length+' contrats livrés · '+Object.keys(O.BLUEPRINTS).filter(id=>engine.canBuild(id)).length+' / 4 plans récupérés');
     }
     if(!ui.logisticsPanel.classList.contains('hidden')){
-      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)*(g.biomeNature219?.yieldFactor(b,key)??1)});
+      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)*(g.biomeNature219?.yieldFactor(b,key)??1)*(g.seasons219?.yieldFactor(b,key)??1)});
       for(const row of report.rows){const cells=ui.rows.get(row.key);text(cells[0],Math.floor(row.stock)+' / '+row.capacity);text(cells[1],row.production.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[2],row.consumption.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[3],(row.net>=0?'+':'')+row.net.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));cells[3].dataset.negative=String(row.net<0);}
       text(ui.logisticsStatus,report.unpowered+' équipement(s) sans allocation complète · '+report.pausedIndustry+' industrie(s) arrêtée(s). Les tirs, récoltes, chantiers et variations futures de stocks ne sont pas projetés.');
     }
@@ -3371,7 +3372,7 @@
      while(budget>R.epsilon){
        const next=route.cells[route.index]||route.endpoint||target,dist=distance(truck,next);
        if(dist<1){if(route.index<route.cells.length){route.index++;continue;}break;}
-       const boost=g.infrastructure?.speed(truck.x,truck.y,'truck')||1;
+       const road=g.infrastructure?.speed(truck.x,truck.y,'truck')||1,boost=road*(g.seasons219?.ground(road>1)??1);
        const step=Math.min(7,budget*boost,dist),dx=(next.x-truck.x)/dist,dy=(next.y-truck.y)/dist;
        const x=truck.x+dx*step,y=truck.y+dy*step;
        if(!g.friendlyPositionClear({radius:R.truckRadius},x,y)){
@@ -3716,7 +3717,7 @@
     ensure();dousing.clear();mark();const result=original(dt);
     if(running()&&Number.isFinite(dt)&&dt>0){
       const before=engine.state.fires.length;fireDamage=true;
-      try{engine.step(Math.min(dt,R.maxStep),{buildings:buildings(),resources:g.resources,weather:g.weather,running:true,damage:(b,n)=>{g.damageBuilding(b,n);return !g.gameOver;},units:g.units,at:g.elapsed,rainFactor:g.biome217?.factor('rain')??1});}finally{fireDamage=false;}
+      try{engine.step(Math.min(dt,R.maxStep),{buildings:buildings(),resources:g.resources,weather:g.weather,running:true,damage:(b,n)=>{g.damageBuilding(b,n);return !g.gameOver;},units:g.units,at:g.elapsed,rainFactor:(g.biome217?.factor('rain')??1)*(g.seasons219?.factor('rain')??1),fireFactor:g.seasons219?.factor('fire')??1});}finally{fireDamage=false;}
       if(g.gameOver)return result;
       if(!live(g.player))engine.playerDown();mark();
       if(engine.state.fires.length!==before)g.refreshMetrics(true);
@@ -3755,7 +3756,7 @@
   function pumpFuelPerMinute(){
     ensure();let fuel=g.resources.fuel,cost=0;
     for(const t of engine.state.tanks){const b=g.world.buildings.get(t.id);if(!operational(b))continue;
-      const flow=F.waterFlow(t.water,{powered:b.powered&&!engine.fire(b.id),weather:g.weather||0,fuel,rainFactor:g.biome217?.factor('rain')??1},R.maxStep);fuel=Math.max(0,fuel-flow.cost);cost+=flow.cost;
+      const flow=F.waterFlow(t.water,{powered:b.powered&&!engine.fire(b.id),weather:g.weather||0,fuel,rainFactor:(g.biome217?.factor('rain')??1)*(g.seasons219?.factor('rain')??1)},R.maxStep);fuel=Math.max(0,fuel-flow.cost);cost+=flow.cost;
     }return cost/R.maxStep*60;
   }
   function overview(){reconcile();const bs=buildings(),list=engine.state.fires.map(f=>{const b=g.world.buildings.get(f.id);return{...f,name:b?.def.name||'Structure',health:b?.health||0};});
@@ -3909,8 +3910,8 @@
   tool=tool===value?'none':value;if(tool!=='none')g.cancelPlacement?.();if(tool!=='none'&&g.siege?.toolActive())g.siege.toggleTool();g.releaseInputs?.();if(g.player)g.player.reload=0;
   tell(tool==='survey'?'Carnet équipé : ACTION relève puis récupère. Rangez-le pour récolter ou construire normalement.':tool==='brace'?'Étais équipés : sélectionnez une porte achevée et maintenez ACTION pendant le calme.':'Outils rangés : interactions ordinaires rétablies.');return true;}
  function focusSite(id){const s=engine.state.sites.find(s=>s.id===id&&s.seen);if(!s||!g.canIssueCommand())return false;selectedSite=id;if(tool!=='survey')setTool('survey');g.showCommand?.(false);tell('Rejoignez '+D.BY_ID[id].name+'. Le relevé se fait sur place.');return true;}
- function syncClock(){g.dayClock=D.clock(g.phase,g.phaseTime,engine.state.day.duration,engine.state.night?engine.state.night.emitted/engine.state.night.total:0);}
- function beginDay(){engine.state.day={wave:g.wave,duration:D.dayDuration(g.wave,g.difficulty?.calmTime||1,C.START_SCENARIOS?.[g.scenarioId]?.calmSeconds??82)};g.phaseTime=engine.state.day.duration;engine.state.night=null;engine.state.braces=engine.state.braces.filter(b=>b.wave===g.wave);syncClock();}
+ function syncClock(){g.dayClock=D.clock(g.phase,g.phaseTime,engine.state.day.duration,engine.state.night?engine.state.night.emitted/engine.state.night.total:0,g.seasons219?.dayAssault()===true);}
+ function beginDay(){engine.state.day={wave:g.wave,duration:D.dayDuration(g.wave,g.difficulty?.calmTime||1,C.START_SCENARIOS?.[g.scenarioId]?.calmSeconds??82)*(g.seasons219?.factor('calm')??1)};g.phaseTime=engine.state.day.duration;engine.state.night=null;engine.state.braces=engine.state.braces.filter(b=>b.wave===g.wave);syncClock();}
  function finishDay(confirm=false){if(!g.canIssueCommand()||!day()||!atCore())return {ok:false,reason:tell('Revenez près du centre pendant le calme.')};
   const concerns=[];if(g.fieldOperations?.snapshot?.().active)concerns.push('une sortie en cours');if(g.siege?.snapshot().fires.length)concerns.push('un incendie actif');if(g.salvage?.snapshot().crews.length)concerns.push('des récupérateurs encore affectés');if(g.territories?.snapshot().trucks.length)concerns.push('des convois en trajet');if(g.citadel?.overview().active)concerns.push('des escortes en cours');
   if(!confirm)return {ok:false,confirm:true,reason:'Déclencher le crépuscule maintenant ? Aucun chantier ni trajet ne sera terminé à votre place'+(concerns.length?' ; '+concerns.join(', '):'')+'.'};
@@ -4072,7 +4073,7 @@
   let members='',bracesKey='';const siteRows=new Map();
   function open(){for(const s of field.children)if(s.tagName==='SECTION')s.classList.toggle('hidden',s!==panel);for(const b of nav.children)b.setAttribute('aria-pressed',String(b===tab));confirm.classList.add('hidden');refresh();}
   function refresh(){const v=g.dayworks.overview(),playing=g.state==='playing'&&!g.gameOver,can=g.canIssueCommand();hud.classList.toggle('hidden',!playing);
-   text(hudTitle,v.day?'JOUR · '+C.formatTime(v.remaining):v.phase==='warning'?'CRÉPUSCULE':'NUIT · TENIR LES LIGNES');text(hudInfo,v.known+'/18 traces · '+v.braces.filter(b=>b.hp>0).length+' portes étayées');
+   text(hudTitle,v.day?'JOUR · '+C.formatTime(v.remaining):g.seasons219?.dayAssault()?'ASSAUT DE JOUR · TENIR LES LIGNES':v.phase==='warning'?'CRÉPUSCULE':'NUIT · TENIR LES LIGNES');text(hudInfo,v.known+'/18 traces · '+v.braces.filter(b=>b.hp>0).length+' portes étayées');
    if(panel.classList.contains('hidden'))return;panel.dataset.night=String(!v.day);text(title,v.day?'Bâtir avant la nuit':'Tenir jusqu’à l’aube');text(timer,v.day?C.formatTime(v.remaining):'—');text(found,v.known+'/18');fill.style.width=(v.day?clamp(v.remaining/Math.max(1,v.duration)*100):0)+'%';text(status,v.notice||'Le calme ne dure pas indéfiniment. Ramenez les équipes avant le soir.');
    const currentPlans=g.dayworks.plans();for(const p of currentPlans){const view=planViews.get(p.id);text(view.size,p.w+' × '+p.h+(p.geometryVersion202?' MÈTRES':' CELLULES'));text(view.description,p.description);}
    survey.disabled=brace.disabled=stow.disabled=!playing||g.player.dead;survey.setAttribute('aria-pressed',String(v.tool==='survey'));brace.setAttribute('aria-pressed',String(v.tool==='brace'));text(toolNotice,v.tool==='survey'?'CARNET : ACTION / E relève et récupère sur place.':v.tool==='brace'?'ÉTAIS : sélectionnez une porte achevée, rejoignez sa face accessible et maintenez ACTION.':'Les armes et actions habituelles sont disponibles.');finish.disabled=!can||!v.day;confirm.disabled=!can||!v.day;

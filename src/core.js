@@ -1155,9 +1155,9 @@
       this.state.fires.push({id:b.id,heat:RULES.initialHeat,age:0,spread:0,origin});this.addStat('ignitions',1);this.log('ignited',b.id,at);return true;
     }
     explosion(source,buildings,at=0){let count=0;for(const b of buildings.slice().sort((a,b)=>a.id-b.id))if(b.id!==source.id&&edgeDistance(source,b)<=Math.min(70,source.def?.explosive||0)&&heatClear(source,b,buildings))count+=Number(this.ignite(b,'blast',at));return count;}
-    step(dt,{buildings,resources,weather=0,running=false,damage,units=[],at=0,rainFactor=1}){
+    step(dt,{buildings,resources,weather=0,running=false,damage,units=[],at=0,rainFactor=1,fireFactor=1}){
       if(!running||!finite(dt,Number.MIN_VALUE,RULES.maxStep)||!Array.isArray(buildings)||!object(resources)||!finite(resources.fuel))return false;
-      this.reconcile(buildings,units);weather=finite(weather,0,1)?weather:0;
+      this.reconcile(buildings,units);weather=finite(weather,0,1)?weather:0;const blaze=finite(fireFactor,0,4)?fireFactor:1;
       this.state.wet=this.state.wet.map(w=>({...w,seconds:w.seconds-dt})).filter(w=>w.seconds>0);
       for(const t of this.state.tanks){const b=buildings.find(b=>b.id===t.id);if(!operational(b))continue;
         const flow=waterFlow(t.water,{powered:b.powered&&!this.fire(b.id),weather,fuel:resources.fuel,rainFactor},dt);
@@ -1165,7 +1165,7 @@
       }
       const byId=new Map(buildings.map(b=>[b.id,b]));
       for(const f of [...this.state.fires]){const b=byId.get(f.id);if(!operational(b))continue;
-        f.age=Math.min(RULES.burnSeconds,f.age+dt);f.heat=Math.min(100,f.heat+RULES.heatGrowth*(1-weather*.5)*dt);f.spread=Math.min(RULES.spreadSeconds,f.spread+dt);
+        f.age=Math.min(RULES.burnSeconds,f.age+dt);f.heat=Math.min(100,f.heat+RULES.heatGrowth*blaze*(1-weather*.5)*dt);f.spread=Math.min(RULES.spreadSeconds,f.spread+dt*blaze);
       // Explicit false stops after fatal damage; legacy undefined callbacks continue.
       if(typeof damage==='function'&&damage(b,(RULES.damageBase+RULES.damageHeat*f.heat)*susceptibility(b)*dt)===false)return true;
         if(!live(b))continue;
@@ -1336,7 +1336,8 @@
   }return result;
  }
  function dayDuration(wave,factor=1,scenarioSeconds=82){if(!integer(wave,1,1e7)||!finite(factor,.1,3)||!finite(scenarioSeconds,0,300))throw new Error('Cycle invalide.');return (wave===1?RULES.firstDay+scenarioSeconds-82:Math.max(RULES.minDay,RULES.day-(wave-1)*RULES.dayDecay))*factor;}
- function clock(phase,remaining,duration,nightProgress=0){const clamp=v=>Math.max(0,Math.min(1,v));if(phase==='calm')return .27+.45*(1-clamp(remaining/Math.max(1,duration)));if(phase==='warning')return .74;if(phase==='assault')return .83+.12*clamp(nightProgress);if(phase==='aftermath')return .98;return .5;}
+ // `daylight` : assaut de jour (src/seasons219.js), la journée entière tient avant le soir.
+ function clock(phase,remaining,duration,nightProgress=0,daylight=false){const clamp=v=>Math.max(0,Math.min(1,v));if(daylight){if(phase==='calm')return .27+.15*(1-clamp(remaining/Math.max(1,duration)));if(phase==='warning')return .43;if(phase==='assault')return .45+.17*clamp(nightProgress);if(phase==='aftermath')return .64;}if(phase==='calm')return .27+.45*(1-clamp(remaining/Math.max(1,duration)));if(phase==='warning')return .74;if(phase==='assault')return .83+.12*clamp(nightProgress);if(phase==='aftermath')return .98;return .5;}
  function unlocked(state,key){return state.sites.some(s=>s.survey>=RULES.surveySeconds&&BY_ID[s.id].unlock===key);}
  function footprint(planId,gx,gy){const p=PLANS.find(p=>p.id===planId);if(!p||!integer(gx,-128,128)||!integer(gy,-128,128))throw new Error('Projet inconnu.');if(p.layout)return p.layout.map(([type,x,y,rotation=0])=>({type,gx:gx+x,gy:gy+y,rotation}));const list=[],doorX=Math.floor(p.w/2)-1;
   for(let y=0;y<p.h;y++)for(let x=0;x<p.w;x++)if(!x||!y||x===p.w-1||y===p.h-1){const door=(y===p.h-1||p.id==='airlock'&&y===0)&&(x===doorX||x===doorX+1);if(!door)list.push({type:'woodWall',gx:gx+x,gy:gy+y,rotation:0});else if(x===doorX)list.push({type:'gate',gx:gx+x,gy:gy+y,rotation:0});}
@@ -4007,6 +4008,26 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
     expulsion:'{nom} raccompagne les expulsés jusqu’à la porte et ne reprend pas son poste.',
     justice:'{nom} rend son brassard. Aucune sortie tant que la loi dure.',
     deathWatch:'{nom} pose une lampe près du corps et s’assoit.'})});
+  // Saisons longues (GAME_BIBLE §7.10 et §7.6), nouvelles campagnes seulement. Une saison dure `assaults` assauts, comptés sur le
+  // numéro de vague ; annoncée quand il en reste `notice` ou moins. `factors` : 1 si absent, bornés par `range` à la lecture.
+  //   rain : pluie recueillie · wells / need : apport des puits, besoins en eau des soins et des cultures · open / sheltered : récolte
+  //   des cultures de plein air / sous abri · fire : chaleur et propagation d'un foyer · rot : décomposition (charge au pied des murs,
+  //   maladie) · mud : pluie ressentie par le sol (boue au-delà de 0,62) · offroad / road : véhicules hors chaussée / sur chaussée ·
+  //   moat : eau des douves · warning : préavis de l'alerte · arrivals : intervalle entre deux arrivées · calm : durée du calme.
+  // Assaut de jour : un par saison, dès l'âge `startAge` (Forteresse), au rang `slots` de la saison tiré par hachage de la graine ; ces
+  // rangs évitent les nuits noires et deux assauts de jour de suite. `share` : part de l'effectif, sans préavis réduit.
+  C.Seasons219Rules=Object.freeze({version:1,assaults:6,notice:2,range:Object.freeze([0,2]),
+   dayAssault:Object.freeze({startAge:3,slots:Object.freeze([1,2,4,5]),share:.8}),
+   crops:Object.freeze({open:Object.freeze(['farm','courtyardGarden150']),sheltered:Object.freeze(['dayGreenhouse','electricGreenhouse150','agroComplex'])}),
+   seasons:Object.freeze([
+    Object.freeze({id:'spring',name:'Printemps',before:'le printemps',effect:'crues et sols détrempés : la terre tourne à la boue dès les ondées, les routes basses ralentissent, les douves se remplissent à peu de frais.',
+     prepare:'Reliez les postes par la voirie et creusez les fossés : les crues les rempliront à peu de frais.',factors:Object.freeze({rain:1.25,wells:1.25,mud:1.5,offroad:.85,road:.9,moat:.25})}),
+    Object.freeze({id:'summer',name:'Été',before:'l’été',effect:'sécheresse et incendies : moins de pluie, puits bas, soins et cultures boivent davantage, les foyers gagnent plus vite.',
+     prepare:'Remplissez les citernes et prévoyez une équipe de secours contre les incendies.',factors:Object.freeze({rain:.5,wells:.6,need:1.5,fire:1.5,rot:1.5,mud:.75,moat:1.5})}),
+    Object.freeze({id:'autumn',name:'Automne',before:'l’automne',effect:'boue et brouillard : véhicules et fourgons peinent hors des routes, l’alerte est plus courte.',
+     prepare:'Finissez la voirie des fourgons et le guet : l’alerte sera plus courte.',factors:Object.freeze({mud:1.5,offroad:.7,warning:.7})}),
+    Object.freeze({id:'winter',name:'Hiver',before:'l’hiver',effect:'gel et nuits longues : cultures de plein air à l’arrêt, serres à demi, eau gelée, corps conservés plus longtemps, assauts plus longs.',
+     prepare:'Mettez des vivres de côté et bâtissez des cuisines : l’élevage et la cueillette continueront, pas les champs.',factors:Object.freeze({rain:.4,wells:.5,open:0,sheltered:.5,rot:.5,mud:.5,moat:.5,arrivals:1.25,calm:1.15})})])});
   // Lieux singuliers (GAME_BIBLE §7.13, rang « singulier »), nouvelles campagnes seulement. `min` à `max` lieux DÉJÀ générés
   // par région, choisis par hachage : à `homeClearance` mètres au moins de D-17, espacés de `spacing`, emprise d'au moins
   // `minArea` m², jamais un lieu remarquable. Vu de loin à `sight`, repéré en sortie à `spot`, décision prise sur place à
@@ -4260,6 +4281,8 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   sun:{rise:.86,south:.5,intensity:20,fade:.09},moon:{intensity:.42},
   fog:{clear:.0011,rain:.0062,mist:.0042,mistStart:.2,mistEnd:.36},
   wet:{from:.04,full:.5,drySeconds:150},
+  // Teinte de la lumière par saison (rouge, vert, bleu), lue chez src/seasons219.js.
+  seasons:{spring:[1,1.02,.98],summer:[1.05,1.01,.93],autumn:[1.06,.98,.88],winter:[.92,.98,1.08]},
   // Éclairs : forte averse seulement, au plus un par fenêtre, jamais en animations réduites.
   lightning:{rain:.72,window:9,chance:.42,seconds:.5,strength:.55},
   // Vue de dessus. `shadow` : assombrissement d'un nuage plein au zénith ; `cast` : ombre portée des bâtiments.
