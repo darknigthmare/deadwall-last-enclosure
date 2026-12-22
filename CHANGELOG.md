@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- Masses de la horde (nouvelles campagnes) : au-delà de 720 infectés présents, le reste de la vague entre sur la carte en masses qui poussent, pèsent sur les murs et remplacent les premiers rangs. Visibles en 2,5D et depuis la citadelle ; effectif restant au dossier Situation. Les anciennes campagnes ne changent pas.
 - Quatre factions armées ou ambiguës : Garde de Saint-Roch, Éteints, Tablée, Sans-Drapeau. Relations, trêve, ralliement (sauf la Tablée) ou destruction définitive, lus par le chapitre VI.
 - Combat au sol contre des vivants, bref et évitable. Nouvelle fiche « Affrontements ».
 - Le tirage des voisins des campagnes neuves change ; les campagnes commencées gardent les leurs.

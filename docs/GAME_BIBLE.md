@@ -2943,7 +2943,7 @@ Réserves, constatées dans un navigateur :
 - Non repérée, elle ne change rien. Sur cité de terrain (génération 12) et pendant une vague menée, le côté n'est pas aligné.
 - Depuis un affût à 7,5 m, la masse est une bande irrégulière à 70 m et un simple liseré au-delà de 110 m.
 
-Restent à faire : les masses agrégées (K21) ; que la migration quitte réellement la région et porte l'effectif de la vague ; l'alignement du front sur terrain ; l'activation pour les campagnes plus anciennes (K24).
+Restent à faire : que la migration quitte réellement la région et porte l'effectif de la vague ; l'alignement du front sur terrain ; l'activation pour les campagnes plus anciennes (K24).
 
 #### Les pyramides de corps
 
@@ -2984,6 +2984,10 @@ Restent à faire : les masses agrégées (K21) ; que la migration quitte réelle
     n'a pas d'enjeu.
 - Une pyramide ne se forme jamais sans le nombre : c'est l'expression directe
   de la règle « plus de monde, pas plus de vie ».
+
+**Masses agrégées [LIVRÉ], nouvelles campagnes** (`src/horde-mass219.js`, test `tests/horde-mass219.test.cjs`). Le plafond de 720 ne vaut que pour les infectés détaillés. Au-delà, la suite de la vague forme une masse par front : un effectif et une position. Elle marche, use les ouvrages qu'elle touche, charge la pyramide des remparts de citadelle et comble les premiers rangs à mesure qu'ils tombent. Elle est comptée dans la file de la vague, jamais en plus : l'assaut ne finit que lorsque file, masses et infectés sont vidés. Tirer dedans tue un infecté réel, sans point de vie gonflé. Un rempart de 48 m peut être débordé, mais seulement par une très grande horde massée sur un même front.
+
+Limites : équilibrage jamais joué ; au sol, la masse use les murs mais ne compte pas dans leur rampe de cadavres ; la garnison de citadelle ne vise que les infectés détaillés.
 
 **Lecture de l'amas au sol [LIVRÉ], présentation seulement**
 (`src/corpse-heaps217.js`, test `tests/corpse-heaps217.test.cjs`)
