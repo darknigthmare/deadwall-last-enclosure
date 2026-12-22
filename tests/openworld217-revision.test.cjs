@@ -25,9 +25,9 @@ const strip = d => { const c = copy(d); delete c.timestamp; return c; };
 const hash = s => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(16); };
 const steps = n => { for (let i = 0; i < n; i++) g.update(1 / 30); };
 const bytes = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
-// Champs d'un lieu tirés de sa distance à D-17 (bande, occupation) : ceux d'un canton jamais vu se mesurent depuis la cité
+// Champs d'un lieu tirés de sa distance à D-17 (bande, occupation, gradient T7.2) : ceux d'un canton jamais vu se mesurent depuis la cité
 // réelle de la campagne (gardée), et non depuis celle qu'aurait une campagne neuve.
-const placeShape = list => JSON.stringify(list.map(p => { const q = copy(p); delete q.distanceBand; delete q.occupation; delete q.frontier131; return q; }));
+const placeShape = list => JSON.stringify(list.map(p => { const q = copy(p); delete q.distanceBand; delete q.occupation; delete q.frontier131; delete q.gradient219; return q; }));
 
 test('D-O4 : règles gelées, moteur de révision enregistré côte à côte, refus d’un moteur incomplet ou déjà connu', () => {
   const R = C.WorldRevision217Rules; assert.ok(Object.isFrozen(R) && Object.isFrozen(R.seam));
@@ -39,7 +39,8 @@ test('D-O4 : règles gelées, moteur de révision enregistré côte à côte, re
   assert.throws(() => O.engines.register({ ...E, revision: O.revision() }), /déjà connu/, 'le moteur courant ne s’enregistre pas');
   assert.throws(() => O.engines.register({ ...E, revision: { ...E.revision, canton: 1 }, Local: {} }), /incomplet/);
   assert.throws(() => O.engines.register({ ...E, revision: { ...E.revision, open: 0 } }), /invalide/);
-  assert.deepEqual(O.engines.keys(), [Object.values(E.revision).join('.')]);
+  // T7.2 : le moteur des lieux d'avant le gradient de distance est enregistré par le jeu lui-même.
+  assert.deepEqual(O.engines.keys(), [Object.values(C.WorldGradient219Rules.before).join('.'), Object.values(E.revision).join('.')]);
 });
 
 test('D-O4 : reprise sous la révision courante — cité et cantons vus identiques octet pour octet, cantons non vus régénérés', () => {

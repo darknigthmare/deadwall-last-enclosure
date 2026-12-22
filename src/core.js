@@ -3828,9 +3828,9 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   C.WorldGradient219Rules=Object.freeze({version:1,generation:12,bands:Object.freeze([
     band('near','Environs',2000,1,1,0,0,1,1,1,0,0,1),
     band('middle','Arrière-pays',6000,1,.8,.08,1,1.15,1.15,1.25,.15,.25,.9),
-    band('far','Lointain',12000,.9,.6,.16,2,1.35,1.35,1.6,.3,.5,.75),
-    band('remote','Confins',24000,.8,.4,.24,4,1.6,1.6,2,.45,.75,.6),
-    band('beyond','Au-delà des confins',null,.7,.25,.32,6,2,2,2.5,.6,1,.5)]),
+    band('far','Lointain',12000,.9,.45,.16,2,1.35,1.35,1.6,.3,.5,.75),
+    band('remote','Confins',24000,.8,.3,.24,4,1.6,1.6,2,.45,.75,.6),
+    band('beyond','Au-delà des confins',null,.7,.2,.32,6,2,2,2.5,.6,1,.5)]),
    hordes:Object.freeze({serial:9999,leash:4000}),remarkable:Object.freeze({block:3,canton:1024}),
    before:Object.freeze({open:1,canton:4,relief:4,sites:1,local:2})});}
   // Atlas et minicarte sans étendue fixe (ouverture.md, tranche O10 ; tasks.md, T6) — présentation seule, aucune règle de jeu.

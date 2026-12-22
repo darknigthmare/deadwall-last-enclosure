@@ -104,7 +104,7 @@ test('T7.2 : nid d’un lieu remarquable sauvegardé et relu ; un infecté de tr
   const d = copy(g.serialize()), canton = K.parseEntity(e.id).canton; if (!d.frontier.cantons.includes(canton)) d.frontier.cantons.push(canton);
   for (let i = 0; i < e.nest; i++) d.frontier.enemies[e.id + ':e' + i] = 0; d.frontier.kills = e.nest;
   d.expansions127.modules.remarkable217 = { ...d.expansions127.modules.remarkable217, sighted: [e.id], cleared: [e.id], objective: e.id, taken: { [e.id]: 5 } };
-  assert.equal(g.restoreSave(copy(d)), true); steps(20);
+  assert.equal(g.restoreSave(copy(d)), true); steps(90);
   const v = g.remarkable217.list().find(v => v.id === e.id); assert.ok(v && v.sighted); assert.equal(v.state, 'cleared'); assert.equal(v.reward.left, e.reward.amount - 5);
   assert.deepEqual(copy(g.serialize()).expansions127.modules.remarkable217, d.expansions127.modules.remarkable217);
   const more = copy(d); more.frontier.enemies[e.id + ':e' + e.nest] = 0; more.frontier.kills++; assert.throws(() => C.Frontier.validate(more.frontier, more), /Menace régionale/);
