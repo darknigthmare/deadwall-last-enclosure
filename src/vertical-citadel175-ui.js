@@ -15,7 +15,7 @@
   leave.addEventListener('click',()=>V.release());
   function release(){halt();panel.hidden=true;if(doc.pointerLockElement===canvas)doc.exitPointerLock?.();}
   function toggleView(){const state=V.presentation();if(state.controlled==null||g.state!=='playing'||g.paused||g.activeOverlay||g.gameOver||!g.player||g.player.dead||doc.hidden||g.frontier?.active?.())return false;if(state.view==='fps'){V.setView('classic');release();return true;}
-   if(renderer?.lost)discardRenderer();if(!renderer)try{renderer=root.DeadwallVertical175Render.createFPS(canvas);}catch{renderer=null;}if(!renderer||renderer.lost){g.notify('WebGL indisponible : la vue classique reste jouable.','danger');return false;}return V.setView('fps');
+   if(renderer?.lost)discardRenderer();if(!renderer)try{renderer=root.DeadwallVertical175Render.createFPS(canvas,g.settings?.quality==='low'||!root.DeadwallLumenFPS219?null:gl=>root.DeadwallLumenFPS219.create(gl,{quality:g.settings?.quality}));}catch{renderer=null;}if(!renderer||renderer.lost){g.notify('WebGL indisponible : la vue classique reste jouable.','danger');return false;}return V.setView('fps');
   }
   view.addEventListener('click',toggleView);
   canvas.addEventListener('contextmenu',e=>{if(canInteract())e.preventDefault();});

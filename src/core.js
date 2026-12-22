@@ -4189,3 +4189,32 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   draw:{seconds:4,portion:2},pour:{seconds:4,portion:2}
  });
 })(globalThis);
+
+/* Ciel, météo visible et lumière : réglages de présentation. Aucune de ces valeurs n'entre dans la simulation. */
+(function(root){
+ 'use strict';
+ const freeze=value=>{for(const child of Object.values(value))if(child&&typeof child==='object')freeze(child);return Object.freeze(value);};
+ root.DeadwallCore.Atmosphere219Rules=freeze({
+  version:1,
+  // Part de ciel couverte par front (les identifiants sont ceux de Weather193Rules) ; `spread` : variation liée à la graine.
+  cover:{dry:.26,drizzle:.80,showers:.66,rain:.90,downpour:.97,clearing:.46},spread:.14,historicCover:.34,blendSeconds:70,
+  // Carte des nuages, en mètres : une seule carte périodique pour le ciel 3D, l'ombre au sol et la vue de dessus.
+  map:{size:256,metres:2048,soft:.16},layer:{base:620,top:1250},driftScale:.11,windWindow:256,
+  // Soleil et lune : hauteur maximale (sinus) et inclinaison vers le sud de la carte.
+  sun:{rise:.86,south:.5,intensity:20,fade:.09},moon:{intensity:.42},
+  fog:{clear:.0011,rain:.0062,mist:.0042,mistStart:.2,mistEnd:.36},
+  wet:{from:.04,full:.5,drySeconds:150},
+  // Éclairs : forte averse seulement, au plus un par fenêtre, jamais en animations réduites.
+  lightning:{rain:.72,window:9,chance:.42,seconds:.5,strength:.55},
+  // Vue de dessus. `shadow` : assombrissement d'un nuage plein au zénith ; `cast` : ombre portée des bâtiments.
+  scene:{grid:40,shadow:.2,cast:.24,castReach:2.4,maxCast:220,golden:.2,moonlight:.16,mist:.13,wetTint:.1,splashes:90,splashesLow:30,farStreaks:70,glow:.12},
+  // Vue FPS : lumière indirecte par traçage logiciel d'un champ de hauteur (cache de surface puis volume d'irradiance).
+  fps:{
+   window:128,volume:64,slices:8,directions:12,traceSteps:7,surfaceEvery:4,blend:.34,lights:6,
+   dome:512,domeHigh:1024,domeStrips:32,cloudSteps:44,farShadow:112,nearShadow:26,shadowDepth:170,shadowTurn:.006,
+   terrainChunk:32,terrainBudget:90000,terrainRange:210,giveUp:45,
+   detail:{near:34,far:95,actor:48},
+   tiers:[{scale:.7,near:0,far:1024,strips:1},{scale:1,near:1024,far:1024,strips:2},{scale:1.5,near:2048,far:2048,strips:2}]
+  }
+ });
+})(globalThis);

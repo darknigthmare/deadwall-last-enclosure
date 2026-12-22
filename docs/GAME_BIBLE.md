@@ -1360,6 +1360,9 @@ Restent à faire : le besoin « route coupée », une durée de trajet.
 
 - Six fronts de quatre minutes ; la tendance suivante se lit dans les
   90 dernières secondes.
+- **Ciel visible [LIVRÉ]** : soleil, nuages, pluie, sol mouillé et brume suivent
+  l'heure et ces fronts dans toutes les vues, sans changer une règle
+  ([ATMOSPHERE_219.md](ATMOSPHERE_219.md)).
 - Élevage : enclos de 3 × 3 m, huit enclos de quatre animaux au plus.
 - Cueillette : 16 espèces.
 - **Saisons longues [DÉCISION]** : quatre saisons se succèdent sur la durée
