@@ -402,7 +402,7 @@
   }
   function giantStep(dt){spawnSiege();for(const e of [...state.giants]){const d=R.siege.kinds[e.kind];let target=building(e.target);e.cooldown=Math.max(0,e.cooldown-dt);
    if(e.windup>0){e.windup=Math.max(0,e.windup-dt);if(e.windup===0&&live(target)){const near=Math.hypot(e.x-clamp(e.x,target.left,target.right),e.y-clamp(e.y,target.top,target.bottom))/R.tile;if(near<=d.reach+d.radius){g.damageBuilding(target,d.damage*g.difficulty.enemyDamage);network?.giantImpact(e,d);if(dist(g.player,e)<(d.radius+R.siege.damageRadius)*R.tile&&pose().z<=d.height)g.damagePlayer(d.damage*.3);}}continue;}
-   if(!live(target)){target=state.sites.map(s=>building(s.id)).filter(b=>live(b)&&b.completed).sort((a,b)=>dist(e,a)-dist(e,b))[0]||g.core();e.target=target?.id??null;}if(!live(target))continue;
+   if(!live(target)){target=g.giantRoles219?.pick?.(e)||state.sites.map(s=>building(s.id)).filter(b=>live(b)&&b.completed).sort((a,b)=>dist(e,a)-dist(e,b))[0]||g.core();e.target=target?.id??null;}if(!live(target))continue;
    const dx=target.x-e.x,dy=target.y-e.y,len=Math.hypot(dx,dy)||1;e.yaw=Math.atan2(dy,dx);
    const reach=Math.hypot(e.x-clamp(e.x,target.left,target.right),e.y-clamp(e.y,target.top,target.bottom))/R.tile;
    if(reach<=d.reach+d.radius){if(e.cooldown<=0){e.windup=R.siege.telegraph;e.cooldown=R.siege.interval;}continue;}

@@ -92,7 +92,7 @@ function install(g){
   const amount=Math.min(remaining(q),free(),kind==='fish'?yieldOf(q):R.portion);
   if(amount<=1e-7)return fail('Sac plein : déposez votre chargement avant la récolte.');
   if(kind==='fish'&&!continuing&&!C.canAfford(g.player.carry,R.fishingCost))return fail('Ligne de fortune : '+fishingCostText()+' transportés requis.');
-  const seconds=kind==='fish'?R.fishSeconds:(R.baseSeconds+amount*R.secondsPerUnit)/(tool?g.arsenal134.toolFactor('butcher'):1);
+  const seconds=kind==='fish'?R.fishSeconds/(g.biomeNature219?.factor('fish')??1):(R.baseSeconds+amount*R.secondsPerUnit)/(tool?g.arsenal134.toolFactor('butcher'):1)/(g.biomeNature219?.factor('game')??1);
   return {ok:true,id,kind,amount,seconds,tool:tool?.uid??null,name:q.profile.name,cost:kind==='fish'?{...R.fishingCost}:{},x:q.x,y:q.y};
  }
  function cancel(reason='Récolte interrompue ; aucune nourriture accordée. Le matériel de pêche engagé reste consommé.'){
@@ -156,7 +156,7 @@ function install(g){
   // Menu queries are read-only; cache only the bounded choice list, never quotes.
   const time=Number.isFinite(g.elapsed)?g.elapsed:0;if(time!==lastMenuTime){cachedChoices=choices();lastMenuTime=time;}
   return cachedChoices.map(q=>{const offer=quote(q.kind,q.id);return {id:q.kind+':'+q.id,label:(q.kind==='fish'?'Pêcher : ':'Préparer : ')+q.profile.name,
-   description:q.kind==='fish'?'Ligne de fortune, durée '+R.fishSeconds+' secondes ; bruit et risque d’interruption.':remaining(q).toFixed(1)+' provisions restantes ; récupération par portions dans le sac.',
+   description:q.kind==='fish'?'Ligne de fortune, durée '+Math.round(R.fishSeconds/(g.biomeNature219?.factor('fish')??1)*10)/10+' secondes ; bruit et risque d’interruption.':remaining(q).toFixed(1)+' provisions restantes ; récupération par portions dans le sac.',
    disabled:!offer.ok,reason:offer.reason||'',close:true,run:()=>begin(q.kind,q.id)};});
  }
  const api=Object.freeze({begin,cancel,step,quote,overview,actions,remains,choices,taken,presentation,hooked:id=>task?.kind==='fish'&&task.id===id,busy:()=>!!task,snapshot:()=>validate(state)});

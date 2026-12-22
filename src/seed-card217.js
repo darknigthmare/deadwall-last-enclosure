@@ -129,7 +129,7 @@
   let known=false;
   for(const n of nodes||[]){
    known=true;const slot=out[n?.type];if(!slot||!finite(n.x)||!finite(n.y)||Math.hypot(n.x-centre,n.y-centre)>RULES.walkRadius)continue;
-   slot.count++;slot.amount+=Math.max(0,Number(n.maxAmount??n.amount)||0);
+   slot.count++;slot.amount+=Math.max(0,Number(n.origin219??n.maxAmount??n.amount)||0);
   }
   for(const key of OPENING){const slot=out[key];slot.amount=Math.round(slot.amount);slot.level=slot.count<=RULES.scarce?'scarce':slot.count>=RULES.plenty?'plenty':'fair';}
   const label=key=>String(C?.RESOURCE_META?.[key]?.label||key).toLowerCase();

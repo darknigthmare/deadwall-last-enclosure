@@ -17,7 +17,7 @@ function city(extra={}){
 const names=list=>list.map(p=>p.name);
 
 test('lieux : vocabulaire unique, entrées prises dans la table des échelles',()=>{
-  assert.deepEqual(Object.keys(Needs.TERMS),['gisement','vestige','cueillette','quartier','halte','site']);
+  assert.deepEqual(Object.keys(Needs.TERMS),['gisement','vestige','cueillette','gibier','peche','quartier','halte','site']);
   const entries=Scales.SCALES.flatMap(s=>s.entries.map(e=>s.id+'/'+e.kind+':'+e.id));
   for(const [kind,term]of Object.entries(Needs.TERMS)){
     assert.ok(term.label.length>3&&term.plural.length>3,kind);assert.ok(Object.isFrozen(term)&&Object.isFrozen(term.entry));
@@ -25,7 +25,7 @@ test('lieux : vocabulaire unique, entrées prises dans la table des échelles',(
     assert.ok(['abords','secteurs','region'].includes(term.scale));
   }
   assert.deepEqual(Needs.SCALE_NAMES,Object.fromEntries(Scales.SCALES.map(s=>[s.id,s.name])),'mêmes noms d’échelle que la première tranche');
-  assert.equal(new Set(Object.values(Needs.TERMS).map(t=>t.label)).size,6,'un mot par sorte de lieu');
+  assert.equal(new Set(Object.values(Needs.TERMS).map(t=>t.label)).size,8,'un mot par sorte de lieu');
   assert.equal(Needs.bearing(0,-5),'au nord');assert.equal(Needs.bearing(5,0),'à l’est');assert.equal(Needs.bearing(0,5),'au sud');assert.equal(Needs.bearing(-5,0),'à l’ouest');
   assert.equal(Needs.bearing(5,-5),'au nord-est');assert.equal(Needs.bearing(-5,5),'au sud-ouest');assert.equal(Needs.bearing(0,0),'');
   assert.equal(Needs.metres(37.4),'37 m');assert.equal(Needs.metres(1745),'1,7 km');assert.equal(Needs.metres(12040),'12,0 km');
@@ -108,6 +108,35 @@ test('région : sites repérés lus dans le registre des prélèvements, sans ja
   assert.deepEqual(Needs.proposals(g,[need('wood')],{regionWorld:region})[0].places.map(p=>p.id),['site:P2'],'site fouillé : retiré');
   taken['P2:a']=20;assert.equal(Needs.proposals(g,[need('wood')],{regionWorld:region})[0].places[0].amount,30);
   assert.ok(plans>0&&plans<=2,'le contenu immuable d’un site n’est lu qu’une fois');
+});
+
+test('chasse et pêche : gibier et poissons réellement présents, comptés à ce que l’espèce donne encore, seulement dehors',()=>{
+  const g=city(),home=P.home(g),Y=C.WildlifeHarvest190Rules.yields,taken={};
+  for(const s of Object.values(g._sectors))s.remaining=0;for(const h of g._halts)h.known=false;
+  const animal=(id,species,name,dx,dy,mode='land')=>({id,species,x:home.x+900+dx,y:home.y+dy,profile:{name,mode}});
+  const live=[animal('A165_1_1_0','roeDeer','Chevreuil',20,0),animal('A165_1_1_1','trout','Truite',-6,0,'swim'),animal('A165_1_1_2','fox','Renard',3,0),animal('A165_1_1_3','boar','Sanglier',400,0)];
+  const corpses=[animal('A165_2_2_0','hare','Lièvre',0,10),animal('A165_2_2_1','carp','Carpe',0,2,'swim')];
+  let out=true;
+  g.frontier={position:()=>out?{active:true,generation:3,x:home.x+900,y:home.y,z:0}:{active:false,generation:3},discoveries:()=>[],takenAmount:()=>0,wildlife165:()=>out?live:[]};
+  g.wildHarvest190={taken:id=>taken[id]||0,remains:range=>{assert.equal(range,60);return out?corpses:[];}};
+  const places=()=>Needs.proposals(g,[need('food')],{regionWorld:null})[0].places;
+  // Les deux plus proches : la truite à portée de ligne, puis la dépouille du lièvre. Un renard ne nourrit personne ; le sanglier est trop loin.
+  assert.deepEqual(places().map(p=>[p.id,p.kind,p.amount,p.scale]),[['peche:A165_1_1_1','peche',Y.trout,'abords'],['gibier:A165_2_2_0','gibier',Y.hare,'abords']]);
+  assert.equal(places()[0].text,'Pêche · Les abords — encore '+Y.trout+' nourriture ; poisson vivant, ligne de fortune depuis la berge, à 894 m à l’est de D-17.');
+  assert.equal(places()[1].text,'Gibier · Les abords — encore '+Y.hare+' nourriture ; dépouille à préparer au couteau, à 900 m à l’est de D-17.');
+  assert.deepEqual(places().map(p=>p.entry),[{kind:'pack',id:'wildlife190'},{kind:'pack',id:'wildlife190'}],'le bouton ouvre « Chasse et pêche »');
+  // Une prise entamée ne compte que pour son reste ; une prise épuisée disparaît, la suivante prend sa place.
+  taken.A165_2_2_0=Y.hare-1;assert.equal(places()[1].amount,1);
+  taken.A165_2_2_0=Y.hare;taken.A165_1_1_1=Y.trout;
+  assert.deepEqual(places().map(p=>[p.id,p.amount]),[['gibier:A165_1_1_0',Y.roeDeer]]);
+  assert.match(places()[0].text,/gibier vivant, à abattre puis à préparer au couteau/);
+  // Un poisson mort ne se pêche plus : la carpe n'est jamais proposée.
+  assert.ok(!Needs.sources(g,{regionWorld:null}).some(s=>s.id.endsWith('A165_2_2_1')));
+  // Entrée voilée par l'âge : rien n'est proposé. Depuis la cité : rien non plus.
+  assert.deepEqual(Needs.proposals(g,[need('food')],{regionWorld:null,offered:e=>e.id!=='wildlife190'})[0].places,[]);
+  out=false;assert.deepEqual(places(),[]);
+  // Le bois ne vient ni du gibier ni de la pêche.
+  out=true;assert.deepEqual(Needs.proposals(g,[need('wood')],{regionWorld:null})[0].places,[]);
 });
 
 test('repères : cap et distance fixes des six quartiers et des douze haltes dans le repère régional',()=>{

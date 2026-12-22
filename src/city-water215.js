@@ -55,8 +55,14 @@
   // Le jeu écarte de lui-même les unités marquées ; ni perte comptée, ni corps.
   // `counted` : départ dû à l'eau, porté au bilan de la fiche. Un autre système (moral, src/balance217.js) emprunte
   // le même retrait par `departWorker`, avec sa propre annonce et sans toucher au bilan de l'eau.
-  function leave(message,counted){const u=leaver();if(!u)return false;u.dead=true;u.health=0;u.supportActive=false;if(counted)state.left++;g.refreshMetrics?.(true);g.notify?.(message,'danger');return true;}
-  function depart(){return leave('Pénurie d’eau : un ouvrier a quitté la cité.',true);}
+  // Suite de l'eau (src/city-water219.js), nouvelles campagnes : faute d'ouvrier disponible, un autre habitant sans
+  // affectation ni nom part à son tour, le dernier arrivé d'abord, jamais le dernier de son métier.
+  function otherLeaver(){
+   if(!g.cityWater219?.widerDepartures?.())return null;
+   return g.units.filter(u=>present(u)&&u.kind!=='worker'&&Object.hasOwn(C.SURVIVORS,u.kind)&&g.units.filter(o=>live(o)&&o.kind===u.kind).length>1&&!assigned(u)&&!named(u)).sort((a,b)=>b.id-a.id)[0]||null;
+  }
+  function leave(message,counted){const u=leaver()||(counted?otherLeaver():null);if(!u)return false;u.dead=true;u.health=0;u.supportActive=false;if(counted)state.left++;g.refreshMetrics?.(true);g.notify?.(typeof message==='function'?message(u):message,'danger');return true;}
+  function depart(){return leave(u=>'Pénurie d’eau : un '+title(u)+' a quitté la cité.',true);}
   function departWorker(message){return typeof message==='string'&&message.length>0&&g.state==='playing'&&!g.gameOver?leave(message,false):false;}
   function die(){const u=frailest();if(!u)return false;const name=title(u);g.damageUnit(u,u.health);if(live(u))return false;state.died++;g.refreshMetrics?.(true);g.notify?.('Pénurie d’eau : un '+name+' est mort dans les murs, faute d’eau.','danger');return true;}
   function tick(dt){

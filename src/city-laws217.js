@@ -54,6 +54,7 @@
   const inForce=id=>open()&&state[id].on,sieged=()=>g.phase==='warning'||g.phase==='assault';
   const waterFollowed=()=>Boolean(g.cityWater215?.active?.());
   const waterFactor=()=>inForce('waterRation')&&waterFollowed()?R.waterRation.waterFactor:1;
+  const price=id=>id==='waterRation'&&g.cityWater219?.rationPrice?.()||TERMS[id].price;
   function atDepot(){
    const core=g.core(),p=g.frontier?.position?.();
    return Boolean(g.expansions.canAct()&&!g.expansions.busy('cityLaws217')&&!(g.player.reload>0)&&!g.selectedBuild&&!g.fieldcraft?.context?.().mounted&&!p?.active&&!g.expeditions?.driving?.()&&core&&g.workerCanWorkAt(g.player,core,R.activationReach));
@@ -105,7 +106,8 @@
    }
    let drain=0;
    if(inForce('halfRations'))drain+=R.halfRations.moraleDrain;
-   if(waterFactor()<1&&g.cityWater215?.needed?.())drain+=R.waterRation.moraleDrain;
+   // Suite de l'eau (src/city-water219.js) : quand des cultures produisent, le rationnement se paie en rendement, pas en moral.
+   if(waterFactor()<1&&g.cityWater215?.needed?.()&&!g.cityWater219?.rationOnCrops?.())drain+=R.waterRation.moraleDrain;
    if(drain>0)g.morale=Math.max(0,g.morale-dt*drain);
    if(state.dutyLeft>0){
     // Un assaut qui revient ou un ordre contraire du Commandant lève la corvée de la nuit.
@@ -134,7 +136,7 @@
     if(id==='halfRations')extra=' (ici '+amount(people*R.foodPerPersonSecond*(1-R.halfRations.foodFactor)*60)+' de nourriture épargnée par minute)';
     if(id==='waterRation')extra=waterFollowed()?' (ici '+amount(people*C.CityWater215Rules.perPersonSecond*(1-R.waterRation.waterFactor)*60)+' d’eau épargnée par minute)':' (sans objet : eau de cité non suivie)';
     if(id==='clearingDuty'&&state.dutyLeft>0)extra=' (corvée en cours, encore '+C.formatTime(state.dutyLeft)+')';
-    rows.push({label:NAMES[id],value:status(id)+' — Effet : '+TERMS[id].effect+extra+'. Prix : '+TERMS[id].price+'.'});
+    rows.push({label:NAMES[id],value:status(id)+' — Effet : '+TERMS[id].effect+extra+'. Prix : '+price(id)+'.'});
    }
    const live=IDS.filter(id=>state[id].on).map(id=>NAMES[id]);
    return{summary:live.length?'En vigueur : '+live.join(', ')+'. Chaque loi a un prix ; il est payé tant qu’elle dure.':'Aucune loi en vigueur. Une loi est une politique durable : son effet et son prix durent autant qu’elle.',rows};
@@ -143,7 +145,7 @@
    if(!active()){const q=activationQuote();return[{id:'activate',label:'Suivre les lois de cité pour cette campagne',description:'Conserve le monde et les stocks. À partir de l’âge '+START+', la cité peut promulguer des lois à contrepartie visible. Activation durable.',disabled:!q.ok,reason:q.reason||'Aucun matériau consommé ; rien n’est créé.',run:activate}];}
    if(!open())return[];
    return IDS.map(id=>{const on=state[id].on,q=quote(id);return{id:(on?'repeal-':'enact-')+id,label:(on?'Abroger : ':'Promulguer : ')+NAMES[id],
-    description:'Effet : '+TERMS[id].effect+'. Prix : '+TERMS[id].price+'.',disabled:!q.ok,reason:q.reason||'Effet dans '+C.formatTime(R.delaySeconds)+', hors assaut.',run:()=>change(id)};});
+    description:'Effet : '+TERMS[id].effect+'. Prix : '+price(id)+'.',disabled:!q.ok,reason:q.reason||'Effet dans '+C.formatTime(R.delaySeconds)+', hors assaut.',run:()=>change(id)};});
   }
   // Demi-rations : la ration entière est d'abord consommée par le moteur ; la part épargnée est rendue ensuite,
   // dans la limite du stockage. Rien n'est rendu qui n'ait été consommé à ce pas.

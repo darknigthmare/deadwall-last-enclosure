@@ -11,7 +11,10 @@ const UNFIT=[['3033422227',443,'ruinedHouse',320,256],['139741324',440,'ruinedHo
 const SHELLS=['ruinedHouse','ruinedShop','warehouseShell'];
 const current=(g,seed)=>g.startNew('standard',seed,'classic','classic',true);
 const rows=g=>g.world.nodes.map(n=>[n.id,n.type,n.sceneryKind||'',n.x,n.y,n.amount,n.depleted?1:0]);
-const print=g=>crypto.createHash('sha256').update(JSON.stringify(rows(g))).digest('hex');
+// Empreinte de la carte telle que la graine l'a générée (quantités de graine, richesse du milieu contrôlée à part).
+const {seedStock}=require('./helpers/seed-stock219.cjs');
+const seedRows=g=>g.world.nodes.map(n=>[n.id,n.type,n.sceneryKind||'',n.x,n.y,seedStock(n).amount,n.depleted?1:0]);
+const print=g=>crypto.createHash('sha256').update(JSON.stringify(seedRows(g))).digest('hex');
 const padded=(b,m)=>({x:b.x-m,y:b.y-m,w:b.w+m*2,h:b.h+m*2});
 // Enveloppe réellement peinte (toit et façade), mesurée sans passer par le code de placement.
 function survey(g){

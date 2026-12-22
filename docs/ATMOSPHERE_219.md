@@ -1,0 +1,76 @@
+# Ciel, météo visible et lumière — 219
+
+Cette tranche change ce que l'on voit, jamais ce qui se joue. Aucun stock, dégât, tirage, délai ou sauvegarde n'en
+dépend. Le moteur reste celui du projet : Canvas 2D pour la cité et la région, WebGL 1 natif pour la vue FPS des
+citadelles. Il n'y a ni bibliothèque ni nouvelle image.
+
+## Un seul ciel pour toutes les vues
+
+`src/atmosphere219.js` déduit l'état du ciel de ce que la partie possède déjà : graine, heure, temps actif, front météo et
+intensité de pluie. Le même instant redonne le même ciel, en pause comme après un chargement.
+
+| Donnée | Origine |
+|---|---|
+| Soleil, lune, couleur de la lumière | heure de la partie ; est le matin, sud à midi, ouest le soir |
+| Couverture nuageuse | front en cours, fondue sur 70 s ; il ne pleut jamais d'un ciel clair |
+| Dérive des nuages | vent des fronts, intégré dans le temps |
+| Sol mouillé | pluie réelle, puis séchage en 150 s après un front pluvieux |
+| Brume | petit matin, et pluie |
+| Éclairs | forte averse seulement, au plus un toutes les 9 s |
+
+Une seule carte de nuages par graine (2 048 m de côté, sans couture) sert au ciel 3D, à l'ombre au sol de la vue FPS et à
+l'ombre qui passe sur la cité vue de dessus. Une couverture de 40 % couvre bien 40 % de la carte.
+
+## Vue FPS des citadelles
+
+`src/lumen-fps219.js` reçoit les mêmes boîtes et les mêmes acteurs visibles que le peintre d'origine et change leur
+éclairage :
+
+- **ciel** : diffusion de Rayleigh et de Mie, crépuscule, disque solaire, lune, étoiles ;
+- **nuages volumétriques** : marche de rayon de 44 pas, éclairés par le soleil ou la lune, avec ombre propre ; le ciel est
+  peint par bandes dans un dôme, donc à coût constant ;
+- **lumière indirecte** : un champ de hauteur coloré de 128 × 128 m, un cache de surface et un volume d'irradiance de
+  64 × 64 × 8 points. Une lampe éclaire un mur, qui éclaire le sol. Les rebonds s'accumulent d'image en image ;
+- **ombres** : deux cascades, 26 m (acteurs compris) et 112 m (décor) ;
+- **pluie** : filets, sol assombri, flaques qui reflètent le ciel ; perspective aérienne à la couleur du ciel ;
+- **niveaux de détail** : arbres et rochers à trois niveaux (34 et 95 m), infectés simplifiés au-delà de 48 m ;
+- **diffusion du relief** : carrés de 32 m envoyés du plus proche au plus lointain, 90 000 sommets au plus par image, et
+  seuls les carrés dans le champ sont tracés.
+
+### Qualité
+
+| Réglage | Effet |
+|---|---|
+| Économie | vue d'origine |
+| Automatique | palier 1 ; descend au palier 0 si la cadence baisse, puis rend la main à la vue d'origine au-delà de 45 ms par image |
+| Élevée | palier 2 : dôme de 1 024, ombres de 2 048 |
+
+La vue d'origine reste complète. Elle est reprise sans interruption si une extension manque, si un nuanceur est refusé, si un
+tracé échoue ou si la machine n'a pas de carte graphique.
+
+## Cité et région, vues de dessus
+
+`src/sky-scene219.js` ajoute l'ombre des nuages, l'ombre portée des bâtiments et des arbres selon l'heure, les flaques, les
+impacts de pluie, la brume du matin, la teinte du jour, le halo des lampes et les éclairs. En région, seuls les nuages, la
+teinte, la brume et la pluie s'appliquent. À l'intérieur d'un lieu, rien n'est ajouté.
+
+La **nuit noire** garde son masque : ni lune, ni étoile, ni halo au-dessus. Les animations réduites coupent les éclairs et
+les impacts de pluie.
+
+La région se charge déjà par carrés de 256 m avec prélecture vers l'avant (voir
+[WORLD_STREAMING_1.31.md](WORLD_STREAMING_1.31.md)) ; cette tranche n'y touche pas.
+
+## Ce que ce rendu n'est pas
+
+- Ce n'est pas le Lumen d'Unreal Engine. C'est le même principe (cache de surface, traçage logiciel, volume d'irradiance)
+  sur un champ de hauteur : il ne connaît pas le dessous d'une passerelle et adoucit les détails de moins de deux mètres.
+- Il n'y a pas de rayons de lumière volumétriques dans l'air, ni de reflet du décor dans les flaques (seul le ciel s'y
+  reflète).
+- Les modèles 3D restent des volumes simples. Des personnages et bâtiments détaillés demandent de vrais modèles.
+- La météo ne change toujours ni la visibilité, ni le déplacement au-delà des règles de [WEATHER193.md](WEATHER193.md).
+
+## Réglages et vérification
+
+Toutes les valeurs sont dans `Atmosphere219Rules` (`src/core.js`). Tests : `tests/atmosphere219.test.cjs` et
+`tests/terrain-fps217.test.cjs`, qui vérifie que la vue d'origine garde la même suite d'appels WebGL. Captures :
+`scripts/capture-atmosphere219.mjs`.
