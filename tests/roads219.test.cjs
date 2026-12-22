@@ -252,3 +252,20 @@ test('routes K26 : quartier perdu ou porte fermée, le besoin le nomme ; fourgon
   assert.equal(g.roads219.truckRisk({x:0,y:0}),1);g.outposts217={...g.outposts217,guards:()=>'Essai'};assert.equal(g.roads219.truckRisk({x:0,y:0}),R.trip.cityRisk);
   assert.match(fs.readFileSync(path.join(root,'src/game.js'),'utf8'),/truckRisk\?\.\(truck\)/);
 });
+
+// Calcul réel de src/game.js : un poste enclos de vrais murs, une seule vraie porte.
+test('routes K26 : une porte réellement fermée coupe la route du quartier, l’ouvrir la rouvre',()=>{
+  const g=campaign(),B=g.core().constructor,put=(type,gx,gy)=>{const b=new B(g.nextId++,type,gx,gy,0,1);b.progress=1;b.health=b.def.health;g.world.add(b);return b;};
+  const post=put('sectorPost',15,81),ring=[];let gate=null;
+  for(let x=9;x<=22;x++)for(let y=75;y<=88;y++)if(x===9||x===22||y===75||y===88){if(y===75&&x>=14&&x<=17){if(x===14)gate=put('gate',14,75);if(x>=14+gate.w)ring.push(put('woodWall',x,y));}else ring.push(put('woodWall',x,y));}
+  g.world.navigationVersion++;const data=copy(g.serialize()),S=data.territories.sectors.housing;Object.assign(S,{status:'held',everHeld:true,captures:1,postId:post.id});
+  assert.equal(g.restoreSave(data),true);const cut=()=>g.territories.roadCuts().find(c=>c.id==='housing'),door=g.world.buildings.get(gate.id);
+  g.setGateMode('open',door);const before=copy(g.serialize().territories);assert.equal(cut(),undefined,'porte ouverte : '+JSON.stringify(cut()));
+  assert.equal(g.setGateMode('closed',door),true);const c=cut();assert.equal(c.state,'cut');assert.equal(c.gate,door.id);assert.match(c.section,/fermée (au sud|à l’ouest) du centre/);assert.match(c.remedy,/mode automatique/);
+  g.roads219.tick(1);assert.match(require('../src/exploration-scales.js').cityNeeds(g).find(n=>n.id==='roads').detail,/fermée/);
+  assert.deepEqual(copy(g.serialize().territories),before,'lecture seule');
+  assert.equal(g.setGateMode('auto',door),true);assert.equal(cut(),undefined,'rouverte');
+  // Murs pleins : aucune porte à nommer. Poste perdu : le quartier est à reprendre.
+  g.world.buildings.delete(door.id);for(let x=14;x<14+door.w;x++)for(let y=75;y<75+door.h;y++)put('woodWall',x,y);g.world.navigationVersion++;g.world.rebuildOccupancy?.();assert.match(cut().section,/aucun passage/);
+  const lost=copy(data);Object.assign(lost.territories.sectors.housing,{status:'lost',postId:null,losses:1});assert.equal(g.restoreSave(lost),true);assert.equal(cut().state,'lost');
+});

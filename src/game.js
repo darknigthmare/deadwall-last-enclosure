@@ -3355,7 +3355,7 @@
  // Route coupée d'un quartier : ce qui empêche un fourgon de l'atteindre, et ce qui la rouvre. Lecture seule, gardée par version de navigation.
  let cuts=new Map();
  function roadCut(id){
-   const s=engine.sector(id),b=post(id),core=g.core();if(!s?.everHeld||!core)return null;
+   ensure();const s=engine.sector(id),b=post(id),core=g.core();if(!s?.everHeld||!core)return null;
    if(['lost','evacuated'].includes(s.status))return{state:'lost',section:'quartier perdu',remedy:'Reprenez son poste : 6 rations dans le sac, sur place.'};
    if(s.status==='contested')return{state:'cut',section:'abords du poste infestés',remedy:'Chassez les infectés : aucun fourgon n’y part avant.'};
    if(!b)return null;
