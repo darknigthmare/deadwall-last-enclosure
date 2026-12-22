@@ -1357,6 +1357,8 @@ d'expédition ne sont plus proposées avant.
 
 **Chasse et pêche comme sources [LIVRÉ]** : pour le besoin de nourriture, le carnet propose le gibier vivant, les dépouilles à préparer et les poissons à portée, à moins de 60 m du Commandant, comptés à ce que l'espèce donne encore. Seulement dehors ; le bouton ouvre « Chasse et pêche ». Présentation seule. Réserve : depuis la cité, rien n'est proposé.
 
+« Les routes » ont leur fiche, « Routes et véhicules », ouverte depuis la carte de la deuxième échelle.
+
 Restent à faire : le besoin « route coupée », une durée de trajet.
 
 ### 7.10 Météo, élevage, cueillette **[LIVRÉ]**
@@ -2276,6 +2278,21 @@ La diversion est faible (environ 14 % du cap d'une migration) et ne réduit
 pas les vagues. Un Relais risque d'être très fragile pendant les sorties
 longues. « Une bonne route sert aussi l'ennemi » n'est pas fait.
 
+#### Quatrième tranche livrée **[LIVRÉ]** : états de route, entretien, nuit dehors
+
+Nouvelles campagnes seulement (`src/roads219.js`, valeurs dans `C.Roads219Rules`, test `tests/roads219.test.cjs`).
+
+- **« Les routes », deuxième échelle** : la fiche « Routes et véhicules » compte les tronçons par état et indique le plus proche à reconnaître et le plus proche à dégager.
+- **États** : Inconnue → Reconnue (60 % du tronçon parcouru) → Dégagée (deux épaves au plus démontées jusqu'au bout, aucune Traîne-épave en travers) → Gardée (route d'un avant-poste ravitaillé). Seul le parcours est sauvegardé ; le reste est relu des faits.
+- **Une bonne route** : vitesse +8 % dégagée, +15 % gardée ; usure moindre.
+- **Elle sert aussi l'ennemi** : une migration à moins de 350 m d'une route gardée la remonte vers D-17, jusqu'à 900 m de la cité.
+- **Usure** : en mètres réels, pleine à 12 000 m. Au-delà de 40 %, le véhicule ralentit, de 30 % au plus. Il ne tombe pas en panne et n'est jamais perdu. Entretien au prorata, 12 ferraille et 4 bois au plus, au dépôt ou dans le sac.
+- **Nuit dehors** : sans feu, abri ni véhicule, l'endurance revient deux fois moins vite. Un feu protège mais attire, plus loin encore par nuit noire. Une halte choisie avant la nuit (bivouac, feu, avant-poste, relais) et tenue 40 s rend 15 points de vie au matin.
+
+Réserves : jamais joué en partie réelle. L'usure ne ralentit pas dans D-17.
+
+Restent à faire : fourgons des territoires sur les routes gardées, remorquage, bruit selon le moteur, garage de cité.
+
 ### 7.15 La cité autonome **[DÉCISION]**
 
 #### D'où l'on part **[LIVRÉ]**
@@ -2417,8 +2434,9 @@ levée. À valider côté récit : Sami V. est-il bien vivant à D-17 ?
 
 La consigne d'un district s'affiche avec son responsable, sa garnison et sa réserve (§8.2). Elle s'applique même si le poste est vacant.
 
-Restent à faire : consignes par district et « sacrifier un secteur », rappel par les routes
-gardées, estimation honnête au départ, dernier carré.
+**Rappel par les routes [LIVRÉ]** (nouvelles campagnes) Avant la nuit, si la radio porte, D-17 rappelle le Commandant : le chemin le plus rapide selon l'état des routes est tracé en région et sur la carte, avec la distance, la durée et la part gardée. Il peut aussi être demandé depuis la fiche. Le Commandant n'est jamais déplacé.
+
+Restent à faire : « sacrifier un secteur », estimation honnête au départ, dernier carré.
 
 ---
 

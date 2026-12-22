@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- Routes et véhicules (nouvelles campagnes) : tronçons Inconnue, Reconnue, Dégagée, Gardée ; routes gardées plus rapides, mais suivies par les migrations ; rappel tracé vers D-17 ; usure et entretien des véhicules ; froid, feu et halte de nuit en région.
 - **Districts commandés** (nouvelles campagnes, âge 6) : responsable, garnison, réserve de réparation et priorité pour chaque enceinte fermée. Chaque district commandé ajoute de la signature et immobilise des stocks.
 - **Veille des compagnons** : un compagnon deux fois marqué propose de rester veiller un secteur ; confiez-le-lui ou gardez-le à vos côtés. Un compagnon en poste tombe si son côté est perdu.
 - La part de signature « Grands ouvrages et bûcher » devient « Grands ouvrages, bûcher et districts ».

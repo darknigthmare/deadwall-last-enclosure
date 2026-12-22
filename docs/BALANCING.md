@@ -662,3 +662,5 @@ Repères calculés avec +30, avant le passage à 60 (difficulté standard) : +30
 - `justice` : 1 barrage prévenu sur 2, 3 exécutés à chaque fois.
 - `deathWatch` : 2 veilleurs, 90 s.
 - Leviers si trop doux : `bittenShare`, `closedGates.max`. Si trop dur : `expulsion.morale`, `deathWatch.seconds`.
+
+**Routes 219 (`C.Roads219Rules`)** : tronçon de 5 petites routes, reconnu à 60 %, 2 épaves au plus. Vitesse ×1 / ×1 / ×1,08 / ×1,15. Boue : plancher ×0,6, effet réduit de moitié sur route dégagée ou gardée. Usure par mètre : hors route 1,5, inconnue ou reconnue 1, dégagée 0,75, gardée et D-17 0,5 ; pleine à 12 000 ; effet dès 40 %, −30 % au plus ; entretien 12 ferraille et 4 bois au prorata. Migrations : portée 350 m, entre 900 et 9 000 m de D-17, part 0,6. Nuit : annonce à 45 s, froid 3,5 endurance/s, feu 90 m (nuit noire 150 m) toutes les 10 s, halte de 14 m, 40 s, +15 PV.
