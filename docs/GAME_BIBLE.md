@@ -814,6 +814,8 @@ Suite : tirage par la graine, huit autres factions et combat au sol, ci-dessous.
 
 **Combat au sol [LIVRÉ]** (`src/faction-combat219.js`). Assaut décidé sur place avec quatre fusiliers, ou tir d'une faction hostile après sommation. Quatre à six défenseurs aux angles des murs, aux points de vie d'un fusilier ; ils visent, figent leur ligne, tirent, puis se replient. Le prix : munitions, hordes régionales attirées et signature accrue, morts dont une part se relève. Reculer, payer ou demander une trêve évite toujours le tir. Aucun humain n'attaque l'enceinte.
 
+Un combat ne se fige pas : sans angle de tir, la section contourne le bâtiment ; si personne ne tire toujours, elle décroche et le lieu reste tenu. Une faction hostile n'ouvre pas le feu sur un Commandant qu'aucun angle ne voit. Limite : en coopération, l'invité ne voit pas les combattants.
+
 ---
 
 ## 5. La boucle et la carte de cohérence
