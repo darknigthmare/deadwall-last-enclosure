@@ -60,7 +60,7 @@
   const {state,use,...yard}=W.yard(g,{R,kind:'greatWorks219',entry:'greatWork219',NAMES,TERMS,TAGS,blank:initial,paint});
   const {active,open,done,sieged}=yard,no=reason=>({ok:false,reason}),first=g.greatWorks217;
   const nameOf=id=>NAMES[id]||W.NAMES[id],ownerOf=id=>IDS.includes(id)?yard:first;
-  const DEPOT='Décidez-le au dépôt de D-17, à pied et les mains libres.',AGE=title(C.CITY_TIERS[R.startAge].name);
+  const DEPOT='Décidez-le au dépôt de D-17, à pied et les mains libres.',AGE=C.tierLabel(R.startAge);
   // Ouvrages posés de tous les propriétaires, en pixels.
   const placed=()=>[first,yard].flatMap(owner=>Object.entries(owner.sites()).flatMap(([id,t])=>t?[{id,owner,left:t.gx*TILE,top:t.gy*TILE,right:(t.gx+t.w)*TILE,bottom:(t.gy+t.h)*TILE}]:[]));
 

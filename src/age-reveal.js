@@ -103,7 +103,7 @@
    {key:'corpses',age:C.CorpseChain217Rules?.startAge??2,on:()=>g.corpseChain217?.open?.()===true,
     text:()=>title(C.CorpseChain217Rules?.startAge??2)+' : la filière des corps s’ouvre. Les corps déblayés des murs restent à traiter : bûcher ou fosse, fiche « Corps et salubrité » des opérations. Trop de corps laissés rendent la cité malade.'}
   ]);
-  const title=n=>{const name=C.CITY_TIERS[n].name;return name.charAt(0)+name.slice(1).toLowerCase();};
+  const title=C.tierLabel;
   let seenWorld=null,seenAge=null;
   function announce(){
    if(g.state!=='playing'||!g.world){seenWorld=null;seenAge=null;return;}

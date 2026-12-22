@@ -150,7 +150,7 @@
     {label:'Dernier carré',value:'Pendant une sortie en région seulement. Le réduit est l’enceinte intérieure si elle est fermée, sinon le dépôt. Il tient tant qu’il a des défenseurs, des munitions et des vivres.'},
     {label:'Prix',value:'Les autres secteurs sont perdus, une partie des ouvriers aussi. Les bâtiments restent debout, abîmés. Âges et connaissances restent acquis.'},
     {label:'Reprise',value:s?todo(s):'Rejoignez le centre une fois ses abords dégagés.'},
-    {label:'Bandes errantes',value:'Pendant une sortie, elles ne visent la cité qu’à partir de l’âge '+C.CITY_TIERS[R.roam.startAge].name.toLowerCase()+', et de loin.'},
+    {label:'Bandes errantes',value:'Pendant une sortie, elles ne visent la cité qu’à partir de l’âge '+C.tierLabel(R.roam.startAge)+', et de loin.'},
     {label:'Passation',value:suspended()?'En cours : consignes d’absence et ordres de district suspendus jusqu’à la fin de la vague '+state.mourning+'.':'La mort du Commandant coûte '+R.death.morale+' de moral et suspend les consignes et les ordres de district jusqu’à la fin de la vague suivante.'}
    ]};
   }

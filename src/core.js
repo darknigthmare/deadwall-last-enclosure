@@ -1687,6 +1687,8 @@
  const labels=['REFUGE','CAMP FORTIFIÉ','AVANT-POSTE','FORTERESSE','VILLE','GRANDE VILLE','MÉTROPOLE'];
  C.CITY_TIERS.forEach((t,i)=>t.name=labels[i]);
  for(const [name,requiredScore]of [['GRANDE MÉTROPOLE',420],['MÉGAVILLE I',750],['MÉGAVILLE II',1200],['MÉGAVILLE III',1850]])C.CITY_TIERS.push({id:C.CITY_TIERS.length,name,requiredScore});
+ // Nom d'âge dans une phrase : « Mégaville II », chiffres romains gardés.
+ C.tierLabel=age=>{const n=C.CITY_TIERS[age].name;return n.charAt(0)+n.slice(1).toLowerCase().replace(/ i+$/,m=>m.toUpperCase());};
  const defs={};
  function add(id,name,tier,kind,size,cost,extra){const def={id,name,category:kind==='lamp'?'defense':kind==='housing'||kind==='hospital'||kind==='storage'?'colony':'industry',icon:kind==='lamp'?'☼':kind==='housing'?'▥':kind==='hospital'?'+':'▦',description:'',symbol:name.split(' ').map(s=>s[0]).join('').slice(0,3),size,cost,unlockTier:tier,score:Math.max(2,3+tier*5),buildTime:18+tier*5,health:650+tier*170,color:'#59685e',roof:'#7b8a78',urbanKind:kind,...extra};defs[id]=def;C.BUILDINGS[id]=def;return def;}
  add('beacon','Balise de secours',0,'lamp',[1,1],{wood:8,scrap:10},{score:.5,powerUse:1,light:115,description:'Petit éclairage fixe de proximité. Une alimentation complète est nécessaire ; aucun tir.'});

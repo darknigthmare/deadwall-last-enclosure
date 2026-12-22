@@ -9,7 +9,7 @@
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.CityWater219Rules,W=C.CityWater215Rules;
  const NOTICE_CALM=20,KEYS=['version','active','wells','dig','supplied'],MAX_SUPPLIED=1e9,MAX_WELLS=Math.max(...R.well.caps);
- const START=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[W.startAge].name);
+ const START=C.tierLabel(W.startAge);
  function initial(){return{version:1,active:false,wells:0,dig:0,supplied:0};}
  const span=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;
  function validate(raw){

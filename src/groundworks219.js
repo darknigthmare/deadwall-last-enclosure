@@ -16,7 +16,7 @@
  const ENTRY=Object.freeze({id:ID,name:'Carrière',icon:'◆',description:'Chantier d’une case dans l’emprise de la cité. Creusée, elle devient un gisement de pierre fini. Épuisée, elle reste une cicatrice.'});
  // Réglages techniques, sans effet sur l'équilibrage.
  const RETHINK_SECONDS=1,QUIET_SECONDS=30,WORKER_DANGER=105,REFRESH_SECONDS=1,BUCKET=64,EPS=1e-9;
- const TIER=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[Q.unlockTier].name);
+ const TIER=C.tierLabel(Q.unlockTier);
  function initial(){return{version:1,active:false,quarries:[],marked:[]};}
  function fresh(){return{version:1,active:true,quarries:[],marked:[]};}
  const tilesOf=data=>C.campaignLocal217?C.campaignLocal217(data).tiles:TILES;

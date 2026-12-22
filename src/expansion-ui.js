@@ -26,6 +26,8 @@
       return n;
     };
     const add = (parent, ...nodes) => { for (const node of nodes) parent.appendChild(node); return parent; };
+    // Typographie française : « 35 % », « 600 m », « P 900 » et « 6 × 2 » ne se coupent pas en fin de ligne.
+    const typeset = value => String(value ?? '').replace(/ (?=[:;?!%»×])|(?<=[«×]) |(?<=\d) (?=(?:m|km|s|h|min)\b)|(?<=(?:^|[\s·])[BFPNCM+]) (?=\d)/g, '\u00a0');
     const write = (n, value) => { const text = String(value ?? ''); if (n.textContent !== text) n.textContent = text; };
     const makeButton = (label, id, fn) => {
       const b = el('button', label); b.type = 'button'; b.id = id;
@@ -179,7 +181,7 @@
         rowKey = key; metrics.replaceChildren(); rowNodes = [];
         for (const row of rows) { const group = el('div'), label = el('dt', row.label), value = el('dd'); add(group, label, value); metrics.appendChild(group); rowNodes.push(value); }
       }
-      for (let i = 0; i < rows.length; i++) write(rowNodes[i], rows[i].value);
+      for (let i = 0; i < rows.length; i++) write(rowNodes[i], typeset(rows[i].value));
       metrics.hidden = !rows.length;
     }
     function allowedAction(action){const policy=globalThis.DeadwallPlayerMenus194;if(!policy||policy.toolsEnabled())return true;const technical=policy.isMaintenance(current,action.id);return g.playerMenus194?.maintenanceOpen===true?technical:!technical;}

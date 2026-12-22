@@ -202,7 +202,7 @@
   // ——— Sacrifice ordonné sur place ———
   function sacrificeQuote(rank){
    if(!active())return{ok:false,reason:'Cette campagne a commencé avant la règle des secteurs.'};
-   if((g.tier?.id||0)<R.sacrifice.startAge)return{ok:false,reason:'Le sacrifice s’ordonne à partir de l’âge '+title(C.CITY_TIERS[R.sacrifice.startAge].name)+'.'};
+   if((g.tier?.id||0)<R.sacrifice.startAge)return{ok:false,reason:'Le sacrifice s’ordonne à partir de l’âge '+C.tierLabel(R.sacrifice.startAge)+'.'};
    if(lossOf(rank))return{ok:false,reason:'Ce secteur est déjà perdu.'};
    // Une enceinte percée ne se sacrifie plus ; celle de la radio doit être la même que celle-ci.
    if(g.districts?.rings?.()[rank-1]?.works[0]!==rings()[rank-1]?.works[0])return{ok:false,reason:'Une ligne est ouverte : trop tard pour un sacrifice ordonné.'};
@@ -229,7 +229,7 @@
   function overview(){
    if(!active())return{summary:'Cette campagne a commencé avant la règle des secteurs : l’état des côtés reste un constat. La règle ne s’active pas en cours de campagne.',rows:[{label:'Secteurs',value:'Sans objet.'}]};
    const rows=[{label:'Perte',value:'Dès deux enceintes : '+R.loss.infected+' infectés ou plus dans un secteur, plus nombreux que ses défenseurs, pendant '+R.loss.seconds+' s. Il ne produit plus, ne loge plus, ne stocke plus ; sa signature reste. Ses structures se dégradent jusqu’à '+percent(R.loss.floor)+' au pire, sans disparaître.'},
-    {label:'Sacrifice',value:'À partir de l’âge '+title(C.CITY_TIERS[R.sacrifice.startAge].name)+', à donner avant la perte : '+percent(R.sacrifice.saved)+' des stocks du secteur et toute sa réserve sauvés, dégradation deux fois plus lente, arrêtée à '+percent(R.sacrifice.floor)+'.'},
+    {label:'Sacrifice',value:'À partir de l’âge '+C.tierLabel(R.sacrifice.startAge)+', à donner avant la perte : '+percent(R.sacrifice.saved)+' des stocks du secteur et toute sa réserve sauvés, dégradation deux fois plus lente, arrêtée à '+percent(R.sacrifice.floor)+'.'},
     {label:'Reconquête',value:'Isoler : refermer la ligne. Nettoyer : éliminer ceux qui sont restés. Rétablir : au jour, repli levé. Le secteur isolé cesse de se dégrader.'}];
    for(const r of view)rows.push({label:r.name,value:r.label+(r.infected?' · '+many(r.infected,'infecté','infectés'):'')+(r.breached?' · ligne ouverte':'')+(r.steps?' · '+doneText(r.steps):'')});
    rows.push({label:'Dernière nuit',value:state.night?nightText(state.night):'Aucun relevé.'});

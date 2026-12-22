@@ -77,7 +77,7 @@
   function quote(id){
    if(!IDS.includes(id))return{ok:false,reason:'Loi inconnue.'};
    if(!active())return{ok:false,reason:'Cette campagne ne connaît pas ces lois.'};
-   if(!open())return{ok:false,reason:'Les lois viendront à l’âge '+C.CITY_TIERS[L.startAge].name.toLowerCase()+'.'};
+   if(!open())return{ok:false,reason:'Les lois viendront à l’âge '+C.tierLabel(L.startAge)+'.'};
    const law=state.laws[id];
    if(law.wait>0)return{ok:false,reason:'Changement déjà décidé : effet dans '+C.formatTime(law.wait)+'.'};
    if(sieged())return{ok:false,reason:'Aucune loi ne change de l’alerte à la fin de l’assaut.'};
@@ -261,7 +261,7 @@
   }
   function overview(){
    if(!active())return{summary:'Cette campagne a commencé avant ces lois : elles ne s’activent pas en cours de campagne.',rows:[{label:'Lois dures',value:'Sans objet.'}]};
-   if(!open())return{summary:'Ces lois viendront avec les autres, à l’âge '+C.CITY_TIERS[L.startAge].name.toLowerCase()+'.',rows:[{label:'Lois dures',value:'Aucune pour l’instant.'}]};
+   if(!open())return{summary:'Ces lois viendront avec les autres, à l’âge '+C.tierLabel(L.startAge)+'.',rows:[{label:'Lois dures',value:'Aucune pour l’instant.'}]};
    const rows=[{label:'Lois engagées',value:(engaged(state)+g.cityLaws217.engaged())+' / '+g.cityLaws217.cap()+' à cet âge, toutes lois comprises.'}];
    for(const id of IDS){const paid=cost(id);rows.push({label:NAMES[id],value:status(id)+' — Effet : '+TERMS[id].effect+'. Prix : '+TERMS[id].price+'.'+(paid?' Déjà payé : '+paid+'.':'')});}
    rows.push({label:'Blessés mordus',value:state.bitten.length?state.bitten.map(b=>{const u=unit(b.id);return u?title(u)+(b.left>0?' (arrivant, encore '+C.formatTime(b.left)+' sans soins complets)':''):'';}).filter(Boolean).join(', ')+'. L’étiquette tombe avec la guérison.':'Aucun.'});

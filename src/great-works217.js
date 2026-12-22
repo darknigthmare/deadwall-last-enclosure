@@ -17,7 +17,7 @@
    silhouette et le repère dessiné au-dessus du dépôt ne font que lire l'état. */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.GreatWorks217Rules;
- const START=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[R.startAge].name);
+ const START=C.tierLabel(R.startAge);
  const IDS=Object.keys(R.works),KEYS=['version','active','works'],KEYS2=['version','active','ground','works','sites'],WORK_KEYS=['steps','left','wave'],SITE_KEYS=['gx','gy','scar'],MAX_WAVE=1e6,REFRESH_SECONDS=.5,EPS=1e-9;
  const TILE=C.TILE,TILES=C.LOCAL_MAP217.tiles,UNIT=C.CityGeometry202.presentation.projectedHeightUnitsPerMetre;
  const NAMES={belfry:'Beffroi d’alerte',necropolis:'Nécropole'};

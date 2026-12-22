@@ -13,7 +13,7 @@
 .expansion-tabs button{min-height:46px;min-width:0;padding:9px 6px;font-size:11px;letter-spacing:.015em;border-radius:5px}
 .expansion-tabs [aria-selected="true"]{background:#d8b974;border-color:#f3d69a;color:#172018;font-weight:800;box-shadow:none}
 .expansion-detail h3{font-size:20px;margin:0 0 9px}.expansion-detail h4{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#d5bd84;margin:20px 0 10px}
-.expansion-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0}
+.expansion-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:0}
 .expansion-metrics>div{background:#0b150fd9;border:1px solid #3b4d3e;border-radius:5px;padding:11px 13px;min-width:0}
 .expansion-metrics dt{font-size:11px;color:#a8bba7;line-height:1.45}.expansion-metrics dd{font-size:14px;color:#f0e3bf;font-variant-numeric:tabular-nums;margin:5px 0 0;line-height:1.4;overflow-wrap:anywhere}
 .expansion-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}

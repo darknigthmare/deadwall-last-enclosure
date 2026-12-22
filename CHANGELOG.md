@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- Carnet : fiches d'action en colonnes plus larges, boutons mieux cadrés, unités et ponctuation insécables, noms d'âge corrects (« Mégaville II »).
 - Absence (nouvelles campagnes) : si le centre tombe pendant une sortie, les survivants tiennent un dernier carré ; rentrez et reprenez le centre.
 - À la porte, une estimation de ce que la cité peut tenir sans vous (toutes campagnes).
 - Les bandes errantes visent aussi la cité pendant une sortie, à partir de l'âge 5.

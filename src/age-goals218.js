@@ -52,7 +52,7 @@
   if(entries.length)table=built;
   return built;
  }
- const title=age=>{const name=C.CITY_TIERS[age].name;return name.charAt(0)+name.slice(1).toLowerCase();};
+ const title=C.tierLabel;
  // Objectifs proposés à l'âge donné : ouverts, non tenus, pas plus vieux que `keepAges` âges ; les plus anciens d'abord.
  function pending(done,age,limit=Infinity){
   return goals().filter(goal=>goal.age<=age&&age-goal.age<=R.keepAges&&!done.includes(goal.key)).sort((a,b)=>a.age-b.age).slice(0,limit);

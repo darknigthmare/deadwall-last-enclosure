@@ -21,7 +21,7 @@
   Object.freeze({id:BANK,name:'Talus',icon:'▲',description:'Fait avec la terre des fossés. Adossé à un mur, il faut plus de corps pour le franchir ; au bord d’un fossé, il le rend plus lent.'})]);
  // Réglages techniques, sans effet sur l'équilibrage : relecture des priorités d'un ouvrier, silence entre deux annonces.
  const RETHINK_SECONDS=1,QUIET_SECONDS=10,WORKER_DANGER=105,EPS=1e-9;
- const TIER=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[R.unlockTier].name);
+ const TIER=C.tierLabel(R.unlockTier);
  function initial(){return{version:2,active:false,earth:0,ditches:[],banks:[]};}
  function fresh(){return{version:2,active:true,earth:0,ditches:[],banks:[]};}
  // Préalable O9 (a) : côté de la carte de la campagne (`data` validées, sinon la partie en cours) ; 128 sur une carte plate.

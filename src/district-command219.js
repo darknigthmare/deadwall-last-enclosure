@@ -86,7 +86,7 @@
   const AWAY='Les ordres de district se donnent sur place, dans D-17.',DEPOT='Décidez-le au dépôt de D-17, à pied et les mains libres.',SIEGE='Jamais de l’alerte à la fin de l’assaut.';
   function gate(){
    if(!active())return'Cette campagne a commencé avant les districts commandés.';
-   if(!open())return'Les districts se commandent à partir de l’âge '+title(C.CITY_TIERS[R.startAge].name)+'.';
+   if(!open())return'Les districts se commandent à partir de l’âge '+C.tierLabel(R.startAge)+'.';
    if(g.lastStand219?.suspended())return'Passation en cours : les ordres de district reprennent après la prochaine vague.';
    return g.expansions.canAct()&&!g.frontier?.active?.()&&!g.player.regionAbsent?'':AWAY;
   }
@@ -326,7 +326,7 @@
   }
   function overview(){
    if(!active())return{summary:'Cette campagne a commencé avant les districts commandés. La règle ne s’active pas en cours de campagne.',rows:[{label:'Districts commandés',value:'Sans objet.'}]};
-   if(!open())return{summary:'Une enceinte fermée devient un district à commander à partir de l’âge '+title(C.CITY_TIERS[R.startAge].name)+'.',rows:[{label:'Districts commandés',value:'Aucun avant cet âge.'}]};
+   if(!open())return{summary:'Une enceinte fermée devient un district à commander à partir de l’âge '+C.tierLabel(R.startAge)+'.',rows:[{label:'Districts commandés',value:'Aucun avant cet âge.'}]};
    const list=rings().filter(r=>valid(r.rank)),ranks=commandedRanks(),rows=[
     {label:'Règle',value:'Un district demande une enceinte réellement fermée et un responsable, compagnon ou figure nommée. Un compagnon en poste ne sort plus ; il tombe si son côté est perdu.'},
     {label:'Prix',value:'Signature +'+R.signature+' par district commandé, ici +'+signature()+'. Les réserves sont retirées du dépôt commun.'}];
