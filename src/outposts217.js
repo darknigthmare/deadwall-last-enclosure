@@ -305,13 +305,14 @@
    const stock=stockOf(p.id),left=stock.free;
    if(!(C.bagTotal(left)>1e-9)){p.note='empty';if(was!=='empty')g.notify?.('Convoi : il ne reste rien à prendre à '+name+(C.bagTotal(stock.locked)>1e-9?' hors ce qui est sous clé ('+bagText(stock.locked)+')':'')+'. Plus de convoi tant que rien n’y est ouvert ; la garnison garde toujours la route.');return true;}
    if(!(g.resources.fuel>=CONVOY.fuel)){p.note='nofuel';g.notify?.('Convoi de '+name+' resté sur place : il faut '+CONVOY.fuel+' carburant au dépôt pour le faire rouler.','danger');return true;}
-   const cap=RANKS[p.rank].lot,load=lot(left,k=>Math.max(0,g.storage-g.resources[k]),cap);
+   const cap=RANKS[p.rank].lot*(g.greatWorks219?.convoyLot?.()??1),load=lot(left,k=>Math.max(0,g.storage-g.resources[k]),cap);
    if(!(load.total>1e-9)){p.note='full';g.notify?.('Convoi de '+name+' resté sur place : le dépôt n’a pas la place.');return true;}
    g.resources.fuel-=CONVOY.fuel;
    // Prélèvement chez le propriétaire du registre régional : seul ce qui a réellement quitté le lieu entre au dépôt.
    const got=C.makeBag();let sent=0;
    for(const k of C.RESOURCE_KEYS){if(!(load.bag[k]>0))continue;const n=g.frontier.takeFromSite(p.id,k,load.bag[k]);got[k]=n;g.resources[k]+=n;p.hauled[k]=Math.min(MAX_HAULED,p.hauled[k]+n);sent+=n;}
-   p.sent=Math.min(cap,sent);
+   // Le registre garde au plus le lot du rang (état validé) ; l'annonce donne le chiffre réel, gare de convois comprise.
+   p.sent=Math.min(RANKS[p.rank].lot,sent);
    const after=stockOf(p.id),rest=C.bagTotal(after.free),done=!(rest>1e-9);
    p.note=done?'empty':'delivered';
    g.notify?.('Convoi de '+name+' arrivé seul par la route gardée : '+bagText(got)+' au dépôt, '+CONVOY.fuel+' carburant brûlé. '+(done?'Il ne reste rien à prendre sur place'+(C.bagTotal(after.locked)>1e-9?' hors ce qui est sous clé':'')+' : c’était le dernier convoi.':'Reste sur place : '+amount(rest)+'.'),'good');
@@ -354,7 +355,7 @@
    for(const e of passed.values())if(e.wave===w&&post(e.id))out.push({key:'outposthold:'+e.id+':'+e.by,level:1,tone:'good',text:'Avant-poste '+of(title(site(e.id)))+' : une migration de '+e.alive+' infectés est passée, la garnison a tenu.'});
    return out;
   }
-  const NOTE_TEXT={held:()=>'premier convoi à la prochaine accalmie',delivered:p=>'dernier convoi : '+amount(p.sent)+' unités livrées (vague '+p.convoy+')',
+  const NOTE_TEXT={held:()=>'premier convoi à la prochaine accalmie',delivered:p=>'dernier convoi : '+amount(p.sent)+' unités'+(g.greatWorks219?.convoyLot?.()>1&&p.sent>=RANKS[p.rank].lot?' ou plus (gare de convois)':'')+' livrées (vague '+p.convoy+')',
    nofuel:p=>'convoi resté sur place faute de carburant (vague '+p.convoy+')',full:p=>'convoi resté sur place, dépôt plein (vague '+p.convoy+')',empty:()=>'plus rien à prendre, plus de convoi',
    unfed:p=>'garnison non ravitaillée (vague '+p.convoy+'), pas de convoi'};
   function line(p){

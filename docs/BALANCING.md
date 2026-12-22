@@ -713,3 +713,9 @@ That "other Claude session" is an agent working inside this same session — a s
 **Voisins (`Factions219Rules`), valeurs non éprouvées en partie longue.** Entente à 2. Colonne : vague 3, puis toutes les 4 ; 2 trocs (3 en Entente) ; 10 carburant pour 36, 4 médicaments pour 40, 18 ferraille pour 30, 12 munitions pour 40, prix × 0,85 à 1,25. Fonderie : 12 nourriture ouvrent 3 vagues ; 20 ferraille donnent 14 munitions (18 en Entente), une vague plus tard. Bateliers : 8 carburant et 10 nourriture donnent 36 pierre et 28 bois (+8 nourriture en Entente) en 2 vagues, 1 avec un avant-poste à 1,5 km. Préau : prend 4 nourriture toutes les 3 vagues, en laissant au moins 30 ; panier 6 ; accueil 16 nourriture et 4 logements, puis 5 nourriture par vague pour +4 moral (−4 si le repas manque).
 
 **Marée 219 (`C.Tide219Rules`)** — préavis gagné, en secondes : guet 2 × 3 postes au plus (`watchtower`, `concreteWatch150`), Léa 4, avant-poste ravitaillé 3 × 2 au plus, migration repérée 5, plafond 20, multiplié par le facteur de préavis de la saison. Migration : distance minimale 900 m, repérage par le Commandant 550 m, par un avant-poste 900 m, part de la route dans le cap 0,5, retrait plafonné à 15 % de la vague et jamais sous 8 contacts. Aucun point de vie ni dégât modifié.
+
+**Ouvrages de cité (`C.GreatWorks219Rules`)** : valeurs non éprouvées en partie réelle.
+- Tranches : trois par ouvrage, 60 s chacune, 1 200 à 1 800 matériaux par tranche (voir `works.*.steps`).
+- Chemin de ronde : fusiliers ×1,3. Pont-levis : portée 8 cases, dégâts ×0,5, coût de flux 225. Gare : lot ×2, signature +60, attrait 6 cases.
+- Cible : 8 attaquants au plus, attrait 3 cases ; tranche haute à 1 500 points (beffroi, chemin de ronde, pont-levis) ou 2 400 (nécropole, grand dépôt, gare). Par calcul, huit Errants abattent 1 500 points en 16 s environ.
+- Moral : rayon 12 cases, 3 points de plafond par logement, 20 au plus, descente 0,25/s.

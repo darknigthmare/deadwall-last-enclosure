@@ -12,14 +12,16 @@
    partie de son avancement (positions réelles des infectés, aucun dégât infligé), une tranche construite peut rouvrir.
    Une campagne de la première tranche (état version 1) est convertie sans perte : ses ouvrages restent sans emprise et
    fonctionnent comme avant, sauf si le joueur leur en choisit une.
+   Le chantier (`yard`, plus bas) sert aussi src/great-works219.js, qui fait des six ouvrages une cible de la horde pendant l'assaut.
    Ce module ne crée aucune ressource, ne tire aucun hasard et ne pose aucun bâtiment. La carte du panneau de droite, la
    silhouette et le repère dessiné au-dessus du dépôt ne font que lire l'état. */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.GreatWorks217Rules;
  const START=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[R.startAge].name);
  const IDS=Object.keys(R.works),KEYS=['version','active','works'],KEYS2=['version','active','ground','works','sites'],WORK_KEYS=['steps','left','wave'],SITE_KEYS=['gx','gy','scar'],MAX_WAVE=1e6,REFRESH_SECONDS=.5,EPS=1e-9;
- const TILE=C.TILE,TILES=C.LOCAL_MAP217.tiles,S=R.site,UNIT=C.CityGeometry202.presentation.projectedHeightUnitsPerMetre,TYPE='greatWorks217:';
+ const TILE=C.TILE,TILES=C.LOCAL_MAP217.tiles,UNIT=C.CityGeometry202.presentation.projectedHeightUnitsPerMetre;
  const NAMES={belfry:'Beffroi d’alerte',necropolis:'Nécropole'};
+ const TAGS={belfry:'BEFFROI',necropolis:'NÉCROPOLE'};
  const amount=n=>(Math.round(n*10)/10).toLocaleString('fr-FR');
  const TERMS={
   belfry:{effect:'alerte avant l’assaut +'+R.works.belfry.warningSeconds+' s',price:'signature +'+R.works.belfry.signature+' (la cloche porte loin)',done:'les fronts sont annoncés plus tôt.'},
@@ -29,14 +31,48 @@
  // Version 2 : `ground` dit si la campagne exige une emprise avant la première tranche (nouvelles campagnes) ;
  // `sites` tient l'emprise choisie de chaque ouvrage (case du coin nord-ouest) et `scar`, l'avancement perdu pendant l'assaut en cours.
  function initial(){return{version:2,active:false,ground:false,works:Object.fromEntries(IDS.map(id=>[id,none()])),sites:Object.fromEntries(IDS.map(id=>[id,null]))};}
- const total=id=>R.works[id].steps.length,size=id=>R.works[id].site.size;
- // Avancement qu'un assaut peut retirer au plus à la tranche touchée.
- const budget=(id,k)=>R.works[id].steps[k].seconds*S.maxLossShare;
- const MAX_SCAR=Math.max(...IDS.flatMap(id=>R.works[id].steps.map((s,k)=>budget(id,k))));
+ // Lectures d'une table de règles (`site`, `works`), partagées avec src/great-works219.js.
+ function measures(R){
+  const ids=Object.keys(R.works),total=id=>R.works[id].steps.length,size=id=>R.works[id].site.size;
+  // Avancement qu'un assaut peut retirer au plus à la tranche touchée.
+  const budget=(id,k)=>R.works[id].steps[k].seconds*R.site.maxLossShare;
+  // Achevé : toutes les tranches payées et construites. C'est la seule condition de tout effet.
+  const complete=(state,id)=>state.active&&state.works[id].steps===total(id);
+  // Signature ajoutée par les ouvrages achevés.
+  const signature=state=>ids.reduce((n,id)=>n+(complete(state,id)?R.works[id].signature:0),0);
+  return{total,size,budget,complete,signature,maxScar:Math.max(...ids.flatMap(id=>R.works[id].steps.map((s,k)=>budget(id,k)))),box:(id,site)=>({gx:site.gx,gy:site.gy,w:size(id)[0],h:size(id)[1]})};
+ }
  const overlaps=(a,b)=>a.gx<b.gx+b.w&&b.gx<a.gx+a.w&&a.gy<b.gy+b.h&&b.gy<a.gy+a.h;
- const box=(id,site)=>({gx:site.gx,gy:site.gy,w:size(id)[0],h:size(id)[1]});
+ const {signature,total}=measures(R);
  const plain=v=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
  const exact=(v,keys)=>Object.keys(v).length===keys.length&&Object.keys(v).every(k=>keys.includes(k));
+ // Avancement et emprises relus strictement ; `bad` lève l'erreur du module propriétaire.
+ function readWorks(R,active,rawWorks,rawSites,bad){
+  const IDS=Object.keys(R.works),{total,size,maxScar,box}=measures(R);
+  const works={};
+  for(const id of IDS){
+   const w=rawWorks[id];
+   if(!plain(w)||!exact(w,WORK_KEYS)||!Number.isInteger(w.steps)||w.steps<0||w.steps>total(id)||typeof w.left!=='number'||!Number.isFinite(w.left)||w.left<0)bad();
+   if(w.wave!==null&&(!Number.isInteger(w.wave)||w.wave<0||w.wave>MAX_WAVE))bad();
+   // Une tranche en chantier est la suivante d'un ouvrage inachevé ; un ouvrage entamé connaît la nuit de sa dernière tranche.
+   if(w.left>0&&(w.steps>=total(id)||w.left>R.works[id].steps[w.steps].seconds))bad();
+   if((w.steps>0||w.left>0)!==(w.wave!==null))bad();
+   if(!active&&w.wave!==null)bad();
+   works[id]={steps:w.steps,left:w.left,wave:w.wave};
+  }
+  const sites={};
+  for(const id of IDS){
+   const t=rawSites[id];
+   if(t===null){sites[id]=null;continue;}
+   const [w,h]=size(id),w0=works[id];
+   if(!plain(t)||!exact(t,SITE_KEYS)||!active||!Number.isInteger(t.gx)||!Number.isInteger(t.gy)||t.gx<1||t.gy<1||t.gx+w>=TILES-1||t.gy+h>=TILES-1)bad();
+   // Seule une tranche inachevée garde la trace d'un piétinement, jamais plus que le plafond d'un assaut.
+   if(typeof t.scar!=='number'||!Number.isFinite(t.scar)||t.scar<0||t.scar>maxScar+EPS||t.scar>0&&w0.steps>=total(id))bad();
+   sites[id]={gx:t.gx,gy:t.gy,scar:t.scar};
+  }
+  for(let i=0;i<IDS.length;i++)for(const other of IDS.slice(i+1))if(sites[IDS[i]]&&sites[other]&&overlaps(box(IDS[i],sites[IDS[i]]),box(other,sites[other])))bad();
+  return{works,sites};
+ }
  function validate(raw){
   if(raw===undefined)return initial();
   const bad=()=>{throw Error('Grands ouvrages 217 invalides.');};
@@ -44,37 +80,37 @@
   const v2=plain(raw)&&raw.version===2;
   if(!plain(raw)||raw.version!==1&&!v2||typeof raw.active!=='boolean'||!exact(raw,v2?KEYS2:KEYS)||!plain(raw.works)||!exact(raw.works,IDS))bad();
   if(v2&&(typeof raw.ground!=='boolean'||!plain(raw.sites)||!exact(raw.sites,IDS)||!raw.active&&raw.ground))bad();
-  const works={};
-  for(const id of IDS){
-   const w=raw.works[id];
-   if(!plain(w)||!exact(w,WORK_KEYS)||!Number.isInteger(w.steps)||w.steps<0||w.steps>total(id)||typeof w.left!=='number'||!Number.isFinite(w.left)||w.left<0)bad();
-   if(w.wave!==null&&(!Number.isInteger(w.wave)||w.wave<0||w.wave>MAX_WAVE))bad();
-   // Une tranche en chantier est la suivante d'un ouvrage inachevé ; un ouvrage entamé connaît la nuit de sa dernière tranche.
-   if(w.left>0&&(w.steps>=total(id)||w.left>R.works[id].steps[w.steps].seconds))bad();
-   if((w.steps>0||w.left>0)!==(w.wave!==null))bad();
-   if(!raw.active&&w.wave!==null)bad();
-   works[id]={steps:w.steps,left:w.left,wave:w.wave};
-  }
-  const sites={};
-  for(const id of IDS){
-   const t=v2?raw.sites[id]:null;
-   if(t===null){sites[id]=null;continue;}
-   const [w,h]=size(id),w0=works[id];
-   if(!plain(t)||!exact(t,SITE_KEYS)||!raw.active||!Number.isInteger(t.gx)||!Number.isInteger(t.gy)||t.gx<1||t.gy<1||t.gx+w>=TILES-1||t.gy+h>=TILES-1)bad();
-   // Seule une tranche inachevée garde la trace d'un piétinement, jamais plus que le plafond d'un assaut.
-   if(typeof t.scar!=='number'||!Number.isFinite(t.scar)||t.scar<0||t.scar>MAX_SCAR+EPS||t.scar>0&&w0.steps>=total(id))bad();
-   sites[id]={gx:t.gx,gy:t.gy,scar:t.scar};
-  }
-  for(let i=0;i<IDS.length;i++)for(const other of IDS.slice(i+1))if(sites[IDS[i]]&&sites[other]&&overlaps(box(IDS[i],sites[IDS[i]]),box(other,sites[other])))bad();
+  const {works,sites}=readWorks(R,raw.active,raw.works,v2?raw.sites:initial().sites,bad);
   return{version:2,active:raw.active,ground:v2?raw.ground:false,works,sites};
  }
- // Achevé : toutes les tranches payées et construites. C'est la seule condition de tout effet.
- const complete=(state,id)=>state.active&&state.works[id].steps===total(id);
- // Signature ajoutée par les ouvrages achevés.
- function signature(state){return IDS.reduce((n,id)=>n+(complete(state,id)?R.works[id].signature:0),0);}
- function install(g){
-  if(g.greatWorks217)return g.greatWorks217;if(!g.expansions)throw Error('Installer les opérations avant les grands ouvrages.');
-  let state=initial();
+ // Volume d'un ouvrage : emprise au sol, étages bâtis, échafaudage de la tranche suivante. `crown` dessine le dessus.
+ function paintVolume(ctx,v,wall,roof,crown){
+  const w=v.right-v.left,d=v.bottom-v.top,H=v.height;
+  // Emprise au sol : terre battue et piquets.
+  ctx.fillStyle='rgba(58,48,34,.55)';ctx.fillRect(v.left,v.top,w,d);
+  ctx.strokeStyle='rgba(232,203,126,.75)';ctx.lineWidth=2;ctx.setLineDash?.([6,4]);ctx.strokeRect(v.left+1,v.top+1,w-2,d-2);ctx.setLineDash?.([]);
+  if(H>0){
+   // Dessus décalé de la hauteur, puis face avant.
+   ctx.fillStyle=roof;ctx.fillRect(v.left,v.top-H,w,d);crown?.();
+   ctx.fillStyle=wall;ctx.fillRect(v.left,v.bottom-H,w,H);
+   ctx.strokeStyle='rgba(30,26,20,.55)';ctx.lineWidth=2;
+   for(const level of v.levels.slice(0,-1)){ctx.beginPath();ctx.moveTo(v.left,v.bottom-level);ctx.lineTo(v.right,v.bottom-level);ctx.stroke();}
+   ctx.strokeStyle='rgba(20,18,14,.8)';ctx.lineWidth=1.5;ctx.strokeRect(v.left,v.bottom-H,w,H);ctx.strokeRect(v.left,v.top-H,w,d);
+  }
+  // Tranche en chantier : échafaudage de la tranche suivante, plein à mesure de l'avancement.
+  if(v.next!==null&&(v.building||v.steps>0)){
+   const top=v.next,filled=H+(top-H)*v.share;
+   if(v.building&&filled>H){ctx.fillStyle='rgba(143,135,122,.55)';ctx.fillRect(v.left,v.bottom-filled,w,filled-H);}
+   ctx.strokeStyle=v.scarred?'rgba(214,96,70,.9)':'rgba(232,203,126,.85)';ctx.lineWidth=1.5;ctx.setLineDash?.([5,4]);
+   ctx.strokeRect(v.left,v.bottom-top,w,top-H);ctx.strokeRect(v.left,v.top-top,w,d);
+   ctx.beginPath();ctx.moveTo(v.left,v.bottom-H);ctx.lineTo(v.right,v.bottom-top);ctx.moveTo(v.right,v.bottom-H);ctx.lineTo(v.left,v.bottom-top);ctx.stroke();ctx.setLineDash?.([]);
+  }
+ }
+ // Chantier commun aux grands ouvrages : une table de règles, un état, des tranches, une emprise, une silhouette.
+ // Chaque module propriétaire (celui-ci et src/great-works219.js) garde ses effets, sa fiche et sa sauvegarde.
+ function yard(g,{R,kind,entry,NAMES,TERMS,TAGS,blank,paint}){
+  const IDS=Object.keys(R.works),S=R.site,TYPE=kind+':',{total,size,budget,complete,signature,box}=measures(R);
+  let state=blank();
   const active=()=>state.active,age=()=>g.tier?.id||0,open=()=>active()&&age()>=R.startAge;
   const done=id=>IDS.includes(id)&&complete(state,id),sieged=()=>g.phase==='warning'||g.phase==='assault';
   const crew=()=>Array.isArray(g.units)&&g.units.some(u=>u&&!u.dead&&u.health>0&&u.kind==='worker'&&!u.regionAbsent);
@@ -83,7 +119,7 @@
   const priceOf=bag=>g.sitePrizes219?.workCost?.(bag)??bag;
   function atDepot(){
    const core=g.core(),p=g.frontier?.position?.();
-   return Boolean(g.expansions.canAct()&&!g.expansions.busy('greatWorks217')&&!(g.player.reload>0)&&!g.selectedBuild&&!g.fieldcraft?.context?.().mounted&&!p?.active&&!g.expeditions?.driving?.()&&core&&g.workerCanWorkAt(g.player,core,R.activationReach));
+   return Boolean(g.expansions.canAct()&&!g.expansions.busy(kind)&&!(g.player.reload>0)&&!g.selectedBuild&&!g.fieldcraft?.context?.().mounted&&!p?.active&&!g.expeditions?.driving?.()&&core&&g.workerCanWorkAt(g.player,core,R.activationReach));
   }
   function quote(id){
    if(!IDS.includes(id))return{ok:false,reason:'Ouvrage inconnu.'};
@@ -138,7 +174,7 @@
    if(!c)return{ok:false,reason:'Dépôt introuvable.'};
    if(Math.max(Math.abs(gx-c.x),Math.abs(gx+w-1-c.x),Math.abs(gy-c.y),Math.abs(gy+h-1-c.y))>S.reach)return{ok:false,reason:'Hors de l’emprise de la cité'};
    for(const other of IDS)if(other!==id&&state.sites[other]&&overlaps(area,box(other,state.sites[other])))return{ok:false,reason:'Emprise d’un autre grand ouvrage'};
-   const key=[id,gx,gy,g.world.navigationVersion,g.world.nodes?.length,JSON.stringify(state.sites),Math.floor((Number(g.elapsed)||0)*2)].join('|');
+   const key=[id,gx,gy,g.world.navigationVersion,g.world.nodes?.length,JSON.stringify([state.sites,g.greatWorks217?.sites(),g.greatWorks219?.sites()]),Math.floor((Number(g.elapsed)||0)*2)].join('|');
    if(cached.key===key)return cached.quote;
    let quote={ok:true};probing=id;
    try{for(let y=0;y<h&&quote.ok;y++)for(let x=0;x<w;x++){const check=g.world.placement(PROBE,gx+x,gy+y,0);if(!check.valid){quote={ok:false,reason:check.reason||'Emplacement occupé'};break;}}}
@@ -216,17 +252,15 @@
    if(t)return'posée en '+t.gx+', '+t.gy+(t.scar>0?' · '+C.formatTime(t.scar)+' défaits cet assaut':'');
    return state.ground?'à choisir':'sans emprise';
   }
-  function overview(){
-   if(!active())return{summary:'Cette campagne ne suit pas les grands ouvrages : ils viennent avec les campagnes commencées après leur arrivée.',rows:[{label:'Grands ouvrages',value:'Non suivis'}]};
-   if(!open())return{summary:'La cité est encore trop petite pour de tels chantiers. Les grands ouvrages viendront à l’âge '+START+'.',rows:[{label:'Grands ouvrages',value:'Aucun avant l’âge '+START}]};
-   const rows=[{label:'Chantier',value:'Par tranches, payées au dépôt puis construites ; une tranche par ouvrage et par nuit, arrêtée de l’alerte à la fin de l’assaut.'},
-    {label:'Emprise',value:IDS.map(id=>NAMES[id]+' '+size(id).join(' × ')+' cases : '+siteText(id)).join(' · ')+'. '+(state.ground?'Elle se choisit sur la carte avant la première tranche, à '+S.reach+' cases au plus du dépôt.':'Campagne commencée avec la première tranche : une emprise est facultative ; sans elle, l’ouvrage fonctionne comme avant.')+' Une tranche inachevée foulée par la horde pendant l’assaut perd '+S.trampleSeconds+' s de chantier par infecté et par seconde, au plus '+Math.round(S.maxLossShare*100)+' % de la tranche par assaut.'}];
+  // Ligne de fiche de toutes les emprises ; puis celles de chaque ouvrage : avancement, effet, prix, prochaine tranche.
+  const siteRow=()=>({label:'Emprise',value:IDS.map(id=>NAMES[id]+' '+size(id).join(' × ')+' cases : '+siteText(id)).join(' · ')+'. '+(state.ground?'Elle se choisit sur la carte avant la première tranche, à '+S.reach+' cases au plus du dépôt.':'Campagne commencée avec la première tranche : une emprise est facultative ; sans elle, l’ouvrage fonctionne comme avant.')+' Une tranche inachevée foulée par la horde pendant l’assaut perd '+S.trampleSeconds+' s de chantier par infecté et par seconde, au plus '+Math.round(S.maxLossShare*100)+' % de la tranche par assaut.'});
+  function workRows(){
+   const rows=[];
    for(const id of IDS){
     const w=state.works[id],next=w.steps<total(id)&&!(w.left>0)?' Prochaine tranche : '+cost(priceOf(R.works[id].steps[w.steps].cost))+', '+C.formatTime(R.works[id].steps[w.steps].seconds)+' de chantier.':'';
     rows.push({label:NAMES[id],value:status(id)+' — Effet : '+TERMS[id].effect+'. Prix : '+TERMS[id].price+'.'+next});
    }
-   const live=IDS.filter(done).map(id=>NAMES[id]);
-   return{summary:live.length?'Achevés : '+live.join(', ')+'. Chaque ouvrage résout un problème et en crée un.':'Aucun grand ouvrage achevé. Un ouvrage inachevé ne sert à rien : il faut tenir plusieurs nuits pour le finir.',rows};
+   return rows;
   }
   function actions(){
    if(!open())return[];
@@ -248,58 +282,10 @@
   // Chantier : avance avec l'économie, comme les autres règles de cité.
   const economy=g.economyTick;
   g.economyTick=function(dt,...rest){const result=economy.call(this,dt,...rest);tick(dt);return result;};
-  // Beffroi : le moteur ouvre l'alerte ; le beffroi achevé l'allonge, au moment exact où elle commence.
-  const director=g.updateDirector;
-  g.updateDirector=function(...args){
-   const before=this.phase,result=director.apply(this,args);
-   if(before==='calm'&&this.phase==='warning'&&done('belfry')){this.phaseTime+=R.works.belfry.warningSeconds;this.notify?.('Beffroi d’alerte : la cloche donne '+R.works.belfry.warningSeconds+' s de plus avant l’assaut.');}
-   return result;
-  };
-  // Nécropole : même geste, même propriétaire ; seule la cadence des ouvriers change.
-  const clear=g.clearCorpsesWithWorker;
-  g.clearCorpsesWithWorker=function(unit,wall,dt,...rest){
-   return clear.call(this,unit,wall,done('necropolis')&&unit&&unit!==this.player&&unit.kind==='worker'?dt*R.works.necropolis.clearSpeed:dt,...rest);
-  };
   // Signature : les ouvrages achevés s'ajoutent au calcul du moteur, qui reste seul à le refaire.
   const metrics=g.refreshMetrics;
   g.refreshMetrics=function(...args){const result=metrics.apply(this,args);const extra=signature(state);if(extra>0&&Number.isFinite(this.signature))this.signature+=extra;return result;};
 
-  // Présentation : carte dans le dossier de situation, à la suite de la lecture de siège. Lecture seule.
-  const doc=root.document;
-  let card=null,title=null,note=null,rows=null,text='',clock=-Infinity;
-  const write=(node,value)=>{if(node&&node.textContent!==value)node.textContent=value;};
-  function attach(){
-   if(card||!doc?.getElementById||typeof doc.createElement!=='function')return card;
-   // La carte ne s'accroche qu'à une lecture de siège réellement posée dans le dossier de situation.
-   const box=doc.getElementById('siegeReadout');if(!box||!box.parentNode||typeof box.appendChild!=='function')return null;
-   const el=(tag,value,cls)=>{const node=doc.createElement(tag);if(value!==undefined)node.textContent=value;if(cls)node.className=cls;return node;};
-   const node=el('article',undefined,'siege-readout-card great-works-card');node.id='greatWorksCard';
-   if(typeof node.appendChild!=='function'){box.appendChild(node);card=node;return card;}
-   title=el('h3');title.id='greatWorksTitle';note=el('p',undefined,'siege-readout-note');note.id='greatWorksNote';
-   const list=el('dl');rows=new Map();
-   node.appendChild(el('small','GRANDS OUVRAGES'));node.appendChild(title);node.appendChild(list);node.appendChild(note);
-   if(typeof list.appendChild==='function')for(const id of IDS){const dd=el('dd','—');dd.id='greatWorks-'+id;list.appendChild(el('dt',NAMES[id]));list.appendChild(dd);rows.set(id,dd);}
-   // Troisième carte : après la signature et la dernière nuit, avant les cartes ajoutées ensuite.
-   const after=box.children?.[2];
-   if(after&&typeof box.insertBefore==='function')box.insertBefore(node,after);else box.appendChild(node);
-   card=node;return card;
-  }
-  function lines(){
-   const begun=IDS.filter(id=>state.works[id].wave!==null),live=IDS.filter(done),extra=signature(state);
-   const head=live.length===IDS.length?'Tous achevés':live.length?live.length+' achevé'+(live.length>1?'s':'')+' sur '+IDS.length:begun.length?'En chantier':'Aucun chantier lancé';
-   const works={};for(const id of IDS){const w=state.works[id];works[id]=w.steps>=total(id)?'Achevé':w.left>0?(w.steps+1)+'/'+total(id)+' · '+C.formatTime(w.left)+(sieged()?' · arrêté':''):w.steps+'/'+total(id);}
-   const foot=(extra>0?'Signature ajoutée par les ouvrages achevés : +'+extra+' (part « Grands ouvrages, bûcher et districts » de la signature ci-dessus). ':'')+(live.length===IDS.length?'':'Tranches à lancer au dépôt, fiche « Grands ouvrages » des opérations ; aucun effet avant la dernière.');
-   return{head,works,foot};
-  }
-  function render(){
-   const node=attach();if(!node)return false;
-   const show=g.state==='playing'&&open();node.hidden=!show;if(!show)return false;
-   const out=lines(),key=JSON.stringify(out);
-   if(key!==text){text=key;if(title){write(title,out.head);write(note,out.foot);for(const id of IDS)write(rows.get(id),out.works[id]);}else write(node,out.head+' '+IDS.map(id=>NAMES[id]+' : '+out.works[id]).join(' · ')+' '+out.foot);}
-   return true;
-  }
-  const updateUI=g.updateUI;
-  if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);const now=Number(g.elapsed)||0;if(now<clock||now-clock>=REFRESH_SECONDS||g.state!=='playing'){clock=now;render();}return result;};
   // Repère sur la carte : un échafaudage par ouvrage entamé, au-dessus du dépôt ; un étage par tranche.
   // Un ouvrage posé sur son emprise n'a plus qu'une étiquette au pied de sa silhouette.
   function marks(){
@@ -316,10 +302,12 @@
    ctx.translate(g.width/2+(g.frameShake?.x||0),g.height/2+(g.frameShake?.y||0));ctx.scale(zoom,zoom);ctx.translate(-g.camera.x,-g.camera.y);
    for(const m of list){
     if(m.sited){
-     const label=(m.id==='belfry'?'BEFFROI':'NÉCROPOLE')+' '+(m.done?'ACHEVÉ':m.steps+'/'+m.total+(m.building?' · CHANTIER':''));
+     const label=TAGS[m.id]+' '+(m.done?'ACHEVÉ':m.steps+'/'+m.total+(m.building?' · CHANTIER':''));
      const width=Math.max(60,label.length*5.6+10);
      ctx.fillStyle='rgba(16,14,11,.78)';ctx.fillRect(m.x-width/2,m.y+4,width,14);ctx.strokeStyle=m.done?'#f0d48a':'#e8cb7e';ctx.lineWidth=1;ctx.strokeRect(m.x-width/2,m.y+4,width,14);
      ctx.fillStyle='#e9d9af';ctx.font='9px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText?.(label,m.x,m.y+6);
+     // Ouvrage frappé (src/great-works219.js) : part restante de la tranche la plus haute.
+     const wear=g.greatWorks219?.wear?.(m.id)||0;if(wear>0){ctx.fillStyle='#3a1511';ctx.fillRect(m.x-width/2,m.y+20,width,4);ctx.fillStyle='#d6604a';ctx.fillRect(m.x-width/2,m.y+20,width*(1-wear),4);}
      continue;
     }
     const w=22,h=11,levels=m.steps+(m.building?1:0);
@@ -333,7 +321,7 @@
     ctx.setLineDash?.([]);
     if(m.done){ctx.beginPath();ctx.moveTo(m.x-w/2-3,m.y-m.total*h);ctx.lineTo(m.x,m.y-m.total*h-10);ctx.lineTo(m.x+w/2+3,m.y-m.total*h);ctx.closePath();ctx.fillStyle='#f0d48a';ctx.fill();}
     ctx.fillStyle='#e9d9af';ctx.font='9px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
-    ctx.fillText?.((m.id==='belfry'?'BEFFROI':'NÉCROPOLE')+' '+m.steps+'/'+m.total,m.x,m.y+2);
+    ctx.fillText?.(TAGS[m.id]+' '+m.steps+'/'+m.total,m.x,m.y+2);
    }
    return list.length;
   }
@@ -357,57 +345,13 @@
    }
    return out;
   }
-  function paintSilhouette(ctx,v){
-   const w=v.right-v.left,d=v.bottom-v.top,H=v.height,belfry=v.id==='belfry';
-   // Emprise au sol : terre battue et piquets.
-   ctx.fillStyle='rgba(58,48,34,.55)';ctx.fillRect(v.left,v.top,w,d);
-   ctx.strokeStyle='rgba(232,203,126,.75)';ctx.lineWidth=2;ctx.setLineDash?.([6,4]);ctx.strokeRect(v.left+1,v.top+1,w-2,d-2);ctx.setLineDash?.([]);
-   const wall=belfry?'#8f877a':'#7c7466',roof=belfry?'#b3a993':'#5e574c',band='rgba(30,26,20,.55)';
-   if(H>0){
-    if(belfry){
-     // Tour : face avant, puis plateforme décalée de la hauteur.
-     ctx.fillStyle=wall;ctx.fillRect(v.left,v.bottom-H,w,H);
-     ctx.fillStyle=roof;ctx.fillRect(v.left,v.top-H,w,d);
-    }else{
-     // Enceinte des morts : murs bas tout autour, cour sombre au milieu.
-     ctx.fillStyle=roof;ctx.fillRect(v.left,v.top-H,w,d);
-     ctx.fillStyle='rgba(34,30,25,.9)';ctx.fillRect(v.left+TILE,v.top-H+TILE,w-2*TILE,d-2*TILE);
-     ctx.fillStyle=wall;ctx.fillRect(v.left,v.bottom-H,w,H);
-    }
-    ctx.strokeStyle=band;ctx.lineWidth=2;
-    for(const level of v.levels.slice(0,-1)){ctx.beginPath();ctx.moveTo(v.left,v.bottom-level);ctx.lineTo(v.right,v.bottom-level);ctx.stroke();}
-    ctx.strokeStyle='rgba(20,18,14,.8)';ctx.lineWidth=1.5;ctx.strokeRect(v.left,v.bottom-H,w,H);ctx.strokeRect(v.left,v.top-H,w,d);
-   }
-   // Tranche en chantier : échafaudage de la tranche suivante, plein à mesure de l'avancement.
-   if(v.next!==null&&(v.building||v.steps>0)){
-    const top=v.next,filled=H+(top-H)*v.share;
-    if(v.building&&filled>H){ctx.fillStyle='rgba(143,135,122,.55)';ctx.fillRect(v.left,v.bottom-filled,w,filled-H);}
-    ctx.strokeStyle=v.scarred?'rgba(214,96,70,.9)':'rgba(232,203,126,.85)';ctx.lineWidth=1.5;ctx.setLineDash?.([5,4]);
-    ctx.strokeRect(v.left,v.bottom-top,w,top-H);ctx.strokeRect(v.left,v.top-top,w,d);
-    ctx.beginPath();ctx.moveTo(v.left,v.bottom-H);ctx.lineTo(v.right,v.bottom-top);ctx.moveTo(v.right,v.bottom-H);ctx.lineTo(v.left,v.bottom-top);ctx.stroke();ctx.setLineDash?.([]);
-   }
-   if(v.done){
-    if(belfry){
-     // Flèche et cloche au sommet.
-     const cx=v.left+w/2,cy=v.top-H+d/2;
-     ctx.fillStyle='#5a4a35';ctx.beginPath();ctx.moveTo(v.left-4,v.top-H+d);ctx.lineTo(cx,cy-d*1.6);ctx.lineTo(v.right+4,v.top-H+d);ctx.closePath();ctx.fill();
-     ctx.fillStyle='#d2a84a';ctx.beginPath();ctx.arc(cx,cy-d*.25,Math.max(6,w*.12),0,Math.PI*2);ctx.fill();
-    }else{
-     // Cheminée du four et sa fumée permanente, sans horloge propre.
-     const cx=v.right-TILE*2,top=v.top-H-UNIT*4;
-     ctx.fillStyle='#4a443b';ctx.fillRect(cx-TILE/2,top,TILE,UNIT*4+TILE);
-     for(let i=0;i<4;i++){ctx.fillStyle='rgba(176,172,162,'+(.5-i*.1).toFixed(2)+')';ctx.beginPath();ctx.arc(cx+i*12,top-14-i*22,10+i*6,0,Math.PI*2);ctx.fill();}
-    }
-   }
-   return true;
-  }
   const visibleIn=(v,view)=>!view||!Number.isFinite(view.left)||v.right>=view.left&&v.left<=view.right&&v.bottom>=view.top&&v.top-(v.next??v.height)-UNIT*8<=view.bottom;
   const depth=g.depthEntries;
   if(typeof depth==='function')g.depthEntries=function(view,...rest){
    const entries=depth.call(this,view,...rest);
    if(!Array.isArray(entries)||!state.active||this.frontier?.active?.()&&!view?.homeProjection)return entries;
    let added=0;
-   for(const v of silhouettes())if(visibleIn(v,view)){entries.push({kind:'greatWork217',id:'greatWork217:'+v.id,depth:v.bottom,order:entries.length,draw:ctx=>{ctx.save();try{paintSilhouette(ctx,v);}catch(error){/* affichage facultatif */}finally{ctx.restore();}}});added++;}
+   for(const v of silhouettes())if(visibleIn(v,view)){entries.push({kind:entry,id:entry+':'+v.id,depth:v.bottom,order:entries.length,draw:ctx=>{ctx.save();if(g.greatWorks219?.wear?.(v.id)>0)ctx.globalAlpha=.6;try{paint(ctx,v);}catch(error){/* affichage facultatif */}finally{ctx.restore();}}});added++;}
    if(added)entries.sort((a,b)=>a.depth-b.depth||(a.order??0)-(b.order??0));
    return entries;
   };
@@ -436,15 +380,105 @@
   };
   // Le monde est refait à chaque campagne et à chaque reprise : la réserve d'emprise le suit.
   for(const name of ['startNew','restoreSave']){const old=g[name];if(typeof old!=='function')continue;g[name]=function(...args){const result=old.apply(this,args);bind();return result;};}
+  const sites=()=>Object.fromEntries(IDS.map(id=>[id,state.sites[id]?{...state.sites[id],w:size(id)[0],h:size(id)[1]}:null]));
+  const steps=id=>IDS.includes(id)?state.works[id].steps:0;
+  // Tranche la plus haute détruite par la horde, avec le chantier posé dessus : elle se relance et se repaie.
+  function raze(id){
+   if(!(steps(id)>0))return false;
+   const w=state.works[id];w.steps--;w.left=0;if(!w.steps)w.wave=null;if(state.sites[id])state.sites[id].scar=0;
+   g.refreshMetrics?.(true);return true;
+  }
+  return{state:()=>state,use:next=>{state=next;bind();},active,open,done,sieged,atDepot,siteRow,siteText,workRows,launches,actions,signature:()=>signature(state),quote,launch,tick,status,marks,drawMarks,sites,siteQuote,place,choose,silhouettes,steps,raze};
+ }
+ function install(g){
+  if(g.greatWorks217)return g.greatWorks217;if(!g.expansions)throw Error('Installer les opérations avant les grands ouvrages.');
+  const yarded=yard(g,{R,kind:'greatWorks217',entry:'greatWork217',NAMES,TERMS,TAGS,blank:initial,paint:paintSilhouette});
+  const {active,open,done,sieged,siteRow,workRows,quote,launch,tick,status,actions,marks,drawMarks,sites,siteQuote,place,choose,silhouettes,steps,raze}=yarded,state=yarded.state;
+  function overview(){
+   if(!active())return{summary:'Cette campagne ne suit pas les grands ouvrages : ils viennent avec les campagnes commencées après leur arrivée, ou par une décision au dépôt à partir de l’âge '+START+' (fiche « Ouvrages de cité »).',rows:[{label:'Grands ouvrages',value:'Non suivis'}]};
+   if(!open())return{summary:'La cité est encore trop petite pour de tels chantiers. Les grands ouvrages viendront à l’âge '+START+'.',rows:[{label:'Grands ouvrages',value:'Aucun avant l’âge '+START}]};
+   const rows=[{label:'Chantier',value:'Par tranches, payées au dépôt puis construites ; une tranche par ouvrage et par nuit, arrêtée de l’alerte à la fin de l’assaut.'},
+    siteRow(),...workRows()];
+   const live=IDS.filter(done).map(id=>NAMES[id]);
+   return{summary:live.length?'Achevés : '+live.join(', ')+'. Chaque ouvrage résout un problème et en crée un.':'Aucun grand ouvrage achevé. Un ouvrage inachevé ne sert à rien : il faut tenir plusieurs nuits pour le finir.',rows};
+  }
+  // Beffroi : le moteur ouvre l'alerte ; le beffroi achevé l'allonge, au moment exact où elle commence.
+  const director=g.updateDirector;
+  g.updateDirector=function(...args){
+   const before=this.phase,result=director.apply(this,args);
+   if(before==='calm'&&this.phase==='warning'&&done('belfry')){this.phaseTime+=R.works.belfry.warningSeconds;this.notify?.('Beffroi d’alerte : la cloche donne '+R.works.belfry.warningSeconds+' s de plus avant l’assaut.');}
+   return result;
+  };
+  // Nécropole : même geste, même propriétaire ; seule la cadence des ouvriers change.
+  const clear=g.clearCorpsesWithWorker;
+  g.clearCorpsesWithWorker=function(unit,wall,dt,...rest){
+   return clear.call(this,unit,wall,done('necropolis')&&unit&&unit!==this.player&&unit.kind==='worker'?dt*R.works.necropolis.clearSpeed:dt,...rest);
+  };
+  // Présentation : carte dans le dossier de situation, à la suite de la lecture de siège. Lecture seule.
+  const doc=root.document;
+  let card=null,title=null,note=null,rows=null,text='',clock=-Infinity;
+  const write=(node,value)=>{if(node&&node.textContent!==value)node.textContent=value;};
+  function attach(){
+   if(card||!doc?.getElementById||typeof doc.createElement!=='function')return card;
+   // La carte ne s'accroche qu'à une lecture de siège réellement posée dans le dossier de situation.
+   const box=doc.getElementById('siegeReadout');if(!box||!box.parentNode||typeof box.appendChild!=='function')return null;
+   const el=(tag,value,cls)=>{const node=doc.createElement(tag);if(value!==undefined)node.textContent=value;if(cls)node.className=cls;return node;};
+   const node=el('article',undefined,'siege-readout-card great-works-card');node.id='greatWorksCard';
+   if(typeof node.appendChild!=='function'){box.appendChild(node);card=node;return card;}
+   title=el('h3');title.id='greatWorksTitle';note=el('p',undefined,'siege-readout-note');note.id='greatWorksNote';
+   const list=el('dl');rows=new Map();
+   node.appendChild(el('small','GRANDS OUVRAGES'));node.appendChild(title);node.appendChild(list);node.appendChild(note);
+   if(typeof list.appendChild==='function')for(const id of IDS){const dd=el('dd','—');dd.id='greatWorks-'+id;list.appendChild(el('dt',NAMES[id]));list.appendChild(dd);rows.set(id,dd);}
+   // Troisième carte : après la signature et la dernière nuit, avant les cartes ajoutées ensuite.
+   const after=box.children?.[2];
+   if(after&&typeof box.insertBefore==='function')box.insertBefore(node,after);else box.appendChild(node);
+   card=node;return card;
+  }
+  function lines(){
+   const begun=IDS.filter(id=>state().works[id].wave!==null),live=IDS.filter(done),extra=yarded.signature();
+   const head=live.length===IDS.length?'Tous achevés':live.length?live.length+' achevé'+(live.length>1?'s':'')+' sur '+IDS.length:begun.length?'En chantier':'Aucun chantier lancé';
+   const works={};for(const id of IDS){const w=state().works[id];works[id]=w.steps>=total(id)?'Achevé':w.left>0?(w.steps+1)+'/'+total(id)+' · '+C.formatTime(w.left)+(sieged()?' · arrêté':''):w.steps+'/'+total(id);}
+   const city=g.greatWorks219?.line?.()||'',foot=(city?'Ouvrages de cité : '+city+'. ':'')+(extra>0?'Signature ajoutée par les ouvrages achevés : +'+extra+' (part « Grands ouvrages, bûcher et districts » de la signature ci-dessus). ':'')+(live.length===IDS.length?'':'Tranches à lancer au dépôt, fiche « Grands ouvrages » des opérations ; aucun effet avant la dernière.');
+   return{head,works,foot};
+  }
+  function render(){
+   const node=attach();if(!node)return false;
+   const show=g.state==='playing'&&open();node.hidden=!show;if(!show)return false;
+   const out=lines(),key=JSON.stringify(out);
+   if(key!==text){text=key;if(title){write(title,out.head);write(note,out.foot);for(const id of IDS)write(rows.get(id),out.works[id]);}else write(node,out.head+' '+IDS.map(id=>NAMES[id]+' : '+out.works[id]).join(' · ')+' '+out.foot);}
+   return true;
+  }
+  const updateUI=g.updateUI;
+  if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);const now=Number(g.elapsed)||0;if(now<clock||now-clock>=REFRESH_SECONDS||g.state!=='playing'){clock=now;render();}return result;};
+  function paintSilhouette(ctx,v){
+   const w=v.right-v.left,d=v.bottom-v.top,H=v.height,belfry=v.id==='belfry';
+   // Beffroi : tour et plateforme. Nécropole : murs bas tout autour, cour sombre au milieu.
+   paintVolume(ctx,v,belfry?'#8f877a':'#7c7466',belfry?'#b3a993':'#5e574c',belfry?null:()=>{ctx.fillStyle='rgba(34,30,25,.9)';ctx.fillRect(v.left+TILE,v.top-H+TILE,w-2*TILE,d-2*TILE);});
+   if(v.done){
+    if(belfry){
+     // Flèche et cloche au sommet.
+     const cx=v.left+w/2,cy=v.top-H+d/2;
+     ctx.fillStyle='#5a4a35';ctx.beginPath();ctx.moveTo(v.left-4,v.top-H+d);ctx.lineTo(cx,cy-d*1.6);ctx.lineTo(v.right+4,v.top-H+d);ctx.closePath();ctx.fill();
+     ctx.fillStyle='#d2a84a';ctx.beginPath();ctx.arc(cx,cy-d*.25,Math.max(6,w*.12),0,Math.PI*2);ctx.fill();
+    }else{
+     // Cheminée du four et sa fumée permanente, sans horloge propre.
+     const cx=v.right-TILE*2,top=v.top-H-UNIT*4;
+     ctx.fillStyle='#4a443b';ctx.fillRect(cx-TILE/2,top,TILE,UNIT*4+TILE);
+     for(let i=0;i<4;i++){ctx.fillStyle='rgba(176,172,162,'+(.5-i*.1).toFixed(2)+')';ctx.beginPath();ctx.arc(cx+i*12,top-14-i*22,10+i*6,0,Math.PI*2);ctx.fill();}
+    }
+   }
+   return true;
+  }
   // Nécropole et filière des corps : facteurs lus par src/corpse-chain217.js, à 1 tant que l'ouvrage n'est pas achevé.
   const corpses=()=>done('necropolis')?{pyre:R.works.necropolis.pyreSpeed,pit:R.works.necropolis.pitCapacity}:{pyre:1,pit:1};
-  const sites=()=>Object.fromEntries(IDS.map(id=>[id,state.sites[id]?{...state.sites[id],w:size(id)[0],h:size(id)[1]}:null]));
+  // Campagne ancienne : la décision se prend avec les ouvrages de cité (src/great-works219.js), qui en tient les conditions.
+  function activate(){if(active())return false;yarded.use({...initial(),active:true,ground:true});fresh();return true;}
   const fresh=()=>{text='';clock=-Infinity;};
-  const api=Object.freeze({active,open,done,signature:()=>signature(state),quote,launch,tick,status,overview,actions,render,marks,drawMarks,
-   ground:()=>state.active&&state.ground,sites,siteQuote,place,choose,silhouettes,paintSilhouette,corpses,snapshot:()=>validate(state)});g.greatWorks217=api;
-  g.expansions.register({id:'greatWorks217',title:'Grands ouvrages',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);bind();fresh();},reset:()=>{state={...initial(),active:true,ground:true};bind();fresh();}});
+  const api=Object.freeze({active,open,done,signature:yarded.signature,quote,launch,tick,status,overview,actions,render,marks,drawMarks,
+   ground:()=>state().active&&state().ground,sites,siteQuote,place,choose,silhouettes,paintSilhouette,corpses,steps,raze,activate,snapshot:()=>validate(state())});g.greatWorks217=api;
+  g.expansions.register({id:'greatWorks217',title:'Grands ouvrages',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{yarded.use(validate(raw));fresh();},reset:()=>{yarded.use({...initial(),active:true,ground:true});fresh();}});
   return api;
  }
- const api=Object.freeze({IDS:Object.freeze([...IDS]),NAMES:Object.freeze({...NAMES}),initial,validate,signature,install});root.DeadwallGreatWorks217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({IDS:Object.freeze([...IDS]),NAMES:Object.freeze({...NAMES}),initial,validate,signature,measures,readWorks,paintVolume,yard,install});root.DeadwallGreatWorks217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

@@ -4147,6 +4147,23 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   C.Tide219Rules=Object.freeze({version:1,cap:20,
    guard:Object.freeze({types:Object.freeze(['watchtower','concreteWatch150']),seconds:2,posts:3}),lea:4,outpost:Object.freeze({seconds:3,posts:2}),spotted:5,
    migration:Object.freeze({minDistance:900,sight:550,watch:900,road:.5,cull:.15,floor:8})});
+  // Ouvrages de cité (GAME_BIBLE §8.4, src/great-works219.js) : quatre grands ouvrages de plus, bâtis comme ceux de
+  // C.GreatWorks217Rules (mêmes sens de `site`, `steps`, `signature`), et la règle de l'ouvrage du monde pour les six.
+  // `target` : pendant l'assaut, les infectés à `reach` cases d'un ouvrage debout s'en détournent, `attackers` au plus à la fois.
+  // `health` : points de vie de la tranche la plus haute. À zéro elle est détruite ; elle se relance et se repaie.
+  // `morale` : chaque logement à `radius` cases de la nécropole achevée retire `perHome` au plafond du moral, `most` au plus ;
+  // le moral au-dessus du plafond descend de `drain` par seconde.
+  // rampartWalk.speed : vitesse des fusiliers de l'alerte à la fin de l'assaut. drawbridge : `reach` cases jusqu'à la porte servie,
+  // `damage` part des dégâts reçue pont levé, `flowCost` poids de la porte dans le champ de flux (porte 48, porte blindée 72, béton 225).
+  // convoyStation : `lot` multiplie le lot d'un convoi d'avant-poste ; `reach` remplace la portée d'attrait commune.
+  {const f=Object.freeze,step=cost=>f({seconds:60,cost:f(cost)}),site=(size,heights)=>f({size:f(size),heights:f(heights)}),base=C.GreatWorks217Rules;
+  C.GreatWorks219Rules=f({version:1,startAge:base.startAge,activationReach:base.activationReach,site:base.site,
+   target:f({attackers:8,reach:3}),health:f({belfry:1500,necropolis:2400,rampartWalk:1500,greatDepot:2400,drawbridge:1500,convoyStation:2400}),
+   morale:f({radius:12,perHome:3,most:20,drain:.25}),works:f({
+   rampartWalk:f({signature:0,speed:1.3,site:site([6,2],[4,7,10]),steps:f([step({stone:800,wood:400}),step({stone:900,scrap:400}),step({wood:600,scrap:700})])}),
+   greatDepot:f({signature:0,site:site([6,5],[3,6,9]),steps:f([step({stone:1000,wood:500}),step({stone:700,scrap:900}),step({wood:900,scrap:900})])}),
+   drawbridge:f({signature:0,reach:8,damage:.5,flowCost:225,site:site([3,3],[5,9,12]),steps:f([step({stone:900,wood:300}),step({wood:600,scrap:800}),step({wood:400,scrap:1000})])}),
+   convoyStation:f({signature:60,lot:2,reach:6,site:site([8,5],[3,6,8]),steps:f([step({stone:1000,wood:400}),step({stone:600,scrap:1000}),step({wood:700,scrap:900,fuel:200})])})})});}
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

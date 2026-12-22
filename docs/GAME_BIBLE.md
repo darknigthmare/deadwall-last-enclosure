@@ -2712,9 +2712,7 @@ en signature est presque symbolique avec la courbe ouverte (environ 1 %
 d'infectés en plus). La carte « Signature » affiche un total qui inclut les
 ouvrages, mais pas dans ses quatre parts.
 
-Restent à faire : les neuf autres ouvrages, un vrai chantier posé sur la
-carte, la tranche inachevée comme point faible, le prix en moral du
-district voisin, l'activation sur une campagne ancienne.
+Suite : deuxième et troisième tranches ci-dessous.
 
 **Deuxième tranche livrée [LIVRÉ] : le chantier posé sur la carte**
 
@@ -2741,9 +2739,21 @@ horde ne la vise pas : elle la piétine en passant). Bien abritée à
 l'intérieur, elle ne risque rien. La vue à la première personne ne montre
 pas la silhouette. Rien n'a été joué en conditions réelles.
 
-Restent à faire : les neuf autres ouvrages, un vrai ouvrage du monde
-(points de vie, cible de la horde), le prix en moral du district voisin, la
-silhouette en vue à la première personne.
+Suite : troisième tranche ci-dessous.
+
+**Troisième tranche livrée [LIVRÉ] : ouvrages de cité et ouvrage du monde** (`src/great-works219.js`, valeurs dans `C.GreatWorks219Rules`, test `tests/great-works219.test.cjs`). Nouvelles campagnes d'office ; une campagne plus ancienne les suit par une décision prise au dépôt à partir de Mégaville II, gratuite et sans retour, qui ouvre aussi le beffroi et la nécropole.
+
+- Quatre ouvrages de plus, fiche « Ouvrages de cité », bâtis par le même chantier que les deux premiers (trois tranches, emprise choisie, une tranche par nuit) :
+  - **Chemin de ronde continu** : fusiliers ×1,3 en déplacement, de l'alerte à la fin de l'assaut ; la première brèche de la nuit coupe la circulation jusqu'au matin.
+  - **Grand dépôt** : les réserves des districts commandés sont mises en commun pour les réparations ; s'il perd une tranche une fois achevé, toutes sont perdues d'un coup.
+  - **Pont-levis** : sert la porte la plus proche, à 8 cases au plus de son emprise. Il se manœuvre au dépôt, hors assaut. Pont levé, la porte est fermée à tous, encaisse la moitié des dégâts et n'est plus un point faible pour la horde ; personne ne sort ni ne rentre par là.
+  - **Gare de convois** : chaque convoi d'avant-poste charge un lot double ; signature +60, et la horde s'en détourne à 6 cases au lieu de 3.
+- **Ouvrage du monde** : pendant l'assaut, tout ouvrage posé qui a au moins une tranche debout est une cible. Les infectés à 3 cases de son emprise, sans mur entre eux, s'en détournent ; 8 au plus s'en occupent à la fois, avec leurs dégâts ordinaires. Sa tranche la plus haute a 1 500 ou 2 400 points de vie. À zéro, elle est détruite avec le chantier posé dessus : elle se relance et se repaie, et l'ouvrage n'agit plus d'ici là. Une tranche qui a tenu est reprise au matin.
+- **Prix en moral du voisinage** : la nécropole achevée abaisse le plafond du moral de 3 points par logement à 12 cases de son emprise, 20 au plus.
+
+Réserves : équilibrage non joué (âge et assaut forcés). Un ouvrage bien abrité ne risque rien, et il peut servir de leurre à huit infectés. La vue à la première personne ne montre ni silhouette ni frappe. Le « moral du district voisin » est un plafond du moral global, faute de moral par district.
+
+Restent à faire : château d'eau et réseau, grandes douves, grande centrale, émetteur régional, rempart colossal (K18) ; silhouette en vue à la première personne.
 
 ### 8.5 Lois et rationnement **[DÉCISION]**
 

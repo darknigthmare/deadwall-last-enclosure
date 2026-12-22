@@ -40,7 +40,7 @@
    {key:'giants',label:'Rôles des géants',age:C.VerticalCitadel175?.siege?.kinds?.breaker?.tier??6,packs:['giantRoles219']},
    {key:'laws',label:'Lois de la cité',age:C.CityLaws217Rules?.startAge??7,packs:['cityLaws217','cityLaws219']},
    {key:'sacrifice',label:'Sacrifice d’un secteur',age:C.Sectors219Rules?.sacrifice.startAge??8,ids:[2,3,4,5,6,7,8].map(rank=>'cityRadio217-d'+rank+'-sacrifice')},
-   {key:'works',label:'Grands ouvrages',age:C.GreatWorks217Rules?.startAge??9,packs:['greatWorks217']}
+   {key:'works',label:'Grands ouvrages',age:C.GreatWorks217Rules?.startAge??9,packs:['greatWorks217','greatWorks219']}
   ].map(entry=>Object.freeze({key:entry.key,label:entry.label,age:entry.age,ids:Object.freeze(entry.ids||[]),fieldViews:Object.freeze(entry.fieldViews||[]),packs:Object.freeze(entry.packs||[]),keys:Object.freeze([...(entry.keys||[])])})));
   const normalizeAge=age=>{const n=Math.floor(Number(age));return Number.isFinite(n)?Math.max(0,Math.min(tiers.length-1,n)):0;};
   const visible=(entry,age,revealAll=false)=>revealAll===true||normalizeAge(age)>=entry.age;

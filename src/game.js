@@ -2273,6 +2273,7 @@
         let victim=null,best=34*34;if(!this.player.dead&&!this.player.regionAbsent){const d=distSq(z,this.player);if(d<best&&this.hostileLineClear(z,this.player,false)){best=d;victim=this.player;}}for(const u of this.units){if(u.dead)continue;const d=distSq(z,u);if(d<best&&this.hostileLineClear(z,u,false)){best=d;victim=u;}}
         if(victim){this.endZombieCharge(z);if(z.kind==='shielded')z.facing=Math.atan2(victim.y-z.y,victim.x-z.x);if(z.attackCooldown<=0){z.attackCooldown=1/def.attackRate;const health=victim.health;this.zombieStrike219=z;try{if(victim===this.player)this.damagePlayer(def.damage*this.difficulty.enemyDamage);else this.damageUnit(victim,def.damage*this.difficulty.enemyDamage);}finally{this.zombieStrike219=null;}if(victim.health<health)this.recordActorAction159(z,'attack',1/def.attackRate,{facing:Math.atan2(victim.y-z.y,victim.x-z.x)});}continue;}
         if(this.sectors219?.lingers(z)){this.endZombieCharge(z);this.sectors219.drift(z,speed*dt);continue;}
+        if(this.greatWorks219?.engage(z,def,dt,speed))continue;
         let blocker=this.world.at(z.x+dir.x*look,z.y+dir.y*look);if(T.openGate(blocker))blocker=null;
         if(blocker&&!blocker.dead&&blocker.type!=='core'){
           if(blocker.type==='spikes'&&this.damageZombieBuilding(z,blocker,def.damage*dt*.13)){z.health-=blocker.def.trapDamage*dt;if(z.health<=0){this.killZombie(z,false);continue;}}

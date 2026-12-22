@@ -218,6 +218,14 @@ test('avant-postes 217 : route gardée = itinéraire routier existant ; un fourg
   assert.equal(O.abandon(p.id).ok,true);assert.deepEqual(O.roads(),[]);assert.equal(O.guards({x:core.x+dx*500,y:core.y+dy*500}),null);
 });
 
+test('avant-postes 217 : gare de convois achevée, lot doublé et prélevé réellement, registre valide',()=>{
+  const {g,p}=ready(),O=g.outposts217,notes=watch(g);g.resources.fuel=100;g.storage=Math.max(g.storage,2000);assert.equal(O.found(p.id).ok,true);
+  const free=C.bagTotal(O.stock(p.id).free);assert.ok(free>2*R.convoy.lot);g.greatWorks219={...g.greatWorks219,convoyLot:()=>2};
+  g.phase='calm';g.wave++;const fuel=g.resources.fuel;O.tick(.25);
+  const post=O.posts()[0];near(C.bagTotal(post.hauled),2*R.convoy.lot);near(C.bagTotal(O.stock(p.id).free),free-2*R.convoy.lot);near(fuel+post.hauled.fuel-g.resources.fuel,R.convoy.fuel+(R.upkeep.fuel||0));
+  assert.equal(post.sent,R.convoy.lot);assert.equal(count(notes,'arrivé seul'),1);assert.ok(O.overview().rows.some(r=>r.value.includes('ou plus (gare de convois)')));assert.equal(g.restoreSave(g.serialize()),true);
+});
+
 test('avant-postes 217 : le convoi roule seul, lot borné, butin RÉEL du lieu qui s’épuise et le dit',()=>{
   const {g,p}=ready(),O=g.outposts217,notes=watch(g);
   // Relevé du module seul : l'économie de la cité (rations, production) ne brouille pas le compte.
