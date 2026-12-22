@@ -106,6 +106,8 @@ test('routes 219 : un avant-poste réel garde sa route et une migration réelle 
 
 test('routes 219 : usure en mètres réels, moindre sur route gardée, bornée ; vitesse réduite, véhicule jamais perdu',()=>{
   const g=campaign(),pose=sortie(g,{x:0,y:0}),roads=axis(g,regional(g)[0]).slice(0,R.section),at=middle(roads[2]);Object.assign(pose,at);
+  // La campagne commence au printemps : la saison est neutralisée ici, sa peine sur route a son propre test.
+  const season=g.seasons219;g.seasons219={...season,factor:()=>1};
   const car=g.expeditions.car()||{id:7,health:100,fuel:20,x:0,y:0};g.expeditions={...g.expeditions,car:()=>car,driving:()=>false};
   const health=car.health;assert.equal(g.roads219.needs().metres,0);assert.deepEqual(g.roads219.needs().cost,{});
   g.travel131.consumeDistance(100,car.id);near(g.roads219.needs().metres,100*WEAR.rate.unknown);
@@ -131,6 +133,8 @@ test('routes 219 : la boue de saison est facultative, bornée et moindre sur rou
   const dry=g.roads219.driveFactor(at.x,at.y);assert.equal(dry,1);
   for(const value of [.9,1,1.5,NaN,0]){g.seasons219={factor:k=>k==='road'?value:.5};near(g.roads219.driveFactor(at.x,at.y),1);}
   g.seasons219={factor:k=>k==='road'?.8:1};outposts(g,roads);refresh(g);near(.8*g.roads219.driveFactor(at.x,at.y),R.speed.guarded*(1-.2*(1-R.mudRelief)));
+  const spring=C.Seasons219Rules.seasons.find(x=>x.id==='spring').factors.road;g.seasons219={factor:k=>k==='road'?spring:1};
+  const net=spring*g.roads219.driveFactor(at.x,at.y);near(net,R.speed.guarded*(1+spring)/2);assert.ok(net>spring,'une route gardée reste un avantage au printemps');
 });
 
 test('routes 219 : le rappel trace un chemin jusqu’à une porte et ne déplace personne',()=>{
