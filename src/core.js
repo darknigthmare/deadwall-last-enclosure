@@ -4074,8 +4074,8 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Tronçon : `section` petites routes voisines d'un même axe ; reconnu quand la part `known` en a été parcourue (à `margin`
   // mètres du bord au plus) ; dégagé quand `wrecks` épaves de ses abords, au plus, sont démontées jusqu'au bout et qu'aucune
   // Traîne-épave ne le barre à `barred` mètres ; gardé par la route d'un avant-poste ravitaillé.
-  // `speed` : facteur de vitesse d'un véhicule selon l'état, jamais une peine. `mudFloor` : la boue ne ralentit pas davantage ;
-  // `mudRelief` : part de boue qui reste sur un tronçon dégagé ou gardé.
+  // `speed` : facteur de vitesse d'un véhicule selon l'état, jamais une peine. `mudRelief` : part de la
+  // peine de saison sur route qu'un tronçon dégagé ou gardé rend au véhicule.
   // Usure : mètres réels × `rate` ; `life` mètres = usure pleine. Sans effet sous `from`, puis jusqu'à −`slow` de vitesse.
   // Entretien : `cost` pour une usure pleine, au prorata, 1 au moins ; `danger` : distance sûre pour travailler dehors.
   // Migrations : à `reach` mètres d'une route gardée, entre `stop` et `range` mètres de D-17, le cap tourne de la part `pull`.
@@ -4083,7 +4083,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // un feu posé porte à `glow` mètres (nuit noire : `glowBlack`) toutes les `every` secondes ; une halte choisie de jour et
   // tenue `sleep` secondes de nuit, à `halt` mètres, rend `health` points de vie au Commandant au matin.
   C.Roads219Rules=Object.freeze({version:1,section:5,known:.6,margin:3,wrecks:2,wreckReach:120,barred:60,
-   speed:Object.freeze({unknown:1,known:1,cleared:1.08,guarded:1.15}),mudFloor:.6,mudRelief:.5,
+   speed:Object.freeze({unknown:1,known:1,cleared:1.08,guarded:1.15}),mudRelief:.5,
    wear:Object.freeze({life:12000,from:.4,slow:.3,warn:Object.freeze([.4,.7,1]),rate:Object.freeze({off:1.5,unknown:1,known:1,cleared:.75,guarded:.5,home:.5}),
     cost:Object.freeze({scrap:12,wood:4}),danger:20}),
    lure:Object.freeze({reach:350,range:9000,stop:900,ahead:120,pull:.6}),

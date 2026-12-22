@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- **Saisons** (nouvelles campagnes) : quatre saisons de six assauts, annoncées à l'avance, qui pèsent sur l'eau, les cultures, les incendies, les corps, les véhicules, les douves et le préavis. Dès la Forteresse, un assaut par saison frappe en plein jour, moins nombreux.
 - Routes et véhicules (nouvelles campagnes) : tronçons Inconnue, Reconnue, Dégagée, Gardée ; routes gardées plus rapides, mais suivies par les migrations ; rappel tracé vers D-17 ; usure et entretien des véhicules ; froid, feu et halte de nuit en région.
 - **Districts commandés** (nouvelles campagnes, âge 6) : responsable, garnison, réserve de réparation et priorité pour chaque enceinte fermée. Chaque district commandé ajoute de la signature et immobilise des stocks.
 - **Veille des compagnons** : un compagnon deux fois marqué propose de rester veiller un secteur ; confiez-le-lui ou gardez-le à vos côtés. Un compagnon en poste tombe si son côté est perdu.

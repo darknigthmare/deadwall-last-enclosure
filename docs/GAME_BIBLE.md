@@ -1153,12 +1153,12 @@ usages de l'eau », révélée à l'âge Ville.
   cible de la horde.
 - **Aucune migration de contenu** : les réserves s'échangeaient déjà à 1 pour
   1 ; seuls le compte commun et le retour du seau aux citernes sont nouveaux.
-- Château d'eau et réseau, lien avec les saisons : non livrés ici.
+- Château d'eau et réseau : non livrés ici. Lien avec les saisons : §7.10.
 - Campagnes existantes : inchangées, sans activation possible pour l'instant.
 - Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
 Restent à faire : élevage alimenté par les citernes ; puits comme objet du
-monde ; château d'eau et réseau ; effet des saisons.
+monde ; château d'eau et réseau.
 
 ### 7.4 Économie urbaine, énergie et signature **[LIVRÉ]**
 
@@ -1394,6 +1394,18 @@ Restent à faire : le besoin « route coupée », une durée de trajet.
 
 **Eau visible (décembre 2026, [WATER_219.md](WATER_219.md)).** La surface de l'eau est commune à la région, à la cité et à
 la vue FPS : vent, courant, profondeur, pluie et ciel s'y lisent. Elle montre l'emprise du jeu et ne la change jamais.
+
+#### Saisons longues, première tranche **[LIVRÉ]**, nouvelles campagnes seulement
+
+(`src/seasons219.js`, `C.Seasons219Rules`, test `tests/seasons219.test.cjs`)
+- Printemps, été, automne, hiver : six assauts chacun, lus sur le numéro de vague. Aucun tirage, aucune horloge. Annonce à deux nuits puis une nuit du changement, avec ce qu'il faut préparer. Fiche « Saisons » dans RÉGION, après la météo et l'eau.
+- **Printemps** : la terre tourne à la boue dès les ondées, véhicules ralentis même sur route, douves remplies et entretenues au quart de l'eau.
+- **Été** : moitié moins de pluie recueillie, puits ×0,6, soins et cultures boivent ×1,5, incendies ×1,5, corps décomposés plus vite.
+- **Automne** : véhicules et fourgons ×0,7 hors des routes, préavis ×0,7.
+- **Hiver** : fermes et jardins à l'arrêt, serres de moitié, eau gelée (pluie ×0,4, puits ×0,5), corps conservés deux fois plus longtemps au pied des murs, maladie deux fois plus lente, arrivées plus espacées donc assauts plus longs, calme ×1,15. Cuisines, halles, conserveries, élevage et cueillette continuent.
+- **Assauts de jour (§7.6)** : dès la Forteresse, un par saison, jamais deux de suite ni une nuit noire. Effectif ×0,8, préavis entier, annoncé au signal.
+- La lumière du ciel prend une légère teinte de saison, sans effet de jeu.
+- Limites : pas de neige ; les rivières ne débordent ni ne se traversent gelées (seul un lecteur existe) ; pas de feu de végétation ; bûchers et panneaux solaires inchangés ; convois d'avant-poste inchangés ; sol de région à pied inchangé. Aucune campagne humaine n'a éprouvé ces valeurs.
 
 ### 7.11 Citadelle verticale **[LIVRÉ]**
 

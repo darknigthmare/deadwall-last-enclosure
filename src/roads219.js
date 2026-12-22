@@ -165,14 +165,14 @@
    if(state.wear?.id!==id)state.wear={id,metres:0};
    state.wear.metres=Math.min(WEAR.life,state.wear.metres+distance*rate);
   }
-  // Boue de saison : 1 = sol sec. Un facteur au-dessus de 1 est lu comme une sévérité, son inverse ralentit.
-  function mudFactor(kind){
-   const raw=Number(g.seasons219?.factor?.('mud')??1),m=raw>0&&Number.isFinite(raw)?(raw>1?1/raw:raw):1,full=Math.max(R.mudFloor,m);
-   return kind==='cleared'||kind==='guarded'?1-(1-full)*R.mudRelief:full;
+  // La saison ralentit déjà la voiture sur route (frontier.js, seasons219.ground) : un tronçon entretenu rend une part de cette peine.
+  function mudRelief(kind){
+   const road=Number(g.seasons219?.factor?.('road')??1);
+   return(kind==='cleared'||kind==='guarded')&&road>0&&road<1?(1-(1-road)*(1-R.mudRelief))/road:1;
   }
   function driveFactor(x,y){
    if(!active())return 1;const v=car(),kind=stateAt(x,y);
-   return(R.speed[kind]||1)*mudFactor(kind)*wearFactor(v?wearOf(v.id)/WEAR.life:0);
+   return(R.speed[kind]||1)*mudRelief(kind)*wearFactor(v?wearOf(v.id)/WEAR.life:0);
   }
   function needs(){
    const v=active()?car():null;if(!v)return null;

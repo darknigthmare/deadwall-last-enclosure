@@ -129,8 +129,8 @@ test('routes 219 : usure en mètres réels, moindre sur route gardée, bornée ;
 test('routes 219 : la boue de saison est facultative, bornée et moindre sur route dégagée',()=>{
   const g=campaign(),pose=sortie(g,{x:0,y:0}),roads=axis(g,regional(g)[0]).slice(0,R.section),at=middle(roads[2]);Object.assign(pose,at);
   const dry=g.roads219.driveFactor(at.x,at.y);assert.equal(dry,1);
-  for(const [value,expected]of [[.8,.8],[1.25,.8],[.01,R.mudFloor],[NaN,1],[0,1]]){g.seasons219={factor:k=>k==='mud'?value:1};near(g.roads219.driveFactor(at.x,at.y),expected);}
-  g.seasons219={factor:()=>.8};outposts(g,roads);refresh(g);near(g.roads219.driveFactor(at.x,at.y),R.speed.guarded*(1-.2*R.mudRelief));
+  for(const value of [.9,1,1.5,NaN,0]){g.seasons219={factor:k=>k==='road'?value:.5};near(g.roads219.driveFactor(at.x,at.y),1);}
+  g.seasons219={factor:k=>k==='road'?.8:1};outposts(g,roads);refresh(g);near(.8*g.roads219.driveFactor(at.x,at.y),R.speed.guarded*(1-.2*(1-R.mudRelief)));
 });
 
 test('routes 219 : le rappel trace un chemin jusqu’à une porte et ne déplace personne',()=>{

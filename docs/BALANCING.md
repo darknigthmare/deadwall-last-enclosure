@@ -663,4 +663,11 @@ Repères calculés avec +30, avant le passage à 60 (difficulté standard) : +30
 - `deathWatch` : 2 veilleurs, 90 s.
 - Leviers si trop doux : `bittenShare`, `closedGates.max`. Si trop dur : `expulsion.morale`, `deathWatch.seconds`.
 
-**Routes 219 (`C.Roads219Rules`)** : tronçon de 5 petites routes, reconnu à 60 %, 2 épaves au plus. Vitesse ×1 / ×1 / ×1,08 / ×1,15. Boue : plancher ×0,6, effet réduit de moitié sur route dégagée ou gardée. Usure par mètre : hors route 1,5, inconnue ou reconnue 1, dégagée 0,75, gardée et D-17 0,5 ; pleine à 12 000 ; effet dès 40 %, −30 % au plus ; entretien 12 ferraille et 4 bois au prorata. Migrations : portée 350 m, entre 900 et 9 000 m de D-17, part 0,6. Nuit : annonce à 45 s, froid 3,5 endurance/s, feu 90 m (nuit noire 150 m) toutes les 10 s, halte de 14 m, 40 s, +15 PV.
+**Routes 219 (`C.Roads219Rules`)** : tronçon de 5 petites routes, reconnu à 60 %, 2 épaves au plus. Vitesse ×1 / ×1 / ×1,08 / ×1,15. Boue : la peine de saison sur route est réduite de moitié sur un tronçon dégagé ou gardé. Usure par mètre : hors route 1,5, inconnue ou reconnue 1, dégagée 0,75, gardée et D-17 0,5 ; pleine à 12 000 ; effet dès 40 %, −30 % au plus ; entretien 12 ferraille et 4 bois au prorata. Migrations : portée 350 m, entre 900 et 9 000 m de D-17, part 0,6. Nuit : annonce à 45 s, froid 3,5 endurance/s, feu 90 m (nuit noire 150 m) toutes les 10 s, halte de 14 m, 40 s, +15 PV.
+
+**Saisons 219 (`C.Seasons219Rules`)** : 6 assauts par saison, annonce à 2 nuits, facteurs bornés de 0 à 2.
+Printemps : boue 1,5 · hors route 0,85 · route 0,9 · eau des douves 0,25.
+Été : pluie 0,5 · puits 0,6 · besoins 1,5 · feu 1,5 · décomposition 1,5 · boue 0,75 · douves 1,5.
+Automne : boue 1,5 · hors route 0,7 · préavis 0,7.
+Hiver : pluie 0,4 · puits 0,5 · plein air 0 · serres 0,5 · décomposition 0,5 · boue 0,5 · douves 0,5 · intervalle des arrivées 1,25 · calme 1,15.
+Assaut de jour : âge 3, effectif 0,8, rangs 2, 3, 5 ou 6 de la saison. Aucun point de vie ni dégât modifié.
