@@ -4164,6 +4164,17 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    greatDepot:f({signature:0,site:site([6,5],[3,6,9]),steps:f([step({stone:1000,wood:500}),step({stone:700,scrap:900}),step({wood:900,scrap:900})])}),
    drawbridge:f({signature:0,reach:8,damage:.5,flowCost:225,site:site([3,3],[5,9,12]),steps:f([step({stone:900,wood:300}),step({wood:600,scrap:800}),step({wood:400,scrap:1000})])}),
    convoyStation:f({signature:60,lot:2,reach:6,site:site([8,5],[3,6,8]),steps:f([step({stone:1000,wood:400}),step({stone:600,scrap:1000}),step({wood:700,scrap:900,fuel:200})])})})});}
+  // Absence (GAME_BIBLE §7.15 et §2.5, src/last-stand219.js), nouvelles campagnes seulement.
+  // Dernier carré : `toll`, part des non-combattants perdue au repli ; `worn`, intégrité laissée au plus aux bâtiments ;
+  // `share`, part d'un coup porté au centre qui atteint un défenseur ; `core`, intégrité du centre repris ; reprise à `reach`
+  // pixels du centre, sans infecté à moins de `clear` pixels. `low` : seuils de l'alerte radio.
+  // `roam` : bandes errantes pendant l'absence à partir de `startAge` (indice de CITY_TIERS), après `waves` vagues tenues,
+  // à `distance` pixels du centre au moins, `slow` fois plus espacées. `death` : moral perdu à la mort du Commandant.
+  // `estimate` : `hit`, part des tirs utiles ; `fight` et `calm`, secondes de combat et de calme par vague ; `waves`, plafond.
+  C.LastStand219Rules=Object.freeze({version:1,toll:.25,worn:.6,share:.02,core:.25,reach:180,clear:320,
+   low:Object.freeze({defenders:2,ammo:40,food:15}),
+   roam:Object.freeze({startAge:4,waves:1,distance:1100,slow:2}),death:Object.freeze({morale:25}),
+   estimate:Object.freeze({hit:.5,fight:60,calm:60,waves:5})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

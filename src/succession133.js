@@ -84,7 +84,7 @@ function install(g){
    const r={id,profile:state.current.profile,point,bag:{...p.carry},magazine:{...p.magazine},weapons:[...state.current.weapons],gear,kits,body:{phase:roll/4294967296<R.reanimationChance?'waiting':'rest',left:R.reanimationMin+(root.DeadwallFrontierGeometry.hash(g.world.seed,id,'turn-delay')/4294967296)*(R.reanimationMax-R.reanimationMin),roll,x:point.x,y:point.y,health:R.health,zombieId:null},time:g.elapsed};
    state.remains.push(r);state.serial++;state.current={number:state.serial,profile:state.current.profile,weapons:[]};state.pending=true;
    p.carry=C.makeBag();p.magazine=Object.fromEntries(weapons.map(k=>[k,0]));gearModule().reset();
-   g.paused=true;message='Le survivant est mort. Son sac et sa dépouille restent sur place. La relève attend au dépôt.';g.notify(message,'danger');refresh();g.save(false);return true;
+   g.paused=true;message='Le survivant est mort. Son sac et sa dépouille restent sur place. La relève attend au dépôt.'+(g.lastStand219?.commanderDied()?' Le moral chute ; consignes d’absence et ordres de district sont suspendus jusqu’à la fin de la vague suivante.':'');g.notify(message,'danger');refresh();g.save(false);return true;
   }finally{processing=false;}
  }
  function applyProfile(){g.player.maxHealth=profile().health;g.player.carryCapacity=profile().capacity;g.player.health=Math.min(g.player.health,g.player.maxHealth);}

@@ -87,6 +87,7 @@
   function gate(){
    if(!active())return'Cette campagne a commencé avant les districts commandés.';
    if(!open())return'Les districts se commandent à partir de l’âge '+title(C.CITY_TIERS[R.startAge].name)+'.';
+   if(g.lastStand219?.suspended())return'Passation en cours : les ordres de district reprennent après la prochaine vague.';
    return g.expansions.canAct()&&!g.frontier?.active?.()&&!g.player.regionAbsent?'':AWAY;
   }
   const gateRank=rank=>!valid(rank)?'Aucun district de ce rang.':gate()||(closed(rank)?'':'Pas de district sans enceinte réellement fermée.');
@@ -189,6 +190,7 @@
   }
   // Au calme, un lot à la fois : le district commandé le plus prioritaire dont la réserve est entamée est servi d'abord.
   function resupply(){
+   if(g.lastStand219?.suspended())return;
    for(const rank of commandedRanks().sort((a,b)=>slot(b).priority-slot(a).priority||a-b)){
     const s=slot(rank);let moved=false;
     for(const k of RES){
@@ -201,7 +203,7 @@
   // Ordre de service des ingénieurs, après la priorité donnée à la structure ; à égalité, un côté veillé passe devant.
   const sideOf=b=>{const core=g.core?.(),f=root.DeadwallBattlefield?.direction||root.DeadwallFallbackOrder?.sideOf;return core&&f?f(core,b):null;};
   function serve(b){
-   if(!open()||!inUse())return NORMAL;
+   if(!open()||!inUse()||g.lastStand219?.suspended())return NORMAL;
    const side=IDS.some(id=>state.watch[id])?sideOf(b):null;
    return priorityOf(rankOf(b))+(side&&IDS.some(id=>state.watch[id]===side)?.5:0);
   }
@@ -245,7 +247,7 @@
   // Après un repli, les garnisons regagnent leur district au calme ; jamais tant qu'un repli reste en vigueur.
   function returnToPosts(){
    if(sieged()){recall=true;return;}
-   if(!recall||g.phase!=='calm'||!g.canCommandSquads()||g.fallbackOrder?.status?.().mode)return;
+   if(!recall||g.lastStand219?.suspended()||g.phase!=='calm'||!g.canCommandSquads()||g.fallbackOrder?.status?.().mode)return;
    recall=false;const groups=g.ensureSquads().groups;
    state.garrison.forEach((rank,squad)=>{if(rank&&closed(rank)&&groups[squad].order==='retreat'&&troops(squad))take(squad,rank);});
   }

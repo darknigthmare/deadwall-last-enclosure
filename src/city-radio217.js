@@ -129,6 +129,7 @@
    else if(s>=2)add('disease',2,'Salubrité : l’odeur des corps pèse sur la cité, le moral baisse.');
    else if(s>=1)add('disease',1,'Salubrité : trop de corps restent dans la cité.','normal');
   }
+  const stand=g.lastStand219?.radioFact();if(stand)add(stand.key,stand.level,stand.text);
   const water=g.cityWater215;
   if(water?.needed?.()){
    const s=water.stage();
@@ -187,6 +188,7 @@
   function applyOrder(){
    const s=state(),F=g.fallbackOrder;
    if(!s.active||s.order==='hold'||!wave(g.wave)||s.applied===g.wave||typeof F?.[s.order]!=='function')return false;
+   if(g.lastStand219?.suspended()){say('Consigne « '+ORDER_NAMES[s.order]+' » suspendue : la passation n’est pas terminée.','danger');return false;}
    s.applied=g.wave;
    if(F.status?.().mode){say('Consigne « '+ORDER_NAMES[s.order]+' » : un repli est déjà en cours, rien n’est changé.');return false;}
    if(!F[s.order]()){say('Consigne « '+ORDER_NAMES[s.order]+' » : l’ordre n’a pas pu être donné.','danger');return false;}
@@ -320,7 +322,7 @@
    const list=F.breachList?.()||[];
    if(watched)for(const b of list)if(!seen.has(b.id))hits.set(memory.walls.get(b.id)??0,g.wave);
    seen.clear();for(const b of list)seen.add(b.id);watched=true;
-   if((g.phase==='warning'||g.phase==='assault')&&wave(g.wave)){
+   if((g.phase==='warning'||g.phase==='assault')&&wave(g.wave)&&!g.lastStand219?.suspended()){
     let threatened=[];try{threatened=g.breach217?.districts?.()||[];}catch(error){threatened=[];}
     const ranks=new Set(threatened.map(d=>d.rank));
     for(let rank=0;rank<SLOTS;rank++){
