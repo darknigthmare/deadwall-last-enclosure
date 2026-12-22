@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- **Marée (K14)** — Nouvelles campagnes : le préavis se gagne (guet, Léa, avant-postes relayés par la radio, migration repérée ; +20 s au plus) ; une migration de région porte chaque vague, marche vers D-17, se repère, se marque, s'entame, et la vague frappe d'abord de son côté. Toutes campagnes : la masse à l'horizon se voit depuis la vue à la première personne de la citadelle ; rumeur et piétinement synthétisés suivent l'effectif réel ; un court motif grave marque la marée, la rupture et la reconquête. Fiche « Marée et préavis » dans les opérations de D-17.
 - Voisins : La Colonne, La Fonderie, Les Bateliers et Les Enfants du Préau rejoignent Rouleurs et Relais. Chaque campagne en réunit quatre à six selon sa graine. Fiche « Voisins », carte de situation, repères sur l'atlas et en région. Les anciennes campagnes peuvent les accueillir depuis le dépôt, sans perdre leurs relations.
 - Registre : variante du chapitre VI quand les enfants sont accueillis.
 - **Secteurs perdus et repris** (nouvelles campagnes) : un district envahi s'arrête, ne loge ni ne stocke plus et se dégrade lentement, sans disparaître. Quelques infectés y restent jusqu'à la reconquête : isoler, nettoyer, rétablir.

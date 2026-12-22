@@ -2902,8 +2902,21 @@ Réserves, constatées dans un navigateur :
 - La masse ne se voit que si le bord de la carte est à l'écran : pas encore
   « depuis le rempart ».
 
-Restent à faire : allonger et faire gagner le préavis ; relier la vague à
-une migration régionale ; les masses agrégées ; la vue depuis les remparts.
+**Deuxième tranche livrée [LIVRÉ], nouvelles campagnes** (`src/tide219.js`, `C.Tide219Rules`)
+
+- **Le préavis se gagne.** Au signal, des secondes s'ajoutent à l'alerte du moteur (10 s, +5 reconnaissance, +8 beffroi) : guet +2 s par mirador ou tour de veille achevé (trois au plus), Léa valide dans l'équipe +4 s, avant-poste ravitaillé relayé par la radio +3 s (deux au plus), migration repérée +5 s. Plafond : +20 s. Le brouillard d'une saison réduit ce gain comme le reste ; un assaut de jour garde le sien.
+- **Une seule horde, deux échelles (première tranche).** Au calme de chaque vague, une horde « Migration » déjà présente en région, à 900 m au moins de D-17, est tenue pour le noyau de la vague, par hachage de la graine et du numéro de vague. Aucune horde n'est créée ni retirée. Si la Meneuse de région mène cette vague, c'est sa migration.
+- **En région**, cette migration marche vers D-17 ; une route gardée la guide en priorité. Le Commandant à moins de 550 m, ou un avant-poste ravitaillé à moins de 900 m, la repère : elle est marquée (« MIGRATION · VAGUE n »), le préavis s'allonge et, sur carte plate, hors vague menée, la vague frappe d'abord de son côté. Ce qu'on y abat avant l'alerte est retiré de la vague, jusqu'à 15 % de son effectif.
+- **On la voit venir depuis le rempart** : dans la vue à la première personne de la citadelle, la masse est dessinée au bord de chaque front attendu, en trois rangs de blocs sombres (240 boîtes au plus, 72 en qualité légère). Elle grossit sur toute la durée de l'alerte et s'amenuise quand la file se vide. Lecture seule : ni dégât, ni tirage.
+- Tests `tests/tide219.test.cjs`, `tests/horde-horizon217.test.cjs`.
+
+Réserves, constatées dans un navigateur :
+
+- La horde désignée n'est qu'un **noyau visible** : son effectif n'est pas celui de la vague, elle reste en région quand la vague frappe et n'avance que pendant une sortie, à moins d'un mètre par seconde.
+- Non repérée, elle ne change rien. Sur cité de terrain (génération 12) et pendant une vague menée, le côté n'est pas aligné.
+- Depuis un affût à 7,5 m, la masse est une bande irrégulière à 70 m et un simple liseré au-delà de 110 m.
+
+Restent à faire : les masses agrégées (K21) ; que la migration quitte réellement la région et porte l'effectif de la vague ; l'alignement du front sur terrain ; l'activation pour les campagnes plus anciennes (K24).
 
 #### Les pyramides de corps
 
@@ -3263,6 +3276,15 @@ planche rejoint les fiches de provenance.
 Pour les factions (§4.3) : chaque groupe humain se reconnaît à un **signe
 matériel** sobre (un véhicule, un brassard, une absence de lumière), jamais à
 un costume de fiction.
+
+**Son de la horde, première tranche [LIVRÉ]** (`src/horde-audio219.js`, présentation seule, sans fichier audio)
+
+- **La rumeur suit l'effectif réel** : un grondement synthétisé lit, pendant l'alerte, la vague annoncée à mesure que le préavis s'écoule, puis les infectés debout et ceux qui restent à entrer. Le piétinement suit les seuls infectés présents. Au calme sans infecté, en pause, en sortie ou onglet caché, tout se tait.
+- **Musique aux grands moments** : un motif grave de neuf secondes au plus à la marée (alerte d'au moins 120 contacts), à la rupture d'un pan et à la reprise d'un district sacrifié. Le motif du dernier carré est prêt et attend son système. Un motif n'en recouvre jamais un autre et ne se rejoue pas à la reprise d'une partie.
+- Tout passe par le volume général. Coût fixe d'une dizaine de nœuds pour la nappe, libérée après trois secondes de silence.
+- Test `tests/horde-audio219.test.cjs`.
+
+Restent à faire : les enregistrements avec fiche de provenance et de licence ; le réglage à l'oreille ; le déclencheur du dernier carré.
 
 ---
 
