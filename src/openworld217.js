@@ -304,8 +304,10 @@
   return api;
  }
 
+ // Cité courante d'une graine, sans la liaison de cette partie : l'invité d'une coopération y compare l'empreinte de l'hôte.
+ const describe=seed=>L().describe(seed);
  const bindingKey=seed=>boundTo(seed)?.key??null;
- const api=Object.freeze({RULES:R,available,revision,sameRevision,home,city,region,paint,initial,fresh,validate,advance,bind,install,engines:ENGINES,bindingKey,REVISED_TEXT,KEPT_TEXT});
+ const api=Object.freeze({RULES:R,available,revision,sameRevision,home,city,describe,region,paint,initial,fresh,validate,advance,bind,install,engines:ENGINES,bindingKey,REVISED_TEXT,KEPT_TEXT});
  root.DeadwallOpenWorld217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

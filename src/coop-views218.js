@@ -82,7 +82,7 @@
   if(!cur?.relief)return null;
   const key=cur.seed+':'+cur.relief;if(relief.key===key)return relief.world;
   let world=null;
-  try{const Map12=game?.world?.constructor,seed=Number(cur.seed)>>>0,d=root.DeadwallWorldLocal217?.describe(seed);
+  try{const Map12=game?.world?.constructor,seed=Number(cur.seed)>>>0,d=root.DeadwallOpenWorld217?.describe(seed);
    if(d?.digest===cur.relief&&typeof Map12==='function'){world=new Map12(seed,1,C.localMap217(C.LocalMap217Rules.generationTiles[12]),d);if(!world.terrain217)world=null;}
   }catch(error){world=null;}
   relief={key,world};return world;
