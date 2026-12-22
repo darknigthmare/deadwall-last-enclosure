@@ -59,6 +59,20 @@ test('masses 219 : rien avant le plafond ; au plafond, la file s’assemble puis
   assert.equal(g.phase,'aftermath');assert.equal(g.stats.kills-g.kills0,2000);assert.equal(queue(g),0);assert.equal(massed(g),0);
 });
 
+test('masses 219 : au plafond aucune dette d’arrivées ; l’accalmie d’échelon retient aussi la masse, sauvegarde comprise',()=>{
+  const g=crowded(campaign()),pause=C.Dayworks.RULES.echelonPause,rng=g.random.state;
+  for(let i=0;i<1500;i++){g.updateDirector(.04);assert.ok(g.spawnTimer>=-1e-9&&g.spawnTimer<=1,'cadence bornée : '+g.spawnTimer);}
+  assert.equal(queue(g),massed(g),'toute la file a rejoint les masses');assert.equal(g.random.state,rng);
+  // Des places se libèrent jusqu'à la prochaine accalmie annoncée.
+  const pauses=()=>g.dayworks.snapshot().night.pauses,emitted=()=>g.dayworks.snapshot().night.emitted,before=pauses(),clear=()=>{for(const z of g.zombies)g.killZombie(z,false);g.zombies=[];};
+  for(let i=0;pauses()===before;i++){assert.ok(i<20000);clear();g.updateDirector(.04);}
+  const n=emitted(),saved=copy(g.serialize());assert.ok(massed(g)>0);
+  for(let t=0;t<pause-.1;t+=.04){clear();g.updateDirector(.04);assert.equal(emitted(),n,'personne pendant l’accalmie');}
+  for(let i=0;i<10;i++)g.updateDirector(.04);assert.ok(emitted()>n,'puis la masse se déverse de nouveau');
+  assert.equal(g.restoreSave(saved),true,'une sauvegarde prise pendant l’accalmie se recharge');
+  for(let t=0;t<pause-.1;t+=.04)g.updateDirector(.04);assert.equal(emitted(),n);
+});
+
 test('masses 219 : tirer dans la masse y tue un infecté de la file — vie de son profil, corps, statistiques, échelon',()=>{
   const g=crowded(campaign(),2400);g.zombies=[];g.rebuildBuckets();
   const b=mass(g),x=b.left+b.w/2,y=b.top+b.h+60,seen=[];
