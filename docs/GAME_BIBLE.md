@@ -2279,7 +2279,7 @@ nourriture restent sans doute généreux.
 Livrés depuis : rangs et chantier sur place, chute et réinfestation, états de
 route, routes suivies par l'ennemi, rappel par les routes gardées, fourgons des
 territoires, entretien des véhicules (ci-dessous et chapitre des avant-postes).
-Reste à faire : signature locale d'un avant-poste.
+La signature locale aussi : le bruit d'un avant-poste porte selon son rang.
 
 #### Troisième tranche livrée **[LIVRÉ]** : rangs, chute, signature, retour
 
