@@ -49,10 +49,10 @@
  function install(g,doc=root.document){
   if(g.sectors219)return g.sectors219;if(!g.expansions)throw Error('Installer les opérations avant les secteurs.');
   const D=need('DeadwallDistricts','./districts.js'),F=need('DeadwallFallbackOrder','./fallback-order.js'),T=need('DeadwallTactics','./tactics.js');
-  let state=initial(),clock=0,view=Object.freeze([]),plan=null,out=new Map(),lingering=new Map(),walls=new Map();
+  let state=initial(),clock=0,view=Object.freeze([]),plan=null,out=new Map(),lingering=new Map(),walls=new Map(),wide=false;
   const pressure=new Map();
   const index=()=>{out=new Map();for(const l of state.losses)for(const id of l.ids)out.set(id,l);};
-  const forget=()=>{clock=0;view=Object.freeze([]);plan=null;lingering=new Map();walls=new Map();pressure.clear();index();};
+  const forget=()=>{clock=0;view=Object.freeze([]);plan=null;lingering=new Map();walls=new Map();wide=false;pressure.clear();index();};
   const active=()=>state.active,playing=()=>active()&&g.state==='playing'&&!g.gameOver&&Boolean(g.world);
   const sieged=()=>g.phase==='warning'||g.phase==='assault',nameOf=rank=>D.ringName(rank),low=rank=>nameOf(rank).toLowerCase();
   const wave=()=>Number.isInteger(g.wave)&&g.wave>=0?Math.min(g.wave,MAX_WAVE):0;
@@ -88,7 +88,9 @@
   }
   function survey(){
    const list=rings(),people=crew(),foes=g.zombies.filter(alive),fighting=sieged(),ratio=C.BATTLEFIELD_RULES.fragileWallRatio,next=[];
-   walls=new Map();for(const ring of list)for(const w of ring.works)walls.set(w.id,ring.rank);
+   // Le rang d'un mur est retenu après sa chute : la brèche est annoncée un instant plus tard.
+   for(const ring of list)for(const w of ring.works)walls.set(w.id,ring.rank);
+   wide=wide||list.length>1;
    const pans=g.breach217?.districts?.()||[];
    // Seule la ligne la plus extérieure encore tenue est au contact de ce qui approche.
    const exposed=list.reduce((n,r)=>lossOf(r.rank)?n:Math.max(n,r.rank),0);
@@ -213,9 +215,11 @@
   // Ligne qui reçoit l'assaut : l'enceinte la plus extérieure encore tenue.
   function front(){const row=view.filter(r=>!r.lost).at(-1);return row?Object.freeze({rank:row.rank,name:row.name}):null;}
   const wallRank=id=>walls.get(id)||0;
-  const inUse=()=>active()&&(view.length>1||state.losses.length>0);
+  // Vrai dès que la cité a eu deux enceintes : une ligne qui vient de tomber compte encore.
+  const inUse=()=>active()&&(wide||state.losses.length>0);
+  const the=rank=>(/^[eéo]/.test(low(rank))?'l’':'la ')+low(rank);
   const doneText=steps=>steps.map(s=>(s.done?'fait':'à faire')+' : '+s.label.toLowerCase()).join(', ');
-  const nightText=n=>'Vague '+n.wave+' : '+(n.lost.length?'perdu '+n.lost.map(low).join(', '):'aucun secteur perdu')+(n.retaken.length?' ; repris '+n.retaken.map(low).join(', '):'')+'.';
+  const nightText=n=>'Vague '+n.wave+' : '+(n.lost.length?'perte de '+n.lost.map(the).join(', '):'aucun secteur perdu')+(n.retaken.length?' ; reprise de '+n.retaken.map(the).join(', '):'')+'.';
   function overview(){
    if(!active())return{summary:'Cette campagne a commencé avant la règle des secteurs : l’état des côtés reste un constat. La règle ne s’active pas en cours de campagne.',rows:[{label:'Secteurs',value:'Sans objet.'}]};
    const rows=[{label:'Perte',value:'Dès deux enceintes : '+R.loss.infected+' infectés ou plus dans un secteur, plus nombreux que ses défenseurs, pendant '+R.loss.seconds+' s. Il ne produit plus, ne loge plus, ne stocke plus ; sa signature reste. Ses structures se dégradent jusqu’à '+percent(R.loss.floor)+' au pire, sans disparaître.'},
@@ -229,7 +233,7 @@
   function actions(){
    if(!active()||(g.tier?.id||0)<R.sacrifice.startAge)return[];
    return view.filter(r=>r.rank>=2&&!r.lost).map(r=>{const q=sacrificeQuote(r.rank);return{id:'sacrifice-'+r.rank,label:'Sacrifier : '+low(r.rank),
-    description:'Tout le monde se replie derrière '+low(r.rank-1)+', verrouillée ensuite ; les portes du secteur restent ouvertes. '+percent(R.sacrifice.saved)+' de ses stocks et sa réserve sont sauvés. Il faudra le reprendre.',disabled:!q.ok,reason:q.reason||'Ordre immédiat.',run:()=>sacrifice(r.rank)};});
+    description:'Tout le monde se replie derrière '+the(r.rank-1)+', verrouillée ensuite ; les portes du secteur restent ouvertes. '+percent(R.sacrifice.saved)+' de ses stocks et sa réserve sont sauvés. Il faudra le reprendre.',disabled:!q.ok,reason:q.reason||'Ordre immédiat.',run:()=>sacrifice(r.rank)};});
   }
 
   // ——— Branchements ———

@@ -119,7 +119,7 @@ test('secteurs 219 : reconquête en trois temps, structures rendues à leur int�
   put(g,'woodWall',outer.wall.gx,outer.wall.gy);step(g,1);assert.deepEqual(steps(),[true,false,false]);assert.equal(g.sectors219.status(2).state,'contested');
   const b=g.world.buildings.get(store.id),kept=b.health;step(g,20);near(b.health,kept,'isolé, il ne se dégrade plus');assert.ok(kept<b.maxHealth);
   g.updateUI();assert.match(doc.getElementById('sectors219List').children[1].textContent,/DEUXIÈME ENCEINTE · contesté/);assert.equal(doc.getElementById('sectors219Steps').children.length,3);
-  g.phase='assault';step(g,1);assert.equal(g.sectors219.status(2).state,'lost','la nuit suivante le reperd');day(g);const left=b.health;assert.ok(left<kept);
+  g.phase='assault';step(g,1);assert.equal(g.sectors219.status(2).state,'lost','la nuit suivante le reperd');day(g);step(g,1);const left=b.health;assert.ok(left<kept);
   kill(g,[...g.zombies]);step(g,1);
   assert.deepEqual(g.sectors219.lost(),[]);assert.equal(g.sectors219.status(2).state,'retaken');assert.deepEqual(g.sectors219.night(),{wave,lost:[2],retaken:[2]});
   assert.ok(notes.some(t=>/^Deuxième enceinte reprise/.test(t)));near(b.health,left,'aucun soin');assert.equal(b.siegeOffline,false);assert.equal(g.storage,full.storage);assert.equal(g.housing,full.housing);

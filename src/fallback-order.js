@@ -185,7 +185,7 @@
    return cells.reduce((n,c)=>n+c.width*c.height,0)===width*height&&width<=64&&height<=64?{x,y,width,height}:null;
   }
   // Avec les secteurs (src/sectors219.js), la brèche nomme aussi l'enceinte touchée, et un côté se dit « front ».
-  const district=id=>{const rank=g.sectors219?.inUse?.()?g.sectors219.wallRank(id):0,name=rank&&g.sectors219.status(rank)?.name;return name?' Ligne touchée : '+name.toLowerCase()+'.':'';};
+  const district=id=>{const rank=g.sectors219?.inUse?.()?g.sectors219.wallRank(id):0,name=rank&&root.DeadwallDistricts?.ringName(rank);return name?' Ligne touchée : '+name.toLowerCase()+'.':'';};
   const sideWord=()=>g.sectors219?.inUse?.()?'Front ':'Secteur ';
   // Brèche nommée : un mur ou une porte de l'enceinte tombe pendant l'alerte ou l'assaut.
   // Les ouvrages emportés par une même rupture (src/breach217.js) forment une seule brèche, nommée une fois.
