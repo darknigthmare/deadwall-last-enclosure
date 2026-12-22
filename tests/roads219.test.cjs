@@ -200,3 +200,55 @@ test('routes 219 : deux parties identiques donnent le même état',()=>{
   const run=()=>{const g=campaign(),pose=sortie(g,{x:0,y:0});walk(g,pose,axis(g,regional(g)[1]));g.travel131.consumeDistance(321.5,7);return JSON.stringify(saved(g));};
   assert.equal(run(),run());
 });
+
+/* ---------- K26 : bruit, rappel gardé, remorquage, quartiers ---------- */
+test('routes K26 : le bruit suit le véhicule et l’allure ; ancienne campagne inchangée',()=>{
+  const g=campaign(),fleet=C.WorldEvolution.RULES.vehicles;assert.deepEqual(Object.keys(R.noise.radius).sort(),Object.keys(fleet).sort());
+  let kind='break';g.worldEvolution={...g.worldEvolution,vehicleProfile:()=>fleet[kind]};const loud=(k,v=1)=>{kind=k;return g.roads219.engineNoise(fleet[k].speed*v);};
+  assert.equal(loud('break'),C.FrontierTacticsRules.carNoise,'le break garde le rayon d’avant');
+  assert.ok(loud('bike')<loud('compact')&&loud('compact')<loud('break')&&loud('break')<loud('van')&&loud('van')<loud('truck'));
+  assert.ok(loud('van',.5)<loud('van'));near(loud('van',0),R.noise.radius.van*R.noise.floor);near(loud('van',9),R.noise.radius.van);
+  // Allure réduite : au volant seulement, vitesse divisée, oubliée au retour.
+  assert.equal(g.roads219.togglePace(),false);const pose=sortie(g,middle(axis(g,regional(g)[0])[2])),full=g.roads219.driveFactor(pose.x,pose.y);
+  assert.equal(g.roads219.togglePace(),false);pose.car={id:1,x:pose.x,y:pose.y,driving:true};assert.equal(g.roads219.togglePace(),true);near(g.roads219.driveFactor(pose.x,pose.y),full*R.noise.slow);
+  pose.active=false;g.roads219.tick(DT);pose.active=true;near(g.roads219.driveFactor(pose.x,pose.y),full);
+  const old=copy(g.serialize());delete old.expansions127.modules.roads219;assert.equal(g.restoreSave(old),true);assert.equal(g.roads219.engineNoise(10),null);
+});
+
+test('routes K26 : rappelé sur une route gardée, le Commandant va plus vite, et seulement là',()=>{
+  const g=campaign(),h=g.frontier.world().home,far=axis(g,regional(g)[0]).reduce((b,r)=>Math.hypot(r.a.x-h.x,r.a.y-h.y)>Math.hypot(b.a.x-h.x,b.a.y-h.y)?r:b),pose=sortie(g,middle(far)),at={x:pose.x,y:pose.y};
+  const r=g.roads219.recall(),i=r.path.length>>1,a=r.path[i],b=r.path[i+1],n=Math.hypot(b.x-a.x,b.y-a.y),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2},dir=[(b.x-a.x)/n,(b.y-a.y)/n],f=(...d)=>g.roads219.recallFactor(mid.x,mid.y,...d);
+  assert.equal(f(...dir),1,'route non gardée');
+  g.outposts217={...g.outposts217,roads:()=>[{id:'P0001',name:'Essai',x:0,y:0,guarded:true,metres:r.metres,path:r.path.slice().reverse()}]};refresh(g);
+  assert.equal(f(...dir),R.recall);assert.equal(f(-dir[0],-dir[1]),1,'pas en s’éloignant');assert.equal(g.roads219.recallFactor(mid.x+300,mid.y+300,...dir),1,'pas hors du tracé');
+  const q=g.roads219.recall();assert.ok(q.guarded>.5&&q.seconds<r.seconds);near(q.seconds,q.metres*(1-q.guarded+q.guarded/R.recall)/C.Frontier.RULES.walk,1e-3);assert.deepEqual({x:pose.x,y:pose.y},at,'aucun déplacement');
+  g.roads219.clearRecall();assert.equal(f(...dir),1,'sans retour tracé');
+});
+
+test('routes K26 : une dépanneuse ramène le véhicule en panne, carburant payé, aucun stock créé',()=>{
+  const g=campaign(),h=g.frontier.world().home,notes=watch(g);let v=g.expeditions.car();
+  const kind=C.WorldEvolution.RULES.vehicles.compact,far=axis(g,regional(g)[0]).filter(r=>Math.hypot(r.a.x-h.x,r.a.y-h.y)>h.size).sort((a,b)=>Math.hypot(a.a.x-h.x,a.a.y-h.y)-Math.hypot(b.a.x-h.x,b.a.y-h.y))[3];
+  v={...(v||{id:7,health:100,x:0,y:0,angle:0,cargo:C.makeBag()}),fuel:0,cargo:{...C.makeBag(),wood:9}};g.expeditions={...g.expeditions,car:()=>v};
+  const spot=middle(far),wreck={id:v.id,...spot,a:0,driving:false};let garage=null;
+  const F=g.frontier;g.frontier={...F,position:()=>({...F.position(),active:false,car:{...wreck}}),towCar:(x,y,a)=>{Object.assign(wreck,{x,y,a});return true;}};
+  g.worldEvolution={...g.worldEvolution,vehicleProfile:()=>kind,overview:()=>({groups:[]})};g.territories={...g.territories,garage:()=>garage};g.workerCanWorkAt=()=>true;g.regionAbominations219={view:()=>[]};
+  g.resources.fuel=0;assert.match(g.roads219.towQuote().reason,/garage logistique/);garage={id:1};assert.match(g.roads219.towQuote().reason,/Il faut .* carburant/);
+  g.resources.fuel=50;v.fuel=60;assert.match(g.roads219.towQuote().reason,/rentrer seul/);v.fuel=0;
+  const q=g.roads219.towQuote();assert.equal(q.ok,true,q.reason);assert.ok(q.cost.fuel>q.metres*kind.fuel,'plus cher que rouler');
+  const stock={...g.resources};assert.equal(g.roads219.tow().ok,true);assert.equal(g.resources.fuel,stock.fuel-q.cost.fuel);assert.equal(g.roads219.tow().ok,false,'une seule dépanneuse');assert.equal(g.roads219.hitched(),false);
+  let out=0,back=0;while(!g.roads219.hitched()&&out++<4000)g.roads219.tick(1);assert.deepEqual({x:wreck.x,y:wreck.y},spot,'le véhicule attend la dépanneuse');
+  const state=saved(g).tow;assert.deepEqual(M.validate({...M.fresh(),tow:state}).tow,state);assert.throws(()=>M.validate({...M.fresh(),tow:{...state,phase:'vol'}}),/Routes 219/);
+  while(saved(g).tow&&back++<8000){const p={x:wreck.x,y:wreck.y};g.roads219.tick(1);assert.ok(Math.hypot(wreck.x-p.x,wreck.y-p.y)<=C.WorldEvolution.RULES.vehicles.van.speed*R.speed.guarded*R.tow.speed*1.2,'jamais un saut');}
+  assert.ok(back>out,'attelée, elle roule moins vite');assert.ok(Math.max(Math.abs(wreck.x-h.x),Math.abs(wreck.y-h.y))<=h.size/2+R.tow.stop+4,'devant un accès');
+  assert.equal(v.cargo.wood,9);assert.equal(v.fuel,0);for(const k of C.RESOURCE_KEYS)assert.equal(g.resources[k],stock[k]-(k==='fuel'?q.cost.fuel:0),k);assert.equal(notes.filter(t=>t.includes('déposé devant D-17')).length,1);
+  // Repris en main avant l'arrivée : le remorquage s'arrête, le carburant reste brûlé.
+  Object.assign(wreck,spot);assert.equal(g.roads219.tow().ok,true);wreck.driving=true;const fuel=g.resources.fuel;g.roads219.tick(1);assert.equal(saved(g).tow,undefined);assert.equal(g.resources.fuel,fuel);
+});
+
+test('routes K26 : quartier perdu ou porte fermée, le besoin le nomme ; fourgon moins exposé sur un côté gardé',()=>{
+  const g=campaign();assert.deepEqual(g.territories.roadCuts(),[]);assert.deepEqual(g.roads219.cuts(),[]);
+  g.territories={...g.territories,roadCuts:()=>[{id:'medical',name:'Hôpital',state:'cut',section:'Porte fermée au nord du centre',remedy:'Passez cette porte en mode automatique.'}]};refresh(g);
+  const need=require('../src/exploration-scales.js').cityNeeds(g).find(n=>n.id==='roads');assert.match(need.detail,/Hôpital : Porte fermée au nord.*Aucune livraison\. Passez cette porte/);
+  assert.equal(g.roads219.truckRisk({x:0,y:0}),1);g.outposts217={...g.outposts217,guards:()=>'Essai'};assert.equal(g.roads219.truckRisk({x:0,y:0}),R.trip.cityRisk);
+  assert.match(fs.readFileSync(path.join(root,'src/game.js'),'utf8'),/truckRisk\?\.\(truck\)/);
+});

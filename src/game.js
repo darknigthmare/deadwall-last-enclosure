@@ -3352,6 +3352,31 @@
    const before=repathBudget;repathBudget=1;const route=routeFor(fake,target,true);routes.delete(-1);repathBudget=before;
    return route?.cells!==null&&Boolean(route);
  }
+ // Route coupée d'un quartier : ce qui empêche un fourgon de l'atteindre, et ce qui la rouvre. Lecture seule, gardée par version de navigation.
+ let cuts=new Map();
+ function roadCut(id){
+   const s=engine.sector(id),b=post(id),core=g.core();if(!s?.everHeld||!core)return null;
+   if(['lost','evacuated'].includes(s.status))return{state:'lost',section:'quartier perdu',remedy:'Reprenez son poste : 6 rations dans le sac, sur place.'};
+   if(s.status==='contested')return{state:'cut',section:'abords du poste infestés',remedy:'Chassez les infectés : aucun fourgon n’y part avant.'};
+   if(!b)return null;
+   const key=(g.world.navigationVersion||0)+':'+b.id,known=cuts.get(id);if(known?.world===g.world&&known.key===key)return known.value;
+   let value=null;
+   if(!canRoute(b)){
+     const gates=[...g.world.buildings.values()].filter(q=>live(q)&&q.completed&&q.def?.gate&&q.gateMode==='closed'),pad=R.truckRadius,shut=(x,y)=>gates.find(q=>x>q.left-pad&&x<q.right+pad&&y>q.top-pad&&y<q.bottom+pad);
+     const cell=p=>({x:Math.floor(p.x/32),y:Math.floor(p.y/32)}),service=(p,t)=>g.fieldcraft?g.fieldcraft.service({...p,radius:R.truckRadius},t):t,start=service({x:core.x+170,y:core.y},core),goal=start&&service(start,b);
+     const cells=gates.length&&goal?C.findFriendlyPath(cell(start),cell(goal),(x,y)=>!g.friendlyPositionClear({radius:R.truckRadius},x*32+16,y*32+16)&&!shut(x*32+16,y*32+16),g.local.tiles,g.local.tiles,R.maxPathExpanded):null;
+     const gate=cells?.map(p=>shut(p.x*32+16,p.y*32+16)).find(Boolean);
+     const side=gate&&(Math.abs(gate.x-core.x)>=Math.abs(gate.y-core.y)?gate.x>core.x?'à l’est':'à l’ouest':gate.y>core.y?'au sud':'au nord');
+     value=gate?{state:'cut',gate:gate.id,section:gate.def.name+' fermée '+side+' du centre',remedy:'Passez cette porte en mode automatique.'}:{state:'cut',section:'aucun passage entre le dépôt et le poste',remedy:'Ouvrez un passage assez large pour un fourgon.'};
+   }
+   cuts.set(id,{world:g.world,key,value});return value;
+ }
+ // Temps restant d'un fourgon sur son itinéraire, au sol qu'il a sous les roues ; `null` tant qu'il n'en a pas.
+ function truckSeconds(truck){
+   const route=routes.get(truck.id);if(!route?.cells)return null;
+   let from=truck,left=0;for(const p of [...route.cells.slice(route.index),route.endpoint]){left+=distance(from,p);from=p;}
+   const road=g.infrastructure?.speed(truck.x,truck.y,'truck')||1;return left/(R.truckSpeed*road*(g.seasons219?.ground(road>1)??1));
+ }
  function garage(){return [...g.world.buildings.values()].some(b=>live(b)&&b.completed&&b.type==='logisticsGarage'&&b.powered);}
  function dispatch(id,automatic=false){
    reconcile();const b=post(id),ctx=context(id);
@@ -3371,7 +3396,7 @@
        if(typeof g.hostileLineClear==='function'&&!g.hostileLineClear(z,truck))continue;
        if(++contacts>=R.truckMaxContacts)break;
      }
-     const destruction=contacts?engine.damage(truck.id,contacts*R.truckDamagePerContactSecond*dt):null;
+     const destruction=contacts?engine.damage(truck.id,contacts*R.truckDamagePerContactSecond*dt*(g.roads219?.truckRisk?.(truck)??1)):null;
      if(destruction){notify(destruction);routes.delete(truck.id);reports.delete(truck.id);continue;}
      if(truck.phase==='outbound'&&!['held','contested'].includes(engine.sector(truck.theme).status)){engine.recall(truck.id);routes.delete(truck.id);}
      const target=truck.phase==='outbound'?post(truck.theme):g.core();
@@ -3513,6 +3538,7 @@
    recall:id=>{if(!g.canIssueCommand())return{ok:false};const r=notify(engine.recall(id));if(r.ok)g.save(false);refresh();return r;},
    repair:id=>{const t=engine.state.trucks.find(t=>t.id===id);if(!t)return{ok:false};const r=engine.repair(id,{canCommand:g.canIssueCommand(),atTruck:accessible(g.player,t,R.repairRadius),secure:!g.zombies.some(z=>live(z)&&distance(z,t)<R.hostileRadius),resources:g.resources});notify(r);if(r.ok)g.save(false);refresh();return r;},
    automatic:(id,value)=>{const s=engine.sector(id);if(!s||!g.canIssueCommand()||s.status!=='held'||typeof value!=='boolean')return false;s.automatic=value;g.save(false);refresh();return true;},
+   garage,truckSeconds,roadCuts:()=>T.SECTORS.map(d=>{const c=roadCut(d.id);return c&&{id:d.id,name:d.name,...c};}).filter(Boolean),
    drawTruck,drawDistricts,truckEntities:()=>engine.state.trucks,truckReport:id=>reports.get(id)||{reason:'Itinéraire recalculé à la reprise'},offline:id=>Boolean(g.world.buildings.get(id)?.territoryOffline)});
  // Rendering hooks are installed below. The common depth queue gets truck entries through a small source patch.
  wrap('drawGround',(original,ctx,view)=>{const r=original(ctx,view);drawDistricts(ctx,view);return r;});
@@ -3591,7 +3617,7 @@
      let card=ui.trucks.get(truck.id);
      if(!card){const root=ui.element('article',undefined,'territory-truck'),title=ui.element('h4'),detail=ui.element('p'),status=ui.element('p'),recall=ui.button('RAPPELER',()=>g.territories.recall(truck.id)),repair=ui.button('RÉPARER · 8 FERRAILLES',()=>g.territories.repair(truck.id));root.append(title,detail,status,recall,repair);ui.truckList.appendChild(root);card={root,title,detail,status,recall,repair};ui.trucks.set(truck.id,card);}
      text(card.title,'FOURGON '+truck.id+' · '+T.BY_ID[truck.theme].short);text(card.detail,(truck.phase==='outbound'?'ALLER':'RETOUR')+' · Intégrité '+Math.ceil(truck.health)+' / '+R.truckHealth+' · '+truck.food.toFixed(1)+' rations · '+truck.cargo.toFixed(1)+' '+C.RESOURCE_META[T.BY_ID[truck.theme].resource].label.toLowerCase());
-     text(card.status,reports.get(truck.id)?.reason||'Trajet à reprendre');card.recall.disabled=!g.canIssueCommand()||truck.phase!=='outbound';card.repair.disabled=!g.canIssueCommand()||truck.health>=R.truckHealth||!accessible(g.player,truck,R.repairRadius)||g.resources.scrap<8;
+     const seconds=g.roads219?.active?.()?truckSeconds(truck):null;text(card.status,(reports.get(truck.id)?.reason||'Trajet à reprendre')+(seconds>0&&!reports.get(truck.id)?.blocked?' · arrivée dans environ '+Math.ceil(seconds)+' s':''));card.recall.disabled=!g.canIssueCommand()||truck.phase!=='outbound';card.repair.disabled=!g.canIssueCommand()||truck.health>=R.truckHealth||!accessible(g.player,truck,R.repairRadius)||g.resources.scrap<8;
    }
  }
  function mount(){

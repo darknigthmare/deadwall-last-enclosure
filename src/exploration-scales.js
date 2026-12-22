@@ -60,6 +60,12 @@
    const stage=water.stage(),reserve=water.reserve?.()||{water:0,capacity:0};
    if(stage>0)needs.push({id:'water',kind:'water',label:stage>=2?'Pénurie d’eau':'Citernes vides',detail:whole(reserve.water)+' / '+whole(reserve.capacity)+' dans les citernes'+(stage>=2?' ; le moral baisse.':' ; la population se rationne.'),scale:'abords'});
   }
+  // Routes coupées (src/roads219.js) : le tronçon et ce qui le rouvre, territoire par territoire.
+  const cuts=g.roads219?.cuts?.()||[];
+  if(cuts.length){
+   const shut=cuts.filter(c=>c.state!=='harried').length;
+   needs.push({id:'roads',kind:'roads',label:shut?plural(shut,'route coupée','routes coupées'):'Route menacée',detail:cuts.slice(0,3).map(c=>c.name+' : '+c.section+'. '+c.effect+' '+c.remedy).join(' ')+(cuts.length>3?' Et '+plural(cuts.length-3,'autre territoire','autres territoires')+'.':''),scale:'secteurs'});
+  }
   // 2. Réserves : munitions sous une salve d'abord, puis taux de remplissage ; aucun seuil propre à ce module.
   // Le bilan logistique existant précise l'autonomie d'une réserve que la cité consomme plus vite qu'elle ne la produit.
   const logistics=C.FieldOperations?.logistics,rows=new Map();

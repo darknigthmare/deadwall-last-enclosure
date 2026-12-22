@@ -4117,7 +4117,16 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Nuit dehors : `notice` secondes avant l'alerte, annonce des haltes ; `cold` : endurance perdue par seconde sans feu ni abri ;
   // un feu posé porte à `glow` mètres (nuit noire : `glowBlack`) toutes les `every` secondes ; une halte choisie de jour et
   // tenue `sleep` secondes de nuit, à `halt` mètres, rend `health` points de vie au Commandant au matin.
-  C.Roads219Rules=Object.freeze({version:1,section:5,known:.6,margin:3,wrecks:2,wreckReach:120,barred:60,
+  // Trajets (K26) : un fourgon d'avant-poste ou une dépanneuse roule à la vitesse du fourgon logistique × `speed` × la saison.
+  // Une horde à `reach` mètres prend une part du lot, une fois par horde et par convoi : `loss.guarded` sur une route gardée,
+  // sinon `loss.open`. `cityRisk` : part des dégâts reçue par un fourgon de quartier du côté d'un avant-poste ravitaillé.
+  // Remorquage : `tow.speed`, part de la vitesse du fourgon une fois attelé ; dépose à `stop` mètres de l'accès.
+  // Rappel : `recall`, vitesse du Commandant qui suit le retour tracé sur une route gardée, à pied comme au volant.
+  // Bruit : `radius` en mètres à pleine vitesse, selon le véhicule ; à l'arrêt il en reste `floor` ; `slow` : allure réduite.
+  C.Roads219Rules=Object.freeze({version:1,recall:1.2,
+   trip:Object.freeze({reach:80,loss:Object.freeze({guarded:.15,open:.5}),cityRisk:.5}),tow:Object.freeze({speed:.6,stop:8}),
+   noise:Object.freeze({radius:Object.freeze({skate:6,bike:5,motorcycle:42,compact:30,break:36,buggy:44,van:46,bus:56,truck:62}),floor:.3,slow:.5}),
+   section:5,known:.6,margin:3,wrecks:2,wreckReach:120,barred:60,
    speed:Object.freeze({unknown:1,known:1,cleared:1.08,guarded:1.15}),mudRelief:.5,
    wear:Object.freeze({life:12000,from:.4,slow:.3,warn:Object.freeze([.4,.7,1]),rate:Object.freeze({off:1.5,unknown:1,known:1,cleared:.75,guarded:.5,home:.5}),
     cost:Object.freeze({scrap:12,wood:4}),danger:20}),

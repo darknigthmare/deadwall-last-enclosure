@@ -43,9 +43,11 @@ const takenSum=(g,p)=>takenAt(g,p).reduce((n,[,v])=>n+v,0);
 // Fouille à la main, par une sauvegarde validée : même registre, même format que la touche E.
 function handTake(g,id,n){const data=g.serialize();data.frontier.taken[id]=(data.frontier.taken[id]||0)+n;assert.equal(g.restoreSave(data),true);}
 const riflemen=g=>g.units.filter(u=>u.kind==='soldier'&&!u.dead).length;
-// Campagne à l'âge requis, un lieu vidé, la garnison disponible.
-function ready(age=R.startAge,sites=1){
-  const g=campaign();toAge(g,age);
+// Campagne d'avant les trajets (src/roads219.js absent de la sauvegarde) : le lot arrive le jour même, comme avant K26.
+function dayOne(g){const data=g.serialize();delete data.expansions127.modules.roads219;assert.equal(g.restoreSave(data),true);assert.equal(g.roads219.active(),false);}
+// Campagne à l'âge requis, un lieu vidé, la garnison disponible. `travels` : campagne neuve, où les lots prennent la route.
+function ready(age=R.startAge,sites=1,travels=false){
+  const g=campaign();if(!travels)dayOne(g);toAge(g,age);
   const list=infested(g).slice(0,sites);for(const p of list)clearSite(g,p);
   soldiers(g,R.garrison*sites+1);
   Object.assign(g.resources,{wood:200,scrap:200,stone:100,food:300,fuel:40,ammo:200});
@@ -712,4 +714,65 @@ test('avant-postes 217 v3 : ancienne campagne inchangée — ni rang, ni chute, 
   const s=site(g,p);assert.ok(away(g,s));horde(g,{x:s.x+100,y:s.y},300);
   const before=JSON.stringify(g.serialize().worldEvolution);assert.equal(O.watch(),false);assert.equal(O.signal(),0);O.tick(1);
   assert.equal(JSON.stringify(g.serialize().worldEvolution),before,'hordes intactes');assert.deepEqual(saved(g),M.initial());
+});
+
+/* ---------- K26 : trajets des convois (src/roads219.js) ---------- */
+const ROAD=C.Roads219Rules,roadSave=g=>g.serialize().expansions127.modules.roads219;
+const lots=g=>roadSave(g).trips||[],drive=(g,seconds)=>{for(let i=0;i<seconds;i++)g.roads219.tick(1);};
+const wrecks=(g,list)=>{g.regionAbominations219={...g.regionAbominations219,view:()=>list.map(v=>({kind:'wreck',...v}))};};
+const hordes=(g,list)=>{const o=g.worldEvolution;g.worldEvolution={...o,overview:()=>({...o.overview(),groups:list})};};
+// Avant-poste établi, convoi parti à la vague suivante ; l'économie de la cité est laissée de côté.
+function leaving(){
+  const {g,p}=ready(R.startAge,1,true),O=g.outposts217,notes=watch(g);g.resources.fuel=100;g.storage=Math.max(g.storage,2000);wrecks(g,[]);hordes(g,[]);
+  assert.equal(O.found(p.id).ok,true);g.phase='calm';g.wave++;const before={...g.resources};
+  return{g,p,O,notes,before,go:()=>O.tick(.25)};
+}
+const sum=(...bags)=>k=>bags.reduce((n,b)=>n+(b[k]||0),0);
+
+test('trajets K26 : le lot quitte le lieu, roule un temps lié à la distance, et n’arrive qu’une fois',()=>{
+  const {g,p,O,notes,before,go}=leaving();go();
+  const post=O.posts()[0],line=O.roadTo(p.id);assert.equal(post.note,'delivered');near(takenSum(g,p),R.convoy.lot);assert.equal(lots(g).length,1);
+  const paid=sum(R.upkeep,{fuel:R.convoy.fuel});for(const k of C.RESOURCE_KEYS)near(g.resources[k],before[k]-paid(k),'rien n’est encore au dépôt : '+k);
+  assert.equal(count(notes,'à D-17 dans environ'),1);assert.match(row(g,post.name),/16 unités parties/);
+  const trip=g.roads219.trips()[0];assert.equal(trip.guarded,true);assert.ok(trip.left>100&&trip.seconds>trip.left/(C.WorldEvolution.RULES.vehicles.van.speed*2));
+  // Reprise en route : même lot, même distance. Le registre refuse un lot jamais prélevé.
+  drive(g,3);assert.ok(lots(g)[0].left<trip.left);const half=lots(g)[0],data=copy(g.serialize());assert.equal(g.restoreSave(copy(data)),true);assert.deepEqual(lots(g)[0],half);
+  const key=C.RESOURCE_KEYS.find(k=>half.cargo[k]>0);
+  for(const patch of [t=>{t.cargo[key]+=5;},t=>{t.left=-1;},t=>{t.plus=1;},t=>{t.id='X';}]){const d=copy(data);patch(d.expansions127.modules.roads219.trips[0]);let refused=false;try{refused=g.restoreSave(d)===false;}catch{refused=true;}assert.equal(refused,true);assert.deepEqual(lots(g)[0],half);}
+  // Pas de déchargement pendant l'assaut ; au calme, exactement ce qui est parti.
+  g.phase='assault';drive(g,Math.ceil(trip.seconds)+30);assert.equal(lots(g).length,1);assert.equal(lots(g)[0].left,0);for(const k of C.RESOURCE_KEYS)near(g.resources[k],before[k]-paid(k),k);
+  g.phase='calm';drive(g,2);assert.deepEqual(lots(g),[]);assert.equal(roadSave(g).trips,undefined);
+  for(const k of C.RESOURCE_KEYS)near(g.resources[k],before[k]-paid(k)+post.hauled[k],'arrivé = parti : '+k);
+  assert.equal(count(notes,'arrivé au dépôt : 16 unités livrées'),1);const after={...g.resources};drive(g,60);assert.deepEqual({...g.resources},after,'une seule livraison');
+});
+
+test('trajets K26 : une horde prend sa part une seule fois ; moins sur une route gardée ; dépôt plein, le reste attend',()=>{
+  for(const guarded of [true,false]){
+    const {g,p,O,before,go}=leaving();go();const cargo={...lots(g)[0].cargo},total=C.bagTotal(cargo);
+    if(!guarded){const real=O.roadTo;g.outposts217={...O,roadTo:id=>({...real(id),guarded:false})};}
+    const at=g.roads219.trips()[0];hordes(g,[{id:'W0000',kind:'migrating',alive:40,x:at.x,y:at.y}]);drive(g,5);
+    const share=guarded?ROAD.trip.loss.guarded:ROAD.trip.loss.open;near(C.bagTotal(lots(g)[0].cargo),total*(1-share));assert.deepEqual(lots(g)[0].hits,['W0000']);
+    assert.equal(g.restoreSave(g.serialize()),true);const spent=sum(R.upkeep,{fuel:R.convoy.fuel});
+    // Dépôt plein : ce qui n'entre pas reste dans le fourgon, puis entre quand la place revient.
+    const room=g.storage;g.storage=0;drive(g,600);near(C.bagTotal(lots(g)[0].cargo),total*(1-share));g.storage=room;drive(g,2);assert.deepEqual(lots(g),[]);
+    for(const k of C.RESOURCE_KEYS)near(g.resources[k],before[k]-spent(k)+cargo[k]*(1-share),k);
+    near(takenSum(g,p),total,'parti = arrivé + perdu');
+  }
+  assert.ok(ROAD.trip.loss.guarded<ROAD.trip.loss.open);
+});
+
+test('route coupée K26 : rien ne part, le besoin nomme le tronçon et ce qui le rouvre ; convoi en route arrêté puis reparti',()=>{
+  const {g,p,O,notes,go}=leaving(),needs=()=>require('../src/exploration-scales.js').cityNeeds(g).filter(n=>n.id==='roads');
+  assert.deepEqual(needs(),[]);const path=O.roadTo(p.id).path,at=path[path.length>>1];
+  const fuel=g.resources.fuel;wrecks(g,[{x:at.x,y:at.y,alive:true}]);g.roads219.tick(1);go();
+  assert.equal(O.posts()[0].note,'cut');assert.deepEqual(lots(g),[]);near(takenSum(g,p),0);near(g.resources.fuel,fuel-(R.upkeep.fuel||0),'aucun carburant de convoi');
+  assert.equal(count(notes,'route coupée'),1);const need=needs()[0];assert.match(need.label,/1 route coupée/);assert.match(need.detail,/de D-17/);assert.match(need.detail,/Abattez la Traîne-épave/);
+  assert.equal(g.restoreSave(g.serialize()),true);assert.match(row(g,O.posts()[0].name),/route coupée/);
+  // Rouverte : le convoi suivant part. Barrée en chemin : il s'arrête, sans rien perdre, puis repart.
+  wrecks(g,[]);g.wave++;go();g.roads219.tick(1);assert.deepEqual(needs(),[]);assert.equal(lots(g).length,1);
+  wrecks(g,[{x:path[0].x,y:path[0].y,alive:false}]);drive(g,900);const left=lots(g)[0].left;assert.ok(left>0&&left<=ROAD.barred+20);assert.equal(g.roads219.trips()[0].stopped,true);assert.equal(count(notes,'arrêté par une Traîne-épave'),1);
+  assert.match(needs()[0].detail,/Dégagez à pied/);wrecks(g,[]);drive(g,30);assert.deepEqual(lots(g),[]);
+  // Garnison non ravitaillée : route perdue ; horde sur la route : livraison réduite, pas coupée.
+  g.wave++;g.resources.food=0;go();g.roads219.tick(1);assert.match(needs()[0].detail,/plus gardée.*prochaine accalmie/);
+  g.resources.food=100;g.wave++;go();hordes(g,[{id:'W0001',kind:'resting',alive:25,x:at.x,y:at.y}]);g.roads219.tick(1);assert.equal(needs()[0].label,'Route menacée');
 });
