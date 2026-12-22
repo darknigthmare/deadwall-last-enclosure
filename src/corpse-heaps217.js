@@ -306,7 +306,7 @@
   const time=g.settings?.reducedMotion?0:Number(g.elapsed)||0,low=g.settings?.quality==='low',view=viewOf(g);let drawn=0;
   for(const f of list){
    if(f.right+80<view.left||f.left-80>view.right||f.bottom+20<view.top||f.top-220>view.bottom)continue;drawn++;
-   const w=f.right-f.left,h=f.bottom-f.top,n=Math.max(4,Math.round(Math.max(w,h)/7)),strong=clamp(f.load/16,.45,1.5);
+   const w=f.right-f.left,h=f.bottom-f.top,n=Math.max(6,Math.round(Math.max(w,h)/3.5)),strong=clamp(f.load/16,.45,1.5);
    ctx.fillStyle='rgba(224,117,47,.28)';ctx.beginPath();ctx.ellipse(f.x,f.y,w*.62,h*.62,0,0,Math.PI*2);ctx.fill();
    for(let i=0;i<n;i++){
     const x=f.left+w*hash(f.id,i,21),y=f.top+h*hash(f.id,i,22)+4,tall=(11+hash(f.id,i,23)*9)*strong+Math.sin(time*7+i*1.9)*2.5;

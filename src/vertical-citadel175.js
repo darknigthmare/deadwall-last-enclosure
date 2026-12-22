@@ -374,7 +374,7 @@
    }
    if(q.def.splash&&result.type!=='miss'&&result.point.z<=q.def.splash)g.hordeMass219?.blast(result.point.x*R.tile,result.point.y*R.tile,q.def.splash*R.tile,q.def.damage);
    // Tir au sol ou souffle : ce qui frappe le pied d'un amas le fait glisser (src/corpse-chain217.js).
-   if(result.type==='ground'||q.def.splash&&result.type!=='miss'&&result.point.z<=q.def.splash)g.corpseChain217?.struck(result.point.x*R.tile,result.point.y*R.tile,q.def.damage,(q.def.splash||0)*R.tile);
+   if(result.type==='ground'||q.def.splash&&result.type!=='miss'&&result.point.z<=q.def.splash)g.corpseChain217?.struck?.(result.point.x*R.tile,result.point.y*R.tile,q.def.damage,(q.def.splash||0)*R.tile);
    traces.push({from:origin,to:result.point,life:R.traceLife});if(traces.length>R.maxTraces)traces.shift();g.audio?.shoot?.('rifle');return true;
   }
   function fire(){const q=moduleRef(controlled);return !!q&&can()&&!g.paused&&!g.activeOverlay&&nearModule(q)&&shoot(q);}

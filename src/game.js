@@ -1765,7 +1765,7 @@
         if(this.citadel?.updateEscort(u,dt))continue;
         if(this.siege?.updateAssignedUnit(u,dt))continue;
         if(this.territories?.updateAssignedUnit(u,dt))continue;
-        if(this.corpseChain217?.isAssigned(u.id)&&this.corpseChain217.updateAssignedUnit(u,dt,this.nearestZombie(u.x,u.y,C.NPC_RULES.dangerRange)))continue;
+        if(this.corpseChain217?.isAssigned?.(u.id)&&this.corpseChain217.updateAssignedUnit(u,dt,this.nearestZombie(u.x,u.y,C.NPC_RULES.dangerRange)))continue;
         if(this.earthworks217?.updateAssignedUnit(u,dt))continue;
         if(this.groundworks219?.updateAssignedUnit(u,dt))continue;
         // Lois de cité (src/city-laws219.js) : isolés, veilleurs, secouristes qui refusent, ouvriers armés.
@@ -1779,7 +1779,7 @@
             u.think=.7+this.random.range(0,.5);
             const currentNode=this.world.nodes.find(n=>n.id===u.targetNode),currentBuilding=this.world.buildings.get(u.targetBuilding);
             const buildWaiting=order==='build'&&this.world.incomplete().some(b=>this.workerJobAvailable(u,`build:${b.id}`));
-            const continuing=(u.state==='gather'&&order!=='clear'&&!buildWaiting&&currentNode&&!currentNode.depleted&&this.resources[currentNode.type]<this.storage-.01)||(u.state==='build'&&order==='auto'&&currentBuilding&&!currentBuilding.completed&&!currentBuilding.dead)||(u.state==='clear'&&order==='clear'&&currentBuilding&&currentBuilding.completed&&!currentBuilding.dead&&currentBuilding.corpseLoad>0&&!this.corpseChain217?.alight(currentBuilding.id));
+            const continuing=(u.state==='gather'&&order!=='clear'&&!buildWaiting&&currentNode&&!currentNode.depleted&&this.resources[currentNode.type]<this.storage-.01)||(u.state==='build'&&order==='auto'&&currentBuilding&&!currentBuilding.completed&&!currentBuilding.dead)||(u.state==='clear'&&order==='clear'&&currentBuilding&&currentBuilding.completed&&!currentBuilding.dead&&currentBuilding.corpseLoad>0&&!this.corpseChain217?.alight?.(currentBuilding.id));
             if(!continuing){
               if(u.carry>0){u.state='return';}
               else{
@@ -1801,7 +1801,7 @@
             else{const before=b.progress,completed=b.work(dt*(this.hasResearch('logistics')?1.22:1.05)*(this.balance217?.effort()??1));if(b.progress>before)this.recordActorAction159(u,'build',1.2,{continuous:true,facing:Math.atan2(b.y-u.y,b.x-u.x)});if(completed)this.completeBuilding(b);}
           }
           else if(u.state==='gather'){const node=this.world.nodes.find(n=>n.id===u.targetNode);if(!node||node.depleted){u.state=u.carry>0?'return':'idle';u.think=0;}else if(!this.workerCanWorkAt(u,node,node.radius+12))this.moveWorkerToJob(u,node,dt,`gather:${node.id}`);else{const room=Math.max(0,u.maxCarry-u.carry),amount=node.harvest(Math.min(room,dt*3.4*this.difficulty.resourceYield*(this.hasResearch('logistics')?1.18:1)*(this.balance217?.effort()??1)*(this.biome217?.factor(node.type)??1)));u.carry+=amount;u.carryType=node.type;if(u.carry>=u.maxCarry-.1||node.depleted)u.state='return';}}
-          else if(u.state==='clear'){const b=this.world.buildings.get(u.targetBuilding);if(!b||b.dead||!b.completed||!b.def.wall||b.corpseLoad<=0||this.corpseChain217?.alight(b.id)){u.state='idle';u.think=0;}else{const point=this.workerCleanupPoint(u,b);if(this.workerCanWorkAt(u,point,C.WORKER_RULES.cleanupRange)){const before=b.corpseLoad;this.clearCorpsesWithWorker(u,b,dt*(this.balance217?.effort()??1)*(this.corpseChain217?.calmPace?.()??1));if(b.corpseLoad<before)this.recordActorAction159(u,'clear',1.2,{continuous:true,facing:Math.atan2(b.y-u.y,b.x-u.x)});}else this.moveWorkerToJob(u,point,dt,`clear:${b.id}`);}}
+          else if(u.state==='clear'){const b=this.world.buildings.get(u.targetBuilding);if(!b||b.dead||!b.completed||!b.def.wall||b.corpseLoad<=0||this.corpseChain217?.alight?.(b.id)){u.state='idle';u.think=0;}else{const point=this.workerCleanupPoint(u,b);if(this.workerCanWorkAt(u,point,C.WORKER_RULES.cleanupRange)){const before=b.corpseLoad;this.clearCorpsesWithWorker(u,b,dt*(this.balance217?.effort()??1)*(this.corpseChain217?.calmPace?.()??1));if(b.corpseLoad<before)this.recordActorAction159(u,'clear',1.2,{continuous:true,facing:Math.atan2(b.y-u.y,b.x-u.x)});}else this.moveWorkerToJob(u,point,dt,`clear:${b.id}`);}}
           else if(u.state==='return'){const storage=[...this.world.buildings.values()].filter(b=>!b.dead&&b.completed&&(b.type==='core'||b.type==='warehouse'||b.def.storageDepot)&&this.workerJobAvailable(u,`return:${b.id}`)).sort((a,b)=>distSq(u,a)-distSq(u,b))[0];if(storage)this.depositWorker(u,storage,dt);}
           else{const target={x:core.x+u.offset.x,y:core.y+u.offset.y};if(dist(u,target)>35)this.moveUnitToward(u,target,dt,u.speed*.6);}
         } else if(C.SURVIVORS[u.kind]?.specialist){
@@ -1975,7 +1975,7 @@
     workerCleanupTarget(unit) {
       let result=null,best=Infinity;
       for(const wall of this.world.buildings.values()){
-        if(wall.dead||!wall.completed||!wall.def.wall||wall.corpseLoad<=0||this.corpseChain217?.alight(wall.id)||!this.workerJobAvailable(unit,`clear:${wall.id}`))continue;
+        if(wall.dead||!wall.completed||!wall.def.wall||wall.corpseLoad<=0||this.corpseChain217?.alight?.(wall.id)||!this.workerJobAvailable(unit,`clear:${wall.id}`))continue;
         const point=this.workerCleanupPoint(unit,wall);if(!this.friendlyPositionClear(unit,point.x,point.y))continue;
         // Terrain G12 (O6b) : la face de nettoyage reste sur le palier du mur (pas de point en contrebas d'une falaise).
         if(this.world.terrain217&&!this.world.stepClear217(wall.x,wall.y,point.x,point.y))continue;
@@ -3424,7 +3424,7 @@
  function assign(id){
    if(g.workerOrder==='retreat')return notify({ok:false,reason:'Le repli général est actif. Rétablissez un ordre de travail avant de détacher une équipe.'});
    reconcile();const b=post(id),used=new Set([...Object.values(engine.state.sectors).map(s=>s.workerId),...engine.state.withdrawing]);
-   const worker=g.units.filter(u=>live(u)&&u.kind==='worker'&&!used.has(u.id)&&!g.siege?.isAssigned(u.id)&&!g.corpseChain217?.isAssigned(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,c)=>distance(a,b||g.player)-distance(c,b||g.player)||a.id-c.id)[0];
+   const worker=g.units.filter(u=>live(u)&&u.kind==='worker'&&!used.has(u.id)&&!g.siege?.isAssigned(u.id)&&!g.corpseChain217?.isAssigned?.(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,c)=>distance(a,b||g.player)-distance(c,b||g.player)||a.id-c.id)[0];
    const r=engine.assign(id,worker?.id,{canCommand:g.canIssueCommand(),workerAvailable:Boolean(worker)});notify(r);if(r.ok){worker.navigation=null;g.save(false);}refresh();return r;
  }
  function evacuate(id,confirmed=false){
@@ -3695,7 +3695,7 @@
   }
   function assign(){
     reconcile();if(!g.canIssueCommand()||g.workerOrder==='retreat')return{ok:false,reason:announce('Reprenez le travail des équipes avant une affectation.')};
-    const u=g.units.filter(u=>live(u)&&u.kind==='worker'&&!engine.member(u.id)&&!g.corpseChain217?.isAssigned(u.id)&&!isDetached(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,b)=>a.id-b.id)[0];
+    const u=g.units.filter(u=>live(u)&&u.kind==='worker'&&!engine.member(u.id)&&!g.corpseChain217?.isAssigned?.(u.id)&&!isDetached(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,b)=>a.id-b.id)[0];
     const ok=engine.assign(u?.id,{canCommand:true,available:Boolean(u),slots:freeSlots()});
     if(ok){u.navigation=null;g.save(false);g.audio?.ui();}
     return {ok,reason:announce(ok?'Ouvrier affecté : la collecte ordinaire cède la place aux secours.':'Ouvrier libre et poste de secours alimenté requis (deux places par poste).')};
@@ -3776,7 +3776,7 @@
   }
   function overview(){reconcile();const bs=buildings(),list=engine.state.fires.map(f=>{const b=g.world.buildings.get(f.id);return{...f,name:b?.def.name||'Structure',health:b?.health||0};});
     return{fires:list,water:engine.state.tanks.reduce((n,t)=>n+t.water,0),tanks:engine.state.tanks.map(t=>({...t,name:g.world.buildings.get(t.id)?.def.name||'Citerne'})),crew:engine.state.crew.map(c=>({...c,job:jobs.get(c.id)?.state||'Prise de poste'})),slots:freeSlots(),tool,playerWater:engine.state.playerWater,lastWave:engine.state.lastWave,history:engine.state.history,stats:{...engine.state.stats},notice,
-      vulnerable:bs.filter(b=>operational(b)&&b.def.wall&&(b.health/b.maxHealth<.35||b.corpseLoad+(g.hordeMass219?.ramp(b)||0)>15+(g.earthworks217?.rampBonus?.(b)||0))).length};}
+      vulnerable:bs.filter(b=>operational(b)&&b.def.wall&&(b.health/b.maxHealth<.35||b.corpseLoad+(g.hordeMass219?.ramp?.(b)||0)>15+(g.earthworks217?.rampBonus?.(b)||0))).length};}
   function assaultPattern(){ensure();const profile=engine.state.lastWave;return profile?.wave===g.wave?F.PROFILE_BY_ID[profile.id]?.frontPattern:undefined;}
   g.siege=Object.freeze({version:'1.3.0-candidate.1',playerDown:()=>{ensure();engine.playerDown();tool=false;},snapshot:()=>{reconcile();return engine.snapshot();},overview,assaultPattern,assign,release,toggleTool,selectBuilding,updateAssignedUnit,
     carriedWater199:()=>ensure().state.playerWater,
@@ -4343,7 +4343,7 @@
   function isAssigned(id){ensure();return engine.state.crew.some(u=>u.id===id);}
   function unavailable(id){
     const t=g.territories?.snapshot();
-    return isAssigned(id)||g.vertical175?.population?.isAssigned(id)||Boolean(t?.withdrawing?.includes(id)||Object.values(t?.sectors||{}).some(s=>s.workerId===id)||g.siege?.isAssigned(id)||g.corpseChain217?.isAssigned(id)||g.citadel?.isEscort(id)||g.salvage?.isAssigned(id)||g.expeditions?.isAssigned(id));
+    return isAssigned(id)||g.vertical175?.population?.isAssigned(id)||Boolean(t?.withdrawing?.includes(id)||Object.values(t?.sectors||{}).some(s=>s.workerId===id)||g.siege?.isAssigned(id)||g.corpseChain217?.isAssigned?.(id)||g.citadel?.isEscort(id)||g.salvage?.isAssigned(id)||g.expeditions?.isAssigned(id));
   }
   function reconcile(){ensure();engine.state.crew=engine.state.crew.filter(c=>live(g.units.find(u=>u.id===c.id)));
     let active=0;const cap=slots();for(const c of engine.state.crew)if(!c.returning&&(g.phase!=='calm'||g.workerOrder==='retreat'||++active>cap))c.returning=true;
