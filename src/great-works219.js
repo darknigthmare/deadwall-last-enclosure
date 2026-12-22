@@ -304,7 +304,7 @@
   // Les Éteints n'agissent que si un module les définit, si la campagne les a tirés et tant qu'aucun accord ni défaite ne les retient.
   function darkeners(){
    const F=g.factions219;
-   return Boolean(F?.active?.()&&F.drawn?.()?.includes('eteints')&&root.DeadwallFactions219?.defined?.().includes('eteints')&&['Inconnue','En contact','Tension','Hostile'].includes(F.standing?.('eteints')));
+   return Boolean(F?.active?.()&&F.drawn?.()?.includes('eteints')&&root.DeadwallFactions219?.defined?.().includes('eteints')&&!F.pledged?.('eteints')&&!['Entente','À D-17','Ralliée','Détruite'].includes(F.standing?.('eteints')));
   }
   let alert=null;
   function nightfall(){

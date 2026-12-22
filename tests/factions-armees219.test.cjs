@@ -109,7 +109,9 @@ test('Éteints : sabotage d’un ouvrage isolé, réparable, jamais une personne
 
 test('Éteints : accord lu sur les faits, rompu par la lumière ou le bruit, ralliement d’une cité sombre',()=>{
   const g=campaign({eteints:{}}),notes=watch(g);tick(g);const quiet=(g.refreshMetrics(true),g.signature);
-  assert.equal(act(g,'eteints-pact').ok,true,find(g,'eteints-pact')?.reason);g.refreshMetrics(true);assert.ok(Math.abs(quiet-R.eteints.quiet-g.signature)<1e-6||g.signature===0);
+  // La grande centrale (K18) lit la vraie faction : repérée, elle menace ; l'accord promis la retient.
+  assert.equal(g.factions219.standing('eteints'),'Repérée');assert.equal(g.greatWorks219.darkeners(),true);
+  assert.equal(act(g,'eteints-pact').ok,true,find(g,'eteints-pact')?.reason);assert.equal(g.greatWorks219.darkeners(),false,'accord tenu');g.refreshMetrics(true);assert.ok(Math.abs(quiet-R.eteints.quiet-g.signature)<1e-6||g.signature===0);
   g.housing=g.population+20;
   for(let w=11;w<=18;w++)at(g,w);assert.equal(state(g,'eteints').rep,2,notes.join('|'));assert.equal(state(g,'eteints').asked,true);
   const metrics=g.signature;g.signature=metrics*20+999;assert.match(find(g,'eteints-rally').reason,/éteinte/);g.refreshMetrics(true);

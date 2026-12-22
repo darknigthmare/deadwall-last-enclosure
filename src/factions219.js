@@ -261,7 +261,7 @@
   }
   const updateUI=g.updateUI;
   if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);render();return result;};
-  const api=Object.freeze({active,present,drawn:()=>state.drawn?[...state.drawn]:null,met,standing:standingOf,reputation:id=>state.factions[id]?.rep??null,place:id=>present(id)?places(world())[id]||null:null,fate,guards,named:name=>defined().some(id=>registry.get(id).name===name),out,driveFactor,armed,
+  const api=Object.freeze({active,present,drawn:()=>state.drawn?[...state.drawn]:null,met,standing:standingOf,reputation:id=>state.factions[id]?.rep??null,place:id=>present(id)?places(world())[id]||null:null,fate,guards,pledged:id=>Boolean(present(id)&&state.factions[id]?.pact),named:name=>defined().some(id=>registry.get(id).name===name),out,driveFactor,armed,
    activateQuote,activate,actions,act,tick,sight,marks,render,overview,snapshot:()=>validate(state)});g.factions219=api;
   g.expansions.register({id:'factions219',title:'Voisins',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);key='';},reset:()=>{state=fresh();key='';}});
   return api;

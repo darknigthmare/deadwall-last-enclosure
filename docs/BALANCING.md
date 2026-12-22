@@ -738,3 +738,10 @@ That "other Claude session" is an agent working inside this same session — a s
 **Masses de la horde** — `C.HordeMass219Rules` : `area` 0,4 m² par corps ; `aspect` 2,5 ; `width` 40 m au plus ; `speed` 1 m/s ; `standoff` 1 m ; `core` 12 m ; `spill` 0,05 s entre deux infectés déversés ; `push` 6 dégâts/s par ouvrage, pleins à `ranks` 20 rangs ; `grip` 3 assaillants ; `blast` 24 corps par explosion. `surge` : au-delà de 720 contacts, la vague gagne 50 % du dépassement, 1 500 au plus. Difficulté standard, signature 500 : vague 20, 837→895 ; vague 40, 2 314→3 111 ; vague 60, 4 270→5 770 ; vague 80, 6 633→8 133. Une cité à un seul côté ouvert ou à passage étroit garde son effectif. Un rempart de 48 m demande environ 2 400 contacts massés sur un même front.
 
 **Combat au sol, délais** — `C.FactionCombat219Rules` : contournement après 10 s sans tir (`flank`), à 8, 14 ou 22 m d'un défenseur (`flankStep`), contact rompu après 40 s sans tir (`stale`). Mesuré Commandant immobile et caché : 12 combats sur 12 terminés en 72 s au plus, 0 à 4 fusiliers perdus.
+
+**Ouvrages de réseau et rempart (`C.GreatWorks219Rules.works`), non éprouvés en partie réelle.** Tranches de 60 s, 1 300 à 1 800 unités de matériaux chacune.
+- `waterTower` : `flow` 0,3 eau/s, `spill` 0,6, 1 500 points par tranche.
+- `greatMoat` : `keep` 0,25, `summerLeak` 0,008 eau/s par case, 1 500 points.
+- `greatPower` : `power` 420, `fuel` 0,3/s (×0,75 avec la recherche réseau), `cutEvery` 2, `guards` 2 à 8 cases, signature 120, 2 400 points.
+- `transmitter` : `radio` 12 000 m, signature 100, 1 500 points.
+- `colossalRampart` : 24/32/40/48 m, `damage` 0,5 gardé par 2 fusiliers à 4 cases, `openDamage` 1,5, `load` 768 corps (16 par mètre), `openLoad` 8, signature 80, aucun point de vie propre.

@@ -2771,7 +2771,7 @@ Suite : troisième tranche ci-dessous.
 
 Réserves : équilibrage non joué (âge et assaut forcés). Un ouvrage bien abrité ne risque rien, et il peut servir de leurre à huit infectés. La vue à la première personne ne montre ni silhouette ni frappe. Le « moral du district voisin » est un plafond du moral global, faute de moral par district.
 
-Restent à faire : château d'eau et réseau, grandes douves, grande centrale, émetteur régional, rempart colossal (K18) ; silhouette en vue à la première personne.
+**Ouvrages de réseau [LIVRÉ]** (`src/great-works219.js`, test `tests/great-works-net219.test.cjs`). Les cinq derniers ouvrages du tableau sont jouables à partir de Mégaville II. Le château d'eau remplit les citernes sans porteur et les vide en partie s'il tombe. Les grandes douves mettent en eau tous les fossés de leur front aux frais des citernes. La grande centrale alimente le réseau contre du carburant ; les Éteints la coupent si personne ne la garde et qu'aucun accord ne les retient. L'émetteur porte la radio à 12 km et rapproche les barrages des Rouleurs. Les onze grands ouvrages ont une silhouette en vue à la première personne.
 
 ### 8.5 Lois et rationnement **[DÉCISION]**
 
@@ -2985,6 +2985,8 @@ Restent à faire : que la migration quitte réellement la région et porte l'eff
     n'a pas d'enjeu.
 - Une pyramide ne se forme jamais sans le nombre : c'est l'expression directe
   de la règle « plus de monde, pas plus de vie ».
+
+**Rempart colossal [LIVRÉ].** Le rempart colossal surélève un pan droit de seize murs existants, en quatre tranches de 24 à 48 m, une par nuit au plus. Ce n'est pas une génération de mur : le pan garde ses murs, leurs points de vie et leurs réparations. Inachevé, il est plus fragile qu'un mur nu. Achevé, il n'encaisse mieux que s'il est gardé. Un mur perdu fait tomber une tranche. Reste à faire : le repère vu de la région, la garnison et les projecteurs au sommet.
 
 **Masses agrégées [LIVRÉ], nouvelles campagnes** (`src/horde-mass219.js`, test `tests/horde-mass219.test.cjs`). Le plafond de 720 ne vaut que pour les infectés détaillés. Au-delà, la suite de la vague forme une masse par front : un effectif et une position. Elle marche, use les ouvrages qu'elle touche, charge la pyramide des remparts de citadelle et comble les premiers rangs à mesure qu'ils tombent. Elle est comptée dans la file de la vague, jamais en plus : l'assaut ne finit que lorsque file, masses et infectés sont vidés. Tirer dedans tue un infecté réel, sans point de vie gonflé. Un rempart de 48 m peut être débordé, mais seulement par une très grande horde massée sur un même front.
 
