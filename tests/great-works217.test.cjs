@@ -79,7 +79,7 @@ function alert(g){g.phase='calm';g.phaseTime=.01;g.updateDirector(.02);assert.eq
 test('grands ouvrages : enregistré, actif en nouvelle campagne, fermé avant Mégaville II',()=>{
   const g=campaign(),notes=watch(g),W=g.greatWorks217;
   assert.ok(g.expansions.get('greatWorks217'));assert.equal(W.active(),true);assert.equal(W.open(),false);
-  assert.match(W.overview().summary,/viendront à l’âge Mégaville ii/);assert.deepEqual(W.actions(),[]);
+  assert.match(W.overview().summary,/viendront à l’âge Mégaville II/);assert.deepEqual(W.actions(),[]);
   toAge(g,R.startAge-1);stock(g);g.phase='calm';
   assert.equal(W.open(),false);assert.deepEqual(W.actions(),[]);
   for(const id of G.IDS){const q=W.launch(id);assert.equal(q.ok,false);assert.match(q.reason,/viendront/);}
