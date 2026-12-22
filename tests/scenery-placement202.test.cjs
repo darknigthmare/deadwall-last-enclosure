@@ -3,6 +3,9 @@ const test=require('node:test'),assert=require('node:assert/strict'),crypto=requ
 const E=require('../src/exploration-125.js'),C=require('../src/core.js');
 const hash=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const rows=g=>g.world.nodes.map(n=>[n.id,n.type,n.sceneryKind||null,n.siteId||null,n.x,n.y,n.amount,n.maxAmount,n.metric202||0,n.body202||null]);
+// Même relevé sur les quantités de graine : la richesse du milieu (biomeNature219) est contrôlée puis retirée.
+const {seedStock}=require('./helpers/seed-stock219.cjs');
+const seedRows=g=>g.world.nodes.map(n=>{const row=rows({world:{nodes:[n]}})[0],s=seedStock(n);row[6]=s.amount;row[7]=s.maxAmount;return row;});
 const translated=(box,x,y)=>({...box,x:box.x+x,y:box.y+y});
 const padded=(box,margin)=>({x:box.x-margin,y:box.y-margin,w:box.w+margin*2,h:box.h+margin*2});
 const within=(box,size)=>box.x>=38&&box.y>=38&&box.x+box.w<=size-38&&box.y+box.h<=size-38;
@@ -81,7 +84,7 @@ test('202 scenery: two stable witnesses retain every byte and corrected seed42 r
   [84329,'505ce4549295da26a898cc71f294127d9d7defa40ce1238ccfe5bc3e246e4a74','eed69ee35da0e2603f1095e63fa35a87e70ba7ba6f448a32b218dc538e15dd2d'],
   [42,'34685aa5535c114890dcb7267f13a510ba33a86b75168d903331036d49a05160','120265808cd21b6e4e19719b8ecafd36910ccb3d50d373b66000df12e56c03ec']
  ];
- for(const [seed,nodes,plan]of witnesses){g.startNew('standard',String(seed),'classic','balanced',true);g.campaignIntro132.skip();assert.equal(hash(rows(g)),nodes,seed+'/all node positions and quantities');assert.equal(hash(g.exploration125.plan),plan,seed+'/complete immutable plan');}
+ for(const [seed,nodes,plan]of witnesses){g.startNew('standard',String(seed),'classic','balanced',true);g.campaignIntro132.skip();assert.equal(hash(seedRows(g)),nodes,seed+'/all node positions and quantities');assert.equal(hash(g.exploration125.plan),plan,seed+'/complete immutable plan');}
 });
 
 test('202 scenery: the real E42 save keeps every saved coordinate, quantity and RNG through Continue',()=>{
@@ -98,7 +101,7 @@ test('202 scenery: the real E42 save keeps every saved coordinate, quantity and 
  g.exploration125.syncPlan();assert.deepEqual(rows(g),before);assert.equal(g.save(false),true);g.returnToMenu();assert.equal(g.load(),true);g.campaignIntro132.skip();
  assert.deepEqual(rows(g),before);assert.equal(g.random.state,historical.randomState);
  g.startNew('standard','42','classic','balanced',true);g.campaignIntro132.skip();
- const fresh=rows(g);assert.deepEqual(fresh.filter((row,index)=>JSON.stringify(row)!==JSON.stringify(before[index])).map(row=>row[0]),[471]);
+ const fresh=seedRows(g);assert.deepEqual(fresh.filter((row,index)=>JSON.stringify(row)!==JSON.stringify(before[index])).map(row=>row[0]),[471]);
  for(let i=0;i<fresh.length;i++)assert.deepEqual(fresh[i].filter((_,k)=>k!==4&&k!==5),before[i].filter((_,k)=>k!==4&&k!==5),'the repair changes no identity, stock or physical size');
  const moved=g.world.nodes.find(n=>n.id===471),r=g.fieldcraft.reserveRect(moved),box={x:r.l,y:r.t,w:r.r-r.l,h:r.b-r.t};
  for(const solid of E.physicalSolids134(g.exploration125.plan))assert.equal(E.rectsOverlap(solid,padded(box,C.CityGeometry202.localParcels.clearanceMetres*C.TILE)),false,'a fresh seed42 tree stays clear of the real palisades');
