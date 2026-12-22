@@ -748,3 +748,12 @@ That "other Claude session" is an agent working inside this same session — a s
 
 ### Nouveautés des campagnes anciennes (219)
 Aucune valeur nouvelle. Départ : saison comptée depuis la vague d'ouverture ; pas de Meneuse à la vague en cours ; premier sabotage des Éteints après `eteints.everyWaves` vagues ; gisements inchangés. Grands ouvrages : âge exigé inchangé. L'attirance sans plafond et la hausse au-delà de 720 contacts s'appliquent dès la prochaine alerte.
+
+**Amas et corps** (valeurs jamais jouées)
+
+`CorpseChain217Rules.heapFire` : 8 carburant, 8 corps au moins, à 160 unités du mur au plus ; 0,6 corps/s + 2 % de l'amas (pluie et saison appliquées), 120 s au plus ; voisins menacés après 12 s ; signature +40 par amas ; 8 feux au plus.
+`slip` : 270 dégâts dans une bande de 44 unités = 3 corps (ou 4 % de l'amas) ; souffle ×4 ; dès 6 corps.
+`crew` : 6 porteurs ; 6 corps d'amas ou 1 dépouille par trajet ; 4 s pour lever une dépouille.
+`HordeMass219Rules.ramp` : un vivant arrêté pèse 0,35 fois sa charge de corps ; relevé toutes les 0,3 s ; portée 16 unités ; masse jusqu'à 3 cases.
+
+Rampe vivante mesurée en simulation, enceinte complète sans défenseur, 150 s par vague : charge due aux seuls vivants 0,7 (vague 4), 1,4 (8), 3,5 (14), 3,2 (20 et 30). Le mur devient franchissable au-dessus de 15. Avec des murs indestructibles : 8,7 à la vague 14, 17,1 à la vague 20.

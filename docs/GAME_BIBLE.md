@@ -3019,8 +3019,9 @@ montée pendant un vrai combat n'a pas été observée ; dans un cas extrême de
 180 murs chargés visibles, le dessin coûte 8 à 14 ms par image en rendu
 logiciel.
 
-Restent à faire : faire monter l'amas par les vivants ; l'affaisser en
-tirant dans sa base ; l'incendier ; animer le franchissement.
+**Amas et corps [LIVRÉ]** (`corpse-chain217.js`, `horde-mass219.js`). Un amas se brûle sur place contre du carburant : il éclaire, fume, attire et menace ce qui est inflammable à côté. Des tirs visés à son pied, ou une explosion, le font glisser : la rampe baisse, les grimpeurs retombent, les corps restent à traiter. Au sol comme à la citadelle, l'amas monte aussi par les vivants arrêtés contre le mur, masses comprises. Des porteurs affectés emportent dépouilles et corps d'amas vers la fosse, le bûcher, la nécropole ou le dépôt ; ils ne vont chercher aucun corps pendant l'alerte ni l'assaut. La minicarte signale les amas imminents, franchis ou en feu.
+
+Reste à faire : animer le franchissement.
 
 #### Les murs colossaux
 
@@ -3200,11 +3201,10 @@ murs, chaleur, rôle propre de la Nécropole dans la filière.
   `C.UnitRemains218Rules` (`src/core.js`), module `src/unit-remains218.js`,
   test `tests/unit-remains218.test.cjs`.
 
-Restent à faire : ouvriers chargés d'emporter les corps ; corps des unités
-tuées en hauteur ; corps en région et aux avant-postes ; repère sur la
-minicarte ; vue à la première personne et image de l'invité en coopération ;
-compagnons ; lois qui s'appuient sur ce système (§8.5). Ces valeurs n'ont
-été éprouvées par aucune campagne humaine.
+Restent à faire : corps des unités
+tuées en hauteur ; corps en région et aux avant-postes ;
+vue à la première personne. Ces valeurs n'ont été éprouvées par aucune
+campagne humaine.
 
 ### 8.8 Ce que la fin de jeu ne doit pas devenir
 
