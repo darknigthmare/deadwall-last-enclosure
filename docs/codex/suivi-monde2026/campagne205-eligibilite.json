@@ -7,8 +7,8 @@
   "sources": [
     {
       "path": "index.html",
-      "bytes": 39873,
-      "sha256": "c2fde66ea9f13892d900334351fc044fedcee29c446822003866aff8691f23a4"
+      "bytes": 39923,
+      "sha256": "bded83617873548484ce34b0cd96c2f2f5401de62bc1fa258a6e277fa8f130bb"
     },
     {
       "path": "scripts/audit-campaign-sites205.cjs",
@@ -417,8 +417,8 @@
     },
     {
       "path": "src/codex3000-live-data.js",
-      "bytes": 11467719,
-      "sha256": "c10bc7a3d04680833e19c1d77f62a4f531a81f7b6831ee2325f866c29a2b6d78"
+      "bytes": 11468025,
+      "sha256": "ef93d0f4e528f3ac3c56be691a7cf571918b1df9548168966d3f71d3edce7c72"
     },
     {
       "path": "src/codex3000-recipes159.js",
@@ -512,8 +512,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 417572,
-      "sha256": "3e1e897ce132b919974354009f3b933183dda433aa9887cb21f0d33ecfb1dba5"
+      "bytes": 419175,
+      "sha256": "2efa7f311290e26d67620e24b8d22c8fe97e03067ad72d2bf8957d4738d93653"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -907,8 +907,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 38801,
-      "sha256": "e5cd99b86d367eaa061d1c73e22e20e7dbf6b8be1305db9b858505c4125732d6"
+      "bytes": 45120,
+      "sha256": "20f222e7ce9b7e54515a87d4c2671898a91522036ad1ac391a76ab6fa8a3c850"
     },
     {
       "path": "src/map-recovery216.js",
@@ -962,8 +962,8 @@
     },
     {
       "path": "src/openworld217.js",
-      "bytes": 26048,
-      "sha256": "c6a45cc16dc7188e78040e76937c1338eb6161bb37191ef13c89008d37aa0c0b"
+      "bytes": 26115,
+      "sha256": "64a348ce1f746e9ef11b88ad36d5d72ca0bf8170fc54f7246b71e66baecb8bef"
     },
     {
       "path": "src/operations-art.js",
@@ -1187,13 +1187,13 @@
     },
     {
       "path": "src/terrain-art217.js",
-      "bytes": 20565,
-      "sha256": "796a7e6d8ae5c799e8ad4f472afd5a2b6cbf7a8c2e9d5ebcbff3e5af0a4b13c3"
+      "bytes": 20621,
+      "sha256": "16acf58834e27a382dfb731d5c7d545ad5024fdcd7b894c25a64e833682899f2"
     },
     {
       "path": "src/terrain-fps217.js",
-      "bytes": 15822,
-      "sha256": "4404ec2bc9bcf215416d3e3afaa89beef9427d4f0bbdceba7ec8411804bf300b"
+      "bytes": 15833,
+      "sha256": "b75aa66139ae97a0006668200b9b2d2b87412227dd953a80b176d52bbcddd2d1"
     },
     {
       "path": "src/transit-network173.js",
@@ -1237,8 +1237,8 @@
     },
     {
       "path": "src/vertical-citadel175-render.js",
-      "bytes": 27188,
-      "sha256": "82dd6936df8200e1810cdc25dd93737bdcebf5749aa0681082ddce87789bbcec"
+      "bytes": 27216,
+      "sha256": "165ad0c5fd75646d8e60e0d40ffa63fc71366fbd2948cba4be8b4ce5cadf4332"
     },
     {
       "path": "src/vertical-citadel175-state.js",
@@ -1277,8 +1277,13 @@
     },
     {
       "path": "src/water-art165.js",
-      "bytes": 7457,
-      "sha256": "ce945ecc557d92600699146a4e28f486545e6bface6e4d21f76756c5c368f9cc"
+      "bytes": 7763,
+      "sha256": "bc1df8882fe67996671385508ca2020414eccd3a42afa553b52a1ee0a5a4cabf"
+    },
+    {
+      "path": "src/water-surface219.js",
+      "bytes": 37757,
+      "sha256": "09e3c87271ec023226083a4f5550f777c2a989bc6fedf3a880ccf634386d3e0c"
     },
     {
       "path": "src/weather193.js",
@@ -1434,8 +1439,8 @@
   "sourcesAfter": [
     {
       "path": "index.html",
-      "bytes": 39873,
-      "sha256": "c2fde66ea9f13892d900334351fc044fedcee29c446822003866aff8691f23a4"
+      "bytes": 39923,
+      "sha256": "bded83617873548484ce34b0cd96c2f2f5401de62bc1fa258a6e277fa8f130bb"
     },
     {
       "path": "scripts/audit-campaign-sites205.cjs",
@@ -1844,8 +1849,8 @@
     },
     {
       "path": "src/codex3000-live-data.js",
-      "bytes": 11467719,
-      "sha256": "c10bc7a3d04680833e19c1d77f62a4f531a81f7b6831ee2325f866c29a2b6d78"
+      "bytes": 11468025,
+      "sha256": "ef93d0f4e528f3ac3c56be691a7cf571918b1df9548168966d3f71d3edce7c72"
     },
     {
       "path": "src/codex3000-recipes159.js",
@@ -1939,8 +1944,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 417572,
-      "sha256": "3e1e897ce132b919974354009f3b933183dda433aa9887cb21f0d33ecfb1dba5"
+      "bytes": 419175,
+      "sha256": "2efa7f311290e26d67620e24b8d22c8fe97e03067ad72d2bf8957d4738d93653"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -2334,8 +2339,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 38801,
-      "sha256": "e5cd99b86d367eaa061d1c73e22e20e7dbf6b8be1305db9b858505c4125732d6"
+      "bytes": 45120,
+      "sha256": "20f222e7ce9b7e54515a87d4c2671898a91522036ad1ac391a76ab6fa8a3c850"
     },
     {
       "path": "src/map-recovery216.js",
@@ -2389,8 +2394,8 @@
     },
     {
       "path": "src/openworld217.js",
-      "bytes": 26048,
-      "sha256": "c6a45cc16dc7188e78040e76937c1338eb6161bb37191ef13c89008d37aa0c0b"
+      "bytes": 26115,
+      "sha256": "64a348ce1f746e9ef11b88ad36d5d72ca0bf8170fc54f7246b71e66baecb8bef"
     },
     {
       "path": "src/operations-art.js",
@@ -2614,13 +2619,13 @@
     },
     {
       "path": "src/terrain-art217.js",
-      "bytes": 20565,
-      "sha256": "796a7e6d8ae5c799e8ad4f472afd5a2b6cbf7a8c2e9d5ebcbff3e5af0a4b13c3"
+      "bytes": 20621,
+      "sha256": "16acf58834e27a382dfb731d5c7d545ad5024fdcd7b894c25a64e833682899f2"
     },
     {
       "path": "src/terrain-fps217.js",
-      "bytes": 15822,
-      "sha256": "4404ec2bc9bcf215416d3e3afaa89beef9427d4f0bbdceba7ec8411804bf300b"
+      "bytes": 15833,
+      "sha256": "b75aa66139ae97a0006668200b9b2d2b87412227dd953a80b176d52bbcddd2d1"
     },
     {
       "path": "src/transit-network173.js",
@@ -2664,8 +2669,8 @@
     },
     {
       "path": "src/vertical-citadel175-render.js",
-      "bytes": 27188,
-      "sha256": "82dd6936df8200e1810cdc25dd93737bdcebf5749aa0681082ddce87789bbcec"
+      "bytes": 27216,
+      "sha256": "165ad0c5fd75646d8e60e0d40ffa63fc71366fbd2948cba4be8b4ce5cadf4332"
     },
     {
       "path": "src/vertical-citadel175-state.js",
@@ -2704,8 +2709,13 @@
     },
     {
       "path": "src/water-art165.js",
-      "bytes": 7457,
-      "sha256": "ce945ecc557d92600699146a4e28f486545e6bface6e4d21f76756c5c368f9cc"
+      "bytes": 7763,
+      "sha256": "bc1df8882fe67996671385508ca2020414eccd3a42afa553b52a1ee0a5a4cabf"
+    },
+    {
+      "path": "src/water-surface219.js",
+      "bytes": 37757,
+      "sha256": "09e3c87271ec023226083a4f5550f777c2a989bc6fedf3a880ccf634386d3e0c"
     },
     {
       "path": "src/weather193.js",
