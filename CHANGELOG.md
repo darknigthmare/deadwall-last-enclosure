@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- Anciennes campagnes : la fiche « Nouveautés de la campagne » du carnet ouvre, par lots et sur décision au dépôt, les systèmes arrivés depuis. Sans décision, rien ne change.
 - Cinq grands ouvrages de plus : château d'eau, grandes douves, grande centrale, émetteur régional et rempart colossal, chacun avec son bénéfice et son prix.
 - Les onze grands ouvrages se voient depuis la citadelle à la première personne, étage par étage, chantier compris.
 - Les sauvegardes existantes sont conservées ; les nouveaux ouvrages y partent de zéro.

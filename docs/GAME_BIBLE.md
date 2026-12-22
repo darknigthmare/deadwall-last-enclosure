@@ -1164,7 +1164,7 @@ usages de l'eau », révélée à l'âge Ville.
 - **Aucune migration de contenu** : les réserves s'échangeaient déjà à 1 pour
   1 ; seuls le compte commun et le retour du seau aux citernes sont nouveaux.
 - Château d'eau et réseau : non livrés ici. Lien avec les saisons : §7.10.
-- Campagnes existantes : inchangées, sans activation possible pour l'instant.
+- Campagnes existantes : inchangées, sauf décision au dépôt (§11.3, « Nouveautés »).
 - Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
 Restent à faire : élevage alimenté par les citernes ; puits comme objet du
@@ -2944,7 +2944,7 @@ Réserves, constatées dans un navigateur :
 - Non repérée, elle ne change rien. Sur cité de terrain (génération 12) et pendant une vague menée, le côté n'est pas aligné.
 - Depuis un affût à 7,5 m, la masse est une bande irrégulière à 70 m et un simple liseré au-delà de 110 m.
 
-Restent à faire : que la migration quitte réellement la région et porte l'effectif de la vague ; l'alignement du front sur terrain ; l'activation pour les campagnes plus anciennes (K24).
+Restent à faire : que la migration quitte réellement la région et porte l'effectif de la vague ; l'alignement du front sur terrain.
 
 #### Les pyramides de corps
 
@@ -3432,7 +3432,7 @@ se faire sentir.
   cité, puis un autre toutes les trois minutes, après annonce. Jamais le
   dernier ; jamais en double d'une pénurie d'eau, qui a ses propres départs.
 - Les campagnes commencées avant gardent la courbe plafonnée et le seul
-  ×0,82 sous 20, sans activation possible. Un plan de vague déjà tiré n'est
+  ×0,82 sous 20 ; ailleurs, sur décision au dépôt. Un plan de vague déjà tiré n'est
   jamais recalculé.
 
 Conséquences à connaître, **jamais jouées** :
@@ -3457,6 +3457,8 @@ Restent à décider : si les spécialistes, les gardes de palier et les travaux
 affectés (routes, récupération, expéditions) suivent aussi les paliers ; une
 activation pour les anciennes campagnes ; puis
 brancher les décisions de fin de jeu fondées sur la signature.
+
+**Nouveautés des campagnes plus anciennes [LIVRÉ]** (`src/campaign-renewal219.js`, `C.CampaignRenewal219Rules`, inventaire dans `docs/CAMPAIGN_RENEWAL_219.md`). Une campagne commencée avant un système peut l'adopter par lot : cité, défense, horde, région, autres vivants, grands ouvrages. La décision se prend au dépôt, à pied et au calme ; elle est gratuite et sans retour. Rien ne s'ouvre seul. Le monde, les stocks, les bâtiments et les tirages ne changent pas à l'ouverture, et un échec rend l'état antérieur. Pas de rattrapage : l'année commence au printemps, la vague en cours n'a pas de Meneuse, les Éteints attendent un intervalle. Restent fermés, raison dite au joueur : lieux remarquables et trouvailles, richesse des gisements, monde sans bord. Là où ce document dit « nouvelles campagnes seulement », lire « d'office dans les nouvelles, sur décision dans les autres », sauf pour ces trois-là.
 
 ### 11.4 Limites de la reprise de carte
 

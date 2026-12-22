@@ -745,3 +745,6 @@ That "other Claude session" is an agent working inside this same session — a s
 - `greatPower` : `power` 420, `fuel` 0,3/s (×0,75 avec la recherche réseau), `cutEvery` 2, `guards` 2 à 8 cases, signature 120, 2 400 points.
 - `transmitter` : `radio` 12 000 m, signature 100, 1 500 points.
 - `colossalRampart` : 24/32/40/48 m, `damage` 0,5 gardé par 2 fusiliers à 4 cases, `openDamage` 1,5, `load` 768 corps (16 par mètre), `openLoad` 8, signature 80, aucun point de vie propre.
+
+### Nouveautés des campagnes anciennes (219)
+Aucune valeur nouvelle. Départ : saison comptée depuis la vague d'ouverture ; pas de Meneuse à la vague en cours ; premier sabotage des Éteints après `eteints.everyWaves` vagues ; gisements inchangés. Grands ouvrages : âge exigé inchangé. L'attirance sans plafond et la hausse au-delà de 720 contacts s'appliquent dès la prochaine alerte.
