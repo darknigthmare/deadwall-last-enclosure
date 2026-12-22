@@ -98,4 +98,11 @@
 .player-menus194 #commandModal .command-body .dw14 .dw14-hero{background:#cdd2ba;border-color:#99a386}
 .player-menus194 #commandModal .command-body .dw14 :is(.dw14-box,.dw14-plan,.dw14-site){background:#f1ead5;border-color:#aeb099}
 .player-menus194 #commandModal .command-body .dw14 .dw14-preview{background:#eee5c1;border-color:#9d8c55}
+/* Même règle pour tous les dossiers : l'encre du carnet est sombre, donc aucun panneau ne garde son ancien fond sombre. */
+.player-menus194 #commandModal .command-body :is(article,aside,details:not(.unavailable-actions194,.maintenance194,.exploration-landmarks),.perimeter-summary,.exp13-staff,.urban-block,.urban-age,.siege-kpi,.siege-status,.cit15-status,.infra16-status,.narrative-context,.city-catalogue-summary150,.return-budget):not(.grid12 *){background:#f1ead5;border-color:#aeb099;color:#304034}
+.player-menus194 #commandModal .command-body :is(#expeditionPanel,#frontierDossier,#atlasInspector,#returnAudit,#returnBudget,#coordination147Director,#cityCatalogue150){background:#f1ead5;border-color:#aeb099;color:#304034}
+.player-menus194 #commandModal .command-body :is(ul,ol,fieldset,legend,.territory-bar,.territory-fallback,.paper-pagination14,.city-catalogue-card150 li):not(button *,.exploration-landmarks *,.grid12 *){color:#304034}
+.player-menus194 #commandModal .command-body :is(.urban-age[data-reached=true],.return-rows article[data-selected=true]){background:#c6d1b1;border-color:#586d42}
+.player-menus194 #commandModal .command-body .battlefield-sector[data-alert=true]{background:#f3d9b8;border-color:#a4541f}
+.player-menus194 #commandModal .command-body :is(.exp13-note,.exp13-summary,.coord-context,.infra16-note,.survey-note,.return-note,.atlas-readout){color:#3e493b!important}
 @media(max-width:700px){.player-menus194 #commandModal .compact-operations196{display:block;padding:12px}.player-menus194 #commandModal .compact-operations196 .expansion-context{margin-top:8px}}
