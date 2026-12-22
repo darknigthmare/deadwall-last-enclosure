@@ -1740,6 +1740,23 @@ sauvegarde ; une campagne sans l'option ne lit pas le module (test à globale em
 
 ## T7 — Par défaut et gradient de distance
 
-- [ ] T7.1 G12 pour toute nouvelle campagne ; mention dans le codex et le journal.
-- [ ] T7.2 Rareté et dureté par distance ; relevé de butin par bande ; `docs/BALANCING.md`.
+- [ ] T7.1 G12 pour toute nouvelle campagne ; mention dans le codex et le journal. **Écarté pour l'instant (Q21)** : la
+      génération 12 reste une option expérimentale, sans gel des règles.
+- [x] T7.2 Rareté et dureté par distance ; relevé de butin par bande (`scripts/releve-gradient219.cjs`).
 - [ ] T7.3 Mise à jour de `docs/GAME_BIBLE.md` §7.13 ([DÉCISION] → [LIVRÉ]).
+
+### T7.2 — livré
+
+- Règles : `C.WorldGradient219Rules` (`src/core.js`), cinq bandes depuis D-17 (2, 6, 12, 24 km). Sous 2 km, rien ne change.
+  Jamais de points de vie : nombre d'infectés, lieux infestés, hordes et rythme seulement.
+- Lieux (`src/world-sites217.js`, révision 2) : hors agglomération, lieux et relais plus rares ; lieux infestés et effectif
+  en hausse ; contenants intérieurs plus garnis. `gradientAt(x, y)`, `bandOf(distance)`.
+- Lieux remarquables et trouvailles (`remarkable217`, `site-prizes219`) étendus aux cantons : au plus un par bloc de 3 × 3
+  cantons, à un canton d'écart au moins, découverts en approchant ; nid et lot selon la bande.
+- Hordes régionales : effectif et cadence selon la bande du joueur ; au plafond, la horde intacte la plus lointaine cède sa place.
+- D-O4 : `keepUngraded` enregistre le moteur sans gradient (révision `C.WorldGradient219Rules.before`) ; les cantons vus et la
+  cité d'une campagne antérieure restent tels quels, les cantons jamais vus suivent le gradient. Preuve :
+  `tests/world-gradient219.test.cjs`, `tests/openworld217-revision.test.cjs`.
+- Lisibilité : ligne « Distance » au poste, message à l'entrée d'une bande plus lointaine, décor des quartiers sur la minicarte.
+- Réserves : `sitesIn`, `nearestSite` et `sitesByDistance` rendent encore les candidats d'O1 ; pas d'avant-poste, de repaire de
+  faction ni de lieu singulier en génération 12 ; hordes initiales inchangées ; le décor des quartiers ne se fouille pas.
