@@ -21,6 +21,13 @@ test('version 1.25.3 and codex cover the complete requested world pass', () => {
   for (const id of ['frontieres-d17','intersections','stations-service','backyards','palisades-ouvertures','epaves-coffres','props-routiers','profondeur','villages-habitations','hordes-sauvages','postures-surfaces','cartographie-inventaire']) assert.ok(ids.has(id), id);
 });
 
+test('le dossier D-17 parle au joueur, sans terme de fabrication', () => {
+  for (const entry of X.WORLD_CODEX) {
+    const text = [entry.title, entry.tag, entry.summary, ...entry.rules].join(' ');
+    assert.doesNotMatch(text, /level design|\bPOI\b|backyard|\bprops?\b|\bHUD\b|\bUX\b|\bloot\b|minimap|collision|simulation|catégorie de code/i, entry.id);
+  }
+});
+
 test('feature plan is deterministic and substantially populated', () => {
   const a = X.createFeaturePlan(17117, 4096), b = X.createFeaturePlan(17117, 4096);
   assert.deepEqual(a, b);
