@@ -4152,7 +4152,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // `waves` vagues. Préau : `take` nourriture toutes les `everyWaves` si le dépôt en garde `floor` ; `gift` l'épargne ; sans don
   // pendant `memory` vagues la confiance baisse ; demande après `askAfter` vagues d'Entente ; `beds` logements, puis `meal` par vague.
   C.Factions219Rules=Object.freeze({version:1,pool:Object.freeze(['rouleurs','relais','colonne','fonderie','bateliers','preau','garde','eteints','tablee','sansdrapeau']),
-   always:'relais',count:Object.freeze({min:4,max:6}),ententeAt:2,place:Object.freeze({min:1200,near:4000,max:6000,spot:600,held:1500}),
+   always:'relais',count:Object.freeze({min:4,max:6}),ententeAt:2,place:Object.freeze({min:1200,near:4000,max:6000,open:2048,spot:600,held:1500}),
    colonne:Object.freeze({rep:Object.freeze([0,2]),firstWave:3,everyWaves:4,stay:1,heldStay:2,trades:2,ententeTrades:3,rates:Object.freeze([1,1.25,.85]),
     goods:Object.freeze([Object.freeze({get:Object.freeze({fuel:10}),price:36}),Object.freeze({get:Object.freeze({medicine:4}),price:40}),
      Object.freeze({get:Object.freeze({scrap:18}),price:30}),Object.freeze({get:Object.freeze({ammo:12}),price:40})])}),

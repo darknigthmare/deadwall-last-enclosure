@@ -21,6 +21,7 @@ const delta=(g,before)=>Object.fromEntries(C.RESOURCE_KEYS.map(k=>[k,Math.round(
 test('voisins : règles gelées, bornées, textes provisoires',()=>{
   const frozen=o=>{assert.ok(Object.isFrozen(o));for(const v of Object.values(o))if(v&&typeof v==='object')frozen(v);};frozen(R);frozen(A.TEXTS);
   assert.equal(A.TEXTS.provisoire,true);assert.equal(R.pool.length,10);assert.equal(new Set(R.pool).size,10);assert.deepEqual(A.defined(),SIX);
+  assert.ok(R.place.min<R.place.open&&R.place.open<=C.WorldOpen217Rules.nearMaxRadius,'voisinage admis par le monde sans bord');
   assert.ok(R.place.min<R.place.near&&R.place.near<R.place.max&&R.colonne.heldStay<R.colonne.everyWaves&&R.preau.floor>R.preau.take);
   for(const good of R.colonne.goods)for(const rate of R.colonne.rates)assert.ok(good.price*rate>C.bagTotal(bag(good.get)),'la Colonne vend cher');
   assert.throws(()=>A.define({id:'colonne',name:'x'}),/dupliquée/);assert.throws(()=>A.define({id:'inconnue',name:'x'}));assert.throws(()=>A.define({id:'garde',name:'La Garde'}));

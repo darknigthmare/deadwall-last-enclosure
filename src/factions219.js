@@ -133,7 +133,7 @@
   if(!world?.home)return Object.freeze({});
   const known=placeCache.get(world);if(known)return known;
   // Monde sans bord (génération 12) : pas de liste globale, un voisinage borné suffit.
-  const list=Array.isArray(world.pois)?world.pois:world.sitesNear?.(world.home.x,world.home.y,Math.min(P.max,C.WorldOpen217Rules.nearMaxRadius))||[];
+  const list=Array.isArray(world.pois)?world.pois:world.sitesNear?.(world.home.x,world.home.y,P.open)||[];
   const taken=new Set([...(need('DeadwallRemarkable217','./remarkable217.js')?.select?.(world)||[]),...Object.values(F.lairs(world)).filter(Boolean)].map(e=>e.id)),out={};
   for(const id of trades(defined())){
    const def=registry.get(id);let best=null;
