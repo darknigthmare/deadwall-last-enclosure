@@ -56,7 +56,7 @@ test('révélation par âge : une nouvelle cité masque les menus tardifs, puis 
   g.tier=C.CITY_TIERS[1];g.updateUI();
   assert.equal(veiled('recruitSoldier'),false);assert.equal(veiled('setRally'),false);assert.equal(veiled('squadCommandButton'),true);
   g.tier=C.CITY_TIERS[5];g.updateUI();
-  for(const entry of Reveal.rules(C).entries)for(const id of entry.ids)if(doc.getElementById(id))assert.equal(veiled(id),false,id);
+  for(const entry of Reveal.rules(C).entries)for(const id of entry.ids)if(doc.getElementById(id))assert.equal(veiled(id),entry.age>5,id);
   assert.notEqual(view('territories').getAttribute(Reveal.ATTRIBUTE),'true');
   g.tier=tier;g.updateUI();assert.equal(veiled('squadCommandButton'),true);
   g.settings.revealAll=true;g.ageReveal.apply();

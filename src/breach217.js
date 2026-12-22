@@ -182,7 +182,7 @@
   function actions(){
    const radio=g.cityRadio217;if(!radio?.active?.()||typeof radio.setDistrictOrder!=='function')return[];
    const list=[];
-   const veiled=g.ageReveal?.pending?.().some(e=>e.key==='sacrifice');
+   const veiled=g.sectors219?.active?.()&&g.ageReveal?.pending?.().some(e=>e.key==='sacrifice');
    for(const d of districts())for(const [id,label]of DECISIONS){
     if(id==='sacrifice'&&veiled)continue;
     const q=radio.districtQuote(d.rank,id);

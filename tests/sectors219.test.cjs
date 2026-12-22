@@ -59,6 +59,7 @@ test('secteurs 219 : module inscrit partout, sans tirage ni horloge',()=>{
   for(const before of ['corpse-heaps217','fallback-order','city-radio217','districts','district-command219'])assert.ok(html.indexOf('src/sectors219.js')>html.indexOf('src/'+before+'.js'),before);
   const source=read('src/sectors219.js');for(const word of ['Math.random','.random','localStorage','Date.now','performance.now','setTimeout','setInterval','units.push','spawnZombie','world.remove','destroyBuilding'])assert.equal(source.includes(word),false,word);
   const entry=Reveal.rules(C).entries.find(e=>e.key==='sacrifice');assert.equal(entry.age,8);assert.ok(entry.ids.includes('cityRadio217-d2-sacrifice'));
+  assert.match(read('src/age-reveal.js'),/sacrificeKnown\(\)/,'consigne déjà donnée ou ancienne campagne : bouton gardé');
 });
 
 test('secteurs 219 : tenu, menacé, contesté ; une seule enceinte ne perd rien par cette règle',()=>{

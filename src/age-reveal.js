@@ -78,11 +78,13 @@
    return found;
   }
   const hasBattery=()=>{for(const b of g.world?.buildings?.values?.()||[])if(b.completed&&b.def?.battery)return true;return false;};
+  // De même, le sacrifice reste offert aux campagnes d'avant les secteurs et à qui en a déjà donné la consigne.
+  const sacrificeKnown=()=>!g.sectors219?.active?.()||[2,3,4,5,6,7,8].some(rank=>g.cityRadio217?.districtOrder?.(rank)==='sacrifice');
   function apply(){
    const active=g.state==='playing',current=age(),all=revealAll();
    for(const entry of table.entries){
     // Décision de l'utilisateur : on ne retire jamais un contrôle utile — les circuits s'ouvrent dès la première batterie.
-    const veiled=active&&!table.visible(entry,current,all)&&!(entry.key==='circuits'&&hasBattery());
+    const veiled=active&&!table.visible(entry,current,all)&&!(entry.key==='circuits'&&hasBattery())&&!(entry.key==='sacrifice'&&sacrificeKnown());
     for(const node of nodes(entry)){
      const has=node.getAttribute?.(ATTRIBUTE)==='true';
      if(veiled&&!has)node.setAttribute(ATTRIBUTE,'true');
