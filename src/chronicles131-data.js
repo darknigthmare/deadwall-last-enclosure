@@ -87,8 +87,8 @@ const companionArcs=Object.freeze([
  ])
 ]);
 // Aline et Basile, témoins du barrage et des ordres contradictoires (bible §2.6) : le lien passe par leur signature et
-// par une ligne du carnet, sans réécrire leurs documents. Leur sort reste inconnu. Textes PROVISOIRES, à valider.
-const barrage=Object.freeze({provisoire:true,dossier:'doors',companion:'malik',witnesses:Object.freeze([
+// par une ligne du carnet, sans réécrire leurs documents. Leur sort reste inconnu. Textes validés.
+const barrage=Object.freeze({dossier:'doors',companion:'malik',witnesses:Object.freeze([
  Object.freeze({name:'Aline',records:Object.freeze(['water-0','water-1']),note:'Aline distribuait l’eau au barrage le jour des deux ordres. Elle a vu fermer le passage, puis sortir les familles à pied. Ses papiers ne disent pas ce qu’elle a fait ensuite.'}),
  Object.freeze({name:'Basile',records:Object.freeze(['quarry-1','quarry-2']),note:'Le camion de Basile attendait au barrage le jour des deux ordres. Il a vu fermer le passage, puis sortir les familles à pied. Ses papiers ne disent pas où il est allé ensuite.'})
 ])});

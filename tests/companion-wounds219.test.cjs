@@ -214,7 +214,7 @@ test('ceux d’avant : Aline et Basile reliés au barrage par leur signature, sa
   assert.equal(record('quarry-1').source,'Feuille de pesée · Basile, témoin du barrage');
   assert.equal(record('water-1').source,'Note de comptoir · Aline');assert.equal(record('quarry-2').source,'Carnet d’atelier · Basile');
   assert.match(record('water-0').text,/^À boire \/ à laver\./);assert.match(record('quarry-1').text,/^Le pont-bascule s’est arrêté/);
-  const B=D.barrage;assert.ok(Object.isFrozen(B)&&Object.isFrozen(B.witnesses));assert.equal(B.provisoire,true);assert.equal(B.dossier,'doors');assert.equal(B.companion,'malik');
+  const B=D.barrage;assert.ok(Object.isFrozen(B)&&Object.isFrozen(B.witnesses));assert.equal(Object.hasOwn(B,'provisoire'),false);assert.equal(B.dossier,'doors');assert.equal(B.companion,'malik');
   assert.deepEqual(B.witnesses.map(w=>w.name),['Aline','Basile']);
   for(const w of B.witnesses){
     for(const id of w.records)assert.ok(record(id).source.includes(w.name),id);

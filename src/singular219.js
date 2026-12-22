@@ -6,7 +6,7 @@
    - Repéré : en sortie, à `spot` mètres, le lieu livre son nom et sa trace (sauvegardé).
    - Décision : sur place, à pied, une seule fois ; deux issues, chacune avec son prix — moral de la cité, et au plus un
      lot chargé dans le sac. Le lien du lieu (récit ou faction) est gardé avec la décision pour les chantiers à venir.
-   Les textes viennent de la table PROVISOIRE `C.Singular219Rules.places`. Reste à faire : la menace propre au lieu.
+   Les textes viennent de la table `C.Singular219Rules.places`. Reste à faire : la menace propre au lieu.
    Une campagne commencée avant cette règle n'a aucun lieu singulier. */
 (function(root){'use strict';
  const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);

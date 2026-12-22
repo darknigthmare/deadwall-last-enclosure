@@ -21,10 +21,10 @@ function enterAt(g,p){
 }
 const step=(g,n=12)=>{for(let i=0;i<n;i++)g.update(.05);};
 
-test('lieux singuliers 219 : règles gelées, table provisoire complète, état validé strictement',()=>{
+test('lieux singuliers 219 : règles gelées, table complète, état validé strictement',()=>{
   assert.ok(Object.isFrozen(R)&&Object.isFrozen(R.places)&&Object.isFrozen(R.places.list));
   assert.deepEqual({...R,places:null},{version:1,min:3,max:5,homeClearance:3000,spacing:4000,minArea:200,maxGeneration:8,sight:2500,spot:600,reach:12,places:null});
-  assert.equal(R.places.provisoire,true,'textes provisoires, regroupés dans une seule table');
+  assert.equal(Object.hasOwn(R.places,'provisoire'),false,'textes validés, regroupés dans une seule table');
   assert.ok(R.places.list.length>=R.max,'assez d’histoires pour une région');assert.ok(R.spot<R.sight&&R.homeClearance>C.Remarkable217Rules.homeClearance);
   assert.equal(new Set(R.places.list.map(p=>p.id)).size,R.places.list.length);assert.equal(new Set(R.places.list.map(p=>p.name)).size,R.places.list.length);
   for(const p of R.places.list){

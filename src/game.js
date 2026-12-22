@@ -2506,7 +2506,7 @@
     updateNarrative() {
       if(this.state!=='playing'||this.gameOver)return;
       const N=globalThis.DeadwallNarrative;
-      for(const id of N.chaptersFor(this.narrative,{objectiveIndex:this.objectiveIndex,wavesSurvived:this.stats.wavesSurvived})){
+      for(const id of N.chaptersFor(this.narrative,{objectiveIndex:this.objectiveIndex,wavesSurvived:this.stats.wavesSurvived,tier:this.tier.id,entrusted:[1,2,3,4,5,6,7,8].some(rank=>this.districtCommand219?.lead?.(rank)),faction:this.factions217?.fate?.(),closedGates:this.cityLaws219?.closed?.(),retaken:this.lastStand219?.retaken?.()===true})){
         this.narrative.chapters.push(id);this.narrative.unread.push('chapter:'+id);
         this.notify('Registre D-17 : '+N.CHAPTERS.find(item=>item.id===id).title+'.','good');
       }

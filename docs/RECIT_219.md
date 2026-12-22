@@ -1,9 +1,7 @@
-# Textes de récit — proposition à valider
+# Textes de récit
 
-Décision du 22 décembre 2026 : « Propose, je valide ». Les textes ci-dessous suivent le ton du §9.3 de la bible : sobre,
-administratif, humain, phrases courtes, rien de promis. Ils restent marqués provisoires dans le jeu jusqu'à validation.
-
-Pour répondre : le numéro, puis « oui », ou la phrase corrigée.
+Textes proposés puis validés par l'auteur le 22 décembre 2026, dans le ton du §9.3 de la bible. Ils sont dans le jeu :
+chapitres dans `src/narrative.js`, répliques et gestes dans `src/core.js`, témoins dans `src/chronicles131-data.js`.
 
 ## 1. Chapitres V à VII du Registre
 
@@ -43,7 +41,7 @@ Pour répondre : le numéro, puis « oui », ou la phrase corrigée.
 
 ## 2. Compagnons : rester veiller un secteur
 
-| N° | Compagnon | Réponse | Dans le jeu aujourd'hui | Proposition |
+| N° | Compagnon | Réponse | Première version | Texte retenu |
 |---|---|---|---|---|
 | 2.1 | Léa | Confié | D'ici, je les verrai venir. Et je saurai qui rentre. | *inchangé* |
 | 2.2 | Léa | Gardée | Alors je reste devant vous. Ne me demandez pas de ralentir. | Alors je repars devant. Tenez la liste à ma place. |
@@ -58,7 +56,7 @@ Pour répondre : le numéro, puis « oui », ou la phrase corrigée.
 
 `{nom}` est remplacé par un habitant nommé de la cité.
 
-| N° | Loi | Proposition |
+| N° | Loi | Texte retenu |
 |---|---|---|
 | 3.1 | Conscription | {nom} range ses outils et prend un fusil au râtelier. *(inchangé)* |
 | 3.2 | Quarantaine | {nom} dépose un repas devant la porte des arrivants et attend une réponse. *(nouveau : cette loi n'avait pas de visage)* |
@@ -78,5 +76,5 @@ familles à pied. Ses papiers ne disent pas où il est allé ensuite. *(inchang�
 ## 5. Lieux singuliers
 
 Les huit lieux et leurs deux choix sont déjà dans ce ton : le Registre, l'Infirmerie de fortune, le Relais muet, le Péage des
-Rouleurs, la Salle des enfants, le Dernier poste, le Mur des listes, la Citerne des convois. Je propose de les garder tels
+Rouleurs, la Salle des enfants, le Dernier poste, le Mur des listes, la Citerne des convois. Ils sont gardés tels
 quels (table `C.Singular219Rules.places`).

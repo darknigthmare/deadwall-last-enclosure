@@ -269,7 +269,7 @@ un même événement.
 | **Oumar** | Conducteur | Second conducteur du dernier convoi, avec Sami V. | [DÉCISION] |
 | **Nora** et **Héloïse** | Soignantes | Deux soignantes du même dispensaire : les soins sans diagnostic | [DÉCISION] |
 | **Lina** et **Solène** | Habitantes | Deux voisines de la même rue : la liste des voisins, le mot sous la porte | [DÉCISION] |
-| **Aline**, **Basile** | Habitants | Témoins du barrage et des ordres contradictoires | [LIVRÉ], textes provisoires |
+| **Aline**, **Basile** | Habitants | Témoins du barrage et des ordres contradictoires | [LIVRÉ] |
 
 Règles qui ne changent pas **[LIVRÉ]** :
 
@@ -277,7 +277,7 @@ Règles qui ne changent pas **[LIVRÉ]** :
 - ce ne sont pas des PNJ présents, et aucun ne revient ;
 - aucun appel radio ne les déclare vivants.
 
-Aline et Basile sont reliés au barrage par leur signature (« témoin du barrage ») et par une ligne du carnet affichée sous leurs documents relevés (`D.barrage`, textes provisoires). Leurs documents ne sont pas réécrits ; leur sort reste inconnu.
+Aline et Basile sont reliés au barrage par leur signature (« témoin du barrage ») et par une ligne du carnet affichée sous leurs documents relevés (`D.barrage`). Leurs documents ne sont pas réécrits ; leur sort reste inconnu.
 
 ### 2.7 Les quatre compagnons **[DÉCISION : arc court]**
 
@@ -360,12 +360,12 @@ Blessures, marques, convalescence et mort (`src/companion-wounds219.js`, `C.Comp
 
 **Troisième tranche livrée [LIVRÉ]**, nouvelles campagnes seulement
 
-- **Choix** : à l'âge 6, un compagnon portant deux marques propose une fois de rester veiller un secteur. Le Commandant le lui confie ou le garde ; la réponse est définitive. Huit répliques provisoires.
+- **Choix** : à l'âge 6, un compagnon portant deux marques propose une fois de rester veiller un secteur. Le Commandant le lui confie ou le garde ; la réponse est définitive. Huit répliques.
 - **Veille** : un seul veilleur par côté. À priorité égale, les ingénieurs servent ce côté d'abord. Il peut changer de secteur ou quitter la veille.
 - **Épreuve** : pour un compagnon en poste, elle s'ouvre quand son propre district ou secteur subit une brèche ou une perte.
 - Un compagnon en poste ne part pas en sortie. Il peut tomber dans la cité et, s'il meurt, y laisser une dépouille.
 
-Restent à faire : textes définitifs ; chapitres V à VII.
+Textes validés le 22 décembre 2026 ([RECIT_219.md](RECIT_219.md)). Reste à faire : chapitre VII après une reconquête (dernier carré, §7.15).
 
 ### 2.8 Vocabulaire canonique **[PROPOSITION]**
 
@@ -1884,9 +1884,9 @@ corriger aurait changé la liste des lieux des campagnes existantes.
   - Un plan ou une machine que la cité a déjà vaut une pièce.
 - **Rang singulier [DÉCISION : trois à cinq par région]** : des lieux déjà générés, à 3 km au moins de D-17, espacés de 4 km, jamais remarquables. Vus de loin sans nom, repérés en sortie à 600 m (nom et trace), puis une décision sur place à deux issues, prise une seule fois : emporter (un lot dans le sac, le moral baisse) ou laisser (le moral monte). Le prix est annoncé avant le choix. Chaque lieu est lié au récit ou à une faction ; le lien est gardé avec la décision.
 
-Réserves : rien n'a été joué en partie réelle. Les huit textes sont provisoires. Le lieu hôte est tiré sans regard pour son usage (un « Relais muet » peut tomber dans une librairie). La « menace propre au lieu » n'existe pas. Le lien de faction ne change aucune relation. Le plan est une remise après la pose. La recrue ignore l'âge et le bâtiment requis. Aucun lieu singulier en génération 12. Les trouvailles n'ont aucun repère sur l'atlas.
+Réserves : rien n'a été joué en partie réelle. Les huit textes sont validés (22 décembre 2026). Le lieu hôte est tiré sans regard pour son usage (un « Relais muet » peut tomber dans une librairie). La « menace propre au lieu » n'existe pas. Le lien de faction ne change aucune relation. Le plan est une remise après la pose. La recrue ignore l'âge et le bâtiment requis. Aucun lieu singulier en génération 12. Les trouvailles n'ont aucun repère sur l'atlas.
 
-Restent à faire : la menace propre au lieu, l'effet d'une décision sur une faction, les textes définitifs.
+Restent à faire : la menace propre au lieu, l'effet d'une décision sur une faction.
 
 #### Direction : un terrain modifiable
 
@@ -2786,9 +2786,9 @@ Six lois de plus (`src/city-laws219.js`, valeurs dans `C.CityLaws219Rules`, test
 
 - « Mordu » veut dire blessé par un infecté : aucune contagion (§2.4), l'étiquette tombe avec la guérison. Dès l'âge des lois, un réfugié sur deux arrive mordu et meurt en 90 s sans soins complets.
 - Abroger ne rend rien : la fiche garde le compte de ce qui a été payé.
-- Six visages, textes **provisoires**.
+- Six visages, un geste chacun ([RECIT_219.md](RECIT_219.md)).
 
-Réserves : aucune campagne humaine. La quarantaine et les refoulés pèsent peu, faute de réfugiés nombreux. Restent à faire : extinction des feux (§11.3), travail forcé des ralliés, visages définitifs.
+Réserves : aucune campagne humaine. La quarantaine et les refoulés pèsent peu, faute de réfugiés nombreux. Restent à faire : extinction des feux (§11.3), travail forcé des ralliés.
 
 Les lois prolongent les quatre crises existantes : une crise est un choix
 ponctuel, une loi est un choix durable. Révélées à l'âge 8.
@@ -3152,8 +3152,8 @@ déclenche par un fait de jeu, s'ajoute au registre et ne termine rien.
 | VI. Les autres | Première faction ralliée ou détruite | D-17 n'est plus seule ; ce qu'elle fait aux autres dit ce qu'elle est. |
 | VII. Revenir | Cité reconquise après un dernier carré, ou Mégaville III atteinte | « Un endroit où revenir » : la phrase de Luc, vérifiée ou démentie par la campagne. |
 
-- [PROPOSITION] Les titres et les textes restent à écrire selon le ton du
-  §9.3.
+- **[LIVRÉ]** Titres et textes validés le 22 décembre 2026 ([RECIT_219.md](RECIT_219.md)) : `src/narrative.js`, test
+  `tests/narrative.test.cjs`. Une version par campagne pour VI et VII. La reconquête attend le dernier carré (§7.15).
 - Le chapitre VI a deux versions, selon que la première faction a été
   ralliée ou détruite. Aucune n'est présentée comme la bonne.
 - Les lois dures (§8.5) peuvent colorer le chapitre VII : une cité aux

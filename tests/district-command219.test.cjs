@@ -39,7 +39,7 @@ function step(g,n=1){for(let i=0;i<n;i++){g.elapsed+=1;g.fallbackOrder.tick();ap
 function fell(g,wall){g.destroyBuilding(wall);g.world.navigationVersion++;}
 
 test('districts 219 : règles gelées, état validé strictement, ancienne sauvegarde inactive',()=>{
-  assert.ok([R,R.reserve,R.choice,R.replies].every(Object.isFrozen));assert.equal(R.startAge,5);assert.equal(R.slots,Districts.MAX_RINGS);assert.equal(R.replies.provisoire,true);
+  assert.ok([R,R.reserve,R.choice,R.replies].every(Object.isFrozen));assert.equal(R.startAge,5);assert.equal(R.slots,Districts.MAX_RINGS);assert.equal(Object.hasOwn(R.replies,'provisoire'),false);
   for(const id of D.IDS)for(const k of ['entrust','keep'])assert.ok(R.replies[id][k].length>10,id+k);
   assert.deepEqual(D.validate(undefined),D.initial());assert.equal(D.initial().active,false);assert.equal(D.fresh().active,true);
   const good=D.fresh();good.slots[0].lead=['companion','lea'];good.slots[1]={lead:['figure',12],priority:3,reserve:{wood:10.5,scrap:0,stone:0},target:{wood:50,scrap:0,stone:0}};good.garrison=[2,0,1];good.choice.malik='entrust';good.watch.malik='north';good.choice.ines='keep';

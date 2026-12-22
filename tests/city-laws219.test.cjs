@@ -21,9 +21,9 @@ const bite=(g,u,n=5)=>{g.zombieStrike219={kind:'walker'};try{g.damageUnit(u,n);}
 const morning=g=>{g.phase='aftermath';g.phaseTime=0;if(g.wave%2)g.wave++;g.updateDirector(.01);calm(g);};
 const room=g=>{const c=g.core(),B=c.constructor;for(let i=0;i<12;i++){const b=new B(g.nextId++,'house',c.gx+10+(i%4)*4,c.gy+10+Math.floor(i/4)*4,0,1);b.health=b.def.health;g.world.add(b);}g.refreshMetrics(true);assert.ok(g.housing>g.population+10);};
 
-test('lois 219 : règles gelées, textes provisoires marqués, état strict',()=>{
+test('lois 219 : règles gelées, textes validés, état strict',()=>{
   const frozen=o=>{assert.ok(Object.isFrozen(o));for(const v of Object.values(o))if(v&&typeof v==='object')frozen(v);};frozen(R);
-  assert.equal(R.faces.provisoire,true);assert.equal(Object.keys(R.faces).length,7);
+  assert.equal(Object.hasOwn(R.faces,'provisoire'),false,'textes validés');assert.equal(Object.keys(R.faces).length,6);
   assert.ok(R.conscription.damage/R.conscription.cooldown<C.SQUAD_RULES.damage/C.SQUAD_RULES.fireCooldown,'un ouvrier armé vaut moins qu’un fusilier');
   assert.ok(R.quarantine.seconds>R.arrivals.seconds,'le mordu meurt pendant l’isolement, pas après');
   assert.equal(R.justice.objectors.length,Object.keys(C.WorldEvolution.RULES.companions).length);

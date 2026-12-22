@@ -15,7 +15,7 @@ function observe(game,theme){
 function returnToCore(game){standAt(game,game.player,game.core());game.paused=true;game.activeOverlay=game.ui.commandModal;}
 
 test('récit : six traces originales, deux choix bornés, quatre chapitres et aucun gain de simple visite',()=>{
-  assert.equal(N.SECTORS.length,6);assert.equal(N.CHAPTERS.length,4);
+  assert.equal(N.SECTORS.length,6);assert.equal(N.CHAPTERS.length,10);
   assert.equal(new Set(N.SECTORS.map(item=>item.id)).size,6);
   for(const item of N.SECTORS){
     assert.ok(item.source&&item.excerpt&&item.discovery);
@@ -238,4 +238,16 @@ test('récit : les textes suivent le vocabulaire et la chronologie de la bible d
   assert.doesNotMatch(text,/Sami, répartiteur/,'le répartiteur et le conducteur sont une seule personne');
   assert.equal((text.match(/Sami V\./g)||[]).length,2);
   assert.equal(C.SuccessionRules.profiles.commander.description,'Le premier commandant de D-17.');
+});
+
+test('récit : chapitres V à VII, un fait de jeu chacun, une seule version de VI et de VII',()=>{
+  const last=C.CITY_TIERS.at(-1).id,at=(state,facts)=>N.chaptersFor(state,{objectiveIndex:0,wavesSurvived:0,tier:0,...facts}),fresh=N.create();
+  assert.deepEqual(at(fresh,{}),[]);assert.deepEqual(at(fresh,{tier:last-1,faction:'free',entrusted:false,retaken:false}),[]);
+  assert.deepEqual(at(fresh,{entrusted:true}),['entrusted']);
+  assert.deepEqual(at(fresh,{faction:'rallied'}),['othersRallied']);assert.deepEqual(at(fresh,{faction:'destroyed'}),['othersDestroyed']);
+  assert.deepEqual(at({...fresh,chapters:['departure','othersRallied']},{faction:'destroyed'}),[]);
+  assert.deepEqual(at(fresh,{tier:last}),['returnMegacity']);assert.deepEqual(at(fresh,{tier:last,retaken:true,closedGates:true}),['returnRetaken','returnClosed']);
+  assert.deepEqual(at({...fresh,chapters:['departure','returnMegacity']},{tier:last,retaken:true,closedGates:true}),[]);
+  const {game}=start();game.factions217={fate:()=>'destroyed'};game.updateNarrative();assert.ok(game.narrative.chapters.includes('othersDestroyed'));
+  assert.deepEqual(clone(N.normalize(clone(game.narrative))),clone(game.narrative));assert.equal(game.gameOver,false);
 });

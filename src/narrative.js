@@ -10,7 +10,14 @@
     {id:'departure',title:'I · Le point de retour',text:'D-17 était un dépôt municipal. Ceux qui vous accompagnent ont choisi d’y rester. Il reste des outils, un peu de vivres et une règle écrite sur la porte : personne ne part sans savoir où revenir. Commencez par rapporter des matériaux ; une cité ne tient pas dans un sac.'},
     {id:'shelter',title:'II · Une place derrière les murs',text:'Un dortoir et une ferme ne rendent personne invulnérable. Ils donnent une raison de revenir. Gardez des portes praticables, des réserves et une ligne de repli : les bâtiments ne mettront pas automatiquement vos équipes à l’abri.'},
     {id:'initiative',title:'III · Ce qu’ils ont laissé',text:'Les quartiers n’étaient pas vides avant votre arrivée. Leurs traces racontent des décisions prises avec trop peu de temps. Au dépôt, vous pouvez en tirer une méthode ou en faire un moment partagé avec l’équipe. Choisir l’un, c’est renoncer à l’autre pour ce dossier.'},
-    {id:'network',title:'IV · La dernière enceinte',text:'Six quartiers ont retrouvé une place dans le registre de D-17. La ligne a tenu au moins trois assauts. Vous n’avez ni retrouvé tous les disparus, ni arrêté la contamination. Vous avez gardé leurs pratiques d’entraide et un point de retour. La dernière enceinte n’est pas le dernier mur : c’est la décision de ne pas abandonner ceux qui le défendent. Les migrations continuent.'}
+    {id:'network',title:'IV · La dernière enceinte',text:'Six quartiers ont retrouvé une place dans le registre de D-17. La ligne a tenu au moins trois assauts. Vous n’avez ni retrouvé tous les disparus, ni arrêté la contamination. Vous avez gardé leurs pratiques d’entraide et un point de retour. La dernière enceinte n’est pas le dernier mur : c’est la décision de ne pas abandonner ceux qui le défendent. Les migrations continuent.'},
+    // Chapitres V à VII (bible §9.1), textes validés par l’auteur le 22 décembre 2026. VI et VII : une seule version par campagne.
+    {id:'entrusted',title:'V · Ceux à qui l’on confie',text:'Une enceinte a désormais un nom dans la colonne « responsable », et ce n’est pas le vôtre. Vous avez remis les clés, la liste des portes et le compte des réserves. Le reste ne se remet pas. Il y aura des nuits où vous apprendrez au matin ce qui a été décidé sans vous. Le registre garde les deux signatures : celle qui confie et celle qui accepte.'},
+    {id:'othersRallied',title:'VI · Les autres',text:'Des gens qui avaient leurs propres portes sont entrés par les nôtres. Ils ont posé leurs armes sur la table, puis ils les ont reprises : ils monteront la garde aussi. Vous avez ouvert une page à leur nom. Personne n’a demandé d’oublier ce qui s’est passé avant. Deux listes, un seul compte au matin.'},
+    {id:'othersDestroyed',title:'VI · Les autres',text:'Leur camp est vide. Vos équipes ont rapporté ce qui servait et relevé ce qu’elles pouvaient lire : des tours de garde, des rations, des prénoms. C’était un registre, tenu comme le nôtre. Vous l’avez rangé à côté. Aucune ligne ne dit que c’était juste. Aucune ne dit que l’on pouvait faire autrement.'},
+    {id:'returnRetaken',title:'VII · Revenir',text:'Vous êtes revenu, et quelqu’un tenait encore. Les rues étaient perdues, le compte était faux, la lampe du dépôt était allumée. Luc avait écrit : un endroit où revenir. Il n’avait pas écrit que l’endroit serait intact. Reprenez le registre à la page du matin. Commencez par ceux qui répondent.'},
+    {id:'returnMegacity',title:'VII · Revenir',text:'D-17 ne tient plus sur une page. Il faut plusieurs quarts pour en faire le tour et plusieurs mains pour en écrire les noms. La phrase de Luc est toujours sur la porte : personne ne part sans savoir où revenir. Elle a été recopiée sur chaque portail. Des gens la lisent en sortant. La plupart ne savent plus qui était Luc.'},
+    {id:'returnClosed',title:'VII · Porte fermée',text:'Ce soir, la phrase est restée sur la porte, et la porte est restée fermée. Dehors, quelqu’un l’a peut-être lue.'}
   ];
   const definitions=[
     {id:'housing',title:'Les portes entrouvertes',source:'Liste au crayon · Lina, habitante · date illisible',
@@ -51,6 +58,7 @@
     }));
     const {a,b,...text}=def;return {...text,choices};
   });
+  const LAST_TIER=C.CITY_TIERS.at(-1).id;
   const ids=SECTORS.map(item=>item.id),chapterIds=CHAPTERS.map(item=>item.id);
   const surveyOffsets=[];
   const surveyRules=C.NARRATIVE_RULES,steps=Math.floor(surveyRules.surveyPointSearchRadius/surveyRules.surveyPointStep);
@@ -129,6 +137,10 @@
     if(facts.objectiveIndex>=3)next.push('shelter');
     if(status(state).observed>0)next.push('initiative');
     if(status(state).resolved===ids.length&&facts.wavesSurvived>=3)next.push('network');
+    const has=(...list)=>list.some(id=>state.chapters.includes(id));
+    if(facts.entrusted)next.push('entrusted');
+    if((facts.faction==='rallied'||facts.faction==='destroyed')&&!has('othersRallied','othersDestroyed'))next.push(facts.faction==='rallied'?'othersRallied':'othersDestroyed');
+    if((facts.retaken||facts.tier>=LAST_TIER)&&!has('returnRetaken','returnMegacity')){next.push(facts.retaken?'returnRetaken':'returnMegacity');if(facts.closedGates)next.push('returnClosed');}
     return next.filter(id=>!state.chapters.includes(id));
   }
   return Object.freeze({CHAPTERS,SECTORS,RULES:C.NARRATIVE_RULES,createSurveyApproach,resolveSurveyPoint,create,normalize,status,chaptersFor});

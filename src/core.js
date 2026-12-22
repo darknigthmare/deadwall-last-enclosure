@@ -3886,7 +3886,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // `perInhabitant` silhouette par habitant, `max` au plus (`maxLow` en qualité légère), `walk` et `flee` en unités de
   // monde par seconde, `cycle` : durée d'un trajet (bornes, secondes), `square` : profondeur de la place, en anneau autour du dépôt,
   // `labelZoom` : zoom à partir duquel le prénom d'une figure se lit. Aucune de ces valeurs ne touche stock, dégât ou vague.
-  // `data` : prénoms épicènes et métiers par profil d'unité, PROVISOIRES (à valider) ; aucun n'est l'un de « ceux d'avant »
+  // `data` : prénoms épicènes et métiers par profil d'unité, retenus ; aucun n'est l'un de « ceux d'avant »
   // (§2.6) ni un compagnon (§2.7).
   C.Citizens218Rules=Object.freeze({version:1,figures:12,registerMax:200,
    drawn:Object.freeze({perInhabitant:1,max:40,maxLow:16,walk:26,flee:58,cycle:Object.freeze([20,40]),square:70,labelZoom:.9}),
@@ -3929,10 +3929,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // commandé ; `reserve` : `lot` déplacé à la fois, `cap` par matériau et par district, recomplétée au calme toutes les
   // `seconds` tant que le dépôt garde `keep` ; `stationTiles` : distance (cases) d'une garnison à sa porte, au plus ;
   // `choice.marks` : marques à partir desquelles un compagnon propose de veiller un secteur ; `reach` : portée du dépôt (px).
-  // `replies` : textes provisoires, à remplacer par l'auteur.
+  // `replies` : textes validés par l'auteur.
   C.DistrictCommand219Rules=Object.freeze({version:1,startAge:5,slots:8,signature:60,reach:100,stationTiles:5,
    reserve:Object.freeze({lot:50,cap:300,keep:100,seconds:20}),choice:Object.freeze({marks:2}),
-   replies:Object.freeze({provisoire:true,
+   replies:Object.freeze({
     lea:Object.freeze({entrust:'D’ici, je les verrai venir. Et je saurai qui rentre.',keep:'Alors je repars devant. Tenez la liste à ma place.'}),
     samir:Object.freeze({entrust:'Une lampe, des draps propres, un cahier. J’écrirai ce que je vois.',keep:'Bien. Je garde le sac de soins. Vous garderez l’heure.'}),
     ines:Object.freeze({entrust:'Ce mur, je sais où il cédera. Je commence par là.',keep:'Je prends mes outils. Le mur attendra.'}),
@@ -3999,8 +3999,8 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    expulsion:Object.freeze({morale:6,refusal:.5,refusalSeconds:120}),
    justice:Object.freeze({every:2,executed:3,objectors:Object.freeze(['samir','lea','ines','malik'])}),
    deathWatch:Object.freeze({watchers:2,seconds:90}),
-   // Visages : un acte bref, une fois par promulgation. Textes PROVISOIRES ; {nom} est une figure de la cité ou un compagnon.
-   faces:Object.freeze({provisoire:true,
+   // Visages : un acte bref, une fois par promulgation. Textes validés ; {nom} est une figure de la cité ou un compagnon.
+   faces:Object.freeze({
     conscription:'{nom} range ses outils et prend un fusil au râtelier.',
     quarantine:'{nom} dépose un repas devant la porte des arrivants et attend une réponse.',
     closedGates:'{nom} pose une gamelle devant la porte fermée, puis rentre.',
@@ -4010,13 +4010,13 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Lieux singuliers (GAME_BIBLE §7.13, rang « singulier »), nouvelles campagnes seulement. `min` à `max` lieux DÉJÀ générés
   // par région, choisis par hachage : à `homeClearance` mètres au moins de D-17, espacés de `spacing`, emprise d'au moins
   // `minArea` m², jamais un lieu remarquable. Vu de loin à `sight`, repéré en sortie à `spot`, décision prise sur place à
-  // `reach` mètres, une seule fois. `places` : table PROVISOIRE (textes à fournir) — nom, lien (récit ou faction), trace,
+  // `reach` mètres, une seule fois. `places` : table des textes validés — nom, lien (récit ou faction), trace,
   // rencontre, et une décision à deux issues ; `effect` : moral de la cité et, au plus, un lot chargé dans le sac.
   C.Singular219Rules=(()=>{
    const o=(id,label,result,morale,carry)=>Object.freeze({id,label,result,effect:Object.freeze({morale,carry:carry?Object.freeze({resource:carry[0],amount:carry[1]}):null})});
    const p=(id,name,link,trace,encounter,question,a,b)=>Object.freeze({id,name,link,trace,encounter,question,options:Object.freeze([a,b])});
    return Object.freeze({version:1,min:3,max:5,homeClearance:3000,spacing:4000,minArea:200,maxGeneration:8,sight:2500,spot:600,reach:12,
-    places:Object.freeze({provisoire:true,list:Object.freeze([
+    places:Object.freeze({list:Object.freeze([
      p('registre','Le Registre','recit','Des centaines de noms à la craie, datés des premières semaines. Les derniers sont rayés d’une autre main.',
       'Sous la dernière colonne, une caisse de rations scellée : « pour ceux qui reviendront ».','Que faire de la caisse ?',
       o('a','Emporter la caisse','La caisse est dans le sac. Personne ne reviendra la chercher ; on le saura à D-17.',-3,['food',10]),
