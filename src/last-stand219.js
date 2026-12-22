@@ -163,7 +163,9 @@
     const el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n;};
     panel={box:el('aside'),title:el('strong'),line:el('p'),todo:el('small')};
     panel.box.id='lastStandPanel219';panel.box.className='departure130';panel.box.dataset.tone='danger';panel.box.setAttribute('aria-label','Dernier carré');panel.title.textContent='DERNIER CARRÉ';
-    panel.box.append(panel.title,panel.line,panel.todo);(doc.getElementById('departureWarning130')?.parentNode||g.ui?.hud)?.appendChild(panel.box);
+    panel.box.append(panel.title,panel.line,panel.todo);
+    // En tête de pile : le préavis de départ se tait pendant ce temps (src/departure130.js).
+    const host=doc.getElementById('departureWarning130')?.parentNode||g.ui?.hud;if(host?.insertBefore)host.insertBefore(panel.box,host.firstChild||null);else host?.appendChild(panel.box);
    }
    panel.box.classList.toggle('hidden',!s);if(!s)return;
    const set=(n,t)=>{if(n.textContent!==t)n.textContent=t;};

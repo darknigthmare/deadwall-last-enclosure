@@ -58,7 +58,7 @@
   const ensure=()=>{if(world!==g.world)reset();};
   function refresh(force=false){
    ensure();if(!box)return;
-   const visible=Boolean(notice&&g.state==='playing'&&!g.gameOver&&!g.activeOverlay&&live(g.player)&&g.elapsed<until);
+   const visible=Boolean(notice&&g.state==='playing'&&!g.gameOver&&!g.activeOverlay&&live(g.player)&&g.elapsed<until&&!g.lastStand219?.stand());
    box.classList.toggle('hidden',!visible);if(!visible)return;
    if(!force&&g.elapsed-lastRefresh<R.refreshSeconds)return;
    lastRefresh=g.elapsed;notice=assess(g);box.dataset.tone=notice.tone;

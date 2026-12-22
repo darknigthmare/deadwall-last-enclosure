@@ -140,7 +140,7 @@
   }
   if(g.balance217?.moraleTiers?.()&&Number(g.morale)<C.Balance217Rules.morale.depart.below)add('morale',1,'Moral au plus bas : des habitants parlent de quitter la cité.');
   const core=g.core?.();
-  if(core&&!core.dead&&core.maxHealth>0&&core.health/core.maxHealth<=C.DepartureRules.criticalCoreRatio)add('core',1,'Le centre est gravement endommagé.');
+  if(core&&!stand&&!core.dead&&core.maxHealth>0&&core.health/core.maxHealth<=C.DepartureRules.criticalCoreRatio)add('core',1,'Le centre est gravement endommagé.');
   if(Number(g.resources?.ammo)<1)add('ammo',1,'Munitions communes épuisées.');
   return list;
  }
