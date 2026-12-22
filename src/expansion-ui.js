@@ -230,7 +230,7 @@
       detail.setAttribute('aria-labelledby', playerNavigation ? packTitle.id : 'expansionTab-' + current);
       const d = descriptors.find(item => item.id === current), data = d?.overview?.() || {};
       write(packTitle, d?.title || 'Aucune opération'); write(summary, data.summary || 'Les opérations seront visibles au chargement des modules.');
-      write(location, (g.frontier?.active?.() ? 'RÉGION' : 'D-17') + ' · VAGUE ' + (g.wave || 0) + ' · TEMPS SUSPENDU');
+      write(location, (g.frontier?.active?.() ? 'RÉGION' : 'D-17') + ' · VAGUE ' + (g.wave || 0) + (g.coopHost217?.live?.() ? ' · LE TEMPS CONTINUE' : ' · TEMPS SUSPENDU'));
       onboarding.hidden = g.chronicles131?.snapshot().prologue.status !== 'available';
       paintRows(Array.isArray(data.rows) ? data.rows : []); paintActions(d?.actions?.() || []);
       const pauseBehind = !g.ui.pauseMenu.classList.contains('hidden');

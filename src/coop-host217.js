@@ -137,8 +137,8 @@
   // ---- Image bornée (D7) : sélection par `shareView`, puis forme compacte ; ni référence ni écriture.
   // Suite 219 : ce que les peintres de l'invité lisent en plus. Lecture seule ; positions arrondies ; chaque liste est plafonnée.
   // Les plus proches d'abord : un plafond atteint retire le plus lointain.
-  // La relève et l'introduction arrêtent encore le pas dans leurs propres modules : l'invité doit savoir pourquoi la cité se fige.
-  const waits=()=>{try{return g.succession133?.pending?.()?{wait:'releve'}:g.campaignIntro132?.isOpen?.()?{wait:'intro'}:{};}catch(error){return{};}};
+  // La relève arrête le pas : sans Commandant vivant, la cité attend un choix de l'hôte. L'invité doit savoir pourquoi elle se fige.
+  const waits=()=>{try{return g.succession133?.pending?.()?{wait:'releve'}:{};}catch(error){return{};}};
   const Q=SU.frame,pct=(v,max)=>max>0?round(clamp(v/max,0,1)*100):100;
   const nearest=(list,av,max)=>{const out=[];for(const q of list||[]){const d=Math.hypot(q.x-av.x,q.y-av.y);if(d<=F.radius)out.push([d,q]);}return out.sort((a,b)=>a[0]-b[0]).slice(0,max).map(o=>o[1]);};
   const attempt=(fn,fallback)=>{try{return fn()??fallback;}catch(error){return fallback;}};

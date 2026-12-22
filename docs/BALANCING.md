@@ -671,3 +671,5 @@ Printemps : boue 1,5 · hors route 0,85 · route 0,9 · eau des douves 0,25.
 Automne : boue 1,5 · hors route 0,7 · préavis 0,7.
 Hiver : pluie 0,4 · puits 0,5 · plein air 0 · serres 0,5 · décomposition 0,5 · boue 0,5 · douves 0,5 · intervalle des arrivées 1,25 · calme 1,15.
 Assaut de jour : âge 3, effectif 0,8, rangs 2, 3, 5 ou 6 de la saison. Aucun point de vie ni dégât modifié.
+
+**Coopération, suite 219 (`C.CoopSuite219Rules`).** Aucune valeur de combat ni d'économie. Décor lent envoyé une image sur 8 ; signaux du chef de sortie espacés de 1,5 s ; plafonds par image : 160 gisements, 120 cadavres, 6 géants, 8 camions, 64 piles, 120 talus, 120 pièces de quartier. Au-delà de 30 000 octets, cadavres, gisements puis quartiers cèdent avant les bâtiments et les infectés.

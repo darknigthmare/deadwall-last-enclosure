@@ -1478,6 +1478,8 @@ horloge de jeu, rien d'écrit dans la sauvegarde ; seule préférence locale :
 « Passer l'intro au lancement ». Les navigateurs pilotés et `?intro=0` vont
 directement au menu.
 
+**Suite 219.** L'invité voit la cité que l'hôte défend : géants de siège, cadavres, gisements et quartiers dans ses trois vues ; véhicules en 2,5D et vue de dessus ; amas au pied des murs et relief des cartes « Sans bord » en 2,5D et FPS. Relief et abords sont refaits depuis la graine ; une empreinte différente laisse le sol plat et le dit. L'hôte exige la même révision d'image et refuse les autres en clair. Un invité dont le traitement échoue est retiré sans arrêter la partie. Le chef de sortie apparaît sur l'atlas, la minicarte et la vue régionales du Commandant. Réserves : la relève du Commandant arrête encore le temps, l'invité en est averti ; le chef de sortie ne monte pas aux étages, ne conduit pas, ne voit pas la faune et reste refusé en génération 12 ; terrassements, pose des grimpeurs et sol de biome des générations 6 à 11 ne sont pas montrés à l'invité.
+
 ### 7.13 Un monde procédural sans bord **[DÉCISION]**
 
 #### D'où l'on part **[LIVRÉ]**

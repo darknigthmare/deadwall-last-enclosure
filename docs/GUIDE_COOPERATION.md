@@ -19,7 +19,7 @@
    **Chef de sortie** : ZQSD pour marcher, clic pour tirer, E tenu pour fouiller le lieu voisin ; revenir aux portes de D-17
    verse le sac au dépôt. L'hôte le voit sur l'atlas, et sur sa vue et sa minicarte quand il est lui-même en région.
 5. **Règles** : trois invités au plus. L'hôte reste le Commandant unique (construction, lois, ordres, dépenses). Tant qu'un
-   invité est assis, la pause et les dossiers n'arrêtent plus le temps, sauf l'introduction rejouée et la relève d'un
+   invité est assis, la pause et les dossiers n'arrêtent plus le temps, sauf la relève d'un
    Commandant mort (l'invité en est averti) ; un onglet d'hôte caché continue au ralenti puis
    ferme la session au bout de 90 s. L'avatar d'invité n'est pas sauvegardé : il réapparaît au dépôt.
 6. **Coupure** : un invité perdu garde son siège et son rôle 45 s et revient seul, onglet rechargé compris. L'hôte qui perd le

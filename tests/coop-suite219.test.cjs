@@ -176,7 +176,7 @@ test('Suite 219 chef de sortie : signaux espacés ; visible sur l’atlas et la 
  near=null;g.coopHost217.close();const off=context();g.coopHost217.drawAtlas(off.ctx,cam);assert.deepEqual(off.calls,{});
 });
 
-test('Suite 219 C5.2 : arsenal, équipement, carte et poste n’arrêtent pas le temps d’un invité ; introduction et relève l’arrêtent encore, l’invité en est averti',()=>{
+test('Suite 219 C5.2 : arsenal, équipement, carte et poste et introduction n’arrêtent pas le temps d’un invité ; la relève l’arrête, l’invité en est averti',()=>{
  const {g}=campaign(),X=g.exploration125,advance=()=>{g.saveTimer=0;steps(g,6);return g.saveTimer;};
  const dossiers=[['arsenal',()=>g.arsenalUI134.open(),()=>g.arsenalUI134.close()],
   ['équipement',()=>g.loadoutUI.open(),()=>g.loadoutUI.close()],['carte',()=>X.openMap(),()=>X.closeOverlay()],['poste',()=>g.showCommand(true),()=>g.showCommand(false)]];
@@ -188,9 +188,9 @@ test('Suite 219 C5.2 : arsenal, équipement, carte et poste n’arrêtent pas le
    assert.equal(g.paused,paused,name);assert.equal(g.activeOverlay,overlay,name);close();assert.equal(g.paused,false,name+' : refermé');
   }
  }
- // Ces deux modules rendent `update` sans pas tant qu'ils sont ouverts : la cité attend, les images partent, l'invité lit pourquoi.
+ // La relève rend `update` sans pas tant qu'elle est ouverte : la cité attend, les images partent, l'invité lit pourquoi.
  const waiting=(name,text)=>{g.__out219.length=0;assert.equal(advance(),0,name);const frames=g.__out219.filter(m=>m.message?.type==='frame');assert.ok(frames.length>0,name+' : images envoyées');const cur=UI.decode(frames.at(-1).message.view);assert.equal(cur.host.wait,name);assert.match(UI.hud(cur),text);};
- g.campaignIntro132.replay();waiting('intro',/introduction : la cité attend/);g.campaignIntro132.skip();assert.ok(advance()>0);assert.equal(g.coopHost217.view(1).host.wait,undefined);
+ g.campaignIntro132.replay();assert.equal(g.campaignIntro132.isOpen(),true);assert.ok(advance()>0,'introduction : le temps continue');assert.equal(g.coopHost217.view(1).host.wait,undefined);g.campaignIntro132.skip();assert.ok(advance()>0);
  g.player.invulnerable=0;g.damagePlayer(1e6);assert.equal(g.succession133.pending(),true);assert.equal(g.paused,true);
  waiting('releve',/la cité attend sa relève/);assert.equal(g.coopHost217.overview().guests.length,1);assert.equal(g.coopHost217.view(1).host.dead,1);
  g.coopHost217.receive({type:'gone',protocol:P,peer:1});assert.equal(g.coopHost217.live(),false);g.paused=true;assert.equal(advance(),0,'relève seul : le temps attend');

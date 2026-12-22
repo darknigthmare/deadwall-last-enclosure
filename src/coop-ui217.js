@@ -20,7 +20,7 @@
  const TILE=C?.TILE||32,F=C?.CoopPlay217Rules?.frame,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),lerp=(a,b,t)=>a+(b-a)*t;
  const REFUSED=Object.freeze({code:'Code de salle incorrect.',full:'La cité est complète (trois invités).',closed:'La campagne de l’hôte n’est pas ouverte.',invalid:'Demande refusée : vérifiez le code (6 à 12 lettres majuscules ou chiffres) et que le jeu et le relais ont la même version des deux côtés.',absent:'Aucune cité ouverte avec ce code sur ce relais.',role:'Rôle indisponible : un seul chef de sortie à la fois, et seulement si la région de l’hôte est lisible.',version:'Version différente : rechargez la page des deux côtés pour jouer avec la même version que l’hôte.'});
  const NODE_COLORS=Object.freeze({wood:'#4d6746',stone:'#a2a18e',scrap:'#8c8774',fuel:'#a58c54',food:'#849464'});
- const WAITS=Object.freeze({releve:'Commandant mort : la cité attend sa relève',intro:'Le Commandant relit l’introduction : la cité attend'});
+ const WAITS=Object.freeze({releve:'Commandant mort : la cité attend sa relève'});
  const PHASES=Object.freeze({calm:'Calme',warning:'Alerte',assault:'Assaut'});
  const RSR=C?.CoopResume217Rules,ROLE_NAMES=Object.freeze({district:'responsable de district',sortie:'chef de sortie'});
  const Sortie=()=>root.DeadwallCoopSortie218||(typeof require==='function'?require('./coop-sortie218.js'):null);
