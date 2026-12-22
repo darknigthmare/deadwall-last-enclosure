@@ -719,3 +719,12 @@ That "other Claude session" is an agent working inside this same session — a s
 - Chemin de ronde : fusiliers ×1,3. Pont-levis : portée 8 cases, dégâts ×0,5, coût de flux 225. Gare : lot ×2, signature +60, attrait 6 cases.
 - Cible : 8 attaquants au plus, attrait 3 cases ; tranche haute à 1 500 points (beffroi, chemin de ronde, pont-levis) ou 2 400 (nécropole, grand dépôt, gare). Par calcul, huit Errants abattent 1 500 points en 16 s environ.
 - Moral : rayon 12 cases, 3 points de plafond par logement, 20 au plus, descente 0,25/s.
+
+**Absence et dernier carré**
+
+`C.LastStand219Rules`
+- Dernier carré : `toll` .25 (non-combattants perdus), `worn` .6 (intégrité maximale laissée), `share` .02 (part d'un coup au centre reçue par un défenseur), `core` .25 (centre repris), `reach` 180 px, `clear` 320 px.
+- Alerte radio `low` : 2 défenseurs, 40 munitions, 15 vivres.
+- Bandes `roam` : indice d'âge 4 (âge 5), 1 vague tenue, 1 100 px, délai ×2.
+- Mort du Commandant `death` : moral 25.
+- Estimation `estimate` : tirs utiles 50 %, 60 s de combat, 60 s de calme, plafond 5.

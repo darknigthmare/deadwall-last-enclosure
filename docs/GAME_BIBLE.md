@@ -255,6 +255,8 @@ Corrections de texte à prévoir :
 - accorder la fiche du Manutentionnaire (« un réfugié ») avec les deux autres
   relèves, ou assumer trois genres différents de façon explicite.
 
+**[LIVRÉ]**, nouvelles campagnes : la mort du Commandant coûte 25 de moral et suspend les consignes d'absence et les ordres de district (priorités, garnisons, ravitaillement, nouvelles affectations) jusqu'à la fin de la vague suivante. Son corps suit la chance et le délai ordinaires de réanimation ; les marques des compagnons sont conservées. Les trois corrections de texte sont en place.
+
 ### 2.6 Ceux d'avant : les auteurs de documents **[DÉCISION]**
 
 Le Registre (6 dossiers) et les Chroniques (8 dossiers) décrivent **les mêmes
@@ -2456,7 +2458,20 @@ La consigne d'un district s'affiche avec son responsable, sa garnison et sa rés
 
 **Rappel par les routes [LIVRÉ]** (nouvelles campagnes) Avant la nuit, si la radio porte, D-17 rappelle le Commandant : le chemin le plus rapide selon l'état des routes est tracé en région et sur la carte, avec la distance, la durée et la part gardée. Il peut aussi être demandé depuis la fiche. Le Commandant n'est jamais déplacé.
 
-Restent à faire : estimation honnête au départ, dernier carré. Sacrifier un secteur : §8.3.
+Sacrifier un secteur : §8.3. Dernier carré et estimation : plus bas.
+
+**Dernier carré, estimation et bandes errantes [LIVRÉ]**, nouvelles campagnes (`src/last-stand219.js`, `C.LastStand219Rules`, test `tests/last-stand219.test.cjs`)
+
+- **Dernier carré** : si le centre tombe pendant une sortie en région, les survivants tiennent un réduit : l'enceinte intérieure si elle est encore fermée, sinon le dépôt. Il tient tant qu'il a des défenseurs, des munitions et des vivres, consommés au rythme ordinaire. Aucun compte à rebours : l'encart montre ce qu'il reste. Que l'un des trois manque, et c'est la défaite.
+- **Prix du repli** : les autres secteurs sont perdus selon le §8.3 ; un quart des non-combattants, les plus éloignés, n'atteint pas le réduit ; les bâtiments restent debout, à 60 % d'intégrité au plus. Hors de l'enceinte intérieure, plus rien ne produit.
+- **Coups portés au centre** : une petite part atteint les défenseurs.
+- **Reprise** : le Commandant rejoint le centre, abords dégagés à 10 m. Le centre repart à 25 %. Âges et connaissances restent acquis ; les secteurs se reprennent un par un.
+- **Radio** : elle annonce la chute, puis l'affaiblissement. Hors de portée, rien n'est annoncé ni affiché.
+- Un centre détruit sous les yeux du Commandant reste une défaite immédiate.
+- **Estimation à la porte**, toutes campagnes : nombre de vagues que la cité peut tenir seule (5 au plus) et ce qui manquerait d'abord, présenté comme une estimation.
+- **Bandes errantes** : pendant l'absence, à partir de l'âge 5, après une vague tenue, à plus de 34 m du centre et deux fois plus espacées. Jamais pendant un dernier carré.
+
+Limites : jamais joué à la main. L'estimation ignore le terrain, les fronts et les réparations.
 
 ---
 

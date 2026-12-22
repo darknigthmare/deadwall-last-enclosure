@@ -1,5 +1,9 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- Absence (nouvelles campagnes) : si le centre tombe pendant une sortie, les survivants tiennent un dernier carré ; rentrez et reprenez le centre.
+- À la porte, une estimation de ce que la cité peut tenir sans vous (toutes campagnes).
+- Les bandes errantes visent aussi la cité pendant une sortie, à partir de l'âge 5.
+- La mort du Commandant pèse sur le moral et suspend consignes et ordres de district jusqu'à la fin de la vague suivante.
 - Ouvrages de cité (bible §8.4) : chemin de ronde continu, grand dépôt, pont-levis et gare de convois, bâtis par tranches. Pendant l'assaut, tout grand ouvrage debout devient une cible de la horde : une tranche détruite se relance et se repaie. La nécropole achevée plafonne le moral selon les logements voisins. Nouvelles campagnes d'office ; activable au dépôt sur une campagne plus ancienne, avec le beffroi et la nécropole.
 - Dossier « D-17 » : fiches réécrites pour le joueur, sans vocabulaire de fabrication.
 - **Marée (K14)** — Nouvelles campagnes : le préavis se gagne (guet, Léa, avant-postes relayés par la radio, migration repérée ; +20 s au plus) ; une migration de région porte chaque vague, marche vers D-17, se repère, se marque, s'entame, et la vague frappe d'abord de son côté. Toutes campagnes : la masse à l'horizon se voit depuis la vue à la première personne de la citadelle ; rumeur et piétinement synthétisés suivent l'effectif réel ; un court motif grave marque la marée, la rupture et la reconquête. Fiche « Marée et préavis » dans les opérations de D-17.
