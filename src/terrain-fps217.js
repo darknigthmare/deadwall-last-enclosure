@@ -209,5 +209,5 @@
     const m = mesh(world); if (!m) return null;
     return { tiles: m.tiles, min: m.min, max: m.max, stepMetres: R.stepMetres, vertices: m.vertices, blocks: m.blocks, slopes: m.slopes, walls: m.walls, ramps: m.ramps.map(r => ({ ...r })) };
   }
-  return Object.freeze({ mesh, elevation, siteFloor, actorFloor, boxFloor, linkFloors, sightClear, levelOf, eye, summary, rules: R });
+  return Object.freeze({ mesh, elevation, siteFloor, actorFloor, boxFloor, linkFloors, sightClear, levelOf, eye, summary, WATER_RGB, rules: R });
 });

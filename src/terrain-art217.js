@@ -233,6 +233,7 @@
     const p = prepare(t), N = p.tiles, box = cellsIn(view, N), H = projected();
     ctx.save();
     drawBase(ctx, p, box);
+    root.DEADWALL?.waterSurface219?.city(ctx, t, view);
     drawRamps(ctx, p, box, t);
     for (const s of p.sides) if (s.x >= box.x0 && s.x <= box.x1 && s.y1 >= box.y0 && s.y0 <= box.y1) drawSide(ctx, s, s.drop * H);
     for (const f of p.faces) if (f.x1 >= box.x0 && f.x0 <= box.x1 && f.y + f.drop * H / TILE >= box.y0 && f.y <= box.y1) drawFace(ctx, f, f.drop * H, t.seed);

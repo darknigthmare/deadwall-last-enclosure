@@ -1387,6 +1387,9 @@ Restent à faire : le besoin « route coupée », une durée de trajet.
   - le cuir doit trouver un second débouché (équipement, protections) ;
   - ces trois systèmes relèvent de l'échelle 1 et de l'âge 5.
 
+**Eau visible (décembre 2026, [WATER_219.md](WATER_219.md)).** La surface de l'eau est commune à la région, à la cité et à
+la vue FPS : vent, courant, profondeur, pluie et ciel s'y lisent. Elle montre l'emprise du jeu et ne la change jamais.
+
 ### 7.11 Citadelle verticale **[LIVRÉ]**
 
 - Supports de 12, 24 et 48 m ; dalle à 180 pierre et 90 ferraille.

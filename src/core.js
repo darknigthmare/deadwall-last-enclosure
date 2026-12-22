@@ -4217,4 +4217,26 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
    tiers:[{scale:.7,near:0,far:1024,strips:1},{scale:1,near:1024,far:1024,strips:2},{scale:1.5,near:2048,far:2048,strips:2}]
   }
  });
+ // Surface de l'eau (docs/WATER_219.md). Présentation seule : longueurs en mètres, durées en secondes, couleurs 0…1.
+ root.DeadwallCore.WaterSurface219Rules=freeze({
+  version:1,
+  // Champ de rivage : tuiles du monde calculées une fois ; `pixels` : finesse visée à l'écran pour un texel.
+  tile:{texels:128,finest:.25,coarsest:16,pixels:7,keep:64,perFrame:1},
+  // Portée de la distance au rivage : fine (dix texels) pour le contour et l'écume, large pour la profondeur et la houle.
+  reach:{fineTexels:10,coarse:32},
+  // Spectre de vagues : somme de sinusoïdes de période commune, orientées par le vent. `repeats` : répétitions entières par `wrap`.
+  spectrum:{size:256,count:72,maxWave:44,falloff:1.35,spread:2.2},wrap:2048,repeats:[64,51,63],speeds:[1.5,.62,.3],
+  // Par famille : houle, turbidité, vitesse du courant au centre, distance au rivage où le fond est atteint.
+  kinds:{
+   pool:{swell:.05,turbid:.85,speed:0,slope:1.6},pond:{swell:.14,turbid:.72,speed:0,slope:6},lake:{swell:.42,turbid:.4,speed:0,slope:26},
+   stream:{swell:.07,turbid:.42,speed:.6,slope:1},river:{swell:.17,turbid:.6,speed:.95,slope:4.5},
+   sea:{swell:.95,turbid:.3,speed:0,slope:90},ocean:{swell:1,turbid:.12,speed:0,slope:180}
+  },
+  maxDepth:18,windFull:110,flowSeconds:2.6,wakes:10,widestBank:18,
+  // Vue de dessus : inclinaison du regard (même obliquité que les façades peintes), part du ciel reflété à la verticale.
+  view:{tilt:.62,mirror:.045},
+  // Vue FPS : pas de la recherche de reflet dans le champ de hauteur.
+  fps:{steps:18,start:.5,growth:1.24},
+  resolutions:[.5,1]
+ });
 })(globalThis);
