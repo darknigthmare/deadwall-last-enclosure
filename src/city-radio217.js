@@ -246,6 +246,7 @@
     if(!F.fighters({squads})){tell(label+' : l’ordre n’a pas pu être donné.','danger');return false;}
     take();tell(label+' appliquée : '+(squads.length>1?'les sections ':'la section ')+squads.map(i=>C.SQUAD_RULES.labels[i]).join(', ')+(squads.length>1?' se replient':' se replie')+' vers le centre.');return true;
    }
+   if(posture==='sacrifice'&&g.sectors219?.status?.(rank)?.lost){tell(label+' : ce secteur est déjà perdu, rien n’est changé.');return false;}
    if(posture==='sacrifice'&&s.sacrifice){tell(label+' : un secteur est déjà sacrifié, rien n’est changé.');return false;}
    const line=posture==='sacrifice'?rank-1:lineFor(rank);
    if(line>=1&&g.districts.lineRank?.()!==line&&!g.districts.setLine(line)){tell(label+' : la ligne de repli n’a pas pu être choisie, rien n’est changé.','danger');return false;}
@@ -264,6 +265,17 @@
    tell(name+' sacrifiée : '+(opened.length?(opened.length>1?opened.length+' portes laissées ouvertes':'sa porte laissée ouverte')+', la horde y passe plutôt que d’enfoncer les murs':'aucune porte à laisser ouverte')+'. Tout le monde se replie derrière '+behind+'. Le secteur est perdu jusqu’à sa reconquête.','danger');
    g.save?.(false);return true;
   }
+  // Sacrifice ordonné sur place, tout de suite (src/sectors219.js) : même chemin que la consigne, mêmes refus.
+  function sacrificeQuote(rank){
+   const mode=g.fallbackOrder?.status?.().mode||null;
+   if(!state().active||!g.fallbackOrder||!g.districts||!T)return{ok:false,reason:'Consignes indisponibles.'};
+   if(!Number.isInteger(rank)||rank<2||rank>=SLOTS||!ranks().includes(rank))return{ok:false,reason:'Son enceinte n’est plus fermée, ou ce n’est pas un district à sacrifier.'};
+   if(state().sacrifice)return{ok:false,reason:'Un secteur est déjà sacrifié.'};
+   if(mode==='everyone'||mode&&!state().ours)return{ok:false,reason:'Un repli est en cours : levez-le d’abord.'};
+   if(!playing()||away()||!g.canIssueCommand?.()||g.player?.dead)return{ok:false,reason:'L’ordre se donne sur place, dans D-17.'};
+   return{ok:true};
+  }
+  const sacrifice=rank=>sacrificeQuote(rank).ok&&applyDistrict(rank,'sacrifice');
   // Enceinte du secteur sacrifié : celle qui porte encore l'une de ses portes, sinon celle de son rang.
   function sacrificeRing(){
    const x=state().sacrifice;if(!x)return null;
@@ -418,8 +430,9 @@
    let pans=[];try{pans=g.breach217?.districts?.()||[];}catch(error){pans=[];}
    const lost=sacrificeRing()?.rank,fighting=g.phase==='warning'||g.phase==='assault',S=Fallback?.STATES||{};
    return Object.freeze((g.districts.list()||[]).map(d=>{
-    const pan=pans.find(p=>p.rank===d.rank),key=!d.closed?null:d.rank===lost?'lost':pan||fighting&&d.fragileWalls>0?'threatened':'held';
-    return Object.freeze({rank:d.rank,name:d.name,state:key,label:key?S[key]+(key==='lost'?' par choix':''):'hors enceinte',chosen:key==='lost',pan:pan?Object.freeze({side:pan.side,length:pan.length}):null,
+    const pan=pans.find(p=>p.rank===d.rank),s=g.sectors219?.status?.(d.rank),known=s&&['lost','contested','retaken'].includes(s.state)?s:null,
+     key=!d.closed?null:known?known.state:d.rank===lost?'lost':pan||fighting&&d.fragileWalls>0?'threatened':'held';
+    return Object.freeze({rank:d.rank,name:d.name,state:key,label:known&&key?known.label:key?S[key]+(key==='lost'?' par choix':''):'hors enceinte',chosen:known?known.chosen:key==='lost',pan:pan?Object.freeze({side:pan.side,length:pan.length}):null,
      posture:state().active?state().districts[d.rank]:null,text:state().active?postureText(d.rank):'Sans consigne'});
    }));
   }
@@ -533,7 +546,7 @@
    facts:()=>facts(g),quote,setOrder,tick,refresh:()=>refresh(),overview,actions,snapshot:()=>validate(state()),
    districtOrder:rank=>state().districts[rank]??null,districtQuote,setDistrictOrder,postureText,postureHint,districtStates,
    sacrificed:()=>state().sacrifice?Object.freeze({ring:state().sacrifice.ring,wave:state().sacrifice.wave,gates:Object.freeze(state().sacrifice.gates.map(e=>e[0]))}):null,
-   reconquest,isolateQuote,isolate:()=>isolate(false)});
+   reconquest,sacrificeQuote,sacrifice,isolateQuote,isolate:()=>isolate(false)});
   owner.changed?.();
   return true;
  }

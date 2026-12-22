@@ -73,6 +73,12 @@
   const closed=O.SIDES.filter(f=>!open.includes(f));
   return 'Côtés à tenir : '+joined(open.map(f=>O.label(f,sides[f])+' ('+metres(f)+')'))+(closed.length?' ; clos : '+joined(closed.map(f=>SIDE_NAMES[f]+(sides[f]?.cause==='eau'?' (eau)':' (falaise)'))):'')+'.';
  }
+ // Fronts nommés d'après les districts (src/sectors219.js) : la ligne la plus extérieure encore tenue reçoit la vague.
+ function lineSentence(g){
+  const S=g?.sectors219,line=S?.inUse?.()?S.front():null;if(!line)return '';
+  const sides=g.phase==='warning'||g.phase==='assault'?(g.fronts||[]).map(f=>SIDE_NAMES[f]).filter(Boolean):[];
+  return (sides.length?'Front'+(sides.length>1?'s ':' ')+joined(sides)+' : ':'Ligne exposée : ')+line.name.toLowerCase()+(S.lost().length?', '+whole(S.lost().length)+' secteur'+(S.lost().length>1?'s':'')+' à reprendre':'')+'.';
+ }
  function ledForecast(g){try{return g.abominations217?.forecast?.()||null;}catch(error){return null;}}
  function lastNight(g){
   const history=g.citadel?.snapshot?.()?.history;
@@ -89,6 +95,12 @@
    ['Structures perdues',whole(m.buildingsLost)],
    ['Tirs du commandant',whole(m.shots)]
   ];
+ }
+ // Bilan des secteurs de la même nuit, lu chez leur propriétaire.
+ function sectorLines(g,wave){
+  const n=g.sectors219?.night?.();if(!n||n.wave!==wave)return [];
+  const names=ranks=>ranks.map(rank=>root.DeadwallDistricts?.ringName(rank)||'Enceinte '+rank).join(', ')||'aucun';
+  return [['Secteurs perdus',names(n.lost)],['Secteurs repris',names(n.retaken)]];
  }
  function nightSentence(night){
   const m=night.metrics,parts=[whole(m.kills)+' éliminé'+(whole(m.kills)>1?'s':'')];
@@ -123,16 +135,16 @@
    write(sigEffect,effect.extra>0?'Vague '+effect.wave+' : +'+effect.percent+' % d’infectés, soit '+effect.extra+' de plus ('+effect.actual+' au lieu de '+effect.quiet+').':'Vague '+effect.wave+' : aucun infecté supplémentaire pour l’instant ('+effect.actual+').');
    const led=ledSentence(ledForecast(g));write(sigLed,led);sigLed.hidden=!led;
    // Ligne des fronts : créée au premier terrain qui en a ; une carte plate n'en reçoit jamais.
-   const fronts=frontsSentence(C,g);
+   const fronts=[frontsSentence(C,g),lineSentence(g)].filter(Boolean).join(' ');
    if(fronts&&!sigFronts){sigFronts=el('p',undefined,'siege-readout-effect');sigFronts.id='siegeReadoutFronts';if(typeof signature.insertBefore==='function'&&sigList.parentNode===signature)signature.insertBefore(sigFronts,sigList);else signature.appendChild(sigFronts);}
    if(sigFronts){write(sigFronts,fronts);sigFronts.hidden=!fronts;}
    for(const part of sig.parts)write(sigRows.get(part.key),whole(part.value));
    // Le registre des nuits n'est relu qu'au changement de phase : il n'évolue qu'à ce moment.
    if(phase!==g.phase||!primed){phase=g.phase;last=lastNight(g);}
-   const key=last?JSON.stringify(last):'';
+   const lost=last?sectorLines(g,last.wave):[],key=last?JSON.stringify([last,lost]):'';
    if(key!==nightKey){
     nightKey=key;nightList.replaceChildren();
-    if(last){for(const [label,value]of nightLines(C,last))nightList.append(el('dt',label),el('dd',value));}
+    if(last){for(const [label,value]of [...nightLines(C,last),...lost])nightList.append(el('dt',label),el('dd',value));}
    }
    night.classList.toggle('siege-readout-empty',!last);
    write(nightTitle,last?'Vague '+last.wave+' · '+(last.outcome==='secured'?'sécurisée':'cité tombée')+(last.partial?' · relevé partiel':''):'Le premier bilan paraîtra après une sécurisation.');
@@ -148,5 +160,5 @@
   g.siegeReadout=Object.freeze({render,signature:()=>signatureParts(g),effect:()=>hordeEffect(C,g),lastNight:()=>lastNight(g),led:()=>ledSentence(ledForecast(g)),fronts:()=>frontsSentence(C,g)});
   render();return true;
  }
- return Object.freeze({install,signatureParts,hordeEffect,nightSentence,ledSentence,frontsSentence});
+ return Object.freeze({install,signatureParts,hordeEffect,nightSentence,ledSentence,frontsSentence,lineSentence,sectorLines});
 });

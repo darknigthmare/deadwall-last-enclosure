@@ -1719,7 +1719,7 @@
       for (const b of [...this.world.buildings.values()]) {
         if (b.dead) continue; b.fireCooldown=Math.max(0,b.fireCooldown-dt);b.flash=Math.max(0,b.flash-dt);b.underAttack=Math.max(0,b.underAttack-dt);b.corpseLoad=Math.max(0,b.corpseLoad-dt*C.WORKER_RULES.passiveDecayPerSecond*(this.seasons219?.factor('rot')??1));
         if(!b.completed){if(b.work(dt*.075))this.completeBuilding(b);continue;}
-        if(b.def.range&&b.powered&&this.resources.ammo>=(b.def.ammoPerShot||1)&&(!this.citadel||this.citadel.canFire(b.def.ammoPerShot||1))&&b.fireCooldown<=0){const target=this.fireTarget217(b.x,b.y,b.def.range,b.x,b.y-3);if(target){b.turretAngle=Math.atan2(target.y-b.y,target.x-b.x);b.fireCooldown=1/b.def.fireRate;this.resources.ammo-=b.def.ammoPerShot||1;b.flash=.06;this.fireFriendly(b.x,b.y-3,b.turretAngle,b.def.damage*(this.hasResearch('ballistics')?1.12:1),b.def.range,b.type==='heavyTurret'?'#ffc56e':'#ffe4a1');}}
+        if(b.def.range&&b.powered&&this.resources.ammo>=(b.def.ammoPerShot||1)&&!this.sectors219?.out(b)&&(!this.citadel||this.citadel.canFire(b.def.ammoPerShot||1))&&b.fireCooldown<=0){const target=this.fireTarget217(b.x,b.y,b.def.range,b.x,b.y-3);if(target){b.turretAngle=Math.atan2(target.y-b.y,target.x-b.x);b.fireCooldown=1/b.def.fireRate;this.resources.ammo-=b.def.ammoPerShot||1;b.flash=.06;this.fireFriendly(b.x,b.y-3,b.turretAngle,b.def.damage*(this.hasResearch('ballistics')?1.12:1),b.def.range,b.type==='heavyTurret'?'#ffc56e':'#ffe4a1');}}
         if(b.type==='clinic'&&b.powered&&b.health>0&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!b.gridOffline&&Number.isFinite(dt)&&dt>0){
           const r=C.NPC_RULES;
           for(const u of [...this.units,this.player])if(!u.dead&&u.health>0&&!u.regionAbsent&&distSq(u,b)<r.clinicRange*r.clinicRange&&this.workerCanWorkAt(u,b,r.clinicRange)){
@@ -2003,7 +2003,7 @@
         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
         while((this.spawnQueue.length||spawnCount(this.pendingSpawns))&&this.spawnTimer<=0&&this.zombies.length<PERFORMANCE_LIMITS.zombies){this.refillSpawnQueue();this.spawnZombie(this.spawnQueue.pop());this.spawnTimer+=this.world.terrain217?this.spawnGap217():this.wavePlan?.spawnInterval||.3;}
         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
-        if(!this.spawnQueue.length&&!spawnCount(this.pendingSpawns)&&!this.zombies.some(z=>!z.dead)&&!this.vertical175?.hasActiveSiege()){this.phase='aftermath';this.phaseTime=8;this.stats.wavesSurvived++;this.research.insight=Math.min(C.RESEARCH_INSIGHT_MAX,this.research.insight+1+(this.wave%5===0?1:0));this.notify(`Vague ${this.wave} repoussée. Sécurisation du périmètre.`,'good');this.save(false);}
+        if(!this.spawnQueue.length&&!spawnCount(this.pendingSpawns)&&!this.zombies.some(z=>!z.dead&&!this.sectors219?.lingers(z))&&!this.vertical175?.hasActiveSiege()){this.phase='aftermath';this.phaseTime=8;this.stats.wavesSurvived++;this.research.insight=Math.min(C.RESEARCH_INSIGHT_MAX,this.research.insight+1+(this.wave%5===0?1:0));this.notify(`Vague ${this.wave} repoussée. Sécurisation du périmètre.`,'good');this.save(false);}
       }else if(this.phase==='aftermath'&&this.phaseTime<=0){const completed=this.wave;this.wave++;this.phase='calm';this.phaseTime=Math.max(38,84-this.wave*1.15)*this.difficulty.calmTime;add(this.resources,{food:10+completed*1.5,ammo:12+completed*2,scrap:5+completed},this.storage);if(completed%2===0&&!this.cityLaws219?.refuse()&&this.population<this.housing){const core=this.core();this.units.push(new Unit(this.nextId++,'worker',core.x+this.random.range(-40,40),core.y+this.random.range(-40,40)));this.cityLaws219?.arrive(this.units[this.units.length-1],true);this.notify('Des survivants ont rejoint la cité.','good');}if(!this.weather193?.active()&&this.random.chance(.35))this.weatherTarget=this.random.range(.3,1);this.refreshMetrics(true);}
     }
 
@@ -2272,6 +2272,7 @@
         if(this.fieldcraft&&(z.kind!=='charger'||z.charge.stage!=='rush'))dir=this.fieldcraft.steerZombie(z,dir,speed*dt);
         let victim=null,best=34*34;if(!this.player.dead&&!this.player.regionAbsent){const d=distSq(z,this.player);if(d<best&&this.hostileLineClear(z,this.player,false)){best=d;victim=this.player;}}for(const u of this.units){if(u.dead)continue;const d=distSq(z,u);if(d<best&&this.hostileLineClear(z,u,false)){best=d;victim=u;}}
         if(victim){this.endZombieCharge(z);if(z.kind==='shielded')z.facing=Math.atan2(victim.y-z.y,victim.x-z.x);if(z.attackCooldown<=0){z.attackCooldown=1/def.attackRate;const health=victim.health;this.zombieStrike219=z;try{if(victim===this.player)this.damagePlayer(def.damage*this.difficulty.enemyDamage);else this.damageUnit(victim,def.damage*this.difficulty.enemyDamage);}finally{this.zombieStrike219=null;}if(victim.health<health)this.recordActorAction159(z,'attack',1/def.attackRate,{facing:Math.atan2(victim.y-z.y,victim.x-z.x)});}continue;}
+        if(this.sectors219?.lingers(z)){this.endZombieCharge(z);this.sectors219.drift(z,speed*dt);continue;}
         let blocker=this.world.at(z.x+dir.x*look,z.y+dir.y*look);if(T.openGate(blocker))blocker=null;
         if(blocker&&!blocker.dead&&blocker.type!=='core'){
           if(blocker.type==='spikes'&&this.damageZombieBuilding(z,blocker,def.damage*dt*.13)){z.health-=blocker.def.trapDamage*dt;if(z.health<=0){this.killZombie(z,false);continue;}}
@@ -3638,7 +3639,7 @@
   const announce=text=>{notice=text;g.siegeUI?.refresh();return text;};
   function ensure(){if(worldRef!==g.world){worldRef=g.world;engine=new F.Engine(pending||undefined);pending=null;tool=false;jobs.clear();dousing.clear();seenIgnitions=engine.state.stats.ignitions;}return engine;}
   function reconcile(){ensure();engine.reconcile(buildings(),g.units);if(!live(g.player))engine.playerDown();}
-  function mark(){for(const b of g.world.buildings.values())b.siegeOffline=Boolean(engine.fire(b.id));}
+  function mark(){for(const b of g.world.buildings.values())b.siegeOffline=Boolean(engine.fire(b.id)||g.sectors219?.out(b));}
   const freeSlots=()=>Math.min(R.maxCrew,buildings().filter(b=>operational(b)&&b.type==='fireStation'&&b.powered&&!engine.fire(b.id)).length*R.crewPerStation);
   function isDetached(id){const t=g.territories?.snapshot();return Boolean(t&&(t.withdrawing.includes(id)||Object.values(t.sectors).some(s=>s.workerId===id)));}
   function service(u,b){

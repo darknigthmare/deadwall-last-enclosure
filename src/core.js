@@ -4111,6 +4111,16 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
     cost:Object.freeze({scrap:12,wood:4}),danger:20}),
    lure:Object.freeze({reach:350,range:9000,stop:900,ahead:120,pull:.6}),
    night:Object.freeze({notice:45,dark:.45,cold:3.5,glow:90,glowBlack:150,every:10,halt:14,sleep:40,health:15,offers:4,range:3000})});
+  // Secteurs (GAME_BIBLE §8.3, src/sectors219.js), nouvelles campagnes seulement. Un secteur est la zone d'un district.
+  // `loss` : perdu quand `infected` infectés au moins, plus nombreux que les défenseurs présents, y tiennent `seconds` secondes.
+  // `sacrifice` : ordonné à partir de `startAge` (indice de CITY_TIERS). Pour les deux : `saved`, part des stocks du secteur
+  // gardée ; `morale`, points perdus ; `decay`, part de l'intégrité perdue par seconde ; `floor`, plancher d'intégrité, au-dessus
+  // du seuil des murs fragiles pour qu'une ruine ne devienne pas un pan menacé. Chaque valeur du sacrifice est plus douce.
+  // `linger` : un infecté sur `every` stagne dans un secteur perdu, `stay` au plus, et va sur qui passe à `wake` pixels.
+  C.Sectors219Rules=Object.freeze({version:1,
+   loss:Object.freeze({infected:6,seconds:8,saved:0,morale:8,decay:.0015,floor:.35}),
+   sacrifice:Object.freeze({startAge:8,saved:.7,morale:3,decay:.00075,floor:.5}),
+   linger:Object.freeze({every:3,stay:16,wake:220})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),
