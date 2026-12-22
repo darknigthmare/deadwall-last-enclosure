@@ -26,9 +26,9 @@ test('banc 217 : quatre vagues sur 17117, indicateurs dans des bornes raisonnabl
   assert.equal(report.records.length, WAVES);
   for (const r of report.records) {
     assert.equal(r.outcome, 'repoussée', 'vague ' + r.wave);
-    // Durées de phase : le calme du moteur, 10 s d'alerte, un assaut réel, 8 s de sécurisation.
+    // Durées de phase : le calme du moteur, 10 s d'alerte et le préavis gagné (marée 219, plafonné), un assaut réel, 8 s de sécurisation.
     assert.ok(r.phases.calm >= 38 && r.phases.calm <= 260, 'calme ' + r.phases.calm);
-    assert.ok(Math.abs(r.phases.warning - 10) < .1 && Math.abs(r.phases.aftermath - 8) < .1);
+    assert.ok(r.phases.warning > 9.9 && r.phases.warning < 10.1 + C.Tide219Rules.cap && Math.abs(r.phases.aftermath - 8) < .1, 'alerte ' + r.phases.warning + ', sécurisation ' + r.phases.aftermath);
     assert.ok(r.phases.assault > 0 && r.phases.assault < 900, 'assaut ' + r.phases.assault);
     // Début de campagne : pas de maladie, pas de pénurie d'eau, moral haut, la cité vit.
     assert.ok(!r.sickness || r.sickness.stageMax < 2, 'pas de maladie dès la vague ' + r.wave);
@@ -43,6 +43,7 @@ test('banc 217 : quatre vagues sur 17117, indicateurs dans des bornes raisonnabl
     assert.equal(r.led, null, 'aucune vague menée avant la vague 12');
     assert.equal(r.siege, null, 'aucune abomination du siège avant la vague 14');
   }
+  assert.ok(Math.abs(report.records[0].phases.warning - 10) < .1, 'première alerte : rien n’a encore été gagné');
   // La difficulté monte par le nombre : chaque vague annonce plus d'infectés que la précédente.
   for (let i = 1; i < WAVES; i++) assert.ok(report.records[i].plan.total > report.records[i - 1].plan.total);
   // Pas de rupture à chaque vague.
