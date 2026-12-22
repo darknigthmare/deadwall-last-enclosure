@@ -1,7 +1,7 @@
 # 1.74.0 — Récupérateurs et eau de service
 
 - Voisins : La Colonne, La Fonderie, Les Bateliers et Les Enfants du Préau rejoignent Rouleurs et Relais. Chaque campagne en réunit quatre à six selon sa graine. Fiche « Voisins », carte de situation, repères sur l'atlas et en région. Les anciennes campagnes peuvent les accueillir depuis le dépôt, sans perdre leurs relations.
-- Registre : variante du chapitre VI quand les enfants sont accueillis (texte provisoire).
+- Registre : variante du chapitre VI quand les enfants sont accueillis.
 - **Secteurs perdus et repris** (nouvelles campagnes) : un district envahi s'arrête, ne loge ni ne stocke plus et se dégrade lentement, sans disparaître. Quelques infectés y restent jusqu'à la reconquête : isoler, nettoyer, rétablir.
 - **Sacrifice ordonné** à partir de l'âge 9 : abandonner un district à temps sauve 70 % de ses stocks et toute sa réserve.
 - Le carnet affiche l'état de chaque district et le bilan de la nuit, désormais sauvegardé. Brèches et fronts nomment l'enceinte touchée.

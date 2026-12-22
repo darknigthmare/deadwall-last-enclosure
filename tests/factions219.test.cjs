@@ -151,7 +151,7 @@ test('voisins : le Préau demande à entrer, occupe des lits, mange, compte au R
   g.resources.food=2;at(g,12);assert.ok(Math.abs(g.morale-50)<.1);assert.equal(count(notes,'Ils n’ont rien demandé'),1);
   const state=saved(g);edit(g,()=>{});assert.deepEqual(saved(g),state);
   g.updateNarrative();assert.ok(g.narrative.chapters.includes('othersSheltered'));
-  const chapter=N.CHAPTERS.find(c=>c.id==='othersSheltered');assert.equal(chapter.provisoire,true);assert.doesNotMatch(chapter.text,/arme|garde|fusil/);
+  const chapter=N.CHAPTERS.find(c=>c.id==='othersSheltered');assert.equal(Object.hasOwn(chapter,'provisoire'),false);assert.doesNotMatch(chapter.text,/arme|garde|fusil/);
   assert.equal(N.chaptersFor({...N.create(),chapters:['departure','othersSheltered']},{faction:'rallied'}).length,0,'une seule version du chapitre VI');
 });
 
