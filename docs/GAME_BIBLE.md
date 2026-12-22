@@ -1369,7 +1369,7 @@ d'expédition ne sont plus proposées avant.
 
 « Les routes » ont leur fiche, « Routes et véhicules », ouverte depuis la carte de la deuxième échelle.
 
-Restent à faire : le besoin « route coupée », une durée de trajet.
+Le besoin « route coupée » et la durée de trajet sont livrés (« Territoires et routes »).
 
 ### 7.10 Météo, élevage, cueillette **[LIVRÉ]**
 
@@ -2276,10 +2276,9 @@ prenable est surtout de la ferraille (44 à 99 unités par lieu), les
 ressources rares étant souvent sous clé. 16 unités pour 2 carburant et 2
 nourriture restent sans doute généreux.
 
-Restent à faire : rangs Relais → Poste → Avant-poste et chantier sur place,
-chute et réinfestation, signature locale, états de route, « une bonne route
-sert aussi l'ennemi », rappel du Commandant par les routes gardées,
-fourgons des territoires, entretien des véhicules.
+Livrés depuis : rangs et chantier sur place, chute et réinfestation, états de
+route, routes suivies par l'ennemi, rappel par les routes gardées, fourgons des
+territoires, entretien des véhicules (ci-dessous et chapitre des avant-postes).
 
 #### Troisième tranche livrée **[LIVRÉ]** : rangs, chute, signature, retour
 
@@ -2317,7 +2316,9 @@ Nouvelles campagnes seulement (`src/roads219.js`, valeurs dans `C.Roads219Rules`
 
 Réserves : jamais joué en partie réelle. L'usure ne ralentit pas dans D-17.
 
-Restent à faire : fourgons des territoires sur les routes gardées, remorquage, bruit selon le moteur, garage de cité.
+**Territoires et routes [LIVRÉ]** (`src/roads219.js`, `src/outposts217.js`). Un territoire vaut ce que vaut sa route. Le lot d'un avant-poste quitte le lieu et roule vers D-17 pendant un temps qui suit la distance, l'état de la route et la saison ; ce qui part est ce qui arrive ou ce qui est perdu. Une horde proche en prend une part, moindre si la route est gardée ; une Traîne-épave l'arrête. Une route coupée se dit : le carnet nomme le tronçon et ce qui le rouvre. Un véhicule en panne se fait remorquer depuis D-17, plus cher et plus lentement qu'un retour au volant. Le moteur attire selon le véhicule et l'allure. Le Commandant rappelé gagne du temps sur les routes gardées, sans jamais être déplacé. Campagnes neuves seulement.
+
+Reste à faire : garage de cité.
 
 ### 7.15 La cité autonome **[DÉCISION]**
 
@@ -2423,7 +2424,7 @@ Conséquences à connaître :
 
 Livrés depuis, dans ce chapitre : radio et portée, consignes d'absence,
 estimation au départ, bandes errantes sous condition d'équité, dernier carré.
-Reste à faire : rappel par les routes gardées.
+Le rappel par les routes gardées aussi (« Territoires et routes »).
 
 **Radio et consignes, première tranche [LIVRÉ]**
 (`src/city-radio217.js`, valeur dans `C.CityRadio217Rules`, test
