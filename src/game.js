@@ -1999,9 +1999,11 @@
       else if(this.phase==='warning'&&this.phaseTime<=0){this.phase='assault';this.phaseTime=0;this.startAssault();this.notify('ASSAUT : toutes les unités aux remparts !','danger');}
       else if(this.phase==='assault'){
         this.spawnTimer-=dt;
+        // Masses agrégées (src/horde-mass219.js) : au plafond, les arrivées rejoignent une masse sur la carte.
+        const massed=this.hordeMass219?.step(dt);if(this.gameOver)return;
         // Capacity delays arrivals; it must not bank a burst of overdue spawns.
         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
-        while((this.spawnQueue.length||spawnCount(this.pendingSpawns))&&this.spawnTimer<=0&&this.zombies.length<PERFORMANCE_LIMITS.zombies){this.refillSpawnQueue();this.spawnZombie(this.spawnQueue.pop());this.spawnTimer+=this.world.terrain217?this.spawnGap217():this.wavePlan?.spawnInterval||.3;}
+        while(!massed&&(this.spawnQueue.length||spawnCount(this.pendingSpawns))&&this.spawnTimer<=0&&this.zombies.length<PERFORMANCE_LIMITS.zombies){this.refillSpawnQueue();this.spawnZombie(this.spawnQueue.pop());this.spawnTimer+=this.world.terrain217?this.spawnGap217():this.wavePlan?.spawnInterval||.3;}
         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
         if(!this.spawnQueue.length&&!spawnCount(this.pendingSpawns)&&!this.zombies.some(z=>!z.dead&&!this.sectors219?.lingers(z))&&!this.vertical175?.hasActiveSiege()){this.phase='aftermath';this.phaseTime=8;this.stats.wavesSurvived++;this.research.insight=Math.min(C.RESEARCH_INSIGHT_MAX,this.research.insight+1+(this.wave%5===0?1:0));this.notify(`Vague ${this.wave} repoussée. Sécurisation du périmètre.`,'good');this.save(false);}
       }else if(this.phase==='aftermath'&&this.phaseTime<=0){const completed=this.wave;this.wave++;this.phase='calm';this.phaseTime=Math.max(38,84-this.wave*1.15)*this.difficulty.calmTime;add(this.resources,{food:10+completed*1.5,ammo:12+completed*2,scrap:5+completed},this.storage);if(completed%2===0&&!this.lastStand219?.stand()&&!this.cityLaws219?.refuse()&&this.population<this.housing){const core=this.core();this.units.push(new Unit(this.nextId++,'worker',core.x+this.random.range(-40,40),core.y+this.random.range(-40,40)));this.cityLaws219?.arrive(this.units[this.units.length-1],true);this.notify('Des survivants ont rejoint la cité.','good');}if(!this.weather193?.active()&&this.random.chance(.35))this.weatherTarget=this.random.range(.3,1);this.refreshMetrics(true);}
@@ -2010,6 +2012,7 @@
     prepareWave() {
       this.wavePlan=wavePlan(this.wave,this.difficulty,this.signature,this.balance217?.curve());
       if(this.seasons219)this.wavePlan=this.seasons219.wavePlan(this.wavePlan);
+      if(this.hordeMass219)this.wavePlan=this.hordeMass219.wavePlan(this.wavePlan);
       if(this.world.terrain217?.sides)return this.prepareFronts217();
       const dirs=['north','east','south','west'];this.random.shuffle(dirs);this.fronts=dirs.slice(0,this.wavePlan.fronts);
     }
@@ -2103,6 +2106,7 @@
     }
     spawnZombie(kind) {
       if(!Object.hasOwn(ENEMIES,kind))return false;
+      const rank=this.hordeMass219?.landing();if(rank){this.zombies.push(new Zombie(this.nextId++,kind,rank.x,rank.y,this.difficulty,this.wave,this.local));return true;}
       if(this.world.terrain217?.sides)return this.spawnZombie217(kind);
       const front=this.random.pick(this.fronts.length?this.fronts:['north']),margin=18;let x,y;
       if(front==='north'){x=this.random.range(80,this.local.size-80);y=margin;}else if(front==='south'){x=this.random.range(80,this.local.size-80);y=this.local.size-margin;}else if(front==='east'){x=this.local.size-margin;y=this.random.range(80,this.local.size-80);}else{x=margin;y=this.random.range(80,this.local.size-80);}
@@ -2301,6 +2305,7 @@
           if(distance>=def.explosive)continue;
           z.health-=120*(1-distance/def.explosive);if(z.health<=0)this.killZombie(z,false);
         }
+        this.hordeMass219?.blast(b.x,b.y,def.explosive,120);
         for(const other of [...this.world.buildings.values()])if(other!==b&&dist(other,b)<def.explosive)this.damageBuilding(other,45*(1-dist(other,b)/def.explosive));
       }
       if(b===this.selectedBuilding)this.selectBuilding(null);if(def.id==='core'){this.triggerGameOver();return;}this.notify(`${def.name} détruit — le secteur est ouvert !`,'danger');this.refreshMetrics(true);}
@@ -2316,7 +2321,7 @@
     }
 
     rebuildBuckets(){this.buckets.clear();for(const z of this.zombies){if(z.dead)continue;const bx=Math.floor(z.x/this.bucketSize),by=Math.floor(z.y/this.bucketSize),key=bx+by*1000;if(!this.buckets.has(key))this.buckets.set(key,[]);this.buckets.get(key).push(z);}}
-    nearbyZombies(x,y,range){const sight=SIGHT217?.game===this?SIGHT217:null,out=[],minX=Math.floor((x-range)/this.bucketSize),maxX=Math.floor((x+range)/this.bucketSize),minY=Math.floor((y-range)/this.bucketSize),maxY=Math.floor((y+range)/this.bucketSize),r2=range*range;for(let by=minY;by<=maxY;by++)for(let bx=minX;bx<=maxX;bx++){const bucket=this.buckets.get(bx+by*1000);if(bucket)for(const z of bucket)if(!z.dead&&(z.x-x)**2+(z.y-y)**2<=r2&&(!sight||this.world.sightClear217(sight,z,sight.level)))out.push(z);}return out;}
+    nearbyZombies(x,y,range){const sight=SIGHT217?.game===this?SIGHT217:null,out=[],minX=Math.floor((x-range)/this.bucketSize),maxX=Math.floor((x+range)/this.bucketSize),minY=Math.floor((y-range)/this.bucketSize),maxY=Math.floor((y+range)/this.bucketSize),r2=range*range;for(let by=minY;by<=maxY;by++)for(let bx=minX;bx<=maxX;bx++){const bucket=this.buckets.get(bx+by*1000);if(bucket)for(const z of bucket)if(!z.dead&&(z.x-x)**2+(z.y-y)**2<=r2&&(!sight||this.world.sightClear217(sight,z,sight.level)))out.push(z);}for(const z of this.hordeMass219?.near(x,y,range)||[])if(!sight||this.world.sightClear217(sight,z,sight.level))out.push(z);return out;}
     // O6c (D-O1) : cible d'un tireur ami (tourelle, fusilier, visée tactile, caisson local) par le choix existant
     // (`nightwatch`, arcs de tir, plus proche) ; sur un terrain, un infecté que la falaise cache depuis le palier de la
     // bouche (`sx`, `sy`) n'est pas candidat : aucune munition sur un tir arrêté. Carte plate : appel inchangé.

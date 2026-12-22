@@ -308,7 +308,7 @@ function install(g){
    let target=null,distance=Infinity;
    for(const z of g.nearbyZombies(b.x,b.y,range)){
     if(recipe.targetKinds&&!recipe.targetKinds.includes(z.kind))continue;
-    if(!live(z)||recipe.holdSeconds&&(z.stagger>0||m.caught.some(c=>c.id===z.id)))continue;
+    if(!live(z)||recipe.holdSeconds&&(z.mass219||z.stagger>0||m.caught.some(c=>c.id===z.id)))continue;
     const point={x:Math.max(b.left,Math.min(b.right,z.x)),y:Math.max(b.top,Math.min(b.bottom,z.y))},near=Math.hypot(z.x-point.x,z.y-point.y);
     if(near>z.radius+R.mechanismContactReach||near>=distance||!mechanismLineClear(z,point,b))continue;
     target=z;distance=near;

@@ -32,7 +32,7 @@
   const wave=Math.max(1,Math.floor(Number(g.wave)||1)),difficulty=g.difficulty||C.DIFFICULTIES.standard;
   // Courbe de la campagne (src/balance217.js) ; absente, le moteur applique la courbe héritée.
   const curve=g.balance217?.curve?.()||null;
-  const total=signature=>{const plan=C.wavePlan(wave,difficulty,signature,curve);return(g.seasons219?.wavePlan?.(plan)??plan).total;};
+  const total=signature=>{const plan=C.wavePlan(wave,difficulty,signature,curve);const season=g.seasons219?.wavePlan?.(plan)??plan;return(g.hordeMass219?.wavePlan?.(season)??season).total;};
   const quiet=total(0),actual=total(Number(g.signature)||0);
   return Object.freeze({wave,quiet,actual,extra:Math.max(0,actual-quiet),percent:quiet>0?Math.max(0,Math.round((actual/quiet-1)*100)):0});
  }

@@ -183,13 +183,15 @@
    // Masses au-delà du rayon : comptes par carreau, sans position individuelle.
    const cells=new Map(),shown=new Set(z.map(x=>x[0]));
    for(const q of zombies){if(shown.has(q.id))continue;const key=Math.floor(q.x/F.massCell)+':'+Math.floor(q.y/F.massCell);const c=cells.get(key)||{n:0,x:0,y:0};c.n++;c.x+=q.x;c.y+=q.y;cells.set(key,c);}
+   // Masses agrégées du siège (src/horde-mass219.js) : un compte de plus chacune.
+   for(const m of g.hordeMass219?.masses()||[])cells.set('masse:'+m.front,{n:m.count,x:m.x*m.count,y:m.y*m.count});
    const masses=[...cells.values()].sort((a,b)=>b.n-a.n||a.x-b.x).slice(0,F.maxMasses).map(c=>[round(c.x/c.n),round(c.y/c.n),c.n]);
    const shots=[];for(const p of g.projectiles||[]){if(p.dead||shots.length>=F.maxShots)continue;if(Math.hypot(p.x-av.x,p.y-av.y)<=F.radius)shots.push([round(p.x),round(p.y),round(p.vx/10),round(p.vy/10)]);}
    const mates=[...avatars.values()].filter(o=>o!==av).map(o=>[o.seat,o.name,round(o.x),round(o.y),+o.facing.toFixed(2),o.dead?1:0]);
    const p=g.player;
    let districts=[];try{districts=(g.districts?.list?.()||[]).slice(0,S.RULES.view.maxDistricts).map(d=>['ring:'+d.rank,String(d.name).slice(0,32),d.closed?1:0,d.infected?1:0]);}catch(error){districts=[];}
    const view={v:V2?2:1,wave:base.wave,phase:base.phase,phaseTime:base.phaseTime,night:+(1-(g.daylight?.()??1)).toFixed(2),size:g.local?.size||0,radius:base.radius,
-    ammo:Math.floor(Number(g.resources.ammo)||0),hidden:zombies.length-z.length,types,kinds,b,z,masses,shots,mates,
+    ammo:Math.floor(Number(g.resources.ammo)||0),hidden:zombies.length-z.length+(g.hordeMass219?.massed()||0),types,kinds,b,z,masses,shots,mates,
     host:{x:round(p.x),y:round(p.y),a:+(p.facing||0).toFixed(2),away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0,...waits()},
     self:{x:+av.x.toFixed(1),y:+av.y.toFixed(1),a:+av.facing.toFixed(2),hp:round(av.health),max:av.maxHealth,dead:av.dead?1:0,respawn:+av.respawn.toFixed(1),mag:av.carry.ammo,reload:+av.reload.toFixed(1),district:av.district,speed:A.speed},
     pings:pings.filter(q=>g.elapsed-q.at<F.pingSeconds).map(q=>[q.seat,round(q.x),round(q.y),+(g.elapsed-q.at).toFixed(1)]),districts};

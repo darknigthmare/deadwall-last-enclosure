@@ -4203,6 +4203,14 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    low:Object.freeze({defenders:2,ammo:40,food:15}),
    roam:Object.freeze({startAge:4,waves:1,distance:1100,slow:2}),death:Object.freeze({morale:25}),
    estimate:Object.freeze({hit:.5,fight:60,calm:60,waves:5})});
+  // Masses agrégées (GAME_BIBLE §8.6, src/horde-mass219.js), nouvelles campagnes seulement. Non éprouvé en partie réelle.
+  // Emprise : `area` m² par corps, `aspect` largeur sur profondeur, `width` m au plus. Marche à `speed` m/s, s'arrête à `standoff` m
+  // d'un ouvrage et à `core` m du centre de la carte. `spill` : secondes entre deux infectés déversés. `push` : dégâts par seconde
+  // sur chaque ouvrage au contact, pleins à `ranks` rangs de profondeur. `grip` : assaillants sur chaque personne atteinte, coups
+  // d'Errant. `blast` : corps touchés au plus par une explosion. `surge` : au-delà de `over` contacts, plafond des infectés
+  // détaillés, la vague gagne `share` de ce qui dépasse, `most` au plus ; en deçà, effectif inchangé.
+  C.HordeMass219Rules=Object.freeze({version:1,area:.4,aspect:2.5,width:40,speed:1,standoff:1,core:12,spill:.05,push:6,ranks:20,grip:3,blast:24,
+   surge:Object.freeze({over:720,share:.5,most:1500})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

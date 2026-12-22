@@ -161,7 +161,7 @@
    ref=g.zombies.find(z=>z.id===l.id)||null;return ref;
   }
   // Estimation avant l'alerte : le plan que le moteur calculerait maintenant.
-  const planNow=()=>{const plan=C.wavePlan(g.wave,g.difficulty||C.DIFFICULTIES.standard,Number(g.signature)||0,g.balance217?.curve?.()||null);return g.seasons219?.wavePlan(plan)??plan;};
+  const planNow=()=>{const plan=C.wavePlan(g.wave,g.difficulty||C.DIFFICULTIES.standard,Number(g.signature)||0,g.balance217?.curve?.()||null);const season=g.seasons219?.wavePlan(plan)??plan;return g.hordeMass219?.wavePlan(season)??season;};
   const estimate=()=>planNow().total;
   const say=(message,tone)=>g.notify?.(message,tone);
   const escort=()=>state.escort&&current()&&state.escort.wave===g.wave?state.escort:null;
