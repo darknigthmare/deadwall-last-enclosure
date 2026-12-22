@@ -342,11 +342,7 @@ d'avant » et **quatre entretiens**, soit seize textes
   passée ne compte jamais comme Épreuve.
 - Test `tests/companion-arcs217.test.cjs`.
 
-Écarts : l'Épreuve n'est pas liée au secteur du compagnon, car aucune
-affectation de compagnon à un secteur n'existe ; l'étape Choix pose sa
-question sans offrir encore la décision (district confié ou non). Le jeu
-limite à deux compagnons à la fois : une campagne voit deux arcs en même
-temps.
+Écart d'origine, levé par la troisième tranche ci-dessous : l'Épreuve n'était liée à aucun secteur et le Choix n'offrait pas de décision. Le jeu limite à deux compagnons à la fois : une campagne voit deux arcs en même temps.
 
 **Deuxième tranche livrée [LIVRÉ]**, nouvelles campagnes seulement
 
@@ -360,9 +356,16 @@ Blessures, marques, convalescence et mort (`src/companion-wounds219.js`, `C.Comp
 - Les marques appartiennent à la campagne : la relève du Commandant ne les efface pas.
 - Une campagne antérieure garde des compagnons qui ne sont jamais blessés.
 
-Écarts : aucun compagnon n'est posté dans la cité, donc aucune chute pendant un assaut ni dépouille de compagnon dans les murs tant que l'affectation à un district n'existe pas (§8.2) ; « son district change de responsable » attend la même tranche. L'écran d'affectation ne montre pas encore la raison d'un refus, qui arrive par notification.
+Écart : l'écran d'affectation ne montre pas encore la raison d'un refus, qui arrive par notification.
 
-Restent à faire : la décision du Choix avec les districts ; l'Épreuve liée au secteur ; les chapitres V à VII.
+**Troisième tranche livrée [LIVRÉ]**, nouvelles campagnes seulement
+
+- **Choix** : à l'âge 6, un compagnon portant deux marques propose une fois de rester veiller un secteur. Le Commandant le lui confie ou le garde ; la réponse est définitive. Huit répliques provisoires.
+- **Veille** : un seul veilleur par côté. À priorité égale, les ingénieurs servent ce côté d'abord. Il peut changer de secteur ou quitter la veille.
+- **Épreuve** : pour un compagnon en poste, elle s'ouvre quand son propre district ou secteur subit une brèche ou une perte.
+- Un compagnon en poste ne part pas en sortie. Il peut tomber dans la cité et, s'il meurt, y laisser une dépouille.
+
+Restent à faire : textes définitifs ; chapitres V à VII.
 
 ### 2.8 Vocabulaire canonique **[PROPOSITION]**
 
@@ -2412,6 +2415,8 @@ cessent de produire jusqu'à la fin de l'assaut, les portes peuvent être
 closes au retour, et les sections restent groupées au centre après la
 levée. À valider côté récit : Sami V. est-il bien vivant à D-17 ?
 
+La consigne d'un district s'affiche avec son responsable, sa garnison et sa réserve (§8.2). Elle s'applique même si le poste est vacant.
+
 Restent à faire : consignes par district et « sacrifier un secteur », rappel par les routes
 gardées, estimation honnête au départ, dernier carré.
 
@@ -2530,10 +2535,20 @@ périmètre réellement fermé.
   sauvegardé. Le seuil de mur fragile est celui du relevé de champ de
   bataille.
 
-Restent à faire : responsable, garnison affectée, stocks propres et
-priorité ; ordres *tenir / évacuer / sacrifier* ; repli des unités vers une
-enceinte plutôt que vers le centre ; état des secteurs (§8.3) par district ;
-révélation à l'âge 6 (la section est visible dès maintenant).
+#### Deuxième tranche livrée **[LIVRÉ]** : districts commandés, nouvelles campagnes seulement
+
+À partir de l'âge 6 (`src/district-command219.js`, `C.DistrictCommand219Rules`, test `tests/district-command219.test.cjs`).
+
+- **Responsable** : un compagnon ou une figure nommée, un seul poste par personne. Mort ou inapte, il laisse le poste vacant, annoncé une fois. Un district est *commandé* s'il a un responsable et une enceinte réellement fermée.
+- **Garnison** : une section existante tient un point près d'une porte, sans poursuite. Elle suit les ordres de repli et regagne son district au calme, repli levé. Un ralliement du Commandant la reprend.
+- **Réserve** : des lots de bois, ferraille et pierre pris au dépôt, qui ne servent qu'aux réparations du district par les ingénieurs. Au calme, le dépôt recomplète une réserve entamée. Rendue au dépôt dans la limite du stockage ; rien n'est créé ni perdu.
+- **Priorité** : basse, normale ou haute. Ordre des ingénieurs, après la priorité donnée à la structure, et du ravitaillement.
+- **Contrepartie** : signature par district commandé, stocks immobilisés, compagnons retirés des sorties.
+- Un compagnon en poste est blessé gravement si son côté est perdu.
+
+Limites : les postes suivent le rang de l'enceinte. Si l'intérieure cède, la suivante devient le rang 1 ; le rang laissé vide est suspendu, sans perte. Une enceinte ouverte rend sa réserve inutilisable jusqu'à sa refermeture. Jamais joué en conditions réelles.
+
+Restent à faire : effet de *évacuer* et *sacrifier* sur les réserves (§8.3) ; repli vers une enceinte plutôt que vers le centre.
 
 ### 8.3 Sacrifice et reconquête **[DÉCISION]**
 
@@ -2756,8 +2771,24 @@ Règles propres aux lois dures :
   probablement trop doux.
 - Aucune de ces valeurs n'a été éprouvée par une campagne humaine.
 
-Restent à faire : conscription, quarantaine des arrivants, les lois dures et
-leurs visages, le lien avec les Éteints.
+#### Deuxième tranche livrée **[LIVRÉ]**, nouvelles campagnes seulement
+
+Six lois de plus (`src/city-laws219.js`, valeurs dans `C.CityLaws219Rules`, test `tests/city-laws219.test.cjs`). Même âge, même délai de 60 s, même gel de l'alerte à la fin de l'assaut ; le plafond compte ensemble les neuf lois.
+
+| Loi | Effet | Prix |
+|---|---|---|
+| Conscription | De l'alerte à la fin de l'assaut, les ouvriers sans affectation tirent au point de ralliement | Production et chantiers d'ouvrier arrêtés ; des civils meurent en première ligne |
+| Quarantaine des arrivants | Tout arrivant est isolé 2 min ; mort à l'isolement, il ne se relève pas | Accueil retardé, un logement vide de plus par isolé |
+| Portes closes | Personne n'entre, recrues comprises | Croissance arrêtée ; à chaque venue, 2 à 5 refoulés s'ajoutent à la horde suivante |
+| Expulsion des mordus | Aucun corps ne reste dans les murs | Après l'assaut, tout blessé d'un infecté est chassé ; moral −6 par expulsé ; une fois sur deux, les secouristes refusent de soigner 2 min |
+| Justice expéditive | Un barrage des Rouleurs sur deux est prévenu | Rouleurs hostiles pour de bon ; trois exécutés rejoignent la horde ; un compagnon de l'équipe cesse de sortir |
+| Garde des morts | Un corps veillé ne se relève pas | Deux habitants immobilisés 90 s par mort |
+
+- « Mordu » veut dire blessé par un infecté : aucune contagion (§2.4), l'étiquette tombe avec la guérison. Dès l'âge des lois, un réfugié sur deux arrive mordu et meurt en 90 s sans soins complets.
+- Abroger ne rend rien : la fiche garde le compte de ce qui a été payé.
+- Cinq visages, textes **provisoires**.
+
+Réserves : aucune campagne humaine. La quarantaine et les refoulés pèsent peu, faute de réfugiés nombreux. Restent à faire : extinction des feux (§11.3), travail forcé des ralliés, visages définitifs.
 
 Les lois prolongent les quatre crises existantes : une crise est un choix
 ponctuel, une loi est un choix durable. Révélées à l'âge 8.

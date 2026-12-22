@@ -638,3 +638,27 @@ Eau de cité, suite (`C.CityWater219Rules`, nouvelles campagnes) : `care.perSeco
 - `C.SitePrizes219Rules` : `every` 4 (9 à 12 trouvailles par région sur quatre graines) ; plan `refund` 0,2 ; pièce `discount` 0,25, `max` 4 ; recrue `medic` ou `engineer` ; cinq machines, `ahead` 2 (deux âges d'avance au plus).
 - `C.Singular219Rules` : 3 à 5 lieux, `homeClearance` 3 000 m, `spacing` 4 000 m, `spot` 600 m, `reach` 12 m ; moral ±2 à ±4, lot de 8 à 12 unités.
 Risques : recrue sans atelier ; −15 % de gisement cumulé avec la cadence −15 %.
+
+**Districts commandés — `C.DistrictCommand219Rules` (nouvelles campagnes)**
+| Valeur | Réglage |
+|---|---|
+| `startAge` | 5 (âge 6) |
+| `slots` | 8 districts au plus |
+| `signature` | +30 par district commandé |
+| `reserve.lot` / `cap` | 50 / 300 par matériau et par district |
+| `reserve.seconds` / `keep` | un passage toutes les 20 s au calme / 100 gardés au dépôt |
+| `stationTiles` | 5 cases au plus entre une garnison et sa porte |
+| `choice.marks` | 2 marques |
+| `reach` | 100 px autour du dépôt |
+
+Repères calculés (difficulté standard) : +30 de signature = 499 → 512 contacts à la vague 15 (signature 300) ; 1 156 → 1 167 à la vague 25 (signature 500). Valeurs non éprouvées en partie réelle.
+
+**Lois dures (`C.CityLaws219Rules`), non éprouvées en partie réelle**
+- `conscription` : portée 240, 14 dégâts toutes les 0,6 s (fusilier : 31 toutes les 0,24 s), une munition par coup.
+- `arrivals` : 50 % de réfugiés mordus, santé 50 %, 90 s pour les soigner.
+- `quarantine` : 120 s, 1 logement vide par isolé. Doit rester plus longue que `arrivals.seconds`.
+- `closedGates` : 2 à 5 refoulés par venue, un marcheur chacun à la vague suivante ; jamais de points de vie en plus.
+- `expulsion` : moral −6 par expulsé ; refus 50 %, soins arrêtés 120 s.
+- `justice` : 1 barrage prévenu sur 2, 3 exécutés à chaque fois.
+- `deathWatch` : 2 veilleurs, 90 s.
+- Leviers si trop doux : `bittenShare`, `closedGates.max`. Si trop dur : `expulsion.morale`, `deathWatch.seconds`.
