@@ -147,10 +147,13 @@
    g.refreshMetrics?.(true);
   }
   // Chaque corps non réglé réclame des veilleurs : les ouvriers libres les plus proches, sinon d'autres habitants.
+  const spare=u=>live(u)&&!u.regionAbsent&&!assigned(u)&&!held(u)&&u.kind!=='medic';
+  // Vrai si un corps posé maintenant ne se relèvera pas : l'avis ordinaire des dépouilles se tait.
+  const settles=()=>inForce('expulsion')||inForce('deathWatch')&&g.units.some(spare);
   function watchBodies(){
    for(const r of g.unitRemains218?.remains?.()||[]){
     if(r.settled)continue;
-    const far=u=>(u.x-r.x)**2+(u.y-r.y)**2,crew=g.units.filter(u=>live(u)&&!u.regionAbsent&&!assigned(u)&&!held(u)&&u.kind!=='medic')
+    const far=u=>(u.x-r.x)**2+(u.y-r.y)**2,crew=g.units.filter(spare)
      .sort((a,b)=>(a.kind!=='worker')-(b.kind!=='worker')||far(a)-far(b)||a.id-b.id).slice(0,R.deathWatch.watchers);
     if(!crew.length)return;
     g.unitRemains218.settle(r.id);count('watched');face('deathWatch');
@@ -275,7 +278,7 @@
     description:'Effet : '+TERMS[id].effect+'. Prix : '+TERMS[id].price+'.',disabled:!q.ok,reason:q.reason||'Effet dans '+C.formatTime(L.delaySeconds)+', hors assaut.',run:()=>change(id)};});
   }
   const api=Object.freeze({CLOSED,active,open,inForce,engaged:()=>engaged(state),quote,change,closed,arrive,refuse,execute,feud:()=>state.feud,objector:()=>state.objector,
-   halted:armed,steer,bitten:id=>state.bitten.some(b=>b.id===id),held:id=>state.held.find(h=>h.id===id)?.why||null,outside:()=>state.outside,tick,overview,actions,snapshot:()=>validate(state)});
+   halted:armed,settles,steer,bitten:id=>state.bitten.some(b=>b.id===id),held:id=>state.held.find(h=>h.id===id)?.why||null,outside:()=>state.outside,tick,overview,actions,snapshot:()=>validate(state)});
   g.cityLaws219=api;
   g.expansions.register({id:'cityLaws219',title:'Lois dures',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);},reset:()=>{state=fresh();}});
   return api;

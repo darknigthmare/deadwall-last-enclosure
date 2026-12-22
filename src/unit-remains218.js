@@ -83,7 +83,7 @@
    // Au-delà du plafond, la cité ramasse le corps le plus ancien avant qu'il ne soit tranché : il ne se relèvera pas.
    while(state.remains.length>R.maxRemains){state.remains.shift();state.collected=Math.min(MAX_COUNT,state.collected+1);hand();}
    const now=Number(g.elapsed)||0;
-   if(now<noticed||now-noticed>=R.noticeSeconds){noticed=now;g.notify?.('Un corps reste '+place(r)+' : une partie des morts se relève. Emportez-le ou gardez-le à vue.','danger');}
+   if(!g.cityLaws219?.settles?.()&&(now<noticed||now-noticed>=R.noticeSeconds)){noticed=now;g.notify?.('Un corps reste '+place(r)+' : une partie des morts se relève. Emportez-le ou gardez-le à vue.','danger');}
    return r;
   }
   function rise(r){

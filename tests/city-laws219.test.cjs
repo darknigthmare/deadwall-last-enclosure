@@ -139,7 +139,8 @@ test('garde des morts : le corps veillé ne se relève pas, des habitants resten
   const g=city();for(let i=0;i<4;i++)add(g,'worker',-120+i*30,80);enact(g,'deathWatch');
   const start=Array.from({length:500},(_,i)=>i+1).find(id=>U.fate(g.world.seed,id).rises);
   edit(g,(d,m)=>{m.unitRemains218={...U.fresh(),serial:start,laid:start-1,collected:start-1};});
-  const u=add(g,'soldier',0,90);g.damageUnit(u,1e4);g.units=g.units.filter(v=>!v.dead);step(g,.25);
+  const u=add(g,'soldier',0,90),notes=watch(g);g.damageUnit(u,1e4);g.units=g.units.filter(v=>!v.dead);step(g,.25);
+  assert.ok(!notes.some(t=>/une partie des morts se relève/.test(t)),'pas d’alerte pour un corps veillé');
   assert.deepEqual(g.unitRemains218.remains().map(r=>r.settled),[true]);const crew=g.units.filter(v=>g.cityLaws219.held(v.id)==='deathWatch');
   assert.equal(crew.length,R.deathWatch.watchers);assert.ok(crew.every(v=>v.kind==='worker'));
   const saved=copy(g.serialize().expansions127.modules);edit(g,()=>{});assert.deepEqual(copy(g.serialize().expansions127.modules.unitRemains218),saved.unitRemains218,'corps réglé sauvegardé');
