@@ -457,5 +457,5 @@
   g.corpseHeaps217=Object.freeze({render,covers:wall=>!!wall&&drawn.has(wall.id),heaps:view=>heaps(g,view),summary:()=>summary(g),plan:options=>plan(g,options),paint:ctx=>paint(ctx,g,{store}),clearing:()=>clearing(heaps(g)[0]||null)});
   render();return true;
  }
- return Object.freeze({install,heaps,summary,clearing,sentence,plan,paint,markMinimap,createStore,thresholds,states:STATES,limits});
+ return Object.freeze({install,heaps,summary,clearing,sentence,plan,paint,drawFires,reach,markMinimap,createStore,thresholds,states:STATES,limits});
 });

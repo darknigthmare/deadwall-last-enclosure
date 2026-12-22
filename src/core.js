@@ -3908,7 +3908,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Coopération, suite (réserves de C6.2 à C8) : révision de l'image exigée à l'entrée (un invité d'une autre révision est refusé,
   // jamais servi d'un état qu'il lirait mal) ; plafonds des éléments ajoutés à l'image (géants, gisements, cadavres, camions,
   // piles et talus, pièces de quartier) ; décor lent envoyé une image sur `staticEvery` ; écart entre deux signaux du chef de sortie.
-  C.CoopSuite219Rules=Object.freeze({version:1,revision:219,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
+  C.CoopSuite219Rules=Object.freeze({version:1,revision:220,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
    frame:Object.freeze({maxNodes:160,maxCorpses:120,maxGiants:6,maxTrucks:8,maxPiles:64,maxBanks:120,maxPieces:120})});
   // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte au sol
   // dans la cité laisse un corps. Chance et délai sont ceux de la réanimation ordinaire (SuccessionRules), lus ici et
@@ -4488,5 +4488,24 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Vue FPS : pas de la recherche de reflet dans le champ de hauteur.
   fps:{steps:18,start:.5,growth:1.24},
   resolutions:[.5,1]
+ });
+})(globalThis);
+
+/* Ce que l'on voit du siège (src/siege-view219.js) : franchissement, engouffrement, vue de citadelle, image de l'invité.
+   Réglages de présentation : aucune de ces valeurs n'entre dans la simulation ni dans la sauvegarde. */
+(function(root){
+ 'use strict';
+ const freeze=value=>{for(const child of Object.values(value))if(child&&typeof child==='object')freeze(child);return Object.freeze(value);};
+ root.DeadwallCore.SiegeView219Rules=freeze({
+  version:1,refresh:.25,
+  // Franchissement. `apron` : pente de l'amas, en multiple de l'emprise peinte ; `drop` : chute depuis le haut du mur
+  // (secondes de jeu) ; `rise` : temps pour se redresser ; `lean` : inclinaisons du corps (radians).
+  climb:{apron:1.6,minRatio:.25,drop:.62,rise:.4,forget:1,lean:{ramp:.3,crest:.85,fall:1.35}},
+  // Brèche ouverte. `reach` : distance (px) où un infecté compte comme entrant ; `full` : nombre qui donne le flux plein.
+  breach:{reach:104,full:26,dust:14,dustLow:6,grit:18,gritLow:7,rubble:7,lean:.3,max:12},
+  // Vue de citadelle, distances en mètres. `boxes` : plafond par image, partagé du plus proche au plus lointain.
+  fps:{boxes:1300,boxesLow:420,share:.45,range:90,near:28,mid:52,walls:18,wallsLow:6,heaps:40,heapsLow:14,bodies:11,crest:3,flames:9,remains:24,remainsLow:8,glow:1.1},
+  // Image de l'invité : amas en feu, part vivante des amas, brèches ouvertes ; en région, combattants, tirs et corps.
+  frame:{maxFires:12,maxRamps:48,maxBreaches:12,maxFighters:48,maxLines:12,maxFallen:24}
  });
 })(globalThis);

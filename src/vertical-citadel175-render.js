@@ -180,8 +180,16 @@
    }
    const visible=V.sightQuery(camera,q.def.range,q.m.id,geometry);
    // D-O1 : depuis le palier du support, un infecté au-dessus d'une falaise montante n'est pas peint.
-   const level=T?T.levelOf(W,q.b):undefined,seen=T?e=>visible(e)&&T.sightClear(W,camera,e,level):visible;
-   for(const e of g.zombies)if(seen(e)){const p=V.enemyPose(e);if(pipe&&Math.hypot(e.x/R.tile-view.x,e.y/R.tile-view.y)>pipe.actorDetail){farActor(out,e.x/R.tile,e.y/R.tile,e.kind==='crawler'?.6:1.8,e.radius/R.tile,T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z);continue;}humanoid(out,e.x/R.tile,e.y/R.tile,e.kind==='crawler'?.6:1.8,e.radius/R.tile,e.facing||0,motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z);}
+   const level=T?T.levelOf(W,q.b):undefined,clear=T?e=>T.sightClear(W,camera,e,level):()=>true,seen=T?e=>visible(e)&&clear(e):visible;
+   // Franchissement et engouffrement (src/siege-view219.js) : hauteur et bascule ajoutées au dessin, jamais à la simulation.
+   const SV=root.DeadwallSiegeView219;
+   for(const e of g.zombies){
+    const p=V.enemyPose(e),c=SV?.look?.(g,e),up=c?.z||0;if(!seen(e)&&!(up>0&&visible.raised?.(e,up,c.wall?.id??null)&&clear(e)))continue;
+    const x=e.x/R.tile,y=e.y/R.tile,H=e.kind==='crawler'?.6:1.8,z=(T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z)+up,start=out.length;
+    if(pipe&&Math.hypot(x-view.x,y-view.y)>pipe.actorDetail)farActor(out,x,y,H,e.radius/R.tile,z);
+    else humanoid(out,x,y,H,e.radius/R.tile,e.facing||0,motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),false,z);
+    if(c)SV.tilt(out,start,x,y,z,c);
+   }
    for(const e of state.giants){if(!seen(e))continue;const d=R.siege.kinds[e.kind];humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,motion(e,g.elapsed,0,!!g.settings?.reducedMotion),e.windup>0,T?T.elevation(W,e.x,e.y):0);}
    for(const c of V.network.presentation().crates)cube(out,{x:c.x/R.tile-.325,y:c.y/R.tile-.325,z:T?c.z+T.actorFloor(W,c,c,W.buildings,links):c.z,w:.65,h:.65,d:.65},[.56,.44,.28]);
    for(const u of g.units)if(alive(u)&&!u.regionAbsent){const p=V.population.pose(u);humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z);}
@@ -194,6 +202,8 @@
    for(const d of root.DeadwallGreatWorks219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
    // Marée à l'horizon (src/horde-horizon217.js) : la masse des fronts attendus, au bord de la carte ; rien au calme.
    for(const d of root.DeadwallHordeHorizon217?.fpsBoxes?.(g,T)||[])cube(out,d.box,d.tint);
+   // Amas, feux, brèches, fissures et dépouilles (src/siege-view219.js), sous un plafond de boîtes.
+   for(const d of SV?.fpsBoxes?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw})||[])cube(out,d.box,d.tint,d.pose||null);
    const changed=staticMesh.update(staticBoxes);
    if(pipe){
     try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,dynamic:out,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
