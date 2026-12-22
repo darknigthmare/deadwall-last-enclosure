@@ -728,3 +728,9 @@ That "other Claude session" is an agent working inside this same session — a s
 - Bandes `roam` : indice d'âge 4 (âge 5), 1 vague tenue, 1 100 px, délai ×2.
 - Mort du Commandant `death` : moral 25.
 - Estimation `estimate` : tirs utiles 50 %, 60 s de combat, 60 s de calme, plafond 5.
+
+**Factions armées**
+
+`C.FactionCombat219Rules` : section 4 fusiliers + 24 munitions ; sommation 120 m, feu 45 m après 4 s, abandon 170 m, portée 32 m ; visée 0,9 s dont 0,35 s figée, repos 1,7 s ; dégâts 34 sur un homme, 22 sur le Commandant ; section 25 toutes les 3 s ; repli à 40 % ; écoute des hordes 1 500 m ; signature +60 pendant 2 vagues.
+
+`C.Factions219Rules` : Garde 6 défenseurs, réquisitions 14 munitions / 16 nourriture / 1 ouvrier, route tenue 5 vagues, fermée à 250 m, ralliement 4 fusiliers pour 36 nourriture. Éteints dès la vague 6, toutes les 3 vagues, ouvrage à 10 cases du dépôt et sans fusilier à 6 cases, réduit à 35 %, accord −20 de signature, ralliement 3 ouvriers pour 24 nourriture. Tablée 4 défenseurs, 2 médicaments contre 22 nourriture, disparition possible toutes les 4 vagues (8 après rupture). Sans-Drapeau 5 défenseurs, 14 nourriture + 6 carburant pour 3 vagues, 24 ferraille contre 16 munitions, ralliement 4 fusiliers pour 40 nourriture. Trêve : 24 nourriture. Valeurs non éprouvées en partie réelle.

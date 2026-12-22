@@ -1,5 +1,8 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- Quatre factions armées ou ambiguës : Garde de Saint-Roch, Éteints, Tablée, Sans-Drapeau. Relations, trêve, ralliement (sauf la Tablée) ou destruction définitive, lus par le chapitre VI.
+- Combat au sol contre des vivants, bref et évitable. Nouvelle fiche « Affrontements ».
+- Le tirage des voisins des campagnes neuves change ; les campagnes commencées gardent les leurs.
 - Carnet : fiches d'action en colonnes plus larges, boutons mieux cadrés, unités et ponctuation insécables, noms d'âge corrects (« Mégaville II »).
 - Absence (nouvelles campagnes) : si le centre tombe pendant une sortie, les survivants tiennent un dernier carré ; rentrez et reprenez le centre.
 - À la porte, une estimation de ce que la cité peut tenir sans vous (toutes campagnes).
