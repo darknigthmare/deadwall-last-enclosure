@@ -24,7 +24,7 @@
  function validate(raw,full){
   if(raw===undefined)return initial();
   const fail=()=>{throw Error('Masses 219 invalides.');};
-  if(!strict(raw,KEYS)||raw.version!==1||typeof raw.active!=='boolean'||!int(raw.serial,0,Number.MAX_SAFE_INTEGER)||!real(raw.spill,0,R.spill)||!real(raw.beat,0,1)||!Array.isArray(raw.masses)||raw.masses.length>SIDES.length)fail();
+  if(!strict(raw,KEYS)||raw.version!==1||typeof raw.active!=='boolean'||!int(raw.serial,0,Number.MAX_SAFE_INTEGER)||!real(raw.spill,0,R.spill+(C.Dayworks?.RULES.echelonPause||0))||!real(raw.beat,0,1)||!Array.isArray(raw.masses)||raw.masses.length>SIDES.length)fail();
   if(raw.masses.length&&(!raw.active||full&&(full.phase!=='assault'||sum(raw.masses)>queued(full)))||new Set(raw.masses.map(m=>m?.front)).size!==raw.masses.length)fail();
   for(const m of raw.masses)if(!strict(m,MASS_KEYS)||!SIDES.includes(m.front)||!int(m.count,1,MAX_COUNT)||!real(m.at,EDGE,MAX_SIZE)||!strict(m.body,BODY_KEYS)||!Object.hasOwn(C.ENEMIES,m.body.kind)||!real(m.body.health,Number.MIN_VALUE,1e6))fail();
   return{...raw,masses:raw.masses.map(m=>({...m,body:{...m.body}}))};
@@ -125,7 +125,9 @@
    }
    return null;
   }
-  function spill(m){point=place(m);g.refillSpawnQueue();const kind=g.spawnQueue.pop();leave(m);try{g.spawnZombie(kind);}finally{point=null;}}
+  function spill(m){point=place(m);g.refillSpawnQueue();const kind=g.spawnQueue.pop();leave(m);const timer=Math.max(0,g.spawnTimer);try{g.spawnZombie(kind);}finally{point=null;}
+   // Une accalmie d'échelon (src/game.js) retient aussi la masse : l'annonce faite au joueur reste vraie.
+   state.spill+=Math.max(0,g.spawnTimer-timer);}
   // Appelé par le directeur pendant l'assaut ; vrai quand la masse a pris les arrivées en charge.
   function step(dt){
    if(!state.active)return false;
