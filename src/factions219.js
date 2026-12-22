@@ -192,7 +192,7 @@
    const lines=ids.map(id=>{const k=ctx(id);return[id,registry.get(id).name+' · '+standingOf(id),k.place?k.where().slice(2)+'.':k.text.who+'.',registry.get(id).offer(k)];}),now=JSON.stringify(lines);
    if(now===key)return true;key=now;
    for(const id of Object.keys(card.parts))card.parts[id].art.hidden=!ids.includes(id);
-   for(const[id,title,last,note]of lines){const p=card.parts[id];p.small.textContent='VOISINS · TROC';p.title.textContent=title;p.last.textContent=last;p.note.textContent=note;}
+   for(const[id,title,last,note]of lines){const p=card.parts[id];p.small.textContent='VOISINS';p.title.textContent=title;p.last.textContent=last;p.note.textContent=note;}
    return true;
   }
   const updateUI=g.updateUI;

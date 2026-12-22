@@ -2,7 +2,7 @@
 (function(root){'use strict';
  const A=root.DeadwallFactions219||(typeof require==='function'?require('./factions219.js'):null);
  const open=k=>k.s.fed>0&&k.wave<k.s.fed+k.r.memory;
- A.define({id:'fonderie',name:'La Fonderie',tag:'FONDERIE',color:'#d99a5b',uses:/^fonderie|^petite usine|^usine|^atelier de m[ée]tallurgie/i,
+ A.define({id:'fonderie',name:'La Fonderie',tag:'FONDERIE',color:'#d99a5b',uses:/^fonderie|^petite usine|^usine(?! agro)|^atelier de m[ée]tallurgie/i,
   initial:()=>({fed:0,kept:0,due:0,ammo:0}),
   valid:(s,r)=>s.due>0===s.ammo>0&&[0,r.ammo,r.ententeAmmo].includes(s.ammo)&&s.kept>=s.fed,
   tick(k){
