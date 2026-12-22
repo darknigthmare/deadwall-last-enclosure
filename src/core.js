@@ -4049,6 +4049,24 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
       'Il reste un fond de cuve, et un mot : « servez-vous, laissez-en ».','Que faire du fond de cuve ?',
       o('a','Tout prendre','Le fond de cuve est dans le sac. Le mot reste sous l’essuie-glace.',-3,['fuel',12]),
       o('b','En laisser comme demandé','Le fond de cuve reste, le mot aussi.',3,null))])})});})();
+  // Routes et véhicules (GAME_BIBLE §7.14, src/roads219.js), nouvelles campagnes seulement.
+  // Tronçon : `section` petites routes voisines d'un même axe ; reconnu quand la part `known` en a été parcourue (à `margin`
+  // mètres du bord au plus) ; dégagé quand `wrecks` épaves de ses abords, au plus, sont démontées jusqu'au bout et qu'aucune
+  // Traîne-épave ne le barre à `barred` mètres ; gardé par la route d'un avant-poste ravitaillé.
+  // `speed` : facteur de vitesse d'un véhicule selon l'état, jamais une peine. `mudFloor` : la boue ne ralentit pas davantage ;
+  // `mudRelief` : part de boue qui reste sur un tronçon dégagé ou gardé.
+  // Usure : mètres réels × `rate` ; `life` mètres = usure pleine. Sans effet sous `from`, puis jusqu'à −`slow` de vitesse.
+  // Entretien : `cost` pour une usure pleine, au prorata, 1 au moins ; `danger` : distance sûre pour travailler dehors.
+  // Migrations : à `reach` mètres d'une route gardée, entre `stop` et `range` mètres de D-17, le cap tourne de la part `pull`.
+  // Nuit dehors : `notice` secondes avant l'alerte, annonce des haltes ; `cold` : endurance perdue par seconde sans feu ni abri ;
+  // un feu posé porte à `glow` mètres (nuit noire : `glowBlack`) toutes les `every` secondes ; une halte choisie de jour et
+  // tenue `sleep` secondes de nuit, à `halt` mètres, rend `health` points de vie au Commandant au matin.
+  C.Roads219Rules=Object.freeze({version:1,section:5,known:.6,margin:3,wrecks:2,wreckReach:120,barred:60,
+   speed:Object.freeze({unknown:1,known:1,cleared:1.08,guarded:1.15}),mudFloor:.6,mudRelief:.5,
+   wear:Object.freeze({life:12000,from:.4,slow:.3,warn:Object.freeze([.4,.7,1]),rate:Object.freeze({off:1.5,unknown:1,known:1,cleared:.75,guarded:.5,home:.5}),
+    cost:Object.freeze({scrap:12,wood:4}),danger:20}),
+   lure:Object.freeze({reach:350,range:9000,stop:900,ahead:120,pull:.6}),
+   night:Object.freeze({notice:45,dark:.45,cold:3.5,glow:90,glowBlack:150,every:10,halt:14,sleep:40,health:15,offers:4,range:3000})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),
