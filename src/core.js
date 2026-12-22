@@ -4139,7 +4139,33 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
      Object.freeze({get:Object.freeze({scrap:18}),price:30}),Object.freeze({get:Object.freeze({ammo:12}),price:40})])}),
    fonderie:Object.freeze({rep:Object.freeze([-1,2]),feed:Object.freeze({food:12}),memory:3,order:Object.freeze({scrap:20}),ammo:14,ententeAmmo:18,delay:1}),
    bateliers:Object.freeze({rep:Object.freeze([0,2]),freight:Object.freeze({fuel:8,food:10}),back:Object.freeze({stone:36,wood:28}),ententeFood:8,waves:2,heldWaves:1}),
-   preau:Object.freeze({rep:Object.freeze([0,2]),take:4,everyWaves:3,floor:30,gift:Object.freeze({food:6}),memory:5,askAfter:4,beds:4,welcome:Object.freeze({food:16}),meal:5,morale:4})});
+   preau:Object.freeze({rep:Object.freeze([0,2]),take:4,everyWaves:3,floor:30,gift:Object.freeze({food:6}),memory:5,askAfter:4,beds:4,welcome:Object.freeze({food:16}),meal:5,morale:4}),
+   // Factions armées ou ambiguës (src/faction-*219.js). hostileAt : au plus bas, elles tirent sur qui approche de leur lieu.
+   // people : défenseurs ; cache : ce que rend un repaire vidé ; rally : arrivants, coût et logements ; askAfter : vagues d'Entente
+   // tenue avant la demande ; truce : prix d'une trêve. Valeurs non éprouvées en partie réelle.
+   hostileAt:-2,truce:Object.freeze({food:24}),
+   // garde : une réquisition toutes les `everyWaves` vagues, ouverte `openWaves` ; honorée, elle garde la route de leur côté
+   // `pactWaves` vagues. En Tension, le poste refuse les véhicules à moins de `closed` m.
+   garde:Object.freeze({rep:Object.freeze([-2,2]),people:6,everyWaves:4,openWaves:1,pactWaves:5,closed:250,askAfter:5,lawMorale:3,
+    orders:Object.freeze([Object.freeze({ammo:14}),Object.freeze({food:16}),null]),rally:Object.freeze({kind:'soldier',members:4,cost:Object.freeze({food:36})}),cache:Object.freeze({ammo:30,medicine:4})}),
+   // eteints : sabotage à partir de `firstWave`, toutes les `everyWaves` vagues, d'un générateur ou d'un éclairage à `isolated` cases au
+   // moins du dépôt, sans fusilier à `guarded` cases ; il tombe à `damaged` de sa santé et ne sert plus sous `repaired`. Accord : au plus
+   // `lit` des éclairages allumés la nuit, bruit (signature rapportée au score de cité) sous le relevé de l'accord × `margin` ; `quiet` points de signature en moins.
+   eteints:Object.freeze({rep:Object.freeze([-2,2]),people:0,firstWave:6,everyWaves:3,isolated:10,guarded:6,damaged:.35,repaired:.9,lit:.5,margin:1.15,quiet:20,keptWaves:2,askAfter:4,morale:6,
+    rally:Object.freeze({kind:'worker',members:3,cost:Object.freeze({food:24})}),cache:Object.freeze({fuel:4})}),
+   // tablee : une personne seule hors des murs, sans personne à `alone` cases, peut disparaître toutes les `everyWaves` vagues
+   // (`brokenWaves` après rupture). Un indice par troc, par disparition et toutes les `clueWaves` vagues ; comprise à `knownAt`.
+   tablee:Object.freeze({rep:Object.freeze([0,2]),people:4,cost:Object.freeze({medicine:2}),meat:Object.freeze({food:22}),everyWaves:4,brokenWaves:8,alone:12,clueWaves:3,knownAt:3,morale:6,cache:Object.freeze({medicine:6,scrap:20})}),
+   // sansdrapeau : un paiement couvre `waves` vagues ; sans paiement, la relation baisse d'un cran toutes les `memory` vagues.
+   sansdrapeau:Object.freeze({rep:Object.freeze([-2,2]),people:5,pay:Object.freeze({food:14,fuel:6}),waves:3,memory:4,scrap:Object.freeze({scrap:24}),ammo:Object.freeze({ammo:16}),askAfter:4,
+    rally:Object.freeze({kind:'soldier',members:4,cost:Object.freeze({food:40})}),cache:Object.freeze({ammo:40,fuel:10})})});
+  // Combat au sol contre des vivants (docs/GAME_BIBLE.md §4.5, src/faction-combat219.js). Distances en mètres, durées en secondes.
+  // `damage` sur un homme, `commander` sur le Commandant. Mêmes points de vie des deux côtés : ceux d'un fusilier. section : fusiliers de D-17 et munitions engagés dans un assaut.
+  // Un tireur vise `aim` s et ne corrige plus pendant `lock` s : courir de côté évite le coup, rester immobile non. Il se replie quand il
+  // reste `fallback` des siens au plus. warn, engage, grace, leave : sommation, ouverture du feu, délai entre les deux, abandon. alarm : écoute des hordes
+  // régionales ; signature : bruit ajouté à la cité pendant `noiseWaves` vagues. bodies : dépouilles suivies (règle ordinaire).
+  C.FactionCombat219Rules=Object.freeze({version:1,section:Object.freeze({men:4,cost:Object.freeze({ammo:24})}),reach:60,warn:120,engage:45,grace:4,leave:170,range:32,aim:.9,lock:.35,rest:1.7,damage:34,commander:22,hitRadius:.4,
+   speed:2.8,fallback:.4,gone:70,allyRest:3,allyDamage:25,allyRange:32,alarm:1500,signature:60,noiseWaves:2,bodies:40});
   // Marée (GAME_BIBLE §8.6, src/tide219.js), nouvelles campagnes seulement.
   // Préavis gagné, en secondes ajoutées à l'alerte du moteur : par poste de guet achevé (`posts` comptés au plus), Léa valide dans
   // l'équipe, par avant-poste ravitaillé que la radio relaie (`posts` au plus), migration repérée ; `cap` borne la somme.

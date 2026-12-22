@@ -3641,7 +3641,7 @@
   const announce=text=>{notice=text;g.siegeUI?.refresh();return text;};
   function ensure(){if(worldRef!==g.world){worldRef=g.world;engine=new F.Engine(pending||undefined);pending=null;tool=false;jobs.clear();dousing.clear();seenIgnitions=engine.state.stats.ignitions;}return engine;}
   function reconcile(){ensure();engine.reconcile(buildings(),g.units);if(!live(g.player))engine.playerDown();}
-  function mark(){for(const b of g.world.buildings.values())b.siegeOffline=Boolean(engine.fire(b.id)||g.sectors219?.out(b)||g.lastStand219?.halted(b));}
+  function mark(){for(const b of g.world.buildings.values())b.siegeOffline=Boolean(engine.fire(b.id)||g.sectors219?.out(b)||g.lastStand219?.halted(b)||g.factions219?.out?.(b));}
   const freeSlots=()=>Math.min(R.maxCrew,buildings().filter(b=>operational(b)&&b.type==='fireStation'&&b.powered&&!engine.fire(b.id)).length*R.crewPerStation);
   function isDetached(id){const t=g.territories?.snapshot();return Boolean(t&&(t.withdrawing.includes(id)||Object.values(t.sectors).some(s=>s.workerId===id)));}
   function service(u,b){

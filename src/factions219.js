@@ -4,6 +4,8 @@
    - Tirage : `draw(seed)`, fonction pure de la graine, sans flux de génération. Quatre à six factions, Relais toujours. La
      liste est écrite dans la sauvegarde au premier pas de jeu et n'est jamais montrée au joueur.
    - Lieux : `places(world)`, un lieu régional DÉJÀ généré par faction. Rien n'est écrit dans le monde.
+   - Factions armées ou ambiguës (Garde de Saint-Roch, Éteints, Tablée, Sans-Drapeau) : mêmes règles ici ; leur combat au sol
+     vit dans src/faction-combat219.js.
    - Factions de troc : aucun humain simulé, aucun combat, aucune unité ; tout se décide au dépôt et se compte en vagues.
    Campagne neuve : active. Campagne commencée avant : inactive jusqu'à l'activation volontaire au dépôt. */
 (function(root){'use strict';
@@ -31,13 +33,61 @@
    wary:'Plus personne ne répond à l’école. Les paniers ont cessé trop longtemps.',
    asked:'Un mot est posé au dépôt, écrit en majuscules : « On est quatre. Est-ce qu’il y a de la place ? » Réponse au dépôt.',
    home:'Les Enfants du Préau sont entrés dans D-17. Ils ont gardé leurs chaussures pour dormir.',
-   hungry:'Il n’y a pas eu assez pour le repas des enfants. Ils n’ont rien demandé.'})});
+   hungry:'Il n’y a pas eu assez pour le repas des enfants. Ils n’ont rien demandé.'}),
+  // Factions armées ou ambiguës. `order0` à `order2` : les réquisitions, dans l'ordre ; `clue1` à `clue3` : les indices.
+  garde:Object.freeze({who:'reste d’une force publique, uniformes dépareillés, règlement intact',sign:'un drapeau plié sous une vitre, des consignes affichées par ordre de date',
+   sight:'Un planton note votre heure d’arrivée {ou}. Les uniformes ne vont pas ensemble. Le règlement est affiché, complet. « Garde de Saint-Roch. Vous serez convoqués. »',
+   order0:'Réquisition n° {n}. La Garde de Saint-Roch demande {sac} pour le service. Réponse au dépôt avant la fin de la vague.',
+   order1:'Réquisition n° {n}. La Garde de Saint-Roch demande {sac} pour ses postes. Réponse au dépôt avant la fin de la vague.',
+   order2:'Réquisition n° {n}. La Garde de Saint-Roch demande un volontaire. Le mot « volontaire » est imprimé. Réponse au dépôt avant la fin de la vague.',
+   kept:'La réquisition est signée en deux exemplaires. La Garde tient la route de son côté jusqu’à la vague {n}.',
+   refused:'La réquisition est restée sans suite. La Garde l’a inscrit. Elle ne tient plus la route.',
+   hostile:'La Garde de Saint-Roch a classé D-17 parmi les menaces. Ses sentinelles ont l’ordre de tirer.',
+   waived:'La Garde a lu l’affiche de la conscription. Elle ne demande pas de volontaire : D-17 tient déjà les siens en rang.',
+   closed:'La Garde a fermé la route devant son poste. Aucun véhicule de D-17 ne passe.',
+   asked:'La Garde de Saint-Roch demande à servir sous un seul registre. Une condition est soulignée : la conscription. Réponse au dépôt.',
+   home:'La Garde de Saint-Roch est entrée dans D-17. Ils ont recopié leurs consignes à côté des nôtres.',
+   lapsed:'La conscription n’est plus appliquée. Les gardes de Saint-Roch font leur quart sans un mot. Le moral baisse.'}),
+  eteints:Object.freeze({who:'communauté qui vit sans lumière ni bruit',sign:'des vitraux noircis à la suie, des cloches décrochées et enveloppées',
+   sight:'Aucune lumière {ou}. Les cloches sont posées au sol, enveloppées dans des couvertures. Quelqu’un parle à voix basse : « Vous les appelez toutes les nuits. »',
+   sabotage:'{quoi} ne marche plus. Les câbles sont coupés net. Une bougie éteinte est posée à côté. Les traces mènent {ou}.',
+   promise:'L’accord tient en une ligne : moins de lampes, moins de bruit. Les Éteints ne toucheront plus à rien tant qu’il est tenu.',
+   broken:'Il y a eu trop de lumière ou trop de bruit. Les Éteints ont repris leur parole.',
+   asked:'Les Éteints ont vu la cité rester sombre. Ils demandent s’ils peuvent y dormir. Réponse au dépôt.',
+   home:'Les Éteints sont entrés dans D-17 à la nuit tombée. Ils ont fait le tour des lampes, et ils en ont laissé une.',
+   scattered:'La salle est vide {ou}. Ils sont partis sans se défendre, à pied, sans lampe. Il reste les couvertures.'}),
+  tablee:Object.freeze({who:'hameau accueillant, bien nourri pour la saison',sign:'une longue table dressée, de la fumée à toute heure',
+   sight:'Une table est dressée {ou}. On vous offre le gîte et une assiette chaude. On demande combien vous êtes, et si vous rentrez seuls.',
+   clue1:'L’équipe a noté une chose à La Tablée : il n’y a pas une bête dans les enclos, et le fumoir est plein.',
+   clue2:'L’équipe a noté une chose à La Tablée : dans l’entrée, des chaussures sont rangées par pointure. Il y en a plus que d’habitants.',
+   clue3:'L’équipe a reconnu une gamelle à La Tablée. Le nom gravé est celui d’un éclaireur qui n’est jamais rentré. Personne ne veut plus parler de la viande.',
+   gone:'Un ouvrier n’est pas rentré. On l’a vu pour la dernière fois seul, hors des murs. Aucun coup de feu, aucun corps.',
+   broken:'D-17 ne traite plus avec La Tablée. Personne ne sort seul. Là-bas, la table est toujours dressée.'}),
+  sansdrapeau:Object.freeze({who:'anciens soldats que plus personne ne commande',sign:'des écussons décousus, une mitrailleuse propre sous une bâche',
+   sight:'Des hommes en treillis tiennent la barrière {ou}. Les écussons ont été décousus. « On protège qui paie. On ne court après personne. »',
+   paid:'Les Sans-Drapeau ont compté le paiement deux fois. Ils escortent les fourgons de D-17 jusqu’à la vague {n}.',
+   withdrawn:'Le paiement n’est pas venu. Les Sans-Drapeau ont retiré leurs hommes de la route.',
+   hostile:'Les Sans-Drapeau considèrent D-17 comme un mauvais payeur. Ils tireront sur qui approche de leur barrière.',
+   asked:'Les Sans-Drapeau demandent s’il reste des lits. Ils ont ajouté : « On garde nos armes. On prend vos ordres. » Réponse au dépôt.',
+   home:'Les Sans-Drapeau sont entrés dans D-17. Personne n’a recousu d’écusson.'}),
+  // Combat au sol, commun aux factions armées (src/faction-combat219.js). {qui} : nom de la faction.
+  combat:Object.freeze({warning:'Une voix, puis un tir en l’air : « Demi-tour. » Devant vous : {qui}. Reculez et rien n’arrivera.',
+   assault:'La section est en place. En face, à couvert : {qui}. On vous entend à des kilomètres.',
+   ambush:'On vous tire dessus. En face : {qui}. Reculez hors de portée, ou répondez.',
+   won:'Plus un tir en face. Ceux qui pouvaient partir sont partis. Le lieu est ouvert.',
+   left:'Vous avez rompu le contact. Le lieu reste tenu : {qui}.',
+   back:'La section est rentrée : {n} sur {total}.',none:'La section n’est pas rentrée.',
+   taken:'Le lieu est vidé. Rentré au dépôt : {sac}. {qui} : dossier clos.',
+   risen:'Un mort s’est relevé près du lieu du combat.',
+   truce:'La trêve est acceptée. {qui} : plus de tir sur qui approche.'})});
  const say=(text,vars={})=>text.replace(/\{(\w+)\}/g,(m,key)=>vars[key]??m);
  const registry=new Map();
  /* Définition d'une faction de troc :
     { id, name, tag, color, uses (titre du lieu), initial() → champs propres (entiers ou booléens), valid?(s,r), glyph(c,x,y),
       roaming? (connue sans repérage), meet?(s,wave), tick(k) → vrai si l'état a changé, offer(k) → texte, actions(k) → liste,
-      here?(s) (repère visible), beds?(s,r) (logements occupés), fate?(s) (sort lu par le Registre) }.
+      here?(s) (repère visible), beds?(s,r) (logements occupés), fate?(s) (sort lu par le Registre),
+      guards?(k) (garde la route : 'side', 'all' ou faux), out?(s,b) (bâtiment mis hors service), closed?(s) (route fermée aux véhicules à
+      `r.closed` m), quiet?(k) (points de signature en moins), armed? (se défend, voir src/faction-combat219.js) }.
     `k` : contexte rendu par `ctx`. Une faction `legacy` n'a que `id` et `name`. */
  function define(def){
   if(!def||!R.pool.includes(def.id)||registry.has(def.id)||typeof def.name!=='string'||!def.legacy&&(!R[def.id]||!TEXTS[def.id]||!(def.uses instanceof RegExp)||['initial','glyph','tick','offer','actions'].some(k=>typeof def[k]!=='function')))throw Error('Faction 219 invalide ou dupliquée.');
@@ -45,9 +95,9 @@
  }
  define({id:'rouleurs',name:'Les Rouleurs',legacy:true});define({id:'relais',name:'Les Relais',legacy:true});
  const defined=()=>R.pool.filter(id=>registry.has(id)),trades=ids=>(ids||[]).filter(id=>!registry.get(id).legacy);
- // Sel fixe : le changer changerait les voisins de toute graine. Celui-ci donne les Rouleurs aux graines 17117 et 4242, dont
- // les tests de factions217 et outposts217 dépendent, avec six factions au registre comme avec dix.
- const SALT='voisins2';
+ // Sel fixe : le changer changerait les voisins de toute graine. Celui-ci, choisi avec dix factions au registre, garde à la graine
+ // 17117 ses six voisins d'avant, les Rouleurs à la graine 4242 et leur absence à la graine 5, dont les tests dépendent.
+ const SALT='voisins165573';
  function draw(seed){
   const n=R.count.min+G.hash(seed,SALT)%(R.count.max-R.count.min+1),rank=new Map(defined().map(id=>[id,G.hash(seed,id,SALT)]));
   const kept=new Set([R.always,...[...rank.keys()].filter(id=>id!==R.always).sort((a,b)=>rank.get(a)-rank.get(b)||(a<b?-1:1)).slice(0,n-1)]);
@@ -72,7 +122,8 @@
   }
   return{version:1,active:raw.active,drawn:d&&[...d],factions};
  }
- function standing(rep,met=true){return!met?'Inconnue':rep>=R.ententeAt?'Entente':rep<0?'Tension':rep===0?'Repérée':'En contact';}
+ function standing(rep,met=true){return!met?'Inconnue':rep>=R.ententeAt?'Entente':rep<=R.hostileAt?'Hostile':rep<0?'Tension':rep===0?'Repérée':'En contact';}
+ const ENDED={sheltered:'À D-17',rallied:'Ralliée',destroyed:'Détruite'};
  // Lieux : fonction pure du monde, dans l'ordre de `pool`. Ni remarquable, ni infecté, ni repaire 217 ; d'abord à moins de `near` m.
  const placeCache=new WeakMap();
  function places(world){
@@ -106,9 +157,9 @@
   }
   function ctx(id){
    const s=state.factions[id],r=R[id],text=TEXTS[id],place=places(world())[id]||null;
-   return{g,s,r,text,place,wave:wave(),entente:s.rep>=R.ententeAt,where:()=>where(place),bag:F.bagText,credit:B.credit,room:B.room,
+   return{g,s,r,text,place,id,name:registry.get(id).name,wave:wave(),entente:s.rep>=R.ententeAt,where:()=>where(place),bag:F.bagText,credit:B.credit,room:B.room,
     shift:n=>{s.rep=C.clamp(s.rep+n,r.rep[0],r.rep[1]);},
-    say:(name,tone,bag)=>g.notify?.(say(text[name],{ou:where(place),sac:bag?F.bagText(bag):''}),tone),
+    say:(name,tone,bag,vars)=>g.notify?.(say(text[name],{ou:where(place),sac:bag?F.bagText(bag):'',...vars}),tone),
     // Un avant-poste debout à `held` mètres tient l'étape ou le quai.
     held:()=>{const w=world();return Boolean(place&&(g.outposts217?.posts?.()||[]).some(q=>{const p=w?.site?.(q.id);return p&&Math.hypot(p.x-place.x,p.y-place.y)<=P.held;}));},
     // Un acte au dépôt : raison propre, présence, stock, place ; puis débit et effet. Aucun autre chemin ne dépense.
@@ -143,7 +194,7 @@
    const list=draw(g.world.seed);
    // Une campagne qui avait déjà Rouleurs et Relais les garde, relations comprises ; les autres tirés s'y ajoutent.
    const kept=B.active()?new Set([...registry.keys()].filter(id=>registry.get(id).legacy).concat(trades(list)).slice(0,R.count.max)):new Set(list);
-   B.activate();state={...fresh(),drawn:R.pool.filter(id=>kept.has(id))};state.factions=blanks(state.drawn);key='';
+   B.activate();g.factionCombat219?.activate();state={...fresh(),drawn:R.pool.filter(id=>kept.has(id))};state.factions=blanks(state.drawn);key='';
    g.notify?.('D-17 n’est plus seule à tenir. D’autres vivants passent sur les routes ; vous les connaîtrez en les rencontrant.');g.audio?.ui?.();g.save(false);return{ok:true};
   }
   function actions(){
@@ -151,26 +202,37 @@
    return met().flatMap(id=>registry.get(id).actions(ctx(id)));
   }
   const act=id=>actions().find(a=>a.id===id)?.run()||{ok:false,reason:'Action indisponible.'};
-  const standingOf=id=>{const s=state.factions[id];return s?registry.get(id).fate?.(s)==='sheltered'?'À D-17':standing(s.rep,s.met):'Inconnue';};
+  const standingOf=id=>{const s=state.factions[id];return s?ENDED[registry.get(id).fate?.(s)]||(s.war?'Hostile':null)||standing(s.rep,s.met):'Inconnue';};
   function overview(){
    if(!active())return{summary:'Cette campagne a commencé avant l’arrivée des voisins. Vous pouvez l’ouvrir depuis le dépôt, une fois pour toutes.',rows:[{label:'Autres vivants',value:B.active()?'Rouleurs et Relais seulement':'Absents de cette campagne'}]};
    const ids=met();
    if(!ids.length)return{summary:'D’autres vivants tiennent quelque part. On les connaît en les rencontrant : sur la route, ou devant leur porte.',rows:[{label:'Autres vivants',value:'Personne n’a encore été rencontré.'}]};
-   return{summary:'Des gens qui tiennent hors de D-17, chacun à leur manière. Aucun ne menace l’enceinte ; tout se règle au dépôt.',
+   return{summary:'Des gens qui tiennent hors de D-17, chacun à leur manière. Aucun ne menace l’enceinte ; '+(ids.some(id=>registry.get(id).armed)?'les accords se règlent au dépôt, un assaut se décide sur place.':'tout se règle au dépôt.'),
     rows:ids.flatMap(id=>{const k=ctx(id),name=registry.get(id).name;return[{label:name,value:standingOf(id)+' — '+k.text.who+'. À voir : '+k.text.sign+'.'},{label:'Affaires · '+name,value:registry.get(id).offer(k)},{label:'Lieu · '+name,value:k.place?k.where().slice(2)+'.':'Aucun lieu connu.'}];})};
   }
+  const ended=id=>['rallied','destroyed'].includes(registry.get(id).fate?.(state.factions[id]));
   // Repères dessinés par factions217 (atlas et région), avec le signe matériel de la faction.
   function marks(){
    if(!active())return[];
-   return met().map(id=>{const def=registry.get(id),p=places(world())[id];return p&&def.here?.(state.factions[id])!==false?{id,x:p.x,y:p.y,color:def.color,text:def.tag+' · '+p.title,glyph:def.glyph,range:P.max}:null;}).filter(Boolean);
+   return met().map(id=>{const def=registry.get(id),p=places(world())[id];return p&&def.here?.(state.factions[id])!==false?{id,x:p.x,y:p.y,color:ended(id)?'#8b9488':def.color,text:def.tag+(ended(id)?' · VIDE · ':' · ')+p.title,glyph:def.glyph,range:P.max}:null;}).filter(Boolean);
   }
   // Premier voisin accueilli, rallié ou détruit : lu par le Registre (chapitre VI).
   const fate=()=>met().map(id=>registry.get(id).fate?.(state.factions[id])).find(f=>f&&f!=='free')||'free';
-  // Les logements donnés restent occupés.
+  // Effets des accords, lus par leurs propriétaires : route gardée (outposts217), bâtiment saboté (game), poste fermé (frontier).
+  const each=(hook,fn)=>{if(active())for(const id of met()){const f=registry.get(id)[hook];if(f){const value=fn(f,ctx(id));if(value)return value;}}return null;};
+  const guards=side=>each('guards',(f,k)=>{const h=world()?.home,how=f(k);if(!how||how!=='all'&&!(k.place&&h))return null;if(how==='all')return k.name;
+   const dx=k.place.x-h.x,dy=k.place.y-h.y,own=Math.abs(dx)>=Math.abs(dy)?dx>=0?'east':'west':dy>=0?'south':'north';return own===side?k.name:null;});
+  // Lu pour chaque bâtiment à chaque pas : aucun contexte construit.
+  const out=b=>{if(active())for(const id in state.factions){const s=state.factions[id];if(s.met&&registry.get(id).out?.(s,b))return true;}return false;};
+  const driveFactor=(x,y,dx,dy)=>each('closed',(f,k)=>f(k.s)&&k.place&&Math.hypot(k.place.x-x,k.place.y-y)<=k.r.closed&&(k.place.x-x)*dx+(k.place.y-y)*dy>0)?0:1;
+  // Contextes des factions armées rencontrées, pour le combat au sol.
+  const armed=()=>active()?met().filter(id=>registry.get(id).armed).map(ctx):[];
+  // Les logements donnés restent occupés ; une cité éteinte s'entend moins.
   const metrics=g.refreshMetrics;
   if(typeof metrics==='function')g.refreshMetrics=function(...args){
    const result=metrics.apply(this,args),beds=met().reduce((n,id)=>n+(registry.get(id).beds?.(state.factions[id],R[id])||0),0);
-   if(beds)this.housing=Math.max(1,this.housing-beds);return result;
+   if(beds)this.housing=Math.max(1,this.housing-beds);
+   each('quiet',(f,k)=>{this.signature=Math.max(0,this.signature-f(k));});return result;
   };
   // Carte « Voisins » du dossier de situation : lecture seule, un article par faction rencontrée.
   doc=doc||root.document;
@@ -197,11 +259,11 @@
   }
   const updateUI=g.updateUI;
   if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);render();return result;};
-  const api=Object.freeze({active,present,drawn:()=>state.drawn?[...state.drawn]:null,met,standing:standingOf,reputation:id=>state.factions[id]?.rep??null,place:id=>present(id)?places(world())[id]||null:null,fate,
+  const api=Object.freeze({active,present,drawn:()=>state.drawn?[...state.drawn]:null,met,standing:standingOf,reputation:id=>state.factions[id]?.rep??null,place:id=>present(id)?places(world())[id]||null:null,fate,guards,named:name=>defined().some(id=>registry.get(id).name===name),out,driveFactor,armed,
    activateQuote,activate,actions,act,tick,sight,marks,render,overview,snapshot:()=>validate(state)});g.factions219=api;
   g.expansions.register({id:'factions219',title:'Voisins',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);key='';},reset:()=>{state=fresh();key='';}});
   return api;
  }
- const api=Object.freeze({TEXTS,define,defined,draw,places,standing,initial,fresh,validate,install});root.DeadwallFactions219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({TEXTS,define,defined,blank,draw,places,standing,initial,fresh,validate,install});root.DeadwallFactions219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);

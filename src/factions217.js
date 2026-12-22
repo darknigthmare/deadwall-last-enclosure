@@ -208,7 +208,7 @@
    if(executed){affair('rouleurs','executed',executed);g.save(false);return;}
    // Route gardée (avant-postes 217) : un fourgon qui rentre du côté d'un avant-poste n'est pas barré ; le tribut est gardé.
    const guard=g.outposts217?.guards?.(v);
-   if(guard){affair('rouleurs','guarded');g.notify?.('Les Rouleurs n’ont pas barré la route du retour : elle est gardée par l’avant-poste « '+guard+' ».','good');}
+   if(guard){affair('rouleurs','guarded');g.notify?.('Les Rouleurs n’ont pas barré la route du retour : elle est gardée par '+(g.factions219?.named?.(guard)?'une faction liée à D-17, « ':'l’avant-poste « ')+guard+' ».','good');}
    else if(entente('rouleurs')){affair('rouleurs','friendly');g.notify?.('Les Rouleurs attendaient au carrefour : en Entente, ils laissent passer le fourgon et lèvent la main.','good');}
    else if(state.passes>0){state.passes--;affair('rouleurs','passed');g.notify?.('Barrage des Rouleurs sur la route du retour : le tribut a été versé, ils laissent passer le fourgon.');}
    else if(escorted){affair('rouleurs','deterred');g.notify?.('Barrage des Rouleurs sur la route du retour : devant l’escorte qui a suivi le fourgon hors des murs, ils dégagent la chaussée sans un tir.','good');}
@@ -368,10 +368,10 @@
    }
    return out;
   }
-  function welcome(kind,n){
+  function welcome(kind,n,home=false){
    const made=[];for(const s of spots(n)){const u=g.createProtectedSurvivor(kind,s.x,s.y);if(u)made.push(u);}
    if(made.length<n){g.units=g.units.filter(u=>!made.includes(u));return false;}
-   for(const u of made)g.cityLaws219?.arrive?.(u);
+   if(!home)for(const u of made)g.cityLaws219?.arrive?.(u);
    g.refreshMetrics?.(true);return true;
   }
   const housed=n=>Number(g.population)+n<=Number(g.housing),shut=()=>g.cityLaws219?.closed?.()?{ok:false,reason:g.cityLaws219.CLOSED}:null;
@@ -608,7 +608,7 @@
   // Activation volontaire d'une campagne commencée avant les factions, appelée par factions219. Les demandes des Relais
   // reprennent à la prochaine échéance, sans rattraper les vagues passées.
   function activate(){if(active())return false;state=fresh();state.relay.index=Math.max(0,Math.ceil((wave()+1-RELAY.firstWave)/RELAY.everyWaves));forget();return true;}
-  const api=Object.freeze({active,activate,atDepot,credit,room,standing:standingOf,reputation:id=>state.rep[id],lastAffair,returns:()=>state.returns,passes:()=>state.passes,request:()=>state.relay.stage==='none'?null:{...request(state.relay.index),stage:state.relay.stage,wave:state.relay.wave},
+  const api=Object.freeze({active,activate,atDepot,credit,room,welcome,places:n=>spots(n).length>=n,standing:standingOf,reputation:id=>state.rep[id],lastAffair,returns:()=>state.returns,passes:()=>state.passes,request:()=>state.relay.stage==='none'?null:{...request(state.relay.index),stage:state.relay.stage,wave:state.relay.wave},
    lair:id=>{const l=active()&&IDS.includes(id)?lairOf(id):null;return l?{...l,sighted:state.lairs[id]}:null;},fate:()=>state.fate,approach,escortCount:v=>escort(v),outside,tributeCost:tribute,
    helpQuote,help,tributeQuote,tribute:payTribute,intelQuote,buyIntel,rallyQuote,rally,assaultQuote,assault,tradeQuote,trade,recruitQuote,recruit,
    tick,sight,render,overview,actions,marks,drawAtlas,drawRegion,snapshot:()=>validate(state)});g.factions217=api;

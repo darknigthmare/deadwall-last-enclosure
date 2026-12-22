@@ -328,15 +328,16 @@
   }
   // Route gardée : nom de l'avant-poste qui tient le côté par lequel ce point local revient vers le dépôt.
   function guards(point){
-   if(!active()||!state.posts.length||!point)return null;
+   if(!point)return null;
    const core=g.core?.();if(!core||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
    return guardsGate(sideOf(point.x-core.x,point.y-core.y));
   }
   // Même lecture par accès de D-17 (east, west, north, south), pour le budget de retour du Commandant.
   function guardsGate(side){
-   if(!active()||!state.posts.length||!SIDE[side])return null;
+   if(!SIDE[side])return null;
    for(const p of state.posts){const r=fed(p)&&routeOf(p.id);if(r&&r.side===side)return title(site(p.id));}
-   return null;
+   // Voisins liés par un accord ou ralliés (src/factions219.js) : leur lieu garde la route comme un avant-poste.
+   return g.factions219?.guards?.(side)||null;
   }
   const roads=()=>active()?state.posts.map(p=>{const r=routeOf(p.id),s=site(p.id);return r&&s?{id:p.id,name:title(s),x:s.x,y:s.y,side:r.side,metres:r.metres,guarded:fed(p),rank:p.rank,path:r.path.map(q=>({...q}))}:null;}).filter(Boolean):[];
   // Portée radio : vraie hors région, à portée de D-17 ou d'un avant-poste (portée de son rang) ; sans limite pour une ancienne campagne.
