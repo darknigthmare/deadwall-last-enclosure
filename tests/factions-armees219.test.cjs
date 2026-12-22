@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const C=require('../src/core.js'),A=require('../src/factions219.js'),W=require('../src/frontier-world.js'),U=require('../src/unit-remains218.js');
+const C=require('../src/core.js'),A=require('../src/factions219.js'),W=require('../src/frontier-world.js'),U=require('../src/unit-remains218.js'),G=require('../src/frontier-geometry.js');
 for(const id of ['colonne','fonderie','bateliers','preau'])require('../src/faction-'+id+'219.js');
 const FOUR=['colonne','fonderie','bateliers','preau'],before=new Map([17117,42].map(seed=>[seed,A.places(W.create(seed,8,{detailVersion:1,ecologyVersion:1,hydrologyVersion:1}))]));
 const E=require('../src/faction-combat219.js');for(const id of ['garde','eteints','tablee','deserteurs'])require('../src/faction-'+id+'219.js');
@@ -15,20 +15,22 @@ const rich=g=>{g.storage=5000;for(const k of C.RESOURCE_KEYS)g.resources[k]=500;
 const state=(g,id)=>saved(g).factions[id];
 // Campagne dont le voisinage est fait des quatre factions du chantier : seul moyen de les réunir toutes.
 let page=null;const pristine={};
-function campaign(patches={}){
+function campaign(patches={},seed='17117'){
   // Un seul démarrage pour le fichier ; chaque campagne repart à neuf et sans les doublures du test précédent.
   if(!page){page=bootDocument134().g;for(const key of ['notify','cityLaws219','worldEvolution','frontier'])pristine[key]=page[key];}
-  const g=Object.assign(page,pristine);g.paused=false;g.startNew('standard','17117');g.campaignIntro132?.skip?.();g.phase='calm';tick(g);
+  const g=Object.assign(page,pristine);g.paused=false;g.startNew('standard',seed);g.campaignIntro132?.skip?.();g.phase='calm';tick(g);
   edit(g,m=>{m.factions219.drawn=[...DRAWN];m.factions219.factions=Object.fromEntries(ARMED.map(id=>[id,{...copy(blank(id)),...(patches[id]?{met:true,...patches[id]}:{})}]));});
   rich(g);g.wave=10;return g;
 }
 const blank=id=>A.blank(id);
 const act=(g,id)=>g.factions219.act(id),find=(g,id)=>g.factions219.actions().find(a=>a.id===id);
+// Vu d'un des angles du bâtiment d'où les défenseurs tirent.
+const seen=(w,p,at)=>[[0,-1],[p.w,1]].some(([cx,sx])=>[[0,-1],[p.h,1]].some(([cy,sy])=>[[cx+sx*.8,cy+sy*1.2],[cx+sx*1.2,cy+sy*.8]].some(q=>{const c=G.global(p,...q);return Math.hypot(c.x-at.x,c.y-at.y)<=K.range&&w.line(c,at,0,null,null,.015);})));
 // Commandant posé en région, à pied, à `r` mètres au plus près du lieu d'une faction.
-function stand(g,id,r=0){
+function stand(g,id,r=0,hidden=false){
   const l=g.factions219.place(id),w=g.frontier.world(),p=w.site(l.id),size=Math.hypot(p.w,p.h)/2;
-  for(let i=0;i<64;i++){
-    const t=i*Math.PI/16,d=(r||size+4)+Math.floor(i/32)*3,x=p.x+Math.cos(t)*d,y=p.y+Math.sin(t)*d;if(w.blocked(x,y,.5,0,null))continue;
+  for(let i=0;i<(hidden?256:64);i++){
+    const t=i*Math.PI/16,d=(r||size+(hidden?10:4))+Math.floor(i/32)*3,x=p.x+Math.cos(t)*d,y=p.y+Math.sin(t)*d;if(w.blocked(x,y,.5,0,null)||hidden&&seen(w,p,{x,y}))continue;
     const data=copy(g.serialize());Object.assign(data.frontier,{active:true,anchor:data.frontier.anchor||{x:data.player.x,y:data.player.y},x,y,z:0,inside:null});
     try{if(g.restoreSave(data)!==false&&g.frontier.position().active){g.phase='calm';g.paused=false;return{x,y};}}catch(error){/* point refusé */}
   }
@@ -182,4 +184,39 @@ test('lecture seule : fiche, repères et rendu ne changent rien ; chapitre VI li
   assert.equal(g.factions219.marks().length,4);
   const free=JSON.stringify(g.narrative?.snapshot?.()??g.serialize().narrative??null);
   edit(g,m=>{Object.assign(m.factions219.factions.garde,{down:6,destroyed:true});});assert.equal(g.factions219.fate(),'destroyed');void free;
+});
+
+test('combat sans angle de tir : Commandant immobile hors de vue, la section contourne et l’affaire se termine',()=>{
+  assert.ok(K.flank<K.stale);
+  for(const seed of ['17117','42'])for(const id of ['garde','sansdrapeau','tablee']){
+    const g=campaign({[id]:id==='tablee'?{clues:3,known:true,next:99}:id==='garde'?{next:99}:{}},seed);crowd(g);soldiers(g,6);stand(g,id,0,true);rich(g);
+    const n=men(g),q=find(g,id+'-assault');assert.equal(q.disabled,false,q.reason);assert.equal(q.run().ok,true);
+    const lasted=run(g,120,()=>{g.player.health=100;});assert.equal(g.factionCombat219.view(),null,seed+' '+id+' : '+lasted+' s');
+    assert.equal(g.factionCombat219.men(),0,'la section est rentrée ou perdue');assert.ok(men(g)<=n);
+  }
+});
+
+test('combat sans aucun angle : contact rompu, sans perte ; hors de vue, une faction hostile n’ouvre pas le feu',()=>{
+  const g=campaign({garde:{next:99}});crowd(g);soldiers(g,6);stand(g,'garde',0,true);rich(g);const notes=watch(g),n=men(g);
+  const f=g.frontier,w=f.world(),blind=new Proxy(w,{get:(o,k)=>k==='line'?()=>false:o[k]});assert.equal(act(g,'garde-assault').ok,true);g.frontier={...f,world:()=>blind};
+  const lasted=run(g,120,()=>{});assert.ok(lasted>=K.stale-1&&lasted<=K.stale+1,String(lasted));assert.equal(men(g),n);assert.equal(state(g,'garde').down,0);
+  assert.match(notes.join(),/contourne/);assert.match(notes.join(),/Plus personne ne tire/);g.frontier=f;
+  const h=campaign({garde:{rep:-2,war:true,next:99}});stand(h,'garde',0,true);h.player.health=100;run(h,20);assert.equal(h.factionCombat219.view(),null);assert.equal(h.player.health,100);
+});
+
+test('coopération : un chef de sortie assis pendant l’assaut n’ajoute ni pas, ni combattant, ni erreur',()=>{
+  const S=require('../src/coop-session217.js'),g=campaign({garde:{next:99}}),errors=[],log=console.error;
+  globalThis.DeadwallCoopHost217.install(g,globalThis.document);crowd(g);soldiers(g,6);stand(g,'garde');rich(g);
+  console.error=(...a)=>errors.push(a.join(' '));
+  try{
+    assert.equal(g.coopHost217.open({link:{send(){},close(){}},code:'COMBAT22'}).ok,true);g.coopHost217.receive({type:'hosting',protocol:217,code:'COMBAT22'});
+    g.coopHost217.receive({type:'relay',protocol:217,peer:1,message:S.createGuest({name:'Sam',role:'sortie'}).hello('COMBAT22')});assert.equal(g.coopHost217.live(),true);
+    assert.equal(act(g,'garde-assault').ok,true);const men0=fight(g).men;let steps=0;
+    // Dossier ouvert ou non chez l'hôte, un pas du moteur vaut un pas de combat.
+    for(;steps<40&&g.factionCombat219.view();steps++){g.player.health=100;g.paused=steps%2===0;g.update(.05);}
+    const v=g.factionCombat219.view();assert.ok(v);assert.ok(Math.abs(v.clock-steps*.05)<1e-6,'un seul pas par mise à jour : '+v.clock);
+    assert.equal(new Set(v.people.map(e=>e.id)).size,v.people.length);assert.equal(v.people.length,R.garde.people+men0);
+    const view=g.coopHost217.view(1);assert.equal(view.region,1);assert.equal(JSON.stringify(view).includes('vivant:'),false,'l’image de l’invité ne montre pas les tireurs');
+    assert.deepEqual(errors,[]);
+  }finally{console.error=log;g.coopHost217.close();g.paused=false;}
 });

@@ -76,6 +76,8 @@
    ambush:'On vous tire dessus. En face : {qui}. Reculez hors de portée, ou répondez.',
    won:'Plus un tir en face. Ceux qui pouvaient partir sont partis. Le lieu est ouvert.',
    left:'Vous avez rompu le contact. Le lieu reste tenu : {qui}.',
+   flank:'Personne n’a d’angle de tir. La section contourne le bâtiment.',
+   stale:'Plus personne ne tire. La section décroche. Le lieu reste tenu : {qui}.',
    back:'La section est rentrée : {n} sur {total}.',none:'La section n’est pas rentrée.',
    taken:'Le lieu est vidé. Rentré au dépôt : {sac}. {qui} : dossier clos.',
    risen:'Un mort s’est relevé près du lieu du combat.',

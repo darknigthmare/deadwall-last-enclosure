@@ -4164,8 +4164,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Un tireur vise `aim` s et ne corrige plus pendant `lock` s : courir de côté évite le coup, rester immobile non. Il se replie quand il
   // reste `fallback` des siens au plus. warn, engage, grace, leave : sommation, ouverture du feu, délai entre les deux, abandon. alarm : écoute des hordes
   // régionales ; signature : bruit ajouté à la cité pendant `noiseWaves` vagues. bodies : dépouilles suivies (règle ordinaire).
+  // Sans un coup de feu : après `flank` s la section cherche un angle, à `flankStep` m d'un défenseur ; après `stale` s le contact se rompt.
   C.FactionCombat219Rules=Object.freeze({version:1,section:Object.freeze({men:4,cost:Object.freeze({ammo:24})}),reach:60,warn:120,engage:45,grace:4,leave:170,range:32,aim:.9,lock:.35,rest:1.7,damage:34,commander:22,hitRadius:.4,
-   speed:2.8,fallback:.4,gone:70,allyRest:3,allyDamage:25,allyRange:32,alarm:1500,signature:60,noiseWaves:2,bodies:40});
+   speed:2.8,fallback:.4,gone:70,allyRest:3,allyDamage:25,allyRange:32,alarm:1500,signature:60,noiseWaves:2,bodies:40,
+   flank:10,flankStep:Object.freeze([8,14,22]),stale:40});
   // Marée (GAME_BIBLE §8.6, src/tide219.js), nouvelles campagnes seulement.
   // Préavis gagné, en secondes ajoutées à l'alerte du moteur : par poste de guet achevé (`posts` comptés au plus), Léa valide dans
   // l'équipe, par avant-poste ravitaillé que la radio relaie (`posts` au plus), migration repérée ; `cap` borne la somme.

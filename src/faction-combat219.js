@@ -88,12 +88,18 @@
     }
    return out;
   }
+  function posts(p){
+   const list=covers(p),r=Math.hypot(p.w,p.h)/2+2;
+   if(!list.length)for(let i=0;i<16;i++){const q={x:p.x+Math.cos(i*Math.PI/8)*r,y:p.y+Math.sin(i*Math.PI/8)*r};if(!blocked(q.x,q.y))list.push({hide:q,peek:q});}
+   return list;
+  }
+  const sees=(a,b)=>far(a,b)<=R.range&&line(a,b);
   const person=(side,i,x,y)=>({id:'vivant:'+side+':'+i,side,x,y,z:0,a:0,hp:HP,cool:.4*i,aim:0,shot:null,cover:null,wait:0,mode:'idle',ttl:0,gx:x,gy:y});
   function start(k,men){
-   const p=world().site(k.place.id),f=position(),list=covers(p);
-   if(!list.length)for(let i=0;i<16;i++){const q={x:p.x+Math.cos(i*Math.PI/8)*(Math.hypot(p.w,p.h)/2+2),y:p.y+Math.sin(i*Math.PI/8)*(Math.hypot(p.w,p.h)/2+2)};if(!blocked(q.x,q.y))list.push({hide:q,peek:q});}
-   if(!list.length)return false;
-   fight={k,p,covers:list,sent:men,men,people:[],lines:[],clock:0,moan:0};
+   const p=world().site(k.place.id),f=position(),list=posts(p);
+   // Sans section, personne ne tire sur un Commandant qu'aucun angle ne voit.
+   if(!list.length||!men&&!list.some(c=>sees(c.peek,f)))return false;
+   fight={k,p,covers:list,sent:men,men,people:[],lines:[],clock:0,moan:0,quiet:0,push:null};
    for(let i=0;i<k.r.people-k.s.down;i++){const c=list[(G.hash(p.id,'poste219')+i*3)%list.length],e=person('eux',i,c.hide.x,c.hide.y);e.cover=c;fight.people.push(e);}
    for(let i=0,n=0;i<48&&n<men;i++){const a=(f.a||0)+Math.PI+(i%2?1:-1)*Math.ceil(i/2)*.42,d=2+Math.floor(i/12),x=f.x+Math.cos(a)*d,y=f.y+Math.sin(a)*d;if(!blocked(x,y)&&!fight.people.some(e=>Math.hypot(e.x-x,e.y-y)<.7)&&line({x,y},f))fight.people.push(person('nous',n++,x,y));}
    // Des hommes sans place où se tenir attendent en arrière et rentrent avec les autres.
@@ -112,11 +118,11 @@
   }
   function lay(e){state.bodies.push({id:state.serial++,x:e.x,y:e.y,age:0,hp:0});if(state.bodies.length>R.bodies)walkers.delete(state.bodies.shift().id);}
   function wound(e,amount){
-   if(e.hp<=0)return;e.hp-=amount;e.aim=0;if(e.hp>0)return;
+   if(e.hp<=0)return;fight.quiet=0;e.hp-=amount;e.aim=0;if(e.hp>0)return;
    e.hp=0;lay(e);
    if(e.side==='eux')fight.k.s.down++;else{state.men--;fight.men--;if(g.stats&&Number.isFinite(g.stats.unitsLost))g.stats.unitsLost++;}
   }
-  function noise(at){const p={x:at.x,y:at.y,z:0,inside:null};g.frontier.signalAt?.(p,T.shotNoise.rifle);if(fight.moan<=0){fight.moan=1;g.worldEvolution.hear(p,R.alarm);}}
+  function noise(at){fight.quiet=0;const p={x:at.x,y:at.y,z:0,inside:null};g.frontier.signalAt?.(p,T.shotNoise.rifle);if(fight.moan<=0){fight.moan=1;g.worldEvolution.hear(p,R.alarm);}}
   function end(name){const{k,sent}=fight;fight=null;warned.delete(k.id);tell(name,k,name==='won'?'good':'normal');if(sent&&!state.men)tell('none',null,'danger');g.save(false);}
   const walk=(e,goal,dt,speed)=>{e.mode='investigate';e.ttl=5;if(e.gx!==goal.x||e.gy!==goal.y){e.gx=goal.x;e.gy=goal.y;e.path=null;e.repath=0;}
    // Cible lointaine donnée à la marche commune : elle suit le but, sans poursuite.
@@ -146,23 +152,36 @@
    e.wait=seen?0:e.wait+dt;
    if(e.wait>4){e.wait=0;const taken=new Set(fight.people.filter(o=>o!==e&&o.hp>0&&o.cover).map(o=>o.cover)),next=fight.covers.filter(c=>!taken.has(c)&&targets.some(t=>far(c.peek,t)<=R.range&&line(c.peek,t))).sort((a,b)=>far(e,a.hide)-far(e,b.hide))[0];if(next)e.cover=next;}
   }
+  // Angle de tir le plus proche de l'homme sur le défenseur le plus proche de lui : anneaux autour de la cible, relus toutes les 2 s.
+  function angle(e,foes){
+   for(const t of [...foes].sort((a,b)=>far(e,a)-far(e,b)).slice(0,2)){
+    let best=null;for(const r of R.flankStep)for(let i=0;i<12;i++){const q={x:t.x+Math.cos(i*Math.PI/6)*r,y:t.y+Math.sin(i*Math.PI/6)*r};if((!best||far(e,q)<far(e,best))&&!blocked(q.x,q.y)&&line(q,t))best=q;}
+    if(best)return best;
+   }
+   return null;
+  }
   function support(e,i,dt,f,foes){
    e.cool=Math.max(0,e.cool-dt);
    const t=foes.filter(q=>far(e,q)<=R.allyRange&&line(e,q)).sort((a,b)=>far(e,a)-far(e,b))[0];
    if(t){e.a=Math.atan2(t.y-e.y,t.x-e.x);if(e.cool===0){e.cool=R.allyRest;fire(e,t,R.allyDamage);}return;}
+   // Section lancée vers un angle : elle s'y tient tant que le Commandant ne l'emmène pas ailleurs.
+   if(fight.push){e.wait-=dt;if(e.wait<=0){e.wait=2;e.post=angle(e,foes);}if(e.post){walk(e,e.post,dt,R.speed*1.2);return;}}
    const a=(f.a||0)+Math.PI+(i-1.5)*.7,goal={x:f.x+Math.cos(a)*3,y:f.y+Math.sin(a)*3};walk(e,blocked(goal.x,goal.y)?{x:f.x,y:f.y}:goal,dt,R.speed*1.2);
   }
   function step(dt,f){
-   fight.clock+=dt;fight.moan-=dt;fight.budget={left:T.pathBudget};
+   fight.clock+=dt;fight.moan-=dt;fight.quiet+=dt;fight.budget={left:T.pathBudget};
    for(const l of fight.lines)l.left-=dt;fight.lines=fight.lines.filter(l=>l.left>0);
    if(far(fight.p,f)>R.leave){end('left');return;}
    const me={commander:true,x:f.x,y:f.y,inside:f.inside,hp:g.player.health},us=fight.people.filter(e=>e.side==='nous'&&e.hp>0),them=fight.people.filter(e=>e.side==='eux'&&e.hp>0);
    const fleeing=them.length<=Math.floor(k0().people*R.fallback)&&fight.k.s.down>0,targets=(f.z===0?[me]:[]).concat(us);
+   if(fight.push&&far(fight.push,f)>12){fight.push=null;fight.quiet=0;}
+   if(!fight.push&&us.length&&fight.quiet>=R.flank){fight.push={x:f.x,y:f.y};tell('flank',fight.k,'normal');}
    for(const e of them){defend(e,dt,f,targets,fleeing);if(!fight||!g.frontier.active())return;}
    us.forEach((e,i)=>support(e,i,dt,f,them));
    // Repli : hors de vue ou assez loin, ils sont partis pour de bon.
-   if(fleeing)for(const e of them)if(e.hp>0&&(far(e,fight.p)>R.gone||far(e,f)>12&&!line(e,f))){e.hp=0;fight.k.s.down++;}
+   if(fleeing)for(const e of them)if(e.hp>0&&(far(e,fight.p)>R.gone||far(e,f)>12&&!line(e,f)||fight.quiet>=R.flank)){e.hp=0;fight.k.s.down++;}
    if(!fight.people.some(e=>e.side==='eux'&&e.hp>0))end('won');
+   else if(fight.quiet>=R.stale)end(us.length?'stale':'left');
   }
   const k0=()=>fight.k.r;
   // Dépouilles du combat : règle ordinaire, sort tiré du même hachage, sous un sel propre aux morts de la région.
