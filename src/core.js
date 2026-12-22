@@ -3643,7 +3643,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
  // où chercher la route la plus proche ; near : rayon maximal (m) d'une recherche de voisinage ; pick : rayon (cantons) des routes candidates d'un tirage (migrations, épaves).
  C.WorldOpen217Rules=Object.freeze({route:Object.freeze({margin:1,maxCantons:25}),snapRadius:1,nearMaxRadius:2048,pickRadius:1});
  // Lieux complets et obstacles du monde régional G12 hors jeu (specs/monde-sans-bord/ouverture.md, tranche O2).
- C.WorldSites217Rules=Object.freeze({version:1,setback:22,lot:Object.freeze({side:13,front:19,back:29}),prohibited:Object.freeze({side:13,front:17,back:29}),seamMargin:12,homeMargin:16,parcelGap:1,riverClearance:8,typeTries:6,fallback:Object.freeze(['ruin','cabin']),drive:Object.freeze({width:4,front:19,step:4}),detailVersion:13,placeCache:36,planCache:48,detailCache:64,chunk:256,chunkCache:36,trees:Object.freeze({grid:33,spacing:3.4,roadClearance:5,edgeClearance:3,waterClearance:2,slots:1200}),rocks:Object.freeze({grid:10,spacing:2.8,roadClearance:6,edgeClearance:3,waterClearance:2,slots:120,chance:1}),homeClearance:24,lineStep:.5,maxLine:512,footRadius:.32,car:Object.freeze({w:4.8,h:2.03}),budgetMs:8});
+ C.WorldSites217Rules=Object.freeze({version:2,setback:22,lot:Object.freeze({side:13,front:19,back:29}),prohibited:Object.freeze({side:13,front:17,back:29}),seamMargin:12,homeMargin:16,parcelGap:1,riverClearance:8,typeTries:6,fallback:Object.freeze(['ruin','cabin']),drive:Object.freeze({width:4,front:19,step:4}),detailVersion:13,placeCache:36,planCache:48,detailCache:64,chunk:256,chunkCache:36,trees:Object.freeze({grid:33,spacing:3.4,roadClearance:5,edgeClearance:3,waterClearance:2,slots:1200}),rocks:Object.freeze({grid:10,spacing:2.8,roadClearance:6,edgeClearance:3,waterClearance:2,slots:120,chance:1}),homeClearance:24,lineStep:.5,maxLine:512,footRadius:.32,car:Object.freeze({w:4.8,h:2.03}),budgetMs:8});
  // Sauvegarde creuse G12 hors jeu (src/world-save217.js, tranche O3) : au plus `maxCantons` cantons chargés par validation, les plus proches
  // du joueur (au-delà, contrôle de forme seul) ; `maxSeenCantons` cantons vus ; les autres plafonds sont ceux du registre régional G1–G11.
  // open : registre G12 accepté par frontier-state (vrai depuis la tranche O9, qui ouvre la génération 12 derrière l'option de menu).
@@ -3815,6 +3815,24 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // campagne peut porter ; `seam.ramp` : sur une couture entre deux révisions, une marche d'au plus ce nombre de crans (hors
   // mer) est une rampe (raccord des paliers tirés dans deux champs différents).
   C.WorldRevision217Rules=Object.freeze({version:1,maxEras:16,seam:Object.freeze({ramp:1})});
+  // Gradient de distance du monde sans bord (docs/GAME_BIBLE.md §7.13, T7.2 : « plus loin, plus rare et plus dur » ; lieux de
+  // révision 2, src/world-sites217.js). Bande lue sur la distance à D-17 (m) ; sous 2 km, rien ne change. keep : part des lieux hors
+  // agglomération gardés ; relay : part des relais alliés gardés, les autres sont infestés ; infest : part des lieux vides infestés ;
+  // threat : 0 à `threat` infectés de plus par lieu infesté ; riches : contenants intérieurs ; nest, lot : nid et lot des lieux
+  // remarquables. horde : part du chemin vers l'effectif maximal d'une horde régionale ; roam : part des attroupements mis en marche ;
+  // pace : attente entre deux hordes. Jamais de points de vie. Non éprouvé en partie réelle.
+  // hordes : au-delà de la limite de groupes, la horde intacte la plus lointaine (plus de `leash` m du Commandant) cède sa place.
+  // remarkable : un lieu au plus par bloc de `block` × `block` cantons, cherché dans ses `block` - 1 premiers rangs (écart ≥ 1 canton).
+  // before : révision complète des lieux sans gradient, dont le moteur reste dans le jeu (D-O4, « le visité reste »).
+  {const band=(id,name,max,keep,relay,infest,threat,riches,nest,lot,horde,roam,pace)=>Object.freeze({id,name,max,keep,relay,infest,threat,riches,nest,lot,horde,roam,pace});
+  C.WorldGradient219Rules=Object.freeze({version:1,generation:12,bands:Object.freeze([
+    band('near','Environs',2000,1,1,0,0,1,1,1,0,0,1),
+    band('middle','Arrière-pays',6000,1,.8,.08,1,1.15,1.15,1.25,.15,.25,.9),
+    band('far','Lointain',12000,.9,.6,.16,2,1.35,1.35,1.6,.3,.5,.75),
+    band('remote','Confins',24000,.8,.4,.24,4,1.6,1.6,2,.45,.75,.6),
+    band('beyond','Au-delà des confins',null,.7,.25,.32,6,2,2,2.5,.6,1,.5)]),
+   hordes:Object.freeze({serial:9999,leash:4000}),remarkable:Object.freeze({block:3,canton:1024}),
+   before:Object.freeze({open:1,canton:4,relief:4,sites:1,local:2})});}
   // Atlas et minicarte sans étendue fixe (ouverture.md, tranche O10 ; tasks.md, T6) — présentation seule, aucune règle de jeu.
   // `window` : fenêtre glissante de l'atlas en cantons (marge autour des cantons vus, côté maximal centré sur le joueur) ;
   // `rasters` : reliefs de canton préparés par image de l'atlas ; `summaries` / `places` : cantons et lieux retenus en mémoire

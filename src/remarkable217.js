@@ -24,8 +24,8 @@
  const CHECK_SECONDS=.5,MAX_SITES=512,MARKS=4,OFFERS=6,MINI_SPAN=320,MINI_DOTS=6;
  // Une migration ne repeuple qu'un lieu, une fois : le registre des migrations comptées est borné par les lieux.
  const P=R.repopulate,REFILL_MAX=P.max*P.perSite,MAX_MIGRATIONS=MAX_SITES*P.perSite,GROUP=/^W\d{4}$/;
- const ID=/^P\d{4}$/,KEYS=['version','active','objective','sighted','cleared','taken','refilled','migrations'],KEYS_V1=KEYS.slice(0,6);
- const MAX_LOT=Math.max(...KINDS.map(k=>R.kinds[k].reward.amount));
+ const ID=/^(?:P\d{4}|K(?:0|-?[1-9]\d{0,6})_(?:0|-?[1-9]\d{0,6}):site:(?:0|[1-9]\d{0,4}))$/,KEYS=['version','active','objective','sighted','cleared','taken','refilled','migrations'],KEYS_V1=KEYS.slice(0,6);
+ const BANDS=C.WorldGradient219Rules.bands,MAX_LOT=Math.max(...KINDS.map(k=>R.kinds[k].reward.amount)),MAX_LOT219=Math.round(MAX_LOT*Math.max(...BANDS.map(b=>b.lot)));
  const WINDS=['E','SE','S','SO','O','NO','N','NE'];
  // Usage lu sur le titre d'origine du lieu (avant la variante et le nom du bourg), dans cet ordre.
  const USES=[
@@ -47,7 +47,8 @@
  const title=p=>String(p.name||'').split(' · ')[0].split(' — ')[0];
  const labelOf=(p,fallback)=>{const text=title(p);for(const[re,label]of LABELS)if(re.test(text))return label;return fallback;};
  function kindOf(p){
-  if(!p||!ID.test(p.id)||p.occupation==='allied'||(p.generation||0)>R.maxGeneration||!(p.w*p.h>=R.minArea))return null;
+  // Monde sans bord : seuls les lieux nés avec le gradient de distance sont promus (un canton gardé reste tel qu'il a été vu).
+  if(!p||!ID.test(p.id)||p.occupation==='allied'||(p.generation||0)>R.maxGeneration&&!p.gradient219||!(p.w*p.h>=R.minArea))return null;
   const text=title(p);
   for(const[kind,re]of USES)if(re.test(text))return kind;
   return null;
@@ -66,7 +67,7 @@
  // Candidats groupés par canton de `cantonSize` m, cantons dans l'ordre de la clé cy*4096+cx (ligne puis colonne),
  // lieux d'un canton dans l'ordre du monde. Région finie : chaque canton est lu par `sitesIn` (monde sans bord,
  // tranche O4), jamais toute la liste. Monde factice sans accesseur : parcours historique de `pois`. Monde sans
- // bord (G12) : aucun lieu remarquable tant que l'espacement n'est pas rendu local (voir ouverture.md, O4).
+ // bord (G12) : aucune liste globale, voir `scan` plus bas.
  function cantonGroups(world){
   const S=R.cantonSize,e=typeof world.sitesIn==='function'&&typeof world.extent==='function'?world.extent():null;
   if(e&&e.bounded===true){
@@ -88,6 +89,12 @@
   }
   return [...cantons.keys()].sort((a,b)=>a-b).map(key=>cantons.get(key));
  }
+ function promote(world,c){
+  const rule=R.kinds[c.kind],band=c.p.gradient219&&BANDS.find(b=>b.id===c.p.gradient219.band),nest=R.nestMin+G.hash(world.seed,c.p.id,'nest217')%(R.nestMax-R.nestMin+1);
+  return Object.freeze({id:c.p.id,name:c.p.name,kind:c.kind,label:labelOf(c.p,rule.label),silhouette:rule.silhouette,x:c.p.x,y:c.p.y,
+   radius:Math.hypot(c.p.w,c.p.h)/2,nest:band?Math.round(nest*band.nest):nest,reward:band?Object.freeze({resource:rule.reward.resource,amount:Math.round(rule.reward.amount*band.lot)}):rule.reward});
+ }
+ const byRank=(a,b)=>a.rank-b.rank||(a.p.id<b.p.id?-1:1);
  function select(world){
   if(!world)return Object.freeze([]);
   const known=cache.get(world);if(known)return known.list;
@@ -95,20 +102,52 @@
   const list=[];
   for(const group of groups){
    let kept=0;
-   for(const c of group.sort((a,b)=>a.rank-b.rank||(a.p.id<b.p.id?-1:1))){
+   for(const c of group.sort(byRank)){
     if(kept>=R.perCanton||list.length>=MAX_SITES)break;
     if(list.some(e=>Math.hypot(e.x-c.p.x,e.y-c.p.y)<R.spacing))continue;
-    const rule=R.kinds[c.kind],nest=R.nestMin+G.hash(world.seed,c.p.id,'nest217')%(R.nestMax-R.nestMin+1);
-    list.push(Object.freeze({id:c.p.id,name:c.p.name,kind:c.kind,label:labelOf(c.p,rule.label),silhouette:rule.silhouette,x:c.p.x,y:c.p.y,
-     radius:Math.hypot(c.p.w,c.p.h)/2,nest,reward:rule.reward}));kept++;
+    list.push(promote(world,c));kept++;
    }
   }
   Object.freeze(list);cache.set(world,{list,by:new Map(list.map(e=>[e.id,e]))});return list;
  }
- const entry=(world,id)=>{select(world);return cache.get(world)?.by.get(id)||null;};
+ // --- Monde sans bord (génération 12, C.WorldGradient219Rules.remarkable) ---------------------------------------------
+ // Un lieu au plus par bloc de `block` × `block` cantons, cherché dans ses `block` - 1 premiers rangs et colonnes : deux lieux
+ // promus sont toujours séparés d'un canton entier, sans lire les blocs voisins. Fonction pure du monde et du bloc ; les
+ // cantons d'un bloc sont lus un par un (`scan`), jamais la région.
+ const OPEN=new WeakMap(),{block:B219,canton:SIDE}=C.WorldGradient219Rules.remarkable,CANTON=/^K(-?\d+)_(-?\d+)/;
+ const openOf=world=>{let o=OPEN.get(world);if(!o)OPEN.set(world,o={blocks:new Map(),by:new Map()});return o;};
+ const isOpen=world=>world?.unbounded===true&&typeof world.placesOf==='function'&&typeof world.gradientAt==='function';
+ function block(world,bx,by){
+  const o=openOf(world),key=bx+','+by;let b=o.blocks.get(key);
+  if(!b){const n=B219-1,order=[];for(let i=0;i<n*n;i++)order.push([bx*B219+i%n,by*B219+Math.floor(i/n)]);
+   order.sort((p,q)=>G.hash(world.seed,p[0],p[1],'canton219')-G.hash(world.seed,q[0],q[1],'canton219')||p[1]-q[1]||p[0]-q[0]);
+   o.blocks.set(key,b={order,next:0,done:false});}
+  return b;
+ }
+ // Lit un canton de plus du bloc ; vrai quand le bloc est connu.
+ function scan(world,bx,by){
+  const b=block(world,bx,by);if(b.done)return true;
+  const c=b.order[b.next++],out=[];for(const p of world.placesOf(c[0],c[1]))candidate(world,p,out);
+  if(out.length){const e=promote(world,out.sort(byRank)[0]);openOf(world).by.set(e.id,e);}
+  b.done=out.length>0||b.next>=b.order.length;return b.done;
+ }
+ const blockOf=id=>{const m=CANTON.exec(id);return m?[Math.floor(m[1]/B219),Math.floor(m[2]/B219)]:null;};
+ function openEntry(world,id){const b=typeof id==='string'&&blockOf(id);if(!b)return null;while(!scan(world,b[0],b[1]));return openOf(world).by.get(id)||null;}
+ // Lieux promus déjà connus de ce monde, sans rien charger.
+ const known=world=>isOpen(world)?[...openOf(world).by.values()]:select(world);
+ // Charge au plus un canton : blocs des lieux cités par la campagne d'abord, puis ceux à portée de vue du point.
+ function advance(world,o,ids){
+  const at=v=>Math.floor(v/SIDE/B219),wanted=ids.map(blockOf).filter(Boolean);
+  for(let by=at(o.y-R.sight);by<=at(o.y+R.sight);by++)for(let bx=at(o.x-R.sight);bx<=at(o.x+R.sight);bx++)wanted.push([bx,by]);
+  for(const[bx,by]of wanted)if(!block(world,bx,by).done){scan(world,bx,by);return true;}
+  return false;
+ }
+ const entry=(world,id)=>{if(isOpen(world))return openEntry(world,id);select(world);return cache.get(world)?.by.get(id)||null;};
  // Infectés ajoutés aux occupants ordinaires du lieu pour former le nid. Zéro pour tout lieu ordinaire.
  function extra(world,p){
-  const e=p&&entry(world,p.id);if(!e)return 0;
+  // Un lieu sans usage reconnu n'est jamais promu : inutile de lire son bloc.
+  if(!p||isOpen(world)&&!kindOf(p))return 0;
+  const e=entry(world,p.id);if(!e)return 0;
   return Math.max(0,e.nest-(typeof world.threatCount==='function'?world.threatCount(p):0));
  }
  // Infectés ramenés par des migrations dans un nid vidé, lus dans un état brut (sauvegarde) : entier borné, sinon zéro.
@@ -130,7 +169,7 @@
   if(raw.objective!==null&&(typeof raw.objective!=='string'||(old?!sighted.includes(raw.objective):!ID.test(raw.objective))))bad();
   if(cleared.some(id=>!sighted.includes(id)))bad();
   if(!raw.taken||typeof raw.taken!=='object'||Array.isArray(raw.taken))bad();
-  for(const[id,n]of Object.entries(raw.taken)){if(!cleared.includes(id)||typeof n!=='number'||!Number.isFinite(n)||n<=0||n>MAX_LOT)bad();taken[id]=n;}
+  for(const[id,n]of Object.entries(raw.taken)){if(!cleared.includes(id)||typeof n!=='number'||!Number.isFinite(n)||n<=0||n>(id[0]==='K'?MAX_LOT219:MAX_LOT))bad();taken[id]=n;}
   const refill={},migrations=[];
   if(!old){
    if(!raw.refilled||typeof raw.refilled!=='object'||Array.isArray(raw.refilled)||!Array.isArray(raw.migrations)||raw.migrations.length>MAX_MIGRATIONS)bad();
@@ -145,7 +184,7 @@
   const ledger=full?.frontier?.enemies;
   if(ledger&&cleared.length){
    const dead=new Map();
-   for(const[id,hp]of Object.entries(ledger))if(hp===0){const site=id.split(':')[0];dead.set(site,(dead.get(site)||0)+1);}
+   for(const[id,hp]of Object.entries(ledger))if(hp===0){const site=id.slice(0,id.lastIndexOf(':e'));dead.set(site,(dead.get(site)||0)+1);}
    if(cleared.some(id=>(dead.get(id)||0)<R.nestMin))bad();
   }
   return{version:2,active:raw.active,objective:raw.objective,sighted,cleared,taken,refilled:refill,migrations};
@@ -180,7 +219,9 @@
   const forget=()=>{clock=-Infinity;primed=false;seenWorld=null;infested=new Set();};
   const active=()=>state.active&&Boolean(g.frontier);
   const world=()=>g.frontier.world();
-  const sites=()=>active()?select(world()):Object.freeze([]);
+  // Monde sans bord : lieux connus en vue, plus ceux que la campagne cite.
+  const cited=id=>state.objective===id||state.sighted.includes(id)||state.cleared.includes(id);
+  const sites=()=>{if(!active())return Object.freeze([]);const w=world();if(!isOpen(w))return select(w);const o=origin();return known(w).filter(e=>cited(e.id)||Math.hypot(e.x-o.x,e.y-o.y)<=R.sight);};
   const origin=()=>{const f=g.frontier.position(),P=root.DeadwallAtlasProjection;try{if(!f.active&&P?.playerPosition)return P.playerPosition(g,f);}catch(error){/* repli : position régionale */}return f;};
   // Occupants du lieu : le nid d'origine (indices 0 à nest-1), puis ceux ramenés par des migrations, à la suite.
   const refillOf=e=>state.refilled[e.id]||0;
@@ -231,7 +272,8 @@
    if(!active()||g.state!=='playing'||g.gameOver||!g.world)return;
    if(seenWorld!==g.world){forget();seenWorld=g.world;}
    // Repérage : en sortie seulement, Commandant dehors à `spot` mètres. Depuis la cité, un lieu reste « vu de loin ».
-   const f=g.frontier.active()?g.frontier.position():null,o=f&&f.z===0?f:null,all=sites(),fresh=[];
+   const f=g.frontier.active()?g.frontier.position():null,o=f&&f.z===0?f:null,w=world();if(isOpen(w))advance(w,origin(),[state.objective,...state.sighted].filter(Boolean));
+   const all=sites(),fresh=[];
    for(const e of all){
     if(o&&!state.sighted.includes(e.id)&&Math.hypot(e.x-o.x,e.y-o.y)<=R.spot){insert(state.sighted,e.id);fresh.push(e);}
     if(!state.cleared.includes(e.id)){
@@ -289,9 +331,9 @@
     {label:'Lieux remarquables',value:'Sans objet.'},{label:'Objectif de sortie',value:'Sans objet.'}]};
    const all=list(),seen=all.filter(v=>v.sighted),known=all.filter(v=>v.sighted||v.far),target=all.find(v=>v.objective);
    const rows=[{label:'Objectif de sortie',value:target?card(target):'Aucun. Désignez un lieu en vue : son cap et sa distance restent affichés.'},
-    {label:'Lieux en vue',value:seen.length+' repérés sur '+all.length+' dans la région, '+all.filter(v=>v.far&&!v.sighted).length+' seulement vus de loin · '+seen.filter(v=>v.state==='nest').length+' nids, '+seen.filter(v=>v.state==='cleared').length+' vidés, '+seen.filter(v=>v.state==='rewarded').length+' lots emportés.'}];
+    {label:'Lieux en vue',value:seen.length+' repérés sur '+all.length+(isOpen(world())?' connus, ':' dans la région, ')+all.filter(v=>v.far&&!v.sighted).length+' seulement vus de loin · '+seen.filter(v=>v.state==='nest').length+' nids, '+seen.filter(v=>v.state==='cleared').length+' vidés, '+seen.filter(v=>v.state==='rewarded').length+' lots emportés.'}];
    for(const v of known.filter(v=>!v.objective&&v.state!=='rewarded').slice(0,OFFERS))rows.push({label:v.label.charAt(0).toUpperCase()+v.label.slice(1),value:card(v)});
-   return{summary:'Quelques lieux par canton se voient de loin, à '+metres(R.sight)+' : château d’eau, cheminée, pylône, avec leur nom et leur distance. Un lieu n’est repéré qu’en sortie, à '+metres(R.spot)+' : on apprend alors son nid de '+R.nestMin+' à '+R.nestMax+' infectés immobiles et son lot, à charger sur place une seule fois quand le nid est vidé. Une migration qui passe près d’un nid vidé, loin du Commandant et sans avant-poste, y ramène '+P.min+' à '+P.max+' infectés ; le lot emporté ne revient pas.',rows};
+   return{summary:'Quelques lieux par canton se voient de loin, à '+metres(R.sight)+' : château d’eau, cheminée, pylône, avec leur nom et leur distance. Un lieu n’est repéré qu’en sortie, à '+metres(R.spot)+' : on apprend alors son nid de '+R.nestMin+' à '+R.nestMax+' infectés immobiles'+(isOpen(world())?', plus fourni loin de D-17,':'')+' et son lot, à charger sur place une seule fois quand le nid est vidé. Une migration qui passe près d’un nid vidé, loin du Commandant et sans avant-poste, y ramène '+P.min+' à '+P.max+' infectés ; le lot emporté ne revient pas.',rows};
   }
   function actions(){
    if(!state.active)return[];
@@ -410,6 +452,6 @@
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;
  }
- const api=Object.freeze({KINDS:Object.freeze([...KINDS]),initial,fresh,validate,kindOf,select,extra,refilled,refillCount,silhouette,install});root.DeadwallRemarkable217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({ID,KINDS:Object.freeze([...KINDS]),initial,fresh,validate,kindOf,select,isOpen,known,advance,entry,extra,refilled,refillCount,silhouette,install});root.DeadwallRemarkable217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);

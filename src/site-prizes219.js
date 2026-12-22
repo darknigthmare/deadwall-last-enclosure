@@ -15,7 +15,7 @@
  const R=C.SitePrizes219Rules,KINDS=['plan','piece','recruit','machine'];
  // Réglages techniques, sans effet sur l'équilibrage : cadence du relevé, bornes de registre, fiches proposées.
  const CHECK_SECONDS=.5,MAX_SITES=512,OFFERS=6;
- const ID=/^P\d{4}$/,KEYS=['version','active','claimed','plans','machines','pieces','recruits'];
+ const ID=M.ID,KEYS=['version','active','claimed','plans','machines','pieces','recruits'];
  // Places essayées autour du dépôt pour une recrue, en unités de monde : la première libre est prise, sans tirage.
  const ARRIVAL=[[0,1],[1,1],[-1,1],[1,0],[-1,0],[0,-1],[1,-1],[-1,-1]];
  function initial(){return{version:1,active:false,claimed:[],plans:[],machines:[],pieces:0,recruits:[]};}
@@ -45,6 +45,8 @@
  // Toutes les trouvailles d'un monde, dans l'ordre des lieux remarquables. Gelé, gardé par monde.
  function prizes(world){
   if(!world)return Object.freeze([]);
+  // Monde sans bord : aucune liste entière, seulement les lieux remarquables déjà connus.
+  if(M.isOpen(world))return M.known(world).map(e=>prizeOf(world.seed,e)).filter(Boolean);
   const known=cache.get(world);if(known)return known;
   const list=Object.freeze(M.select(world).map(e=>prizeOf(world.seed,e)).filter(Boolean));cache.set(world,list);return list;
  }
@@ -88,7 +90,7 @@
    if(!active())return{ok:false,reason:'Cette campagne n’a pas de trouvailles.'};
    const p=all().find(p=>p.id===id);if(!p)return{ok:false,reason:'Ce lieu ne garde aucune trouvaille.'};
    if(state.claimed.includes(id))return{ok:false,reason:'La trouvaille a déjà été prise.'};
-   const e=M.select(world()).find(e=>e.id===id),f=g.frontier.position();
+   const e=M.entry(world(),id),f=g.frontier.position();
    if(!f.active||Math.hypot(e.x-f.x,e.y-f.y)>e.radius+R.claimReach)return{ok:false,reason:'La trouvaille se prend sur place, à pied.'};
    if(f.car?.driving)return{ok:false,reason:'Descendez du véhicule.'};
    const v=g.remarkable217.list().find(v=>v.id===id);

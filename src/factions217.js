@@ -38,7 +38,7 @@
  const CODES_V1={rouleurs:['spotted','robbed','deterred','passed','tribute','guarded'],relais:['asked','helped','returned','unanswered']};
  const CODES={rouleurs:[...CODES_V1.rouleurs,'friendly','intel','stormed','rallied','rallyAsked','decayed','executed'],relais:[...CODES_V1.relais,'traded','recruited']};
  const FATES=['free','destroyed','rallied'],RECRUIT=['none','offered','taken'],INTEL=['led','site'];
- const MAX=1e6,ID=/^P\d{4}$/,CHECK_SECONDS=.5;
+ const MAX=1e6,ID=/^P\d{4}$/,SITE=/^(?:P\d{4}|K-?\d{1,7}_-?\d{1,7}:site:\d{1,5})$/,CHECK_SECONDS=.5;
  // Usage compatible lu sur le titre d'origine du lieu (avant la variante et le bourg).
  const USES={rouleurs:/^garage|^casse automobile|station-service|^entrep[ôo]t/i,relais:/^ferme|^corps de ferme|^hameau|^long[èe]re|^exploitation mara[îi]ch/i};
  function initial(){return{version:2,active:false,spotted:false,returns:0,exposed:false,passes:0,rep:{rouleurs:0,relais:0},affairs:{rouleurs:null,relais:null},relay:{index:0,stage:'none',wave:0},
@@ -70,7 +70,7 @@
     ||!int(raw.kept,0,MAX)||raw.entente!==null&&!int(raw.entente,0,MAX)||!FATES.includes(raw.fate)||!exact(raw.rally,['stage','wave'])||!['none','asked'].includes(raw.rally.stage)||!int(raw.rally.wave,0,MAX)
     ||!int(raw.noise,0,MAX+R.assault.noiseWaves)||!int(raw.traded,-1,MAX)||!RECRUIT.includes(raw.recruit))bad();
    const i=raw.intel;
-   if(i!==null&&(!exact(i,['kind','ref','wave'])||!INTEL.includes(i.kind)||!int(i.wave,0,MAX)||(i.kind==='led'?!int(i.ref,1,MAX*2):typeof i.ref!=='string'||!ID.test(i.ref))))bad();
+   if(i!==null&&(!exact(i,['kind','ref','wave'])||!INTEL.includes(i.kind)||!int(i.wave,0,MAX)||(i.kind==='led'?!int(i.ref,1,MAX*2):typeof i.ref!=='string'||!SITE.test(i.ref))))bad();
    // Entente, renseignement, ralliement et sort du repaire supposent des Rouleurs connus ; un repaire détruit ne
    // prend plus de tribut ; une demande de ralliement suppose l'Entente et un repaire libre.
    if(!raw.spotted&&(raw.fate!=='free'||raw.entente!==null||raw.intel!==null||raw.kept!==0||raw.rally.stage!=='none'))bad();

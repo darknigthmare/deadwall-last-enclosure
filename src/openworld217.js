@@ -50,6 +50,14 @@
  }
  const ENGINES=Object.freeze({register,keys:()=>[...engines.keys()],has:v=>revisionOK(v)&&engines.has(keyOf(v))});
 
+ // Lieux de révision 1 (avant le gradient de distance, T7.2) : même code, gradient éteint. Le moteur n'existe que si le reste du
+ // générateur est encore celui de cette révision ; sinon une vraie copie des quatre modules est nécessaire.
+ function keepUngraded(){
+  if(!available())return;const v=C.WorldGradient219Rules.before,now=revision();
+  if(engines.has(keyOf(v))||now.sites===v.sites||REVISION_KEYS.some(k=>k!=='sites'&&now[k]!==v[k]))return;
+  register({revision:v,Gen:Gen(),Open:Sites().Open,Sites:{create:(seed,options={})=>Sites().create(seed,{...options,gradient:false})},Local:L()});
+ }
+
  // Liaison de la campagne en cours : quel moteur lit chaque canton vu sous une révision passée, et la cité. null = tout courant
  // (campagne de la révision courante, ou campagne sans bord absente) : le monde est alors construit exactement comme avant.
  let bound=null;
@@ -241,26 +249,40 @@
  function install(g){
   if(!g||g.openWorld217)return g?.openWorld217||null;
   if(!g.expansions)return null;
-  let state=initial(),pending=false,told=false,arriving=null;
+  keepUngraded();
+  let state=initial(),pending=false,told=false,arriving=null,clock=-Infinity,band=null;
   const revised=()=>state.active&&!!state.revision&&available()&&!sameRevision(state.revision,revision());
   const kept=()=>!!bound?.key&&!bound.missing.length;
   const revisedText=()=>kept()?KEPT_TEXT:REVISED_TEXT+(bound?.missing?.length?MISSING_TEXT:'');
+  // Bande de distance du Commandant (T7.2) : lecture seule de sa position.
+  function distanceBand(){const pos=g.frontier?.position?.(),f=home(g.world.seed);return Sites().bandOf(pos?.active?Math.hypot(pos.x-f.x,pos.y-f.y):0);}
+  const bandText=b=>(b.threat?'jusqu’à '+(4+b.threat)+' infectés par lieu ordinaire':'un à quatre infectés par lieu infesté')+(b.riches>1?', contenants '+Math.round((b.riches-1)*100)+' % plus garnis':'');
+  // Annonce au passage dans une bande plus lointaine, une fois par sortie et par bande.
+  function crossing(){
+   const pos=state.active&&g.frontier?.position?.();if(!pos?.active){band=null;return;}
+   const now=distanceBand(),rank=b=>C.WorldGradient219Rules.bands.indexOf(b);
+   if(band&&rank(now)>rank(band))g.notify?.(now.name+' : '+bandText(now)+'.','danger');
+   if(!band||rank(now)>rank(band))band=now;
+  }
   function overview(){
    if(!state.active)return{summary:'Campagne à région finie (défaut). Le monde sans bord se choisit seulement à la création d’une nouvelle campagne.',rows:[{label:'Monde',value:'Région finie.'}]};
-   const v=state.revision,f=home(g.world.seed),pos=g.frontier?.position?.();
+   const v=state.revision,f=home(g.world.seed),pos=g.frontier?.position?.(),here=distanceBand();
    return{summary:'Campagne expérimentale : monde sans bord (génération 12). Le générateur peut encore évoluer ; cette campagne n’est pas convertible en région finie.',rows:[
     {label:'Monde',value:'Sans bord — expérimental'+(revised()?' · monde révisé':'')},
     {label:'Cité',value:f.size+' m de côté. '+(city(g.world.seed)||L().describe(g.world.seed)).sheet.sentence},
+    {label:'Distance',value:here.name+' : '+bandText(here)+'. Plus loin de D-17, les relais s’espacent, les lieux infestés et les hordes grossissent, les réserves aussi.'},
     {label:'Révision',value:'générateur '+[v.open,v.canton,v.relief,v.sites,v.local].join('.')+(revised()?' (actuel : '+Object.values(revision()).join('.')+')':'')},
     {label:'Cantons vus',value:String(pos?.generation===12?(g.frontier.snapshot().cantons||[]).length:0)+(boundTo(g.world.seed)?' · '+bound.kept+' gardés dans leur révision d’origine'+(bound.city?', cité comprise':''):'')},
     ...(revised()?[{label:'Révision',value:revisedText()}]:[])]};
   }
-  const api=Object.freeze({active:()=>state.active,revised,kept,revision:()=>state.revision?{...state.revision}:null,current:()=>available()?revision():null,overview,snapshot:()=>JSON.parse(JSON.stringify(state)),home:()=>home(g.world.seed),
+  const api=Object.freeze({active:()=>state.active,revised,kept,revision:()=>state.revision?{...state.revision}:null,current:()=>available()?revision():null,overview,snapshot:()=>JSON.parse(JSON.stringify(state)),distanceBand:()=>state.active?distanceBand():null,home:()=>home(g.world.seed),
    binding:()=>bound?{key:bound.key,kept:bound.kept,city:!!bound.city,missing:[...bound.missing]}:null});
   g.openWorld217=api;
   g.expansions.register({id:'openworld217',title:'Sans bord — expérimental',overview,actions:()=>[],validate,snapshot:api.snapshot,available:()=>state.active,
    restore:raw=>{state=!raw||!raw.active?initial():raw.version===2?{version:2,active:true,revision:{...raw.revision},eras:raw.eras.map(e=>({revision:{...e.revision},from:e.from}))}:{version:1,active:true,revision:{...raw.revision}};if(arriving!==null)state=advance(state,arriving);told=false;},
    reset:()=>{state=pending?fresh():initial();told=false;}});
+  const update=g.update;
+  if(typeof update==='function')g.update=function(dt,...rest){const r=update.call(g,dt,...rest),now=Number(g.elapsed)||0;if(now<clock||now-clock>=.5){clock=now;crossing();}return r;};
   // Option de menu : septième argument de startNew. Elle ne vaut que pour ce départ. Une campagne neuve n'a aucune liaison.
   const start=g.startNew.bind(g);
   g.startNew=(...a)=>{const before=pending,link=bound;pending=a[6]===true||a[5]?.generation===12;bound=null;let r;try{r=start(...a);}catch(error){bound=link;throw error;}finally{pending=before;}if(r===false)bound=link;return r;};

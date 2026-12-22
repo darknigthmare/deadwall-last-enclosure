@@ -235,7 +235,7 @@ function spawn(){const w=world();near=w.nearPOI(state.x,state.y,130);for(const p
   const saved=state.tracks[id],validSaved=saved&&!w.blocked(saved.x,saved.y,T.enemyRadius,z,z?p.id:null)?saved:null;
   const pos=validSaved||spawnPoint(w,p,i,z,firstGround);if(!pos||state.hydrologyVersion===1&&!reserveContact165(id))continue;
   // O9 : en génération 12, profil de l'occupant tel que le monde sans bord le génère (et que sa sauvegarde le vérifie).
-  const occupant217=w.unbounded?w.occupants?.(p)?.[i]:null,profile=occupant217?{...C.BiomeRules135.enemies[occupant217.kind],id:occupant217.kind,kind:occupant217.kind,health:occupant217.health,biome:p.biome}:state.generation>=6?(w.biomes||root.DeadwallBiomes135)?.enemyProfile(w.seed,p.x,p.y,id,{generation:state.generation}):null;
+  const occupant217=w.unbounded?w.occupants?.(p,count)?.[i]:null,profile=occupant217?{...C.BiomeRules135.enemies[occupant217.kind],id:occupant217.kind,kind:occupant217.kind,health:occupant217.health,biome:p.biome}:state.generation>=6?(w.biomes||root.DeadwallBiomes135)?.enemyProfile(w.seed,p.x,p.y,id,{generation:state.generation}):null;
   enemies.set(id,{...(profile?{kind:profile.kind,maxHealth:profile.health,biomeProfile:profile}:{}),id,poi:p.id,z,x:pos.x,y:pos.y,a:validSaved?.a??G.hash(id,'facing')/4294967296*Math.PI*2,hp:state.enemies[id]??profile?.health??65,cool:0,mode:'idle',ttl:0,gx:pos.x,gy:pos.y,...(validSaved||{}),path:null,repath:0});
  }
 }

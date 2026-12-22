@@ -144,7 +144,7 @@ test('sauvegarde G12 : falsifications refusées',()=>{
  let n=0;for(const id of [...base.seen,...Object.keys(base.taken),...Object.keys(base.enemies)]){const s=copy(base),bump=x=>x.replace(/:(\d+)$/,(m,d)=>{const n=Number(d),slots=/:arbre:/.test(x)?1200:/:roche:/.test(x)?120:0;return':'+(slots?Math.floor(n/slots)*slots+slots-1:n+900);});
   if(s.seen.includes(id)){s.seen[s.seen.indexOf(id)]=bump(id);for(const k of Object.keys(s.notes))if(k===id){s.notes[bump(id)]=s.notes[k];delete s.notes[k];}if(s.pin===id)s.pin=bump(id);}
   else if(id in s.taken){s.taken[bump(id)]=s.taken[id];delete s.taken[id];}
-  else{s.enemies[id.replace(/:e(\d+)$/,(m,d)=>':e'+(Number(d)+4))]=s.enemies[id];delete s.enemies[id];}
+  else{s.enemies[id.replace(/:e(\d+)$/,(m,d)=>':e'+(Number(d)+4+Math.max(...C.WorldGradient219Rules.bands.map(b=>b.threat))))]=s.enemies[id];delete s.enemies[id];}
   assert.throws(()=>M.validate(s,trip.data),Error,id);n++;}
  assert.ok(n>200,'identifiants falsifiés : '+n);
 });
