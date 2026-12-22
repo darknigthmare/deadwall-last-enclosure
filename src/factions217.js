@@ -140,6 +140,7 @@
  const bagText=bag=>C.RESOURCE_KEYS.filter(k=>bag[k]>0).map(k=>amount(bag[k])+' '+C.RESOURCE_META[k].label.toLowerCase()).join(', ');
  const metres=d=>d>=1000?(d/1000).toFixed(1).replace('.',',')+' km':Math.round(d)+' m';
  const WINDS=['E','SE','S','SO','O','NO','N','NE'],wind=(dx,dy)=>WINDS[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
+ const DEPOT='Décidez-le au dépôt de D-17, à pied et les mains libres.';
  const live=e=>e&&!e.dead&&e.health>0;
  // « à Les Granges » se dit « aux Granges ».
  const to=name=>name.startsWith('Les ')?'aux '+name.slice(4):'à '+name,of=name=>name.startsWith('Les ')?'des '+name.slice(4):'de '+name;
@@ -189,7 +190,7 @@
    const core=g.core(),p=g.frontier?.position?.();
    return Boolean(g.expansions.canAct()&&!g.expansions.busy('factions217')&&!(g.player.reload>0)&&!g.selectedBuild&&!g.fieldcraft?.context?.().mounted&&!p?.active&&!g.expeditions?.driving?.()&&core&&g.workerCanWorkAt(g.player,core,R.reach));
   }
-  const DEPOT='Décidez-le au dépôt de D-17, à pied et les mains libres.',NONE='Cette campagne ne connaît pas les factions.';
+  const NONE='Cette campagne ne connaît pas les factions.';
   const entente=id=>state.rep[id]>=R.ententeAt;
   const free=()=>state.fate==='free';
   // Retour d'un fourgon chargé : l'affaire se règle sur la route, aux abords de la cité, avant le déchargement.
@@ -198,7 +199,7 @@
    state.exposed=false;state.leg={checks:0,guarded:0};
    if(C.bagTotal(v.cargo)<RAID.minCargo)return;
    // Rouleurs détruits ou ralliés : plus personne ne suit le fourgon.
-   if(!free()){g.save(false);return;}
+   if(!free()||!present('rouleurs')){g.save(false);return;}
    state.returns=Math.min(MAX,state.returns+1);
    if(!state.spotted){state.spotted=true;affair('rouleurs','spotted');g.notify?.('Des motards ont suivi le fourgon à distance jusqu’aux abords de D-17. Les Rouleurs savent désormais qu’il rentre chargé.','danger');}
    if(!ambushAt(state.returns)){g.save(false);return;}
@@ -274,7 +275,9 @@
   function tick(dt){if(!active()||!(dt>0)||g.state!=='playing'||g.gameOver)return;tickFeud();tickRoad();tickRelay();tickEntente();tickNoise();}
   // --- Repaires : lus sur le monde, repérés en sortie seulement. ---
   const world=()=>{try{return g.frontier?.world?.()||null;}catch(error){return null;}};
-  const lairOf=id=>{const w=world();return w?lairs(w)[id]:null;};
+  // Tirage par la graine (src/factions219.js) : une faction absente n'a ni repaire ni barrage ; rien ne dit au joueur qu'elle manque.
+  const present=id=>g.factions219?.present?.(id)!==false;
+  const lairOf=id=>{const w=present(id)?world():null;return w?lairs(w)[id]:null;};
   function sight(){
    if(!active()||g.state!=='playing'||g.gameOver||!g.frontier?.active?.())return;
    const f=g.frontier.position();if(!f?.active||f.z!==0)return;
@@ -486,7 +489,7 @@
   }
   function lairLine(id){
    const l=lairOf(id);
-   if(!l)return'Aucun lieu compatible dans la région.';
+   if(!l&&present(id))return'Aucun lieu compatible dans la région.';
    if(!state.lairs[id])return'Inconnu : il se repère en sortie, à '+metres(R.lair.spot)+'.';
    const w=world(),where=w?.home?' · cap '+wind(l.x-w.home.x,l.y-w.home.y)+' à '+metres(Math.hypot(l.x-w.home.x,l.y-w.home.y))+' de D-17':'';
    if(id==='relais')return l.title+where+'.';
@@ -527,13 +530,13 @@
    return list;
   }
   const economy=g.economyTick;
-  g.economyTick=function(dt,...rest){const result=economy.call(this,dt,...rest);tick(dt);return result;};
+  g.economyTick=function(dt,...rest){const result=economy.call(this,dt,...rest);tick(dt);g.factions219?.tick?.(dt);return result;};
   // Bruit de l'assaut : s'ajoute à la signature de la cité, comme les autres sources, pendant les vagues annoncées.
   const metrics=g.refreshMetrics;
   if(typeof metrics==='function')g.refreshMetrics=function(...args){const result=metrics.apply(this,args);if(active()&&state.noise>0&&wave()<=state.noise&&Number.isFinite(this.signature))this.signature+=R.assault.signature;return result;};
   // Repérage des repaires : suit la boucle de jeu, en sortie seulement.
   const update=g.update;
-  if(typeof update==='function')g.update=function(dt,...rest){const result=update.call(g,dt,...rest),now=Number(g.elapsed)||0;if(now<clock||now-clock>=CHECK_SECONDS){clock=now;sight();}return result;};
+  if(typeof update==='function')g.update=function(dt,...rest){const result=update.call(g,dt,...rest),now=Number(g.elapsed)||0;if(now<clock||now-clock>=CHECK_SECONDS){clock=now;sight();g.factions219?.sight?.();}return result;};
   // --- Présentation : lit l'état ci-dessus, ne modifie rien. ---
   const safe=fn=>{try{fn();}catch(error){/* un affichage facultatif ne bloque jamais le jeu */}};
   const COLORS={rouleurs:'#e09a6e',relais:'#b9d38f',gone:'#8b9488'};
@@ -541,11 +544,12 @@
    if(!active())return[];
    return IDS.map(id=>{const l=state.lairs[id]?lairOf(id):null;if(!l)return null;
     const gone=id==='rouleurs'&&!free();
-    return{id,x:l.x,y:l.y,color:gone?COLORS.gone:COLORS[id],text:(id==='rouleurs'?(state.fate==='destroyed'?'REPAIRE VIDÉ · ':state.fate==='rallied'?'REPAIRE ABANDONNÉ · ':'REPAIRE · '+(state.spotted?'Rouleurs · ':'')):'RELAIS · ')+l.title};}).filter(Boolean);
+    return{id,x:l.x,y:l.y,color:gone?COLORS.gone:COLORS[id],text:(id==='rouleurs'?(state.fate==='destroyed'?'REPAIRE VIDÉ · ':state.fate==='rallied'?'REPAIRE ABANDONNÉ · ':'REPAIRE · '+(state.spotted?'Rouleurs · ':'')):'RELAIS · ')+l.title};}).filter(Boolean).concat(g.factions219?.marks?.()||[]);
   }
   function badge(c,x,y,m,width){
    c.save();c.strokeStyle=m.color;c.fillStyle=m.color;c.lineWidth=2;
-   c.beginPath();c.moveTo(x-7,y);c.lineTo(x,y-12);c.lineTo(x+7,y);c.closePath();c.stroke();c.beginPath();c.arc(x,y-5,2,0,Math.PI*2);c.fill();
+   if(m.glyph)m.glyph(c,x,y);
+   else{c.beginPath();c.moveTo(x-7,y);c.lineTo(x,y-12);c.lineTo(x+7,y);c.closePath();c.stroke();c.beginPath();c.arc(x,y-5,2,0,Math.PI*2);c.fill();}
    c.font='bold 12px system-ui, sans-serif';c.textAlign='center';const w=Math.min(width||Infinity,(c.measureText?.(m.text)?.width||m.text.length*7)+10),left=Math.max(4,Math.min((width||Infinity)-w-4,x-w/2));
    c.fillStyle='rgba(12,24,18,.86)';c.fillRect(left,y+3,w,17);c.fillStyle=m.color;c.fillText(m.text,left+w/2,y+16,w-6);c.restore();
   }
@@ -562,7 +566,7 @@
    const rx=W*.3,ry=H*.16;
    for(const m of list){
     const dx=m.x-f.x,dy=m.y-f.y;let x=W/2+dx*s,y=H/2+dy*s;
-    if(Math.abs(dx*s)>=rx*.9||Math.abs(dy*s)>=ry*.9){if(Math.hypot(dx,dy)>R.lair.maxDistance)continue;const k=1/Math.max(1e-9,Math.hypot(dx/rx,dy/ry));x=W/2+dx*k;y=H/2+dy*k;}
+    if(Math.abs(dx*s)>=rx*.9||Math.abs(dy*s)>=ry*.9){if(Math.hypot(dx,dy)>(m.range||R.lair.maxDistance))continue;const k=1/Math.max(1e-9,Math.hypot(dx/rx,dy/ry));x=W/2+dx*k;y=H/2+dy*k;}
     badge(c,x,y,{...m,text:m.text+' · '+metres(Math.hypot(dx,dy))},W);
    }
    c.restore();
@@ -601,13 +605,16 @@
   const updateUI=g.updateUI;
   if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);render();return result;};
   const forget=()=>{clock=-Infinity;fenceCache=null;key='';};
-  const api=Object.freeze({active,standing:standingOf,reputation:id=>state.rep[id],lastAffair,returns:()=>state.returns,passes:()=>state.passes,request:()=>state.relay.stage==='none'?null:{...request(state.relay.index),stage:state.relay.stage,wave:state.relay.wave},
+  // Activation volontaire d'une campagne commencée avant les factions, appelée par factions219. Les demandes des Relais
+  // reprennent à la prochaine échéance, sans rattraper les vagues passées.
+  function activate(){if(active())return false;state=fresh();state.relay.index=Math.max(0,Math.ceil((wave()+1-RELAY.firstWave)/RELAY.everyWaves));forget();return true;}
+  const api=Object.freeze({active,activate,atDepot,credit,room,standing:standingOf,reputation:id=>state.rep[id],lastAffair,returns:()=>state.returns,passes:()=>state.passes,request:()=>state.relay.stage==='none'?null:{...request(state.relay.index),stage:state.relay.stage,wave:state.relay.wave},
    lair:id=>{const l=active()&&IDS.includes(id)?lairOf(id):null;return l?{...l,sighted:state.lairs[id]}:null;},fate:()=>state.fate,approach,escortCount:v=>escort(v),outside,tributeCost:tribute,
    helpQuote,help,tributeQuote,tribute:payTribute,intelQuote,buyIntel,rallyQuote,rally,assaultQuote,assault,tradeQuote,trade,recruitQuote,recruit,
    tick,sight,render,overview,actions,marks,drawAtlas,drawRegion,snapshot:()=>validate(state)});g.factions217=api;
   g.expansions.register({id:'factions217',title:'Factions',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;
  }
- const api=Object.freeze({IDS:Object.freeze([...IDS]),initial,validate,standing,ambushAt,untilAmbush,toll,tributeCost,lairs,request,requestWave,install});root.DeadwallFactions217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({IDS:Object.freeze([...IDS]),initial,validate,standing,ambushAt,untilAmbush,toll,tributeCost,lairs,request,requestWave,title,bagText,metres,wind,DEPOT,install});root.DeadwallFactions217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);

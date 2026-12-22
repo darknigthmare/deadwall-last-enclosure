@@ -15,6 +15,8 @@
     {id:'entrusted',title:'V · Ceux à qui l’on confie',text:'Une enceinte a désormais un nom dans la colonne « responsable », et ce n’est pas le vôtre. Vous avez remis les clés, la liste des portes et le compte des réserves. Le reste ne se remet pas. Il y aura des nuits où vous apprendrez au matin ce qui a été décidé sans vous. Le registre garde les deux signatures : celle qui confie et celle qui accepte.'},
     {id:'othersRallied',title:'VI · Les autres',text:'Des gens qui avaient leurs propres portes sont entrés par les nôtres. Ils ont posé leurs armes sur la table, puis ils les ont reprises : ils monteront la garde aussi. Vous avez ouvert une page à leur nom. Personne n’a demandé d’oublier ce qui s’est passé avant. Deux listes, un seul compte au matin.'},
     {id:'othersDestroyed',title:'VI · Les autres',text:'Leur camp est vide. Vos équipes ont rapporté ce qui servait et relevé ce qu’elles pouvaient lire : des tours de garde, des rations, des prénoms. C’était un registre, tenu comme le nôtre. Vous l’avez rangé à côté. Aucune ligne ne dit que c’était juste. Aucune ne dit que l’on pouvait faire autrement.'},
+    // Variante d'accueil sans armes (Enfants du Préau, src/factions219.js) : texte à valider par l'auteur.
+    {id:'othersSheltered',provisoire:true,title:'VI · Les autres',text:'Ils tenaient seuls dans une école. Ils ont demandé où dormir, puis combien de temps. On leur a donné des lits, une étagère et l’heure du repas. Personne ne leur a demandé de servir. Au registre, la colonne « poste » reste vide en face de leurs prénoms. La colonne « retour » est cochée chaque soir.'},
     {id:'returnRetaken',title:'VII · Revenir',text:'Vous êtes revenu, et quelqu’un tenait encore. Les rues étaient perdues, le compte était faux, la lampe du dépôt était allumée. Luc avait écrit : un endroit où revenir. Il n’avait pas écrit que l’endroit serait intact. Reprenez le registre à la page du matin. Commencez par ceux qui répondent.'},
     {id:'returnMegacity',title:'VII · Revenir',text:'D-17 ne tient plus sur une page. Il faut plusieurs quarts pour en faire le tour et plusieurs mains pour en écrire les noms. La phrase de Luc est toujours sur la porte : personne ne part sans savoir où revenir. Elle a été recopiée sur chaque portail. Des gens la lisent en sortant. La plupart ne savent plus qui était Luc.'},
     {id:'returnClosed',title:'VII · Porte fermée',text:'Ce soir, la phrase est restée sur la porte, et la porte est restée fermée. Dehors, quelqu’un l’a peut-être lue.'}
@@ -139,7 +141,8 @@
     if(status(state).resolved===ids.length&&facts.wavesSurvived>=3)next.push('network');
     const has=(...list)=>list.some(id=>state.chapters.includes(id));
     if(facts.entrusted)next.push('entrusted');
-    if((facts.faction==='rallied'||facts.faction==='destroyed')&&!has('othersRallied','othersDestroyed'))next.push(facts.faction==='rallied'?'othersRallied':'othersDestroyed');
+    const others={rallied:'othersRallied',destroyed:'othersDestroyed',sheltered:'othersSheltered'};
+    if(Object.hasOwn(others,facts.faction)&&!has(...Object.values(others)))next.push(others[facts.faction]);
     if((facts.retaken||facts.tier>=LAST_TIER)&&!has('returnRetaken','returnMegacity')){next.push(facts.retaken?'returnRetaken':'returnMegacity');if(facts.closedGates)next.push('returnClosed');}
     return next.filter(id=>!state.chapters.includes(id));
   }

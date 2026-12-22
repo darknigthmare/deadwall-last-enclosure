@@ -4121,6 +4121,23 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    loss:Object.freeze({infected:6,seconds:8,saved:0,morale:8,decay:.0015,floor:.35}),
    sacrifice:Object.freeze({startAge:8,saved:.7,morale:3,decay:.00075,floor:.5}),
    linger:Object.freeze({every:3,stay:16,wake:220})});
+  // Factions tirées par la graine et factions de troc (GAME_BIBLE §4.3 à §4.5, src/factions219.js). Non éprouvé en partie réelle.
+  // `pool` : les dix factions de la bible, dans l'ordre d'arrivée au registre (ajouter à la fin : les lieux en dépendent).
+  // `count` factions par campagne neuve, dont `always`. `place` : lieu régional entre `min` et `max` m de D-17, d'abord à moins de
+  // `near` m ; repéré en sortie à `spot` m ; un avant-poste à `held` m tient l'étape ou le quai. `rep` : bornes de la réputation.
+  // Colonne : passage à `firstWave` puis toutes les `everyWaves` ; reste `stay` vague (`heldStay` si l'étape est tenue) ; `trades` trocs
+  // par passage ; prix = `price` unités de la ressource la plus abondante × un des `rates`. Fonderie : `feed` ouvre l'atelier
+  // `memory` vagues ; une commande `order` rend `ammo` munitions après `delay` vague. Bateliers : `freight` rapporte `back` après
+  // `waves` vagues. Préau : `take` nourriture toutes les `everyWaves` si le dépôt en garde `floor` ; `gift` l'épargne ; sans don
+  // pendant `memory` vagues la confiance baisse ; demande après `askAfter` vagues d'Entente ; `beds` logements, puis `meal` par vague.
+  C.Factions219Rules=Object.freeze({version:1,pool:Object.freeze(['rouleurs','relais','colonne','fonderie','bateliers','preau','garde','eteints','tablee','sansdrapeau']),
+   always:'relais',count:Object.freeze({min:4,max:6}),ententeAt:2,place:Object.freeze({min:1200,near:4000,max:6000,spot:600,held:1500}),
+   colonne:Object.freeze({rep:Object.freeze([0,2]),firstWave:3,everyWaves:4,stay:1,heldStay:2,trades:2,ententeTrades:3,rates:Object.freeze([1,1.25,.85]),
+    goods:Object.freeze([Object.freeze({get:Object.freeze({fuel:10}),price:36}),Object.freeze({get:Object.freeze({medicine:4}),price:40}),
+     Object.freeze({get:Object.freeze({scrap:18}),price:30}),Object.freeze({get:Object.freeze({ammo:12}),price:40})])}),
+   fonderie:Object.freeze({rep:Object.freeze([-1,2]),feed:Object.freeze({food:12}),memory:3,order:Object.freeze({scrap:20}),ammo:14,ententeAmmo:18,delay:1}),
+   bateliers:Object.freeze({rep:Object.freeze([0,2]),freight:Object.freeze({fuel:8,food:10}),back:Object.freeze({stone:36,wood:28}),ententeFood:8,waves:2,heldWaves:1}),
+   preau:Object.freeze({rep:Object.freeze([0,2]),take:4,everyWaves:3,floor:30,gift:Object.freeze({food:6}),memory:5,askAfter:4,beds:4,welcome:Object.freeze({food:16}),meal:5,morale:4})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),
