@@ -703,6 +703,8 @@ Cinq états par faction, sans jauge chiffrée affichée :
   districts, l'eau de cité et la filière des corps. Seuls le monde sans bord
   et le relief restent réservés aux nouvelles campagnes.
 
+**[LIVRÉ en partie]** Les quatre voisins de troc utilisent Inconnue, Repérée, En contact, Entente et Tension (Fonderie seulement). La relation change par des actes : troc, ravitaillement, fret rendu, panier. L'oubli la refroidit. « Hostile » ne s'applique à aucun d'eux.
+
 ### 4.5 Affrontements, destruction et ralliement **[DÉCISION]**
 
 **Le combat contre des humains se joue au sol, et il est rare et coûteux.**
@@ -805,6 +807,8 @@ simulés. Aucune silhouette ni son de faction.
 Restent à faire : le tirage de quatre à six factions par la graine, un vrai
 combat contre des vivants, l'activation des campagnes existantes, les huit
 autres factions.
+
+**Voisins de troc [LIVRÉ], nouvelles campagnes ; anciennes campagnes sur activation volontaire au dépôt.** Chaque graine tire quatre à six factions ; Les Relais en sont toujours. La liste n'est jamais montrée : une faction se découvre par son passage ou à 600 m de son lieu, un site déjà généré, sans danger, à 1,2–6 km. **La Colonne** passe à la vague 3 puis toutes les quatre vagues et vend cher contre le surplus. **La Fonderie** échange des munitions contre ferraille et nourriture, et ferme si on l'oublie trois vagues. **Les Bateliers** rapportent bois et pierre en deux vagues, sauf l'hiver. **Les Enfants du Préau** prennent un peu de nourriture à un dépôt qui en a ; des paniers réguliers gagnent leur confiance, puis ils demandent à entrer. Ils ne travaillent pas, ne combattent pas et ne sont jamais des adversaires ; aucun enfant n'est montré. Restent à faire : Garde de Saint-Roch, Éteints, Tablée, Sans-Drapeau.
 
 ---
 
