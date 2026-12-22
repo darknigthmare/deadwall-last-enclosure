@@ -502,8 +502,8 @@
     },
     {
       "path": "src/coop-views218.js",
-      "bytes": 24294,
-      "sha256": "27212d490869262c564b55066237553bc75bb7c4670b9ef3e0d049d866901808"
+      "bytes": 24293,
+      "sha256": "f9905b4f7aac7dd7b7f57265741363523e74f765c4329d17f3a3a45f298bc1f4"
     },
     {
       "path": "src/coop.js",
@@ -522,8 +522,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 447562,
-      "sha256": "c40204a28968a7dd33b9d4da805e688863cf7d879761f447d0dd2b57f10c58d2"
+      "bytes": 447572,
+      "sha256": "89c9d92cfc6ab3b8ab88a708bda3ccbc26a88f622c0f1044118f05432b1c2449"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -732,8 +732,8 @@
     },
     {
       "path": "src/factions219.js",
-      "bytes": 26404,
-      "sha256": "7f87c18fd70d9fd88a3f36f65ae84e41fff48ee8f05198613f001356c3fe06f6"
+      "bytes": 26361,
+      "sha256": "9f085080f395c927875342097ca72539509cc89a8c5875b08651d54e0ede7b3a"
     },
     {
       "path": "src/fallback-order.js",
@@ -912,8 +912,8 @@
     },
     {
       "path": "src/horde-mass219.js",
-      "bytes": 15943,
-      "sha256": "1774e8693bc07131ca15c35ce6397f6830a404d8c92268ffeb704f0a454baaef"
+      "bytes": 16172,
+      "sha256": "90448d4c32636ba65a11273345a0c99699bf2fc3ec087ff2dd4d158541a3aa99"
     },
     {
       "path": "src/hud135.js",
@@ -1047,8 +1047,8 @@
     },
     {
       "path": "src/openworld217.js",
-      "bytes": 28107,
-      "sha256": "a1a006971efc228eac29b80f292b77ebe7132a4026eab1da18cc638fb66c77a1"
+      "bytes": 28288,
+      "sha256": "4c4e33180f394f625eb6287c7ced0b0ef54240da55e103d20ba4808ed3ddd7ca"
     },
     {
       "path": "src/operations-art.js",
@@ -2039,8 +2039,8 @@
     },
     {
       "path": "src/coop-views218.js",
-      "bytes": 24294,
-      "sha256": "27212d490869262c564b55066237553bc75bb7c4670b9ef3e0d049d866901808"
+      "bytes": 24293,
+      "sha256": "f9905b4f7aac7dd7b7f57265741363523e74f765c4329d17f3a3a45f298bc1f4"
     },
     {
       "path": "src/coop.js",
@@ -2059,8 +2059,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 447562,
-      "sha256": "c40204a28968a7dd33b9d4da805e688863cf7d879761f447d0dd2b57f10c58d2"
+      "bytes": 447572,
+      "sha256": "89c9d92cfc6ab3b8ab88a708bda3ccbc26a88f622c0f1044118f05432b1c2449"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -2269,8 +2269,8 @@
     },
     {
       "path": "src/factions219.js",
-      "bytes": 26404,
-      "sha256": "7f87c18fd70d9fd88a3f36f65ae84e41fff48ee8f05198613f001356c3fe06f6"
+      "bytes": 26361,
+      "sha256": "9f085080f395c927875342097ca72539509cc89a8c5875b08651d54e0ede7b3a"
     },
     {
       "path": "src/fallback-order.js",
@@ -2449,8 +2449,8 @@
     },
     {
       "path": "src/horde-mass219.js",
-      "bytes": 15943,
-      "sha256": "1774e8693bc07131ca15c35ce6397f6830a404d8c92268ffeb704f0a454baaef"
+      "bytes": 16172,
+      "sha256": "90448d4c32636ba65a11273345a0c99699bf2fc3ec087ff2dd4d158541a3aa99"
     },
     {
       "path": "src/hud135.js",
@@ -2584,8 +2584,8 @@
     },
     {
       "path": "src/openworld217.js",
-      "bytes": 28107,
-      "sha256": "a1a006971efc228eac29b80f292b77ebe7132a4026eab1da18cc638fb66c77a1"
+      "bytes": 28288,
+      "sha256": "4c4e33180f394f625eb6287c7ced0b0ef54240da55e103d20ba4808ed3ddd7ca"
     },
     {
       "path": "src/operations-art.js",
