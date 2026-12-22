@@ -90,6 +90,13 @@ test('secteurs 219 : perdu, le secteur ne produit, ne loge ni ne stocke plus ; s
   assert.match(globalThis.DeadwallSiegeReadout.lineSentence(g),/enceinte intérieure, 1 secteur à reprendre/);
 });
 
+test('secteurs 219 : un bâtiment construit dans un secteur perdu partage son arrêt, un mur non',()=>{
+  const k=city(),{g,c}=k;step(g,1);fall(k);const housing=g.housing,storage=g.storage;
+  const house=put(g,'house',c.x+c.width+6,c.y+5),inside=put(g,'house',c.x+c.width+1,c.y),wall=put(g,'woodWall',c.x-7,c.y-7);g.refreshMetrics(true);step(g,1);
+  assert.equal(g.sectors219.out(house),true);assert.equal(house.siegeOffline,true);assert.equal(g.sectors219.out(inside),false,'derrière la ligne intérieure, il sert');assert.equal(g.sectors219.out(wall),false);
+  assert.equal(g.housing,housing+inside.def.housing);assert.equal(g.storage,storage);assert.doesNotThrow(()=>M.validate(copy(saved(g))));
+});
+
 test('secteurs 219 : dégradation lente jusqu’à un plancher, jamais de suppression ; un ouvrage déjà plus bas n’est ni soigné ni achevé',()=>{
   const k=city(),{g,store,house}=k;house.health=house.maxHealth*.1;fall(k);const h=store.health,size=g.world.buildings.size;
   g.sectors219.tick(10);near(store.health,h-store.maxHealth*R.loss.decay*10);

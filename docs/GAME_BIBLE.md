@@ -2452,7 +2452,7 @@ La consigne d'un district s'affiche avec son responsable, sa garnison et sa rés
 
 **Rappel par les routes [LIVRÉ]** (nouvelles campagnes) Avant la nuit, si la radio porte, D-17 rappelle le Commandant : le chemin le plus rapide selon l'état des routes est tracé en région et sur la carte, avec la distance, la durée et la part gardée. Il peut aussi être demandé depuis la fiche. Le Commandant n'est jamais déplacé.
 
-Restent à faire : « sacrifier un secteur », estimation honnête au départ, dernier carré.
+Restent à faire : estimation honnête au départ, dernier carré. Sacrifier un secteur : §8.3.
 
 ---
 
@@ -2495,8 +2495,8 @@ Détails :
   au fond d'un dossier.
 - Une campagne reprise ne répète pas l'annonce de l'ancienne nuit.
 
-Restent à faire dans ce rang : fronts nommés, secteurs tenus, perdus et
-repris, munitions tirées par la garnison.
+Restent à faire dans ce rang : munitions tirées par la garnison. Fronts
+nommés et secteurs perdus ou repris : §8.3.
 
 #### Repli sur l'enceinte intérieure et brèches nommées **[LIVRÉ]**
 
@@ -2582,7 +2582,7 @@ périmètre réellement fermé.
 
 Limites : les postes suivent le rang de l'enceinte. Si l'intérieure cède, la suivante devient le rang 1 ; le rang laissé vide est suspendu, sans perte. Une enceinte ouverte rend sa réserve inutilisable jusqu'à sa refermeture. Jamais joué en conditions réelles.
 
-Restent à faire : effet de *évacuer* et *sacrifier* sur les réserves (§8.3) ; repli vers une enceinte plutôt que vers le centre.
+Restent à faire : repli vers une enceinte plutôt que vers le centre. L'effet de « sacrifier » sur les réserves est livré, §8.3 ; « évacuer » laisse la réserve en place tant que le secteur n'est pas perdu.
 
 ### 8.3 Sacrifice et reconquête **[DÉCISION]**
 
@@ -2637,16 +2637,21 @@ Reconquête, lue sur l'état réel :
   ouvrage. Aucune valeur d'équilibrage, aucun effet sur la simulation.
 - Dans `src/fallback-order.js`, test `tests/fallback-order.test.cjs`.
 
-Écarts avec la direction ci-dessus, à combler :
+#### Deuxième tranche livrée **[LIVRÉ]** : le secteur est un district, nouvelles campagnes seulement
 
-- Un « secteur » est ici un **côté** de la cité, pas encore la zone entre
-  deux enceintes : cela viendra avec les districts (§8.2).
-- Un secteur perdu **continue de produire** et ses structures ne se
-  dégradent pas davantage : l'état est un constat, pas encore une règle.
-- Le **sacrifice volontaire** avec évacuation des stocks n'existe pas ; le
-  repli général (§8.1) en tient lieu.
-- Le relevé de la nuit (secteurs perdus et repris) n'est pas sauvegardé : il
-  repart de zéro après une reprise. Les brèches ouvertes, elles, le sont.
+`src/sectors219.js`, `C.Sectors219Rules`, test `tests/sectors219.test.cjs`.
+
+- **Un secteur est la zone d'un district** : une enceinte moins l'enceinte intérieure. Percée, l'enceinte garde son rang jusqu'à sa refermeture. L'enceinte intérieure garde le centre : elle peut être contestée, jamais perdue par cette règle.
+- **Perte**, dès deux enceintes : 6 infectés ou plus dans le secteur, plus nombreux que ses défenseurs, pendant 8 s. Ses stocks et sa réserve de district sont perdus. Ses bâtiments ne produisent, ne logent, ne stockent ni ne tirent plus ; leur signature reste.
+- **Dégradation** : lente, jusqu'à 35 % d'intégrité, sans jamais supprimer un ouvrage. Elle cesse quand le secteur est isolé et le jour revenu.
+- **Stagnation** : un infecté entré sur trois, 16 au plus, reste dans le secteur et va sur qui s'approche. Il n'empêche pas la fin de l'assaut.
+- **Sacrifice**, à partir de l'âge 9 : tout le monde se replie derrière l'enceinte précédente, verrouillée ensuite ; les portes du secteur restent ouvertes. 70 % des stocks du secteur et toute sa réserve sont sauvés, la dégradation est deux fois plus lente et s'arrête à 50 %. Abandonner à temps vaut toujours mieux que perdre : c'est vérifié par test.
+- **Reconquête** : isoler, nettoyer, rétablir (de jour, repli levé). Les structures reviennent à leur intégrité restante.
+- **Bilan de nuit** sauvegardé : secteurs perdus et repris. Les brèches et les fronts nomment l'enceinte touchée.
+- Les campagnes commencées avant gardent l'état des côtés, simple constat.
+- **Bâtir dans un secteur perdu** : l'ouvrage reste arrêté jusqu'à la reprise ; un mur, lui, sert à isoler.
+
+Limites : jamais joué à la main. Déblayer les corps n'est pas exigé pour rétablir. Rien ne marque encore le secteur perdu sur la carte.
 
 ### 8.4 Grands ouvrages **[DÉCISION]**
 

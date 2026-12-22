@@ -1,5 +1,8 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- **Secteurs perdus et repris** (nouvelles campagnes) : un district envahi s'arrête, ne loge ni ne stocke plus et se dégrade lentement, sans disparaître. Quelques infectés y restent jusqu'à la reconquête : isoler, nettoyer, rétablir.
+- **Sacrifice ordonné** à partir de l'âge 9 : abandonner un district à temps sauve 70 % de ses stocks et toute sa réserve.
+- Le carnet affiche l'état de chaque district et le bilan de la nuit, désormais sauvegardé. Brèches et fronts nomment l'enceinte touchée.
 - Monde sans bord (expérimental) : plus on s'éloigne de D-17, plus les infectés et les hordes sont nombreux, les relais rares et les réserves garnies. Rien ne change à moins de 2 km.
 - Monde sans bord : lieux remarquables et trouvailles présents dans les cantons, nid et lot croissants avec la distance.
 - Monde sans bord : bande de distance affichée au poste et annoncée en route ; décor des quartiers visible sur la minicarte de la cité.

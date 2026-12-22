@@ -134,6 +134,12 @@
    g.save?.(false);return true;
   }
   const lose=rank=>take(rank,false);
+  // Bâtir dans un secteur perdu ne le contourne pas : l'ouvrage neuf partage son arrêt jusqu'à la reprise. Les murs, eux, servent à isoler.
+  function join(){
+   let added=false;
+   for(const l of state.losses)for(const b of worksOf(l.rank))if(!b.def.wall){l.ids.push(b.id);b.siegeOffline=true;added=true;}
+   if(added){index();g.refreshMetrics?.(true);}
+  }
   function retake(l){
    const works=standing(l);state.losses=state.losses.filter(x=>x!==l);index();
    if(works.length){
@@ -184,7 +190,7 @@
    const given=g.cityRadio217?.sacrificed?.()||null;
    if(given&&!state.losses.some(l=>l.chosen))take(rings().find(r=>r.gates.some(b=>given.gates.includes(b.id)))?.rank||given.ring,true);
    for(const l of [...state.losses])if(!standing(l).length||l.chosen&&!given)retake(l);
-   let rows=survey();
+   join();let rows=survey();
    for(const {row}of rows){
     if(row.lost||row.rank<2){pressure.delete(row.rank);if(row.lost&&!row.chosen&&row.steps.every(s=>s.done))retake(lossOf(row.rank));continue;}
     const held=row.infected>=R.loss.infected&&row.infected>row.defenders?(pressure.get(row.rank)||0)+lapse:0;
