@@ -176,6 +176,9 @@ test('districts 219 : Épreuve et chute suivent le poste du compagnon',()=>{
   const {g,outer}=city();ok(api(g).setLead(2,'companion','malik'));ok(api(g).setLead(1,'companion','ines'));step(g,2);
   g.wave=7;g.phase='assault';step(g,2);assert.equal(api(g).trial('malik'),false);
   fell(g,outer.north);step(g,2);assert.equal(api(g).trial('malik'),true,'son enceinte a cédé');assert.equal(api(g).trial('ines'),false);assert.equal(g.companionWounds219.marks('malik'),0,'une brèche seule ne blesse pas');
+  // L'entretien « Épreuve » suit le poste : Malik parle, Inès, dont l'enceinte tient, attend.
+  for(let i=0;i<40;i++)g.chronicles131.tick(.1);const heard=id=>g.chronicles131.companionArcs().find(x=>x.id===id).steps.map(x=>x.stage);
+  assert.ok(heard('malik').includes(3));assert.ok(heard('ines').includes(1)&&!heard('ines').includes(3));
   // Des infectés entrent : le secteur est perdu, le responsable tombe une fois, le poste devient vacant.
   for(let i=0;i<3;i++)g.zombies.push({id:990000+i,x:g.core().x+i,y:g.core().y-70,health:10,dead:false,kind:'walker',radius:10});
   step(g,4);assert.deepEqual(g.fallbackOrder.nightLog().lost,['north']);assert.equal(g.companionWounds219.marks('malik'),1);assert.equal(g.companionWounds219.marks('ines'),0);assert.equal(api(g).lead(2),null);

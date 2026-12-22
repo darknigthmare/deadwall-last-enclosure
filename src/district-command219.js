@@ -355,7 +355,7 @@
       add('dismiss-'+rank,name+' · relever '+leadName(s.lead),leadQuote(rank,null),'La réserve et la garnison restent en place.',()=>setLead(rank,null));
       const up=s.priority%3+1;add('priority-'+rank,name+' · priorité '+LEVELS[up],check(gateRank(rank)),'Actuelle : '+LEVELS[s.priority]+'. Ordre des ingénieurs et du ravitaillement.',()=>setPriority(rank,up));
       for(const k of RES)add('stock-'+rank+'-'+k,name+' · mettre '+Q.lot+' '+RES_NAMES[k]+' en réserve',reserveQuote(rank,k),'Retiré du dépôt commun.',()=>stock(rank,k));
-      for(let i=0;i<SQUADS;i++)if(state.garrison[i]!==rank)add('garrison-'+rank+'-'+i,name+' · garnison '+squadName(i),check(gateRank(rank)||(troops(i)?'':'Aucun fusilier dans cette section.')),'La section tient un point près d’une porte, sans poursuite. Un autre ralliement lève la garnison.',()=>setGarrison(i,rank));
+      for(let i=0;i<SQUADS;i++)if(state.garrison[i]!==rank)add('garrison-'+rank+'-'+i,name+' · garnison '+C.SQUAD_RULES.labels[i],check(gateRank(rank)||(troops(i)?'':'Aucun fusilier dans cette section.')),'La section tient un point près d’une porte, sans poursuite. Un autre ralliement lève la garnison.',()=>setGarrison(i,rank));
      }
     }
     for(const k of RES)if(s.reserve[k]>0||s.target[k]>0)add('release-'+rank+'-'+k,name+' · rendre '+RES_NAMES[k]+' au dépôt',releaseQuote(rank,k),'Un lot de '+Q.lot+' au plus, dans la limite du stockage. La réserve n’est plus recomplétée au-delà.',()=>release(rank,k));
