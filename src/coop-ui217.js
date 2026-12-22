@@ -18,7 +18,9 @@
  const lib=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
  const C=lib('DeadwallCore','./core.js'),S=lib('DeadwallCoopSession217','./coop-session217.js');
  const TILE=C?.TILE||32,F=C?.CoopPlay217Rules?.frame,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),lerp=(a,b,t)=>a+(b-a)*t;
- const REFUSED=Object.freeze({code:'Code de salle incorrect.',full:'La cité est complète (trois invités).',closed:'La campagne de l’hôte n’est pas ouverte.',invalid:'Demande refusée : vérifiez le code (6 à 12 lettres majuscules ou chiffres).',absent:'Aucune cité ouverte avec ce code sur ce relais.',role:'Rôle indisponible : un seul chef de sortie à la fois, et seulement si la région de l’hôte est lisible.'});
+ const REFUSED=Object.freeze({code:'Code de salle incorrect.',full:'La cité est complète (trois invités).',closed:'La campagne de l’hôte n’est pas ouverte.',invalid:'Demande refusée : vérifiez le code (6 à 12 lettres majuscules ou chiffres) et que le jeu et le relais ont la même version des deux côtés.',absent:'Aucune cité ouverte avec ce code sur ce relais.',role:'Rôle indisponible : un seul chef de sortie à la fois, et seulement si la région de l’hôte est lisible.',version:'Version différente : rechargez la page des deux côtés pour jouer avec la même version que l’hôte.'});
+ const NODE_COLORS=Object.freeze({wood:'#4d6746',stone:'#a2a18e',scrap:'#8c8774',fuel:'#a58c54',food:'#849464'});
+ const WAITS=Object.freeze({releve:'Commandant mort : la cité attend sa relève',intro:'Le Commandant relit l’introduction : la cité attend'});
  const PHASES=Object.freeze({calm:'Calme',warning:'Alerte',assault:'Assaut'});
  const RSR=C?.CoopResume217Rules,ROLE_NAMES=Object.freeze({district:'responsable de district',sortie:'chef de sortie'});
  const Sortie=()=>root.DeadwallCoopSortie218||(typeof require==='function'?require('./coop-sortie218.js'):null);
@@ -30,8 +32,26 @@
   let x=(has(KEYS.right)?1:0)-(has(KEYS.left)?1:0),y=(has(KEYS.down)?1:0)-(has(KEYS.up)?1:0);const l=Math.hypot(x,y);
   if(l){x/=l;y/=l;}return{x:+x.toFixed(4),y:+y.toFixed(4)};
  }
- // Lecture d'une image compacte (src/coop-host217.js) en objets d'affichage. Ne modifie pas l'image.
- function decode(view){
+ // Suite 219 : lignes de nombres d'une image, plafonnées comme chez l'hôte ; une ligne mal formée est ignorée.
+ const SQ=C?.CoopSuite219Rules?.frame||{},KIND=C?.VerticalCitadel175?.siege?.kinds||{};
+ const rows=(list,max,size)=>(Array.isArray(list)?list:[]).filter(r=>Array.isArray(r)&&r.length===size&&r.every(Number.isFinite)).slice(0,max);
+ const word=(list,i)=>String((Array.isArray(list)?list[i]:'')??'').slice(0,32);
+ function extras(view,before){
+  const giants=rows(view.giants,SQ.maxGiants,7).map(e=>({id:e[0],kind:word(view.gk,e[1]),x:e[2],y:e[3],hp:clamp(e[4],0,100),yaw:e[5]/100,windup:e[6]?1:0})).filter(e=>Object.hasOwn(KIND,e.kind));
+  const piles=rows(view.piles,SQ.maxPiles,3).filter(p=>p[1]>=0&&p[1]<=3).map(p=>({site:p[0],side:p[1],height:clamp(p[2],0,30)})),banks=new Map(rows(view.banks,SQ.maxBanks,2));
+  const cars=(Array.isArray(view.cars)?view.cars:[]).slice(0,1).filter(v=>Array.isArray(v)&&v.length===10&&v.every((n,i)=>i===3?typeof n==='string':Number.isFinite(n))).map(v=>({x:v[0],y:v[1],a:v[2],type:v[3].slice(0,24),w:clamp(v[4],.1,30),h:clamp(v[5],.1,30),scale:clamp(v[6],.1,64),driving:Boolean(v[7]),hp:v[8],max:Math.max(1,v[9])}));
+  const trucks=rows(view.trucks,SQ.maxTrucks,5).map(t=>({x:t[0],y:t[1],angle:t[2],phase:t[3]?'outbound':'returning',health:Math.max(0,t[4])}));
+  const core=Array.isArray(view.c)&&view.c.length===2&&view.c.every(Number.isFinite)?{x:view.c[0],y:view.c[1]}:null,relief=typeof view.relief==='string'&&/^[0-9a-f]{8}$/.test(view.relief)?view.relief:null;
+  // Décor lent : absent de la plupart des images, repris de la précédente.
+  const slow=view.fixed===1?{
+   nodes:rows(view.n,SQ.maxNodes,11).map(n=>({id:n[0],type:word(view.nk,n[1]),x:n[2],y:n[3],amount:clamp(n[4],1,100),maxAmount:100,radius:clamp(n[5],1,200),variant:Math.abs(n[6]|0),depleted:false,flash:0,...(n[7]>0?{renderSize:Math.min(n[7],600)}:{}),...(n[8]>=0?{sceneryKind:word(view.sk,n[8])}:{}),...(n[9]>0&&n[10]>0?{metric202:1,body202:{w:Math.min(n[9],1000),h:Math.min(n[10],1000)}}:{})})),
+   corpses:rows(view.corpses,SQ.maxCorpses,6).map(q=>({x:q[0],y:q[1],kind:word(view.ck,q[2]),rotation:q[3],scale:clamp(q[4],.2,4),age:Math.max(0,q[5])})),
+   quarters:(Array.isArray(view.quarters)?view.quarters:[]).slice(0,8).filter(q=>Array.isArray(q)&&q.length===4&&Number.isFinite(q[0])&&Number.isFinite(q[1])).map(q=>({x:q[0],y:q[1],name:String(q[2]).slice(0,32),alleys:[],parcels:[],pieces:rows(q[3],SQ.maxPieces,6).map(p=>({kind:word(view.pk,p[0]),x:p[1],y:p[2],w:clamp(p[3],.5,60),h:clamp(p[4],.5,60),height:clamp(p[5],.5,60)}))})),
+  }:{nodes:before?.nodes||[],corpses:before?.corpses||[],quarters:before?.quarters||[]};
+  return{giants,piles,banks,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+ }
+ // Lecture d'une image compacte (src/coop-host217.js) en objets d'affichage. Ne modifie pas l'image. `before` : la précédente.
+ function decode(view,before=null){
   if(!view||typeof view!=='object')return null;
   const types=Array.isArray(view.types)?view.types:[],kinds=Array.isArray(view.kinds)?view.kinds:[];
   const buildings=(Array.isArray(view.b)?view.b:[]).filter(Array.isArray).map(b=>({id:b[0],type:String(types[b[1]]??''),gx:+b[2]||0,gy:+b[3]||0,w:+b[4]||1,h:+b[5]||1,hp:+b[6]||0,flags:+b[7]||0,corpses:+b[8]||0,rotation:(+b[9]||0)&3,gv:b[10]===1?1:0}));
@@ -40,7 +60,7 @@
   const ukinds=Array.isArray(view.ukinds)?view.ukinds:[];
   const units=(Array.isArray(view.u)?view.u:[]).filter(Array.isArray).map(u=>({id:u[0],kind:String(ukinds[u[1]]??'worker'),x:+u[2]||0,y:+u[3]||0,facing:(+u[4]||0)/100,hp:u[5]===undefined?100:+u[5]||0}));
   const decks=(Array.isArray(view.decks)?view.decks:[]).filter(d=>Array.isArray(d)&&d.slice(1,7).every(Number.isFinite)).map(d=>({owner:d[0],x:d[1],y:d[2],z:d[3],w:d[4],h:d[5],d:d[6],module:d[7]===1}));
-  return{...view,buildings,zombies,units,decks};
+  return{...view,buildings,zombies,units,decks,...extras(view,before)};
  }
  // Position d'affichage d'un corps entre deux images (interpolation), sans rien écrire.
  function blend(prev,cur,t){
@@ -62,6 +82,11 @@
   if(cur.size>0){ctx.strokeStyle='rgba(200,80,60,.5)';ctx.lineWidth=3;ctx.strokeRect(0,0,cur.size,cur.size);}
   // Rayon de l'image : au-delà, seules les masses agrégées sont connues.
   ctx.strokeStyle='rgba(223,189,119,.18)';ctx.setLineDash?.([10,10]);ctx.beginPath();ctx.arc(cur.self.x,cur.self.y,cur.radius||900,0,Math.PI*2);ctx.stroke();ctx.setLineDash?.([]);
+  // Suite 219 : gisements et cadavres sous les bâtiments, véhicules et géants avec les corps.
+  for(const n of cur.nodes||[]){ctx.fillStyle=NODE_COLORS[n.type]||'#849464';ctx.globalAlpha=.75;if(n.body202)ctx.fillRect(n.x-n.body202.w/2,n.y-n.body202.h/2,n.body202.w,n.body202.h);else{ctx.beginPath();ctx.arc(n.x,n.y,n.radius,0,Math.PI*2);ctx.fill();}}
+  ctx.fillStyle='#4c4238';for(const s of state.solids||[])ctx.fillRect(s.x,s.y,s.w,s.h);
+  for(const q of cur.quarters||[])for(const p of q.pieces)ctx.fillRect(p.x*TILE,p.y*TILE,p.w*TILE,p.h*TILE);
+  ctx.globalAlpha=.55;ctx.fillStyle='#512f2b';ctx.beginPath();for(const q of cur.corpses||[]){ctx.moveTo(q.x+8,q.y);ctx.arc(q.x,q.y,8,0,Math.PI*2);}ctx.fill();ctx.globalAlpha=1;
   for(const b of cur.buildings){
    const x=b.gx*TILE,y=b.gy*TILE,w=b.w*TILE,h=b.h*TILE,wall=b.flags&1,gate=b.flags&2,open=b.flags&4,site=b.flags&8,core=b.flags&16;
    ctx.globalAlpha=site?.45:1;
@@ -75,6 +100,8 @@
   for(const m of cur.masses||[]){const [x,y,n]=m;ctx.fillStyle='rgba(160,60,50,.22)';ctx.beginPath();ctx.arc(x,y,Math.min(160,18+Math.sqrt(n)*9),0,Math.PI*2);ctx.fill();if(typeof ctx.fillText==='function'){ctx.fillStyle='rgba(235,170,150,.85)';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText(String(n),x,y+5);}}
   const enemies=C?.ENEMIES||{};
   for(const z of blend(state.prev,cur,clamp(state.t??1,0,1))){const d=enemies[z.kind]||{radius:11,color:'#596052'};ctx.fillStyle=d.color;ctx.strokeStyle='#0b0d0b';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(z.x,z.y,d.radius,0,Math.PI*2);ctx.fill();ctx.stroke();}
+  for(const v of [...(cur.cars||[]),...(cur.trucks||[])]){const w=v.scale?v.w*v.scale:46,h=v.scale?v.h*v.scale:22;ctx.save();ctx.translate(v.x,v.y);ctx.rotate(v.a??v.angle);ctx.fillStyle=v.scale?'#a99565':'#808877';ctx.fillRect(-w/2,-h/2,w,h);ctx.fillStyle='#283e42';ctx.fillRect(w*.15,-h*.4,w*.2,h*.8);ctx.restore();}
+  for(const e of cur.giants||[]){const d=KIND[e.kind];ctx.fillStyle=e.windup?'#996b4b':'#665f4a';ctx.strokeStyle=e.windup?'#e6b16b':'#0b0d0b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,d.radius*TILE,0,Math.PI*2);ctx.fill();ctx.stroke();if(typeof ctx.fillText==='function'){ctx.fillStyle='#f0d9a8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(d.name+' · '+e.hp+' %',e.x,e.y-d.radius*TILE-8);}}
   ctx.strokeStyle='rgba(255,226,160,.8)';ctx.lineWidth=1.5;ctx.beginPath();for(const s of cur.shots||[]){ctx.moveTo(s[0],s[1]);ctx.lineTo(s[0]-s[2]*.25,s[1]-s[3]*.25);}ctx.stroke();
   for(const p of cur.pings||[]){const age=+p[3]||0,a=clamp(1-age/((F?.pingSeconds)||8),0,1);ctx.globalAlpha=a;ctx.strokeStyle='#e7c86a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p[1],p[2],14+(age*10)%30,0,Math.PI*2);ctx.stroke();}
   ctx.globalAlpha=1;
@@ -90,7 +117,7 @@
   if(!cur)return status||'En attente de la première image de l’hôte…';
   const s=cur.self,phase=PHASES[cur.phase]||cur.phase,parts=['Vague '+cur.wave+' · '+phase,'Santé '+s.hp+'/'+s.max,'Chargeur '+s.mag+(s.reload>0?' (rechargement)':'')+' · stock de l’hôte '+cur.ammo];
   if(s.dead)parts.push('À terre : retour au dépôt dans '+Math.ceil(s.respawn)+' s');
-  if(cur.host?.away)parts.push('Commandant en sortie : vous tenez la cité');else if(cur.host?.dossier)parts.push('Commandant au poste : le temps continue');
+  if(WAITS[cur.host?.wait])parts.push(WAITS[cur.host.wait]);else if(cur.host?.away)parts.push('Commandant en sortie : vous tenez la cité');else if(cur.host?.dossier)parts.push('Commandant au poste : le temps continue');
   if(cur.hidden>0)parts.push(cur.hidden+' infecté(s) hors de vue');
   return parts.join(' · ');
  }
@@ -157,7 +184,7 @@
     if(status==='reconnecting'&&['absent','full'].includes(o.reason)){notice='Hôte pas encore revenu sur le relais : nouvelle tentative…';try{socket?.close();}catch(error){}emit();return true;}
     stopRetry();status='refused';notice=REFUSED[o.reason]||'Demande refusée.';forget();try{socket?.close();}catch(error){}}
    else if(m.type==='closed'){stopRetry();status='closed';notice='Campagne de l’hôte fermée. Vous n’emportez rien.';forget();try{socket?.close();}catch(error){}}
-   else if(m.type==='frame'){const v=decode(guest.view());if(v){prev=cur;at0=at1;cur=v;at1=now();}if(now()-savedAt>2000)remember();}
+   else if(m.type==='frame'){const v=decode(guest.view(),cur);if(v){prev=cur;at0=at1;cur=v;at1=now();}if(now()-savedAt>2000)remember();}
    emit();return true;
   }
   function intent(kind,data){return guest?sendRaw(guest.intent(kind,data)):false;}
@@ -251,9 +278,9 @@
     const ctx=canvas.getContext?.('2d');
     if(ctx){ctx.setTransform?.(dpr,0,0,dpr,0,0);let done=false;
      if(st&&shown==='iso'&&Vw){try{done=Vw.iso(ctx,st,{width:w,height:h,dpr,aim});}catch(error){done=false;}if(!done){mode='top';write(viewBtn,'VUE : '+NAMES.top);viewNote='Vue 2,5D indisponible : vue de dessus.';}ctx.setTransform?.(dpr,0,0,dpr,0,0);}
-     if(!done){if(st)paint(ctx,{...st,width:w,height:h,aim});else{ctx.fillStyle='#161b17';ctx.fillRect(0,0,w,h);}}}
+     if(!done){if(st)paint(ctx,{...st,width:w,height:h,aim,solids:Vw?.surroundings?.(st.cur)?.solids});else{ctx.fillStyle='#161b17';ctx.fillRect(0,0,w,h);}}}
    }
-   const o=client.overview();write(hudLine,(o.status==='seated'?'':o.notice+' · ')+hud(st?.cur,o.notice)+(viewNote?' · '+viewNote:''));
+   const o=client.overview();write(hudLine,(o.status==='seated'?'':o.notice+' · ')+hud(st?.cur,o.notice)+(viewNote?' · '+viewNote:'')+(st?.cur?.relief&&mode!=='top'&&Vw?.reliefReady?.(st.cur)===false?' · Relief de l’hôte illisible : sol montré plat':''));
    const ds=st?.cur?.districts||[],key=ds.map(d=>d.join('|')).join(';')+'#'+(st?.cur?.self?.district||'');
    if(list.dataset.key!==key){list.dataset.key=key;list.replaceChildren(el('strong','DISTRICTS'));if(!ds.length)list.appendChild(el('div','Aucune enceinte fermée autour du centre.'));ds.slice(0,8).forEach((d,i)=>list.appendChild(el('div',(i+1)+' · '+d[1]+(d[2]?'':' (ouverte)')+(d[3]?' · infecté':'')+(st.cur.self.district===d[0]?' · TENU':''))));}
    if(typeof root.requestAnimationFrame==='function')raf=root.requestAnimationFrame(paintNow);

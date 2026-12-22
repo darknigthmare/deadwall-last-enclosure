@@ -19,6 +19,7 @@
  const C=lib('DeadwallCore','./core.js');
  const K=C?.CoopSortie217Rules,TAU=Math.PI*2,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),round1=v=>Math.round(v*10)/10;
  const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ const PING_GAP=C?.CoopSuite219Rules?.pingGap??1.5,CAR_REACH=C?.CoopSuite219Rules?.hostCarReach??1.5;
  const SIDES=Object.freeze(['north','east','south','west']);
 
  // ---- Bulle de session (hôte seulement).
@@ -30,7 +31,7 @@
   const pour=typeof options.pour==='function'?options.pour:()=>0,tell=typeof options.tell==='function'?options.tell:()=>{};
   const ammoStock=()=>Math.floor(Number(g.resources?.ammo)||0);
   const enemies=new Map(),shots=[];
-  let start=null,near=[],spawnClock=0,pulse=0,searching=null,note='',lastHome=true,gathered=0,kills=0,disposed=false;
+  let start=null,near=[],spawnClock=0,pulse=0,searching=null,note='',lastHome=true,gathered=0,kills=0,disposed=false,pingClock=0;
   const av={seat,name,role:'sortie',x:0,y:0,z:0,a:0,inside:null,quiet:false,car:null,health:A.health,maxHealth:A.health,dead:false,respawn:0,invulnerable:A.invulnerable,
    reload:0,fireCooldown:0,mag:0,bag:C.makeBag(),move:{x:0,y:0},fire:false,search:false};
   const world=()=>F.world();
@@ -146,7 +147,7 @@
    if(disposed||!(dt>0))return;
    dt=Math.min(.1,dt);const w=world();
    for(const s of shots)s.t-=dt;while(shots.length&&shots[0].t<=0)shots.shift();
-   av.invulnerable=Math.max(0,av.invulnerable-dt);av.fireCooldown=Math.max(0,av.fireCooldown-dt);pulse=Math.max(0,pulse-dt);
+   av.invulnerable=Math.max(0,av.invulnerable-dt);av.fireCooldown=Math.max(0,av.fireCooldown-dt);pulse=Math.max(0,pulse-dt);pingClock=Math.max(0,pingClock-dt);
    if(av.dead){av.respawn=Math.max(0,av.respawn-dt);if(av.respawn<=0)place();return;}
    if(av.reload>0){av.reload-=dt;if(av.reload<=0){av.reload=0;draw();}}
    try{w.prefetch?.(av.x+Math.cos(av.a)*3,av.y+Math.sin(av.a)*3,1);}catch(error){}
@@ -165,7 +166,8 @@
    else if(kind==='aim')av.a=wrapAngle(data.a);
    else if(kind==='fire'){av.fire=data.on;if(data.on)av.search=false;}
    else if(kind==='search')av.search=data.on&&!av.dead;
-   else if(kind==='ping'){tell('Signal de '+name+' en région.');}
+   // Suite 219 : cadence bornée, comme un signal de cité ; un invité ne remplit jamais les annonces de l'hôte.
+   else if(kind==='ping'){if(pingClock>0)return;pingClock=PING_GAP;tell('Signal de '+name+' en région.');}
   }
   // Sac compté dans chaque sauvegarde (D4) : chargeur et sac, sans clé nouvelle.
   const carried=()=>({...av.bag,ammo:(av.bag.ammo||0)+av.mag});
@@ -176,13 +178,13 @@
     .map(p=>{let free=0;if(seen.has(p.id)){const s=F.siteStock(p.id);if(s)free=Math.round(C.bagTotal(s.free));}return[p.id,round1(p.x),round1(p.y),round1(p.w),round1(p.h),+(p.a||0).toFixed(3),String(p.name||p.id).slice(0,32),String(p.type||'').slice(0,16),free,seen.has(p.id)?1:0];});
    const list=[...enemies.values()].filter(e=>Math.hypot(e.x-av.x,e.y-av.y)<=Fr.radius).sort((a,b)=>Math.hypot(a.x-av.x,a.y-av.y)-Math.hypot(b.x-av.x,b.y-av.y)).slice(0,Fr.maxEnemies)
     .map(e=>[String(e.id),round1(e.x),round1(e.y),Math.round((e.a||0)*100),e.maxHealth>0?Math.round(clamp(e.hp/e.maxHealth,0,1)*100):Math.round(clamp(e.hp/65,0,1)*100),e.mode==='chase'?2:e.mode==='investigate'?1:0]);
-   let hostPose=null;try{const q=F.position();if(q.active&&Math.hypot(q.x-av.x,q.y-av.y)<=Fr.radius*1.5)hostPose=[round1(q.x),round1(q.y),q.z||0];}catch(error){}
+   let hostPose=null,hostCar=null;try{const q=F.position(),v=q.car;if(v&&Math.hypot(v.x-av.x,v.y-av.y)<=Fr.radius*CAR_REACH){const p=g.worldEvolution?.vehicleProfile?.()||{w:4.6,h:1.85};hostCar=[round1(v.x),round1(v.y),+(v.a||0).toFixed(2),p.w,p.h];}if(q.active&&Math.hypot(q.x-av.x,q.y-av.y)<=Fr.radius*1.5)hostPose=[round1(q.x),round1(q.y),q.z||0];}catch(error){}
    const bag={};for(const k of C.RESOURCE_KEYS)if(av.bag[k]>.05)bag[k]=round1(av.bag[k]);
    return{v:2,region:1,scale:Fr.scale,radius:Fr.radius,
     self:{x:round1(av.x),y:round1(av.y),a:+av.a.toFixed(2),hp:Math.round(av.health),max:av.maxHealth,dead:av.dead?1:0,respawn:+av.respawn.toFixed(1),mag:av.mag,reload:+av.reload.toFixed(1),speed:A.walk,inside:av.inside},
     bag,load:round1(C.bagTotal(av.bag)),cap:A.carry,search:searching?[searching.id,searching.name,searching.resource]:null,note,kills,
     home:h?[round1(h.minX),round1(h.minY),round1(h.maxX),round1(h.maxY)]:null,atHome:lastHome?1:0,
-    sites,enemies:list,shots:shots.map(s=>[round1(s.x),round1(s.y),round1(s.x2),round1(s.y2)]),regionHost:hostPose};
+    sites,enemies:list,shots:shots.map(s=>[round1(s.x),round1(s.y),round1(s.x2),round1(s.y2)]),regionHost:hostPose,...(hostCar?{hostCar}:{})};
   }
   function dispose(){if(disposed)return 0;disposed=true;const bag=carried();av.mag=0;for(const k of C.RESOURCE_KEYS)av.bag[k]=0;enemies.clear();shots.length=0;return pour(bag);}
   if(!place())return null;
@@ -223,6 +225,8 @@
   ctx.strokeStyle='rgba(255,226,160,.85)';ctx.lineWidth=2*lw;ctx.beginPath();for(const s of Array.isArray(cur.shots)?cur.shots:[]){if(Array.isArray(s)){ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);}}ctx.stroke();
   const actor=(x,y,a,fill,label,dead)=>{ctx.globalAlpha=dead?.35:1;ctx.fillStyle=fill;ctx.strokeStyle='#0d1a1e';ctx.lineWidth=2*lw;ctx.beginPath();ctx.arc(x,y,.6,0,TAU);ctx.fill();ctx.stroke();ctx.strokeStyle='#f3f6ef';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*1.4,y+Math.sin(a)*1.4);ctx.stroke();
    if(label&&typeof ctx.fillText==='function'){ctx.save();ctx.translate(x,y);ctx.scale(lw,lw);ctx.fillStyle='#f3f6ef';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(label,0,-14);ctx.restore();}ctx.globalAlpha=1;};
+  // Voiture du Commandant en région (suite 219) : à voir, jamais à prendre.
+  if(Array.isArray(cur.hostCar)&&cur.hostCar.length===5&&cur.hostCar.every(Number.isFinite)){const [x,y,a,w,h]=cur.hostCar;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#a99565';ctx.fillRect(-w/2,-h/2,w,h);ctx.fillStyle='#283e42';ctx.fillRect(w*.12,-h*.4,w*.2,h*.8);ctx.strokeStyle='#0b0d0b';ctx.lineWidth=1.5*lw;ctx.strokeRect(-w/2,-h/2,w,h);ctx.restore();}
   if(Array.isArray(cur.regionHost))actor(cur.regionHost[0],cur.regionHost[1],0,'#d9b45f','COMMANDANT',false);
   actor(self.x,self.y,state.aim??self.a,'#9bd17a','VOUS',cur.self.dead);
   ctx.restore();

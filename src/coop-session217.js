@@ -11,7 +11,7 @@
 })(globalThis,function(root){
  'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.CoopSession217Rules;
- const P=R.protocol,ROLES=R.roles;
+ const P=R.protocol,ROLES=R.roles,REVISION=C.CoopSuite219Rules?.revision||0;
  const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
  const own=(v,k)=>Object.prototype.hasOwnProperty.call(v,k);
  const finite=(v,lim=1e6)=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=lim;
@@ -42,11 +42,13 @@
   return data?{seq:message.seq,kind:message.kind,data}:null;
  }
  function normalizeHello(message){
-  const resumed=exact(message,['type','protocol','code','name','role','resume']);
-  if(!(resumed||exact(message,['type','protocol','code','name','role']))||message.type!=='hello'||message.protocol!==P)return null;
+  // Clés facultatives, chacune présente ou absente : jeton de reprise (C8), révision de l'image (suite 219).
+  const resumed=record(message)&&own(message,'resume'),revised=record(message)&&own(message,'revision');
+  if(!exact(message,['type','protocol','code','name','role',...(resumed?['resume']:[]),...(revised?['revision']:[])])||message.type!=='hello'||message.protocol!==P)return null;
+  if(revised&&!count(message.revision,R.maxTick))return null;
   if(typeof message.code!=='string'||!CODE.test(message.code)||typeof message.role!=='string'||!own(ROLES,message.role))return null;
   if(resumed&&(typeof message.resume!=='string'||!RESUME.test(message.resume)))return null;
-  return{code:message.code,name:label(message.name,'Invité'),role:message.role,...(resumed?{resume:message.resume}:{})};
+  return{code:message.code,name:label(message.name,'Invité'),role:message.role,...(resumed?{resume:message.resume}:{}),...(revised?{revision:message.revision}:{})};
  }
 
  // Image partagée : une lecture bornée de l'état de l'hôte (la forme de Game.serialize, ou un objet
@@ -135,7 +137,7 @@
   const name=label(options.name,'Invité'),role=own(ROLES,options.role)?options.role:'district';
   let seat=null,seq=0,tick=-1,view=null,status='idle',reason='',pending=[],token=null;
   // C8 : `resume` (jeton reçu dans un `welcome` précédent) redemande le même siège après une coupure.
-  function hello(code,resume){status='joining';return{type:'hello',protocol:P,code:String(code),name,role,...(typeof resume==='string'&&RESUME.test(resume)?{resume}:{})};}
+  function hello(code,resume){status='joining';return{type:'hello',protocol:P,code:String(code),name,role,...(typeof resume==='string'&&RESUME.test(resume)?{resume}:{}),...(REVISION?{revision:REVISION}:{})};}
   function intent(kind,data){
    if(status!=='seated'||!ROLES[role].includes(kind)||seq>=R.maxSeq)return null;
    const checked=normalizeIntent({type:'intent',protocol:P,seq:seq+1,kind,data},role);

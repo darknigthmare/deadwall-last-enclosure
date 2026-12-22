@@ -166,11 +166,26 @@ Décisions D1–D7 tranchées par l'utilisateur : voir [spec.md §6.0](spec.md).
   Second parcours (serveur 8773, relais 8775) : chef de sortie au lieu occupé, un contact abattu, fouille de 18 ferraille.
 - Tests : `tests/coop-reconnect218.test.cjs` (protocole, hôte, client, bout en bout par le vrai relais redémarré).
 
+## Suite 219 — réserves de C6.2 à C8 (livrée)
+
+- [x] Image : géants de siège, piles et talus, cadavres, gisements, voiture et camions, quartiers et relief de génération 12
+  (`C.CoopSuite219Rules`, `extras` et `decor` de `src/coop-host217.js`) ; décor lent envoyé une image sur huit ; il cède le
+  premier sous le budget du relais.
+- [x] Vues 2,5D, FPS et dessus : peintres existants à travers la façade ; relief refait depuis la graine, empreinte vérifiée.
+- [x] Révision d'image dans `hello`, relayée, exigée par l'hôte : refus `version`, jamais un état faux. Protocole 217 inchangé.
+- [x] Hôte protégé : un invité dont le pas, l'intention ou l'image échoue est retiré ; annonces de district et signaux espacés.
+- [x] Chef de sortie visible sur l'atlas, la minicarte et la vue régionales de l'hôte ; voiture du Commandant dans son image.
+- [x] Abords d'une carte plate (routes, hameaux, stations, palissades, épaves) refaits par l'invité depuis la graine et la
+  révision du plan (`plan` dans l'image).
+- [x] C5.2, contrôle un par un : arsenal, équipement, carte et poste laissent courir le temps. L'introduction rejouée et la
+  relève du Commandant l'arrêtent encore (gardes d'`update` de `campaign-intro132.js`, `succession133.js`,
+  `succession-ui133.js`, hors de ce chantier) : l'image le dit (`host.wait`) et l'invité lit pourquoi la cité attend.
+
 ## Reste à faire
 
+- C5.2 : laisser courir le temps pendant l'introduction rejouée et la relève (décision D3-A), dans leurs trois modules.
 - Extraction de l'état de bulle de `src/frontier.js` (point 1 du plan C7) si une seconde bulle doit un jour conduire,
   monter aux étages ou porter la faune ; non nécessaire au parcours livré.
-- C5.2 : tests un par un des modules qui posent `paused` restants (relève, introduction, arsenal, paquetage, exploration).
 
 ## Ancienne liste (avant le 28 novembre 2026, traitée ci-dessus)
 

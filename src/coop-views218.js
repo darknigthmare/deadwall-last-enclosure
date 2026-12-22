@@ -40,7 +40,7 @@
 
  // Façade de lecture d'une image : objets d'affichage seulement, jamais une référence vers l'image ni vers une partie.
  function createScene(){
-  const buildings=new Map(),zombies=new Map(),units=new Map();
+  const buildings=new Map(),zombies=new Map(),units=new Map(),nodes=new Map(),giantStore=new Map();let nodeList=null,shownNodes=[];
   // Les objets d'affichage sont repris d'une peinture à l'autre (allure continue) ; ceux qui sortent de l'image sont oubliés.
   function keep(store,id,make){let o=store.get(id);if(!o){o=make();store.set(id,o);}o.seen218=true;return o;}
   function sweep(store){for(const [id,o] of store){if(!o.seen218)store.delete(id);else o.seen218=false;}}
@@ -65,10 +65,43 @@
    const h=cur.host||{},ph=prev?.host,host={id:0,x:ph&&!ph.away?lerp(ph.x,h.x,t):h.x,y:ph&&!ph.away?lerp(ph.y,h.y,t):h.y,facing:ph?angleLerp(ph.a||0,h.a||0,t):h.a||0,vx:0,vy:0,
     health:h.dead?0:100,maxHealth:100,stamina:100,maxStamina:100,weapon:'rifle',invulnerable:0,reload:0,radius:14,dead:Boolean(h.dead||h.away),away:Boolean(h.away),host218:true};
    if(ph&&finite(ph.x)&&finite(h.x)&&!ph.away){host.vx=(h.x-ph.x)*8;host.vy=(h.y-ph.y)*8;}
+   // Gisements : objets gardés d'une image à l'autre (l'art y range l'espèce choisie) ; la liste ne change qu'avec le décor lent.
+   if(cur.nodes!==nodeList){nodeList=cur.nodes;shownNodes=(cur.nodes||[]).map(n=>Object.assign(keep(nodes,n.id,()=>({})),n));sweep(nodes);}
+   const gBefore=new Map((prev?.giants||[]).map(e=>[e.id,e])),giants=(cur.giants||[]).map(e=>{const p=gBefore.get(e.id);return Object.assign(keep(giantStore,e.id,()=>({})),e,{health:e.hp,x:p?lerp(p.x,e.x,t):e.x,y:p?lerp(p.y,e.y,t):e.y,yaw:p?angleLerp(p.yaw,e.yaw,t):e.yaw});});sweep(giantStore);
+   const cBefore=prev?.cars?.[0],cars=(cur.cars||[]).map(v=>cBefore?{...v,x:lerp(cBefore.x,v.x,t),y:lerp(cBefore.y,v.y,t),a:angleLerp(cBefore.a,v.a,t)}:v);
    const decks=new Map();for(const d of cur.decks||[]){if(!decks.has(d.owner))decks.set(d.owner,[]);decks.get(d.owner).push(d);}
-   return{cur,prev,t,elapsed,self:me,host,mates,buildings,zombies:[...zombies.values()],units:[...units.values()].filter(u=>!u.self218&&!u.mate218),decks};
+   return{cur,prev,t,elapsed,self:me,host,mates,buildings,zombies:[...zombies.values()],units:[...units.values()].filter(u=>!u.self218&&!u.mate218),decks,nodes:shownNodes,giants,cars};
   }
   return{read,buildings};
+ }
+
+ // ---- Relief de génération 12 (suite 219) : la carte d'affichage est refaite depuis la graine, une fois, par le générateur
+ // pur du jeu ; son empreinte doit être celle de l'hôte. Sinon le sol reste plat et l'interface l'annonce.
+ let relief={key:null,world:null};
+ function reliefOf(cur,game){
+  if(!cur?.relief)return null;
+  const key=cur.seed+':'+cur.relief;if(relief.key===key)return relief.world;
+  let world=null;
+  try{const Map12=game?.world?.constructor,seed=Number(cur.seed)>>>0,d=root.DeadwallWorldLocal217?.describe(seed);
+   if(d?.digest===cur.relief&&typeof Map12==='function'){world=new Map12(seed,1,C.localMap217(C.LocalMap217Rules.generationTiles[12]),d);if(!world.terrain217)world=null;}
+  }catch(error){world=null;}
+  relief={key,world};return world;
+ }
+ // Plan des abords d'une carte plate (routes, hameaux, stations, épaves) : fonction pure de la graine et de sa révision.
+ let around={key:null,plan:null};
+ function planOf(cur){
+  if(!cur?.plan)return null;
+  const key=[cur.seed,cur.size,cur.plan].join(':');if(around.key===key)return around.plan;
+  let plan=null;
+  try{const E=root.DeadwallExploration125,p=E.createFeaturePlan(Number(cur.seed)>>>0,cur.size,cur.plan),houses=[...(p.settlements||[]).flatMap(s=>s.buildings).map(b=>({b,lived:!!b.residential})),...p.backyards.map(y=>({b:y.house,lived:true}))];
+   plan={plan:p,houses,solids:E.physicalSolids134(p),blocks:E.physicalSolids134(p).filter(s=>s.kind!=='house'&&s.kind!=='settlement-building')};
+  }catch(error){plan=null;}
+  around={key,plan};return plan;
+ }
+ // Monde d'affichage : celui du relief s'il existe, sinon un simple relevé ; ses listes sont celles de l'image.
+ function worldOf(scene,options,extra){
+  const own={buildings:scene.buildings,nodes:scene.nodes,...extra},w=reliefOf(scene.cur,options.game);
+  return w?Object.assign(w,own):{seed:Number(scene.cur.seed)>>>0,...own};
  }
 
  // ---- Vue de cité 2,5D : les méthodes de dessin de `Game` (prototype, sans enveloppes de simulation) sur la façade.
@@ -86,10 +119,10 @@
    ctx:options.ctx,dpr:options.dpr||1,width:options.width,height:options.height,state:'coop218',
    settings:{reducedMotion:Boolean(options.settings?.reducedMotion)},camera:{x:scene.self.x,y:scene.self.y,zoom,shake:0},
    elapsed:scene.elapsed,weather:clamp(Number(cur.w)||0,0,1),art:options.art||null,
-   world:{seed:Number(cur.seed)>>>0,buildings:scene.buildings,nodes:[],atCell:(x,y)=>cells.get(x+':'+y)||null,definition:type=>C.CityGeometry202?.definition(type,0)},
+   world:worldOf(scene,options,{atCell:(x,y)=>cells.get(x+':'+y)||null,definition:type=>C.CityGeometry202?.definition(type,0)}),
    local:{size,tiles:Math.round(size/TILE)},zombies:scene.zombies,units:[...scene.units,...scene.mates.filter(m=>!m.dead),scene.self].filter(u=>!u.dead),
-   player:scene.host,corpses:[],particles:[],projectiles:[],floaters:[],depthQueue:[],crowdDetail:options.width>720&&scene.zombies.length<320,
-   daylight:()=>clamp(1-(Number(cur.night)||0),0,1),
+   player:scene.host,corpses:cur.corpses||[],core:()=>cur.core||null,earthworks217:{rampBonus:b=>cur.banks?.get?.(b.id)||0},particles:[],projectiles:[],floaters:[],depthQueue:[],crowdDetail:options.width>720&&scene.zombies.length<320,
+   daylight:()=>clamp(1-(Number(cur.night)||0),0,1),exploration125:{layoutRevision:cur.plan||1},
   });
   return f;
  }
@@ -105,6 +138,30 @@
   if(typeof ctx.fillText==='function'){ctx.fillStyle='#c6b985';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(top)+' m',b.x,y-10);}
   ctx.restore();
  }
+ const BLOCKS=Object.freeze({palisade:'#5f4a33',wreck:'#59574d','station-furniture':'#5b6158','road-prop':'#7a6a4b','terrain-prop':'#6b6a5c','yard-prop':'#66583f'});
+ // Géant de siège : même silhouette que la vue de cité de l'hôte (src/vertical-citadel175-render.js).
+ function drawGiant(ctx,e){
+  const d=VR.siege.kinds[e.kind],H=d.height*VR.projectedHeight,w=d.radius*TILE;
+  ctx.save();ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(e.x,e.y,w*1.3,w*.45,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=e.windup?'#996b4b':'#665f4a';ctx.fillRect(e.x-w/2,e.y-H,w,H*.65);ctx.fillStyle='#918373';ctx.fillRect(e.x-w*.3,e.y-H-w*.4,w*.6,w*.5);
+  ctx.fillStyle='#434b3c';ctx.fillRect(e.x-w/2,e.y-H*.4,w*.38,H*.4);ctx.fillRect(e.x+w*.12,e.y-H*.4,w*.38,H*.4);
+  if(e.windup){ctx.strokeStyle='#e6b16b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,(d.reach+d.radius)*TILE,0,Math.PI*2);ctx.stroke();}
+  ctx.restore();label(ctx,e.x,e.y-H-w*.6,d.name,'#dfc38b');
+ }
+ function drawCar(ctx,v){
+  const paint=root.DeadwallFrontierArt?.car;if(!paint)return;
+  ctx.save();ctx.translate(v.x,v.y);ctx.scale(v.scale,v.scale);paint(ctx,{x:0,y:0,a:v.a,w:v.w,h:v.h,type:v.type},v.driving,v.hp);ctx.restore();
+  if(v.hp<v.max){const W=v.w*v.scale,H=v.h*v.scale,l=clamp(W,28,80),top=v.y-Math.abs(Math.sin(v.a))*W/2-Math.abs(Math.cos(v.a))*H/2-10;ctx.fillStyle='#111e17';ctx.fillRect(v.x-l/2,top,l,4);ctx.fillStyle='#b79562';ctx.fillRect(v.x-l/2,top,l*Math.max(0,v.hp/v.max),3);}
+ }
+ // Amas au pied des murs : peintre de l'hôte (src/corpse-heaps217.js), qui pose lui-même la caméra ; elle est défaite avant.
+ function paintHeaps(ctx,f,store,only=null){
+  const L=root.DeadwallCorpseHeaps217;if(!L?.paint||!f.core())return;
+  const h=Object.create(f),cam=f.camera;Object.defineProperty(h,'state',{value:'playing'});
+  if(only)Object.defineProperty(h,'world',{value:{buildings:new Map([[only.id,only]])}});
+  ctx.save();if(only){ctx.beginPath();ctx.rect(only.left,only.top,only.right-only.left,only.bottom-only.top);ctx.clip();}
+  ctx.translate(cam.x,cam.y);ctx.scale(1/cam.zoom,1/cam.zoom);ctx.translate(-f.width/2,-f.height/2);
+  try{L.paint(ctx,h,{store});}finally{ctx.restore();}
+ }
  function label(ctx,x,y,text,color){if(typeof ctx.fillText!=='function')return;ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText?.(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);}
  // Peint une image en 2,5D ; rend `false` si les peintres de la cité manquent (l'interface garde alors la vue de dessus).
  function paintIso(ctx,scene,options){
@@ -114,12 +171,29 @@
   ctx.translate(W/2,H/2);ctx.scale(f.camera.zoom,f.camera.zoom);ctx.translate(-f.camera.x,-f.camera.y);
   const view=f.viewBounds();
   tries(()=>f.drawGround(ctx,view));
-  let entries=[];tries(()=>{entries=f.depthEntries(view);});
+  // Abords : routes sous tout le reste ; maisons, murs de station, palissades et épaves dans la file de profondeur.
+  const abords=planOf(cur),E=root.DeadwallExploration125;if(abords)tries(()=>E.drawRoadNetwork(ctx,abords.plan,view));
+  const Decor=root.DeadwallQuarterDecor218,quarters=cur.quarters||[],heaped=new Set();
+  if(Decor&&quarters.length)tries(()=>Decor.drawGround(ctx,{quarters},f,view));
+  for(const q of cur.corpses||[])tries(()=>{if(f.visible(q.x,q.y,25,view))f.drawCorpse(ctx,q);});
+  tries(()=>{paintHeaps(ctx,f,options.heaps);const crests=root.DeadwallCorpseHeaps217?.heaps?.(f,view)||[];for(const h of crests)if(h.state==='imminent'||h.state==='franchi')heaped.add(h.id);});
+  let entries=[];tries(()=>{entries=[...f.depthEntries(view)];});
+  const push=(depth,draw)=>entries.push({kind:9,id:0,depth,draw});
+  if(Decor)for(const q of quarters)for(const p of q.pieces)push((p.y+p.h)*TILE,()=>Decor.drawPiece(ctx,p));
+  if(abords){for(const {b,lived} of abords.houses)if(f.visible(b.x,b.y,Math.max(b.w,b.h),view))push(b.y+b.h/2,()=>E.drawBuildingShell134(ctx,b,lived));
+   for(const s of abords.blocks)if(f.visible(s.x+s.w/2,s.y+s.h/2,Math.max(s.w,s.h),view))push(s.y+s.h,()=>{ctx.fillStyle=BLOCKS[s.kind]||'#6d6758';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.strokeStyle='#252b27';ctx.lineWidth=1.5;ctx.strokeRect(s.x,s.y,s.w,s.h);});}
+  for(const e of scene.giants)push(e.y,()=>drawGiant(ctx,e));
+  for(const v of scene.cars)push(v.y+(Math.abs(Math.sin(v.a))*v.w+Math.abs(Math.cos(v.a))*v.h)*v.scale/2,()=>drawCar(ctx,v));
+  for(const v of cur.trucks||[])push(v.y,()=>options.game?.territories?.drawTruck?.(ctx,v));
+  entries.sort((a,b)=>a.depth-b.depth);
   for(const entry of entries){
-   if(entry.kind===1)tries(()=>{f.drawBuilding(ctx,entry.entity);drawDecks(ctx,entry.entity,scene.decks.get(entry.entity.id));});
+   if(entry.kind===0)tries(()=>f.drawNode(ctx,entry.entity));
+   // Les anciennes marques de charge de l'art s'effacent : l'amas est déjà peint, sa crête repasse sur le mur.
+   else if(entry.kind===1)tries(()=>{const b=entry.entity,load=b.corpseLoad;b.corpseLoad=0;try{f.drawBuilding(ctx,b);}finally{b.corpseLoad=load;}drawDecks(ctx,b,scene.decks.get(b.id));if(heaped.has(b.id))paintHeaps(ctx,f,options.heaps,b);});
    else if(entry.kind===2)tries(()=>{f.drawUnit(ctx,entry.entity);const u=entry.entity;if(u.self218)label(ctx,u.x,u.y-30,'VOUS','#c9ef9f');else if(u.mate218)label(ctx,u.x,u.y-30,u.name,'#bfe3ee');});
    else if(entry.kind===3)tries(()=>f.drawZombie(ctx,entry.entity));
    else if(entry.kind===4)tries(()=>{f.drawPlayer(ctx);label(ctx,scene.host.x,scene.host.y-40,'COMMANDANT','#e8cd84');});
+   else if(entry.draw)tries(()=>entry.draw(ctx));
   }
   ctx.globalAlpha=1;
   // Tirs reçus (positions et vitesses arrondies par l'hôte), puis masses au-delà du rayon et signaux.
@@ -135,6 +209,8 @@
   return true;
  }
 
+ // Plan de quartiers par liste reçue : les boîtes FPS du décor sont gardées par plan (`boxesFor`).
+ const PLANS=new WeakMap();
  // ---- Vue FPS : le peintre WebGL de la citadelle, nourri par une façade de lecture (œil de l'avatar de l'invité).
  function fpsFacade(scene,options){
   const cur=scene.cur,size=Number(cur.size)||C?.LOCAL_MAP217?.size||4096,range=(Number(cur.radius)||900)/TILE+4;
@@ -146,14 +222,17 @@
    boxes.push({x:b.gx,y:b.gy,z:0,w:b.w,h:b.h,d:Math.max(.3,d),owner:b.id,type:'structure'});
   }
   for(const list of scene.decks.values())for(const q of list)boxes.push({x:q.x,y:q.y,z:q.z,w:q.w,h:q.h,d:q.d,owner:q.owner,type:q.module?'module':'deck'});
-  const eye=(VR?.eyeHeight)||1.7,camera={x:scene.self.x/TILE,y:scene.self.y/TILE,z:eye};
+  // Relief (suite 219) : l'œil suit le sol sous l'avatar, rampes comprises ; le peintre lève lui-même le reste.
+  const world=worldOf(scene,options),floor=world.terrain217?root.DeadwallTerrainFPS217?.elevation(world,scene.self.x,scene.self.y)||0:0;
+  const eye=(VR?.eyeHeight)||1.7,camera={x:scene.self.x/TILE,y:scene.self.y/TILE,z:eye+floor};
   const q={m:{id:GUEST_MODULE,yaw:finite(options.aim)?options.aim:scene.self.facing,pitch:clamp(Number(options.pitch)||0,-1.2,1.2)},def:{range},b:null,s:null,level:0};
-  const presentation=Object.freeze({controlled:GUEST_MODULE,view:'fps',sites:[],giants:[],traces:[]}),flat=Object.freeze({z:0});
-  const V=Object.freeze({presentation:()=>presentation,moduleRef:id=>id===GUEST_MODULE?q:null,muzzle:()=>camera,geometry:()=>boxes,pressure:()=>[],
+  const presentation=Object.freeze({controlled:GUEST_MODULE,view:'fps',sites:[],giants:scene.giants,traces:[]}),flat=Object.freeze({z:0});
+  const V=Object.freeze({presentation:()=>presentation,moduleRef:id=>id===GUEST_MODULE?q:null,muzzle:()=>camera,geometry:()=>boxes,pressure:()=>cur.piles||[],
    sightQuery:(origin,reach)=>e=>Boolean(e)&&!e.dead&&Math.hypot(e.x/TILE-origin.x,e.y/TILE-origin.y)<=reach,
    enemyPose:()=>flat,population:Object.freeze({pose:()=>flat}),network:Object.freeze({presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]})});
   const night=clamp(Number(cur.night)||0,0,1);
-  return{vertical175:V,world:{buildings:scene.buildings,nodes:[],seed:Number(cur.seed)>>>0},local:{size,tiles:Math.round(size/TILE)},
+  const quarters=cur.quarters||[],plan=world.terrain217&&quarters.length?(PLANS.get(quarters)||PLANS.set(quarters,{quarters}).get(quarters)):null;
+  return{vertical175:V,world,quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
    zombies:scene.zombies,units:[scene.host,...scene.mates].filter(u=>!u.dead).map(u=>u),elapsed:scene.elapsed,
    settings:{reducedMotion:Boolean(options.settings?.reducedMotion)},daylight:()=>1-night};
  }
@@ -162,10 +241,11 @@
  function createViews(options={}){
   const scene=createScene(),game=options.game||null;
   let fps=null,fpsCanvas=null,fpsFailed=false,isoPaints=0,fpsPaints=0;
+  const Heaps=root.DeadwallCorpseHeaps217,heaps=Heaps?.createStore?.(root.document?(w,h)=>{const c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}:undefined)||null;
   const settings=()=>{try{return game?.settings||{};}catch(error){return{};}};
   function iso(ctx,st,o={}){
    const proto=o.proto||painterOf(game);if(!proto)return false;const s=scene.read({...st,aim:o.aim});if(!s)return false;
-   const ok=paintIso(ctx,s,{proto,width:o.width||ctx?.canvas?.width||1280,height:o.height||ctx?.canvas?.height||720,dpr:o.dpr,zoom:o.zoom,art:o.art??game?.art??null,settings:o.settings||settings(),faults:o.faults});
+   const ok=paintIso(ctx,s,{proto,width:o.width||ctx?.canvas?.width||1280,height:o.height||ctx?.canvas?.height||720,dpr:o.dpr,zoom:o.zoom,art:o.art??game?.art??null,settings:o.settings||settings(),faults:o.faults,game,heaps});
    if(ok)isoPaints++;return ok;
   }
   function fpsView(canvas,st,o={}){
@@ -175,11 +255,13 @@
    if(!fps&&!fpsFailed){try{fps=R.createFPS(canvas);}catch(error){fps=null;}if(!fps)fpsFailed=true;}
    if(!fps)return false;
    const s=scene.read({...st,aim:o.aim});if(!s)return false;
-   let ok=false;try{ok=fps.draw(fpsFacade(s,{aim:o.aim,pitch:o.pitch,settings:o.settings||settings()}));}catch(error){ok=false;if(o.faults)o.faults.push(String(error?.stack||error));}
+   let ok=false;try{ok=fps.draw(fpsFacade(s,{aim:o.aim,pitch:o.pitch,settings:o.settings||settings(),game}));}catch(error){ok=false;if(o.faults)o.faults.push(String(error?.stack||error));}
    if(ok)fpsPaints++;return ok;
   }
   function dispose(){if(fps)try{fps.dispose();}catch(error){}fps=null;}
-  return Object.freeze({iso,fps:fpsView,dispose,read:st=>scene.read(st),webgl:()=>fpsFailed?false:fps?true:null,
+  // Relief annoncé par l'hôte : `null` sans relief, `false` s'il n'a pas pu être refait à l'identique.
+  const reliefReady=cur=>cur?.relief?Boolean(reliefOf(cur,game)):null;
+  return Object.freeze({reliefReady,surroundings:planOf,iso,fps:fpsView,dispose,read:st=>scene.read(st),webgl:()=>fpsFailed?false:fps?true:null,
    diagnostics:()=>({isoPaints,fpsPaints,webgl:fpsFailed?false:Boolean(fps),renderer:fps?.diagnostics?.()||null})});
  }
  // Direction de marche en FPS : avant/arrière et côtés tournés selon le regard (pas angulaire borné), toujours unitaire.
