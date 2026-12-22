@@ -120,7 +120,8 @@
    const s=raw.factions[id],model=blank(id),r=R[id];if(!exact(s,Object.keys(model)))bad();
    for(const[key,value]of Object.entries(model))if(typeof s[key]!==typeof value||typeof value==='number'&&(!Number.isInteger(s[key])||key!=='rep'&&(s[key]<0||s[key]>MAX)))bad();
    const clean=factions[id]=Object.fromEntries(Object.keys(model).map(key=>[key,s[key]]));
-   if(s.rep<r.rep[0]||s.rep>r.rep[1]||!s.met&&JSON.stringify(clean)!==JSON.stringify(model)||registry.get(id).valid?.(s,r)===false)bad();
+   // Inconnue : état vierge. Une faction de passage peut seulement porter la vague de sa première venue (src/campaign-renewal219.js).
+   if(s.rep<r.rep[0]||s.rep>r.rep[1]||!s.met&&JSON.stringify(registry.get(id).roaming?{...clean,next:model.next}:clean)!==JSON.stringify(model)||registry.get(id).valid?.(s,r)===false)bad();
   }
   return{version:1,active:raw.active,drawn:d&&[...d],factions};
  }

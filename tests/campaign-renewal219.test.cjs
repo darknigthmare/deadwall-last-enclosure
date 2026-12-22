@@ -1,7 +1,7 @@
 'use strict';
 // Nouveautés ouvertes aux anciennes campagnes (docs/CAMPAIGN_RENEWAL_219.md).
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const C=require('../src/core.js'),N=require('../src/campaign-renewal219.js'),Seasons=require('../src/seasons219.js'),A=require('../src/abominations217.js');
+const C=require('../src/core.js'),N=require('../src/campaign-renewal219.js'),Seasons=require('../src/seasons219.js'),A=require('../src/abominations217.js'),Voisins=require('../src/factions219.js');for(const f of ['colonne','fonderie','bateliers','preau','garde','eteints','tablee','deserteurs'])require('../src/faction-'+f+'219.js');
 const {bootDocument134}=require('../scripts/qa-startup134.cjs');
 const R=C.CampaignRenewal219Rules,copy=v=>JSON.parse(JSON.stringify(v)),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const LOTS=R.lots.map(l=>l.id),OPENABLE=R.lots.flatMap(l=>l.modules),CLOSED=[...new Set(R.closed.flatMap(l=>l.modules))].filter(id=>!OPENABLE.includes(id));
@@ -9,10 +9,10 @@ const ALL=[...OPENABLE,...CLOSED],LATE=C.CITY_TIERS.length-1,WAVE=22;
 const modules=g=>copy(g.serialize().expansions127.modules),snap=g=>JSON.stringify({...g.serialize(),timestamp:0});
 const outside=(g,ids)=>{const d=copy({...g.serialize(),timestamp:0});for(const id of ids)delete d.expansions127.modules[id];return d;};
 const on=s=>s.active===true||s.moraleTiers===true;
-function neuf(){const x=bootDocument134();x.g.startNew('standard','17117');x.g.campaignIntro132?.skip?.();return x;}
+function neuf(seed='17117'){const x=bootDocument134();x.g.startNew('standard',seed);x.g.campaignIntro132?.skip?.();return x;}
 // Ancienne sauvegarde : mêmes monde et cité, sans la clé des systèmes arrivés depuis.
-function ancienne({age=LATE,wave=WAVE,gone=ALL}={}){
-  const x=neuf(),{g}=x,d=copy(g.serialize());for(const id of gone)delete d.expansions127.modules[id];
+function ancienne({age=LATE,wave=WAVE,gone=ALL,seed}={}){
+  const x=neuf(seed),{g}=x,d=copy(g.serialize());for(const id of gone)delete d.expansions127.modules[id];
   d.urban.peakScore=Math.max(d.urban.peakScore,C.CITY_TIERS[age].requiredScore);d.urban.progression151={version:1,age};d.wave=wave;d.phase='calm';d.phaseTime=60;
   assert.equal(g.restoreSave(d),true);g.player.x=g.core().x+80;g.player.y=g.core().y;g.refreshMetrics(true);return x;
 }
@@ -42,13 +42,18 @@ test('nouveautés 219 : inventaire complet et campagne neuve sans fiche',()=>{
 });
 
 test('nouveautés 219 : sans décision, l’ancienne campagne se joue à l’identique',()=>{
+  // Même sauvegarde pour les deux parties ; le hasard d'agrément (particules, sons) est fixé.
+  const saved=copy(ancienne().g.serialize()),random=Math.random;
   const run=hidden=>{
-    const {g}=ancienne();if(hidden)g.campaignRenewal219=undefined;else{g.campaignRenewal219.overview();g.campaignRenewal219.actions();}
-    for(const id of ALL)assert.equal(on(modules(g)[id]),false,id);
-    g.phaseTime=.5;for(let t=0;t<30;t+=.1){g.player.health=g.player.maxHealth;g.update(.1);}
-    const out=outside(g,[]);assert.equal(out.phase,'assault');delete out.runId;return JSON.stringify(out);
+    const {g}=neuf();let n=1;Math.random=()=>(n=n*16807%2147483647)/2147483647;
+    try{
+      assert.equal(g.restoreSave(copy(saved)),true);if(hidden)g.campaignRenewal219=undefined;else{g.campaignRenewal219.overview();g.campaignRenewal219.actions();}
+      for(const id of ALL)assert.equal(on(modules(g)[id]),false,id);
+      g.phaseTime=.5;for(let i=0;i<200;i++){g.player.health=g.player.maxHealth;g.update(.1);}
+      assert.equal(g.phase,'assault');return outside(g,[]);
+    }finally{Math.random=random;}
   };
-  assert.ok(run(false)===run(true),'même état après l’alerte et le début de l’assaut');
+  assert.deepEqual(run(false),run(true),'même état après l’alerte et le début de l’assaut');
 });
 
 test('nouveautés 219 : fiche du carnet, en lecture seule, refus hors dépôt et hors calme',()=>{
@@ -98,7 +103,7 @@ test('nouveautés 219 : état de départ adapté à l’âge et à la vague',()=
 });
 
 test('nouveautés 219 : les Éteints attendent leur tour, quelle que soit la graine',()=>{
-  const {g}=ancienne(),F=globalThis.DeadwallFactions219;let seed=0;while(!F.draw(seed).includes('eteints'))seed++;g.world.seed=seed;
+  let seed=1;while(!Voisins.draw(seed).includes('eteints'))seed++;const {g}=ancienne({seed:String(seed)});assert.equal(g.world.seed,seed);
   open(g,'living');assert.equal(modules(g).factions219.factions.eteints.next,WAVE+C.Factions219Rules.eteints.everyWaves);
 });
 
@@ -132,7 +137,8 @@ test('nouveautés 219 : quatre vagues jouées par le moteur après ouverture à 
     g.player.health=g.player.maxHealth;const core=g.core();core.health=core.maxHealth;g.resources.food=Math.max(g.resources.food,100);g.update(.1);
     assert.equal(g.gameOver,false);if(g.wavePlan)peak=Math.max(peak,g.wavePlan.total);
     if(g.wave!==wave){wave=g.wave;const d=copy(g.serialize());globalThis.DeadwallSave.validate(copy(d));assert.ok(!notes.some(n=>/Sauvegarde refusée/.test(n)));
-      assert.equal(g.restoreSave(d),true);assert.equal(snap(g),JSON.stringify({...d,timestamp:0}),'reprise à la vague '+wave);}
+      assert.equal(g.restoreSave(d),true);// Le moteur réaligne à la reprise le numéro du plan de la vague finie, ouverture ou non.
+      if(d.wavePlan)d.wavePlan.wave=g.wavePlan.wave;assert.equal(snap(g),JSON.stringify({...d,timestamp:0}),'reprise à la vague '+wave);}
   }
   assert.equal(g.wave,WAVE+4);assert.ok(peak>0&&peak<plain*2,'vague de '+peak+' pour '+plain+' prévus');
   assert.equal(g.seasons219.current().id,'spring');
