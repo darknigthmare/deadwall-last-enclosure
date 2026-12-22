@@ -1331,7 +1331,7 @@ Le carnet affiche, en tête des dossiers « Sur le terrain » :
   pour cette tranche.
 
 Restent à faire : une seule carte à trois niveaux de zoom ; la position fixe
-des six quartiers ; le besoin « route coupée » ; le lien entre un besoin et
+des six quartiers ; le lien entre un besoin et
 un lieu précis encore approvisionné ; la révélation par âge des fiches
 d'opérations ; un vocabulaire unifié, car « secteurs » désigne encore
 l'onglet des vestiges **et** la deuxième échelle.
@@ -2279,6 +2279,7 @@ nourriture restent sans doute généreux.
 Livrés depuis : rangs et chantier sur place, chute et réinfestation, états de
 route, routes suivies par l'ennemi, rappel par les routes gardées, fourgons des
 territoires, entretien des véhicules (ci-dessous et chapitre des avant-postes).
+Reste à faire : signature locale d'un avant-poste.
 
 #### Troisième tranche livrée **[LIVRÉ]** : rangs, chute, signature, retour
 
