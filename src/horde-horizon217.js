@@ -205,23 +205,24 @@
   }
   return list;
  }
- // Foule des masses agrégées : même figure que la marée du bord, sur une grille fixe de l'emprise de chaque masse, rangée depuis
- // la face. Deux plafonds communs : le coût ne suit pas l'effectif. Rien autour du Commandant.
+ // Foule des masses agrégées : même figure que la marée du bord, sur une grille fixe de l'emprise, rangée depuis la face. Les
+ // premiers rangs sont des figures, dans les deux plafonds communs ; le reste est une tuile (`carpet`) : le coût ne suit pas l'effectif.
+ function ranks(g,m,share){
+  const flat=m.front==='north'||m.front==='south',low=m.front==='north'||m.front==='west',length=flat?m.w:m.h,depth=flat?m.h:m.w,half=Math.floor(length/2/SPACING),cols=2*half+1,rows=Math.max(1,Math.floor(depth/ROW_DEPTH));
+  return{flat,sign:low?1:-1,half,rows,depth,middle:flat?m.x:m.y,face:flat?low?m.top+m.h:m.top:low?m.left+m.w:m.left,
+   van:clamp(Math.floor(budgetFor(g)/share/cols),1,VANGUARD),drawn:Math.min(rows,Math.max(1,Math.floor(headBudgetFor(g)/share/cols)))};
+ }
  function crowd(g,options={}){
-  const state=options.state===undefined?horizon(g):options.state,masses=state?.masses||[];if(!masses.length)return [];
-  const size=worldSize(g),view=options.view||{left:0,top:0,right:size,bottom:size},player=options.player||null,seed=seedOf(g),list=[];
-  const whole=Math.floor(budgetFor(g)/masses.length),heads=Math.floor(headBudgetFor(g)/masses.length);
+  const state=options.state===undefined?horizon(g):options.state,masses=state?.masses||[],size=worldSize(g),view=options.view||{left:0,top:0,right:size,bottom:size},player=options.player||null,seed=seedOf(g),list=[];
   for(const m of masses){
-   const index=DIRECTIONS.indexOf(m.front),flat=m.front==='north'||m.front==='south',low=m.front==='north'||m.front==='west',fx=flat?0:low?1:-1,fy=flat?low?1:-1:0;
-   const length=flat?m.w:m.h,depth=flat?m.h:m.w,face=flat?low?m.top+m.h:m.top:low?m.left+m.w:m.left,middle=flat?m.x:m.y;
-   const half=Math.floor(length/2/SPACING),rows=Math.max(1,Math.floor(depth/ROW_DEPTH)),stride=Math.max(1,Math.ceil((2*half+1)*rows/Math.max(1,heads))),van=clamp(Math.floor(whole/(2*half+1)),1,VANGUARD);
-   for(let row=0;row<rows;row++)for(let col=-half;col<=half;col++){
-    const r=salt=>hash(seed,state.wave,index,col+500,row+200,salt),detail=row<van;
-    if(!detail&&(col+500+row*((stride>>1)||1))%stride!==0||r(0)>.94)continue;
-    const along=middle+col*SPACING+(r(2)-.5)*9,back=face-(low?1:-1)*(row*ROW_DEPTH+r(3)*7),x=flat?along:back,y=flat?back:along;
+   const index=DIRECTIONS.indexOf(m.front),q=ranks(g,m,masses.length),fx=q.flat?0:q.sign,fy=q.flat?q.sign:0;
+   for(let row=0;row<q.drawn;row++)for(let col=-q.half;col<=q.half;col++){
+    const r=salt=>hash(seed,state.wave,index,col+500,row+200,salt);if(r(0)>.94)continue;
+    const along=q.middle+col*SPACING+(r(2)-.5)*9,back=q.face-q.sign*(row*ROW_DEPTH+r(3)*7),x=q.flat?along:back,y=q.flat?back:along;
+    // Rien autour du Commandant.
     if(x<view.left||x>view.right||y<view.top||y>view.bottom+20||player&&(x-player.x)**2+(y-player.y+8)**2<PLAYER_CLEARING**2)continue;
     const build=r(4),trait=r(5)*4,kind=trait%1;
-    list.push({front:m.front,x,y,facing:fy>0?Math.PI/2:fy<0?-Math.PI/2:fx>0?0:Math.PI,scale:(.9+build*.24)*(kind<.07?1.2:1),sway:r(6)*Math.PI*2,detail,tint:Math.floor(trait),shade:build*8%1<.6?0:1,hunch:kind>.82,reach:kind>=.07&&kind<.27,fx,fy,px:x,py:y,step:0});
+    list.push({front:m.front,x,y,facing:fy>0?Math.PI/2:fy<0?-Math.PI/2:fx>0?0:Math.PI,scale:(.9+build*.24)*(kind<.07?1.2:1),sway:r(6)*Math.PI*2,detail:row<q.van,tint:Math.floor(trait),shade:build*8%1<.6?0:1,hunch:kind>.82,reach:kind>=.07&&kind<.27,fx,fy,px:x,py:y,step:0});
    }
   }
   return list;
@@ -317,7 +318,7 @@
    list.sort((a,b)=>a.y-b.y);
    const strength=mass(g,state);
    const spans=terrainSides(g)?Object.fromEntries(state.fronts.map(front=>{const e=entrySpans(g,front);return[front,e.length?[Math.min(...e.map(x=>x[0])),Math.max(...e.map(x=>x[1]))]:[0,0]];})):null;
-   frame={layout,state,zoom,still,safe,clear,view,inner,list,strength,depth:rowsOf(strength),leader:null,size:worldSize(g),spans};
+   frame={game:g,layout,state,zoom,still,safe,clear,view,inner,list,strength,depth:rowsOf(strength),leader:null,size:worldSize(g),spans};
   }
   // Mouvement collectif : une houle lente le long de la masse et le pas de chacun, lus dans le temps de jeu.
   if(!still)for(const s of frame.list){
@@ -358,6 +359,27 @@
   const hx=x+s.fx*(s.hunch?4.6:2.4)*k,hy=top-2.2*k+s.fy*1.6*k;
   ctx.fillStyle=HEAD_TINTS[s.shade];ctx.beginPath();ctx.arc(hx,hy,3.9*k,0,TAU);ctx.fill();
  }
+ // Rangs du fond d'une masse agrégée : une tuile de têtes serrées, peinte une fois par sens de marche puis recopiée sur la vue.
+ const tiles=new Map(),TILE_W=SPACING*16,TILE_H=ROW_DEPTH*16;
+ function tileOf(fx,fy){
+  const key=fx+':'+fy;if(tiles.has(key))return tiles.get(key);
+  const canvas=root.document?.createElement?.('canvas');let tile=null;
+  if(canvas){canvas.width=TILE_W*2;canvas.height=TILE_H*2;const c=canvas.getContext?.('2d');
+   if(c){c.scale?.(2,2);tile=canvas;for(let row=0;row<17;row++)for(let col=0;col<=16;col++){
+    const r=salt=>hash(219,col%16,row%16,fx+2,fy+2,salt),x=col*SPACING+(r(2)-.5)*9,y=row*ROW_DEPTH+r(3)*7;
+    if(r(0)<.94)figure(c,{px:x,py:y+6,fx,fy,scale:.9+r(4)*.24,tint:Math.floor(r(5)*4),shade:r(6)<.6?0:1,hunch:false,detail:false});}}}
+  tiles.set(key,tile);return tile;
+ }
+ function carpet(ctx,f,m){
+  const g=f.game,q=ranks(g,m,f.state.masses.length),skip=q.drawn*ROW_DEPTH;if(q.depth<=skip)return;
+  const tile=tileOf(q.flat?0:q.sign,q.flat?q.sign:0),view=f.view;if(!tile||typeof ctx.drawImage!=='function')return;
+  let {left,top}=m,right=m.left+m.w,bottom=m.top+m.h;if(m.front==='north')bottom-=skip;else if(m.front==='south')top+=skip;else if(m.front==='west')right-=skip;else left+=skip;
+  // Grille attachée à la masse : la tuile avance avec elle.
+  for(let y=top;y<bottom;y+=TILE_H)for(let x=left;x<right;x+=TILE_W){
+   const w=Math.min(TILE_W,right-x),h=Math.min(TILE_H,bottom-y);if(x+w<view.left||x>view.right||y+h<view.top||y>view.bottom)continue;
+   ctx.drawImage(tile,0,0,w*2,h*2,x,y,w,h);
+  }
+ }
  // Passe au sol, en coordonnées du monde : appelée dans la transformation de la scène, avant les corps,
  // les acteurs et les bâtiments. La masse passe donc sous tout ce qui se joue.
  function groundPass(ctx,f){
@@ -382,6 +404,7 @@
   }
   // Sol sombre sous chaque masse agrégée, en trois aplats emboîtés.
   for(const m of f.state.masses||[])for(const pad of [10,4,-2]){ctx.fillStyle='rgba(10,13,11,.3)';ctx.fillRect(m.left-pad,m.top-pad,m.w+2*pad,m.h+2*pad);}
+  for(const m of f.state.masses||[])carpet(ctx,f,m);
   for(const s of f.list)figure(ctx,s);
   leaderMark(ctx,f);
   siegeMark(ctx,f);

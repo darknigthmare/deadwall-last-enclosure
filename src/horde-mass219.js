@@ -173,9 +173,11 @@
    leave(m);point={x:z.x,y:z.y};try{this.spawnZombie(kind);}finally{point=null;}
    const fallen=this.zombies[before];Object.assign(fallen,{x:z.x,y:z.y,health:0});return kill.call(this,fallen,...rest);
   };
+  // Cité à passage étroit ou à un seul côté : le passage règle déjà le débit, ce n'est pas le plafond qui comprime la vague.
+  function throttled(){const s=sides(),O=C.OpenSiege217,open=s?O.open(s):[];return open.length===1||open.some(f=>Number.isFinite(O.narrow(f,s)));}
   // Au-delà du plafond, là où il comprimait la vague, l'effectif monte ; en deçà, plan du moteur.
   function wavePlan(plan){
-   const extra=state.active?Math.min(R.surge.most,Math.floor(Math.max(0,plan.total-R.surge.over)*R.surge.share)):0;
+   const extra=state.active&&plan.total>R.surge.over&&!throttled()?Math.min(R.surge.most,Math.floor((plan.total-R.surge.over)*R.surge.share)):0;
    return extra?A.shift(plan,extra):plan;
   }
   const masses=()=>state.masses.map(m=>{const b=box(m);return Object.freeze({front:m.front,count:m.count,x:b.left+b.w/2,y:b.top+b.h/2,...b});});
