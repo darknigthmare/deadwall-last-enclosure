@@ -235,12 +235,14 @@
   const state=horizon(g);if(!state)return [];
   const tile=(root.DeadwallCore||(typeof require==='function'?require('./core.js'):null))?.TILE||32,side=worldSize(g)/tile,seed=seedOf(g),strength=mass(g,state),cover=coverOf(strength),list=[];
   const cap=g.settings?.quality==='low'?FPS_CAP_LOW:FPS_CAP,masses=state.masses||[],share=masses.length&&state.fronts.length?cap/2:cap,budget=Math.floor(share/state.fronts.length/FPS_ROWS.length/2);
-  // Masses agrégées : blocs et lignes de têtes en rangs serrés sur leur emprise, posés sur le sol.
+  // Masses agrégées : une nappe de corps au sol de sa face, et des têtes par groupes, de plus en plus serrées vers la face.
   for(const m of masses){
-   const w=m.w/tile,h=m.h/tile,cells=Math.max(1,Math.floor(share/masses.length/2)),cols=Math.max(1,Math.min(cells,Math.round(Math.sqrt(cells*w/h)))),rows=Math.max(1,Math.floor(cells/cols)),index=DIRECTIONS.indexOf(m.front),sx=w/cols,sy=h/rows;
+   const flat=m.front==='north'||m.front==='south',low=m.front==='north'||m.front==='west',index=DIRECTIONS.indexOf(m.front),x0=m.left/tile,y0=m.top/tile,w=m.w/tile,h=m.h/tile,length=flat?w:h,depth=flat?h:w;
+   const ground=(x,y)=>T?T.elevation(g.world,x*tile,y*tile):0,cells=Math.max(1,Math.floor(share/masses.length)-1),cols=Math.max(1,Math.min(cells,Math.round(length/1.9))),rows=Math.max(1,Math.floor(cells/cols));
+   list.push({box:{x:x0,y:y0,z:ground(x0+w/2,y0+h/2),w,h,d:1.3},tint:FPS_BODY[0]});
    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-    const r=salt=>hash(seed,state.wave,index,col,row+80,salt),top=1.32+.22*r(3),bw=Math.min(sx*.9,2.4),bh=Math.min(sy*.9,2.4),x=m.left/tile+(col+.5)*sx+(r(1)-.5)*sx*.2,y=m.top/tile+(row+.5)*sy+(r(2)-.5)*sy*.2,z=T?T.elevation(g.world,x*tile,y*tile):0;
-    list.push({box:{x:x-bw/2,y:y-bh/2,z,w:bw,h:bh,d:top},tint:FPS_BODY[Math.floor(r(5)*FPS_BODY.length)]},{box:{x:x-bw*.4,y:y-bh*.4,z:z+top,w:bw*.8,h:bh*.8,d:.26},tint:FPS_HEAD});
+    const r=salt=>hash(seed,state.wave,index,col,row+80,salt),along=(col+.2+.6*r(1))*length/cols,back=clamp(((row+r(2))/rows)**1.6*depth,.3,depth),line=Math.min(1.5,length/cols),x=x0+(flat?along:low?w-back:back),y=y0+(flat?low?h-back:back:along),lw=flat?line:.5,lh=flat?.5:line;
+    list.push({box:{x:x-lw/2,y:y-lh/2,z:ground(x,y)+1.3,w:lw,h:lh,d:.22+.24*r(3)},tint:FPS_HEAD});
    }
   }
   for(const front of state.fronts){
