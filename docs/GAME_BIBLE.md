@@ -806,9 +806,7 @@ Réserves : jamais joué en partie réelle. L'assaut est une opération résolue
 à prix fixe, pas un combat joué. Les morts qui se relèvent ne sont pas
 simulés. Aucune silhouette ni son de faction.
 
-Restent à faire : le tirage de quatre à six factions par la graine, un vrai
-combat contre des vivants, l'activation des campagnes existantes, les huit
-autres factions.
+Suite : tirage par la graine, huit autres factions et combat au sol, ci-dessous.
 
 **Voisins de troc [LIVRÉ], nouvelles campagnes ; anciennes campagnes sur activation volontaire au dépôt.** Chaque graine tire quatre à six factions ; Les Relais en sont toujours. La liste n'est jamais montrée : une faction se découvre par son passage ou à 600 m de son lieu, un site déjà généré, sans danger, à 1,2–6 km. **La Colonne** passe à la vague 3 puis toutes les quatre vagues et vend cher contre le surplus. **La Fonderie** échange des munitions contre ferraille et nourriture, et ferme si on l'oublie trois vagues. **Les Bateliers** rapportent bois et pierre en deux vagues, sauf l'hiver. **Les Enfants du Préau** prennent un peu de nourriture à un dépôt qui en a ; des paniers réguliers gagnent leur confiance, puis ils demandent à entrer. Ils ne travaillent pas, ne combattent pas et ne sont jamais des adversaires ; aucun enfant n'est montré. Les quatre factions armées ou ambiguës : ci-dessous.
 
