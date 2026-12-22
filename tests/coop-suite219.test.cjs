@@ -47,20 +47,20 @@ function furnish(g){
 }
 
 test('Suite 219 règles : objet gelé, révision distincte du protocole, plafonds positifs',()=>{
- assert.ok(Object.isFrozen(SU)&&Object.isFrozen(SU.frame));assert.equal(SU.revision,219);assert.equal(C.CoopSession217Rules.protocol,217);
+ assert.ok(Object.isFrozen(SU)&&Object.isFrozen(SU.frame));assert.equal(SU.revision,220,'image du siège (K27)');assert.equal(C.CoopSession217Rules.protocol,217);
  for(const [k,v] of Object.entries(SU.frame))assert.ok(Number.isSafeInteger(v)&&v>0&&v<=200,k);
  assert.ok(SU.staticEvery>=1&&SU.staticEvery/R.frame.hz<=1,'décor lent rafraîchi au moins une fois par seconde');
 });
 
 test('Suite 219 entrée : une autre révision est refusée en clair, à l’entrée comme à la reprise ; aucun siège n’est pris',()=>{
  const {g}=campaign(),a=seat(g);assert.equal(a.guest.overview().status,'seated');
- for(const [k,extra] of [[7,{}],[8,{revision:218}],[9,{revision:220}],[10,{revision:218,resume:a.guest.token()}]]){
+ for(const [k,extra] of [[7,{}],[8,{revision:SU.revision-1}],[9,{revision:SU.revision+1}],[10,{revision:SU.revision-1,resume:a.guest.token()}]]){
   const from=a.out.length;g.coopHost217.receive({type:'relay',protocol:P,peer:k,message:{type:'hello',protocol:P,code:CODE,name:'Ancien',role:'district',...extra}});
   const back=a.out.slice(from).filter(m=>m.peer===k);assert.deepEqual(back.map(m=>m.message?.type||m.type),['refused','drop']);assert.equal(back[0].message.reason,'version');
  }
  assert.equal(g.coopHost217.overview().guests.length,1);
  for(const revision of ['219',-1,1.5,NaN,null])assert.equal(S.normalizeHello({type:'hello',protocol:P,code:CODE,name:'X',role:'district',revision}),null,String(revision));
- assert.equal(S.normalizeHello({type:'hello',protocol:P,code:CODE,name:'X',role:'district',revision:219,stock:5}),null,'clé de plus refusée');
+ assert.equal(S.normalizeHello({type:'hello',protocol:P,code:CODE,name:'X',role:'district',revision:SU.revision,stock:5}),null,'clé de plus refusée');
  g.coopHost217.close();
 });
 
@@ -203,4 +203,41 @@ test('Suite 219 sources : aucun tirage ni horloge de jeu dans les vues, valeurs 
  assert.equal((read('src/core.js').match(/C\.CoopSuite219Rules=/g)||[]).length,1);
  assert.match(read('scripts/coop-server.mjs'),/revision: hello\.revision/);
  assert.ok(!/À venir : rôle de chef de sortie/.test(read('docs/GUIDE_COOPERATION.md')));
+});
+
+// ---- K27 : siège vu par l'invité.
+const SV=C.SiegeView219Rules,View=require('../src/siege-view219.js');
+test('K27 image : amas en feu, vivants entassés et brèches, plafonnés, relus et peints sans tirage ni écriture',()=>{
+ const {g}=campaign();seat(g);const {wall}=furnish(g),c=g.core();wall.corpseLoad=12;
+ const swap=(k,o)=>{g[k]=Object.freeze({...g[k],...o});};
+ swap('corpseChain217',{fires:()=>[{...View.hearth(c,wall,12),load:12.4}],alight:id=>id===wall.id});swap('hordeMass219',{ramp:b=>b?.id===wall.id?6.26:0,masses:()=>[],massed:()=>0});
+ swap('fallbackOrder',{breachList:()=>Array.from({length:40},(_,i)=>({id:7000+i,side:'east',name:'Mur',cells:{x:c.gx+12,y:c.gy-8+i,width:1,height:1}}))});
+ const view=g.coopHost217.view(1);assert.deepEqual(view.fires,[[wall.id,12]]);assert.deepEqual(view.ramps,[[wall.id,6.3]]);assert.equal(view.breaches.length,SV.frame.maxBreaches);assert.ok(view.breaches.every(r=>r.length===6&&r.every(Number.isFinite)));
+ assert.ok(Buffer.byteLength(JSON.stringify(view))<=R.relay.hostChars);
+ const cur=UI.decode(view),saved=stamp(g.serialize()),copy=JSON.stringify(cur),faults=[],{ctx,calls}=context(),random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};
+ let f;try{assert.equal(VW.createViews({game:g}).iso(ctx,{prev:null,cur,t:1,self:cur.self},{width:1280,height:720,faults}),true);
+  assert.equal(UI.paint(context().ctx,{prev:null,cur,t:1,self:cur.self,width:1280,height:720}),true);f=VW.fpsFacade(VW.createScene().read({prev:null,cur,t:1,self:cur.self}),{});}finally{Math.random=random;}
+ assert.deepEqual(faults,[]);assert.ok(calls.quadraticCurveTo.length>0,'flammes peintes');assert.equal(draws,0);assert.equal(JSON.stringify(cur),copy);assert.equal(stamp(g.serialize()),saved);
+ // Même amas chez l'invité que chez l'hôte : 12 corps et 6,3 vivants passent le premier seuil.
+ const heap=globalThis.DeadwallCorpseHeaps217.heaps(f).find(h=>h.id===wall.id);assert.equal(heap.state,'franchi');assert.equal(heap.burning,true);assert.equal(f.corpseChain217.fires()[0].side,globalThis.DeadwallBattlefield.direction(c,wall));
+ const boxes=View.fpsBoxes(f,null,{x:wall.right/32+8,y:wall.y/32,z:5,yaw:Math.PI});assert.ok(boxes.some(b=>b.tint[0]>1),'feu visible en FPS');
+ g.coopHost217.close();
+});
+test('K27 décodage : lignes du siège mal formées ou trop nombreuses ignorées',()=>{
+ const d=UI.decode({v:2,self:{x:0,y:0},fires:[[1,5],[2],['x',1],[3,1e9]],ramps:[[1,NaN],[2,3]],breaches:[[1,9,0,0,1,1],[2,0,5,5,0,1],[3,1,5,5,900,1],...Array.from({length:99},(_,i)=>[i+10,0,i,0,1,1])]});
+ assert.deepEqual(d.fires,[{id:1,load:5},{id:3,load:400}]);assert.deepEqual([...d.ramps],[[2,3]]);assert.ok(d.breaches.length<=SV.frame.maxBreaches);assert.equal(d.breaches[0].cells.width,64);
+ const old=UI.decode({v:2,self:{x:0,y:0}});assert.deepEqual(old.fires,[]);assert.equal(old.ramps.size,0);assert.deepEqual(old.breaches,[]);
+});
+test('K27 région : section, vivants hostiles en vue, visées, tirs et morts dans l’image du chef de sortie ; rien à jouer',()=>{
+ const {g}=campaign(),a=seat(g,'sortie');assert.equal(a.guest.overview().status,'seated');steps(g,4);
+ const now=()=>{a.out.length=0;steps(g,12);return a.out.filter(m=>m.message?.type==='frame').at(-1).message.view;};
+ const calm=now();for(const k of ['fighters','aims','volley','fallen'])assert.ok(!(k in calm),k+' absent sans combat');
+ const {x,y}=calm.self,target={x:x+3,y},people=[{id:'vivant:nous:0',side:'nous',x:x+3,y,a:0,hp:30,max:60},{id:'vivant:eux:0',side:'eux',x:x+.6,y,a:3.1,hp:60,max:60,aiming:true,at:{...target,fixed:true}},{id:'loin',side:'nous',x:x+500,y,a:0,hp:60,max:60},{id:'mort',side:'nous',x,y,a:0,hp:0,max:60}];
+ g.factionCombat219=Object.freeze({...g.factionCombat219,view:()=>({people,lines:[{x,y,tx:x+5,ty:y}]}),bodies:()=>Array.from({length:60},(_,i)=>({id:i,x:x+1,y:y+1,hp:i?0:20}))});
+ const cur=now();assert.deepEqual(cur.fighters.map(e=>[e[0],e[1],e[5]]),[['vivant:eux:0',0,100],['vivant:nous:0',1,50]]);assert.equal(cur.aims.length,1);assert.equal(cur.aims[0][4],1);assert.equal(cur.volley.length,1);assert.equal(cur.fallen.length,SV.frame.maxFallen);
+ assert.ok(!JSON.stringify(cur).includes('loin'));assert.ok(Buffer.byteLength(JSON.stringify(cur))<R.relay.hostChars);
+ const Sortie=globalThis.DeadwallCoopSortie218,{ctx,calls}=context(),plain=context(),st=v=>({prev:null,cur:v,t:1,self:v.self,width:900,height:700});
+ assert.equal(Sortie.paint(plain.ctx,st(calm)),true);assert.equal(Sortie.paint(ctx,st(cur)),true);assert.ok(calls.arc.length>plain.calls.arc.length);
+ assert.equal(Sortie.paint(context().ctx,st({...calm,fighters:'x',aims:[[1]],volley:[null],fallen:[[NaN,0,0,0]]})),true);
+ g.coopHost217.close();
 });

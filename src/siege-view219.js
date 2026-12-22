@@ -56,6 +56,13 @@
   const next={world:g.world,at:now,core,cells,heaps,breaches};surveys.set(g,next);return next;
  }
 
+ // Foyer d'un amas (mêmes bandes que src/corpse-chain217.js), pour une image qui ne porte que le mur et sa charge.
+ function hearth(core,b,load){
+  const side=Field().direction(core,b),[nx,ny]=OUT[side],d=C.CorpseChain217Rules.heapFire.depth,q={left:b.left,right:b.right,top:b.top,bottom:b.bottom};
+  if(ny<0){q.bottom=b.top;q.top=b.top-d;}else if(ny>0){q.top=b.bottom;q.bottom=b.bottom+d;}else if(nx<0){q.right=b.left;q.left=b.left-d;}else{q.left=b.right;q.right=b.right+d;}
+  return{id:b.id,side,flat:nx===0,...q,x:(q.left+q.right)/2,y:(q.top+q.bottom)/2,load,age:0,light:0};
+ }
+
  // ---- Franchissement. `pose` rend la hauteur ajoutée (m), l'inclinaison (rad) et le sens de passage, ou `null` au sol.
  // Phases : « rampe » (sur l'amas), « crete » (sur le mur), « chute » (derrière lui), « releve » (à terre, se redresse).
  const memory=new WeakMap();
@@ -264,5 +271,5 @@
   g.siegeView219=Object.freeze({pose:e=>pose(g,e),breaches:()=>survey(g).breaches.map(o=>({...o})),boxes:cam=>fpsBoxes(g,g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,cam)});
   return true;
  }
- return Object.freeze({install,pose,look,depth,drawActor,drawBreachGround,airEntries,fpsBoxes,tilt,survey,hash});
+ return Object.freeze({install,pose,look,depth,drawActor,drawBreachGround,airEntries,fpsBoxes,tilt,survey,hearth,hash});
 });

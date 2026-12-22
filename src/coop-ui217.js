@@ -33,12 +33,14 @@
   if(l){x/=l;y/=l;}return{x:+x.toFixed(4),y:+y.toFixed(4)};
  }
  // Suite 219 : lignes de nombres d'une image, plafonnées comme chez l'hôte ; une ligne mal formée est ignorée.
- const SQ=C?.CoopSuite219Rules?.frame||{},KIND=C?.VerticalCitadel175?.siege?.kinds||{};
+ const SQ=C?.CoopSuite219Rules?.frame||{},SF=C?.SiegeView219Rules?.frame||{},SIDES=Object.freeze(['north','east','south','west']),KIND=C?.VerticalCitadel175?.siege?.kinds||{};
  const rows=(list,max,size)=>(Array.isArray(list)?list:[]).filter(r=>Array.isArray(r)&&r.length===size&&r.every(Number.isFinite)).slice(0,max);
  const word=(list,i)=>String((Array.isArray(list)?list[i]:'')??'').slice(0,32);
  function extras(view,before){
   const giants=rows(view.giants,SQ.maxGiants,7).map(e=>({id:e[0],kind:word(view.gk,e[1]),x:e[2],y:e[3],hp:clamp(e[4],0,100),yaw:e[5]/100,windup:e[6]?1:0})).filter(e=>Object.hasOwn(KIND,e.kind));
   const piles=rows(view.piles,SQ.maxPiles,3).filter(p=>p[1]>=0&&p[1]<=3).map(p=>({site:p[0],side:p[1],height:clamp(p[2],0,30)})),banks=new Map(rows(view.banks,SQ.maxBanks,2));
+  const fires=rows(view.fires,SF.maxFires,2).map(f=>({id:f[0],load:clamp(f[1],0,400)})),ramps=new Map(rows(view.ramps,SF.maxRamps,2).map(r=>[r[0],clamp(r[1],0,400)]));
+  const breaches=rows(view.breaches,SF.maxBreaches,6).filter(o=>SIDES[o[1]]&&o[4]>=1&&o[5]>=1).map(o=>({id:o[0],side:SIDES[o[1]],cells:{x:o[2],y:o[3],width:Math.min(64,o[4]),height:Math.min(64,o[5])}}));
   const cars=(Array.isArray(view.cars)?view.cars:[]).slice(0,1).filter(v=>Array.isArray(v)&&v.length===10&&v.every((n,i)=>i===3?typeof n==='string':Number.isFinite(n))).map(v=>({x:v[0],y:v[1],a:v[2],type:v[3].slice(0,24),w:clamp(v[4],.1,30),h:clamp(v[5],.1,30),scale:clamp(v[6],.1,64),driving:Boolean(v[7]),hp:v[8],max:Math.max(1,v[9])}));
   const trucks=rows(view.trucks,SQ.maxTrucks,5).map(t=>({x:t[0],y:t[1],angle:t[2],phase:t[3]?'outbound':'returning',health:Math.max(0,t[4])}));
   const core=Array.isArray(view.c)&&view.c.length===2&&view.c.every(Number.isFinite)?{x:view.c[0],y:view.c[1]}:null,relief=typeof view.relief==='string'&&/^[0-9a-f]{8}$/.test(view.relief)?view.relief:null;
@@ -48,7 +50,7 @@
    corpses:rows(view.corpses,SQ.maxCorpses,6).map(q=>({x:q[0],y:q[1],kind:word(view.ck,q[2]),rotation:q[3],scale:clamp(q[4],.2,4),age:Math.max(0,q[5])})),
    quarters:(Array.isArray(view.quarters)?view.quarters:[]).slice(0,8).filter(q=>Array.isArray(q)&&q.length===4&&Number.isFinite(q[0])&&Number.isFinite(q[1])).map(q=>({x:q[0],y:q[1],name:String(q[2]).slice(0,32),alleys:[],parcels:[],pieces:rows(q[3],SQ.maxPieces,6).map(p=>({kind:word(view.pk,p[0]),x:p[1],y:p[2],w:clamp(p[3],.5,60),h:clamp(p[4],.5,60),height:clamp(p[5],.5,60)}))})),
   }:{nodes:before?.nodes||[],corpses:before?.corpses||[],quarters:before?.quarters||[]};
-  return{giants,piles,banks,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+  return{giants,piles,banks,fires,ramps,breaches,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
  }
  // Lecture d'une image compacte (src/coop-host217.js) en objets d'affichage. Ne modifie pas l'image. `before` : la précédente.
  function decode(view,before=null){
@@ -97,6 +99,9 @@
    if(wall&&b.corpses>0){ctx.fillStyle='rgba(90,40,34,.85)';ctx.beginPath();ctx.arc(x+w/2,y+h/2,Math.min(TILE*.6,3+Math.sqrt(b.corpses)*1.6),0,Math.PI*2);ctx.fill();}
   }
   ctx.globalAlpha=1;
+  // Amas en feu et brèches ouvertes, lus chez l'hôte.
+  const burning=new Set((cur.fires||[]).map(f=>f.id));for(const b of cur.buildings)if(burning.has(b.id)){const x=(b.gx+b.w/2)*TILE,y=(b.gy+b.h/2)*TILE;ctx.fillStyle='rgba(224,117,47,.35)';ctx.beginPath();ctx.arc(x,y,TILE*.85,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f0913c';ctx.beginPath();ctx.arc(x,y,TILE*.3,0,Math.PI*2);ctx.fill();}
+  ctx.strokeStyle='#d2603f';ctx.lineWidth=3;ctx.setLineDash?.([6,5]);for(const o of cur.breaches||[])ctx.strokeRect(o.cells.x*TILE,o.cells.y*TILE,o.cells.width*TILE,o.cells.height*TILE);ctx.setLineDash?.([]);
   for(const m of cur.masses||[]){const [x,y,n]=m;ctx.fillStyle='rgba(160,60,50,.22)';ctx.beginPath();ctx.arc(x,y,Math.min(160,18+Math.sqrt(n)*9),0,Math.PI*2);ctx.fill();if(typeof ctx.fillText==='function'){ctx.fillStyle='rgba(235,170,150,.85)';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText(String(n),x,y+5);}}
   const enemies=C?.ENEMIES||{};
   for(const z of blend(state.prev,cur,clamp(state.t??1,0,1))){const d=enemies[z.kind]||{radius:11,color:'#596052'};ctx.fillStyle=d.color;ctx.strokeStyle='#0b0d0b';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(z.x,z.y,d.radius,0,Math.PI*2);ctx.fill();ctx.stroke();}
