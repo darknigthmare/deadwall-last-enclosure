@@ -644,14 +644,14 @@ Risques : recrue sans atelier ; −15 % de gisement cumulé avec la cadence −1
 |---|---|
 | `startAge` | 5 (âge 6) |
 | `slots` | 8 districts au plus |
-| `signature` | +30 par district commandé |
+| `signature` | +60 par district commandé (décision du 22 décembre 2026) |
 | `reserve.lot` / `cap` | 50 / 300 par matériau et par district |
 | `reserve.seconds` / `keep` | un passage toutes les 20 s au calme / 100 gardés au dépôt |
 | `stationTiles` | 5 cases au plus entre une garnison et sa porte |
 | `choice.marks` | 2 marques |
 | `reach` | 100 px autour du dépôt |
 
-Repères calculés (difficulté standard) : +30 de signature = 499 → 512 contacts à la vague 15 (signature 300) ; 1 156 → 1 167 à la vague 25 (signature 500). Valeurs non éprouvées en partie réelle.
+Repères calculés avec +30, avant le passage à 60 (difficulté standard) : +30 de signature = 499 → 512 contacts à la vague 15 (signature 300) ; 1 156 → 1 167 à la vague 25 (signature 500). Valeurs non éprouvées en partie réelle.
 
 **Lois dures (`C.CityLaws219Rules`), non éprouvées en partie réelle**
 - `conscription` : portée 240, 14 dégâts toutes les 0,6 s (fusilier : 31 toutes les 0,24 s), une munition par coup.

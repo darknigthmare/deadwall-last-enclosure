@@ -117,7 +117,7 @@
     u.health=u.maxHealth*R.arrivals.health;state.bitten.push({id:u.id,left:R.arrivals.seconds});
     g.notify?.('Un arrivant porte une blessure d’infecté. Sans soins complets, il ne tiendra que '+C.formatTime(R.arrivals.seconds)+'.','danger');
    }
-   if(inForce('quarantine')){state.held.push({id:u.id,why:'quarantine',left:R.quarantine.seconds,x:u.x,y:u.y});g.refreshMetrics?.(true);}
+   if(inForce('quarantine')){state.held.push({id:u.id,why:'quarantine',left:R.quarantine.seconds,x:u.x,y:u.y});g.refreshMetrics?.(true);face('quarantine');}
   }
   function turnAway(n){state.outside=Math.min(MAX,state.outside+n);count('refused',n);g.notify?.('Portes closes : '+many(n,'personne refoulée','personnes refoulées')+'. Elles ne passeront pas la nuit.','danger');face('closedGates');}
   // Venue ordinaire de survivants (fin de vague) : vrai si la loi les refoule.

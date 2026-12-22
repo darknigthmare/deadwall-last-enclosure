@@ -2786,7 +2786,7 @@ Six lois de plus (`src/city-laws219.js`, valeurs dans `C.CityLaws219Rules`, test
 
 - « Mordu » veut dire blessé par un infecté : aucune contagion (§2.4), l'étiquette tombe avec la guérison. Dès l'âge des lois, un réfugié sur deux arrive mordu et meurt en 90 s sans soins complets.
 - Abroger ne rend rien : la fiche garde le compte de ce qui a été payé.
-- Cinq visages, textes **provisoires**.
+- Six visages, textes **provisoires**.
 
 Réserves : aucune campagne humaine. La quarantaine et les refoulés pèsent peu, faute de réfugiés nombreux. Restent à faire : extinction des feux (§11.3), travail forcé des ralliés, visages définitifs.
 

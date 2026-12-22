@@ -3930,13 +3930,13 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // `seconds` tant que le dépôt garde `keep` ; `stationTiles` : distance (cases) d'une garnison à sa porte, au plus ;
   // `choice.marks` : marques à partir desquelles un compagnon propose de veiller un secteur ; `reach` : portée du dépôt (px).
   // `replies` : textes provisoires, à remplacer par l'auteur.
-  C.DistrictCommand219Rules=Object.freeze({version:1,startAge:5,slots:8,signature:30,reach:100,stationTiles:5,
+  C.DistrictCommand219Rules=Object.freeze({version:1,startAge:5,slots:8,signature:60,reach:100,stationTiles:5,
    reserve:Object.freeze({lot:50,cap:300,keep:100,seconds:20}),choice:Object.freeze({marks:2}),
    replies:Object.freeze({provisoire:true,
-    lea:Object.freeze({entrust:'D’ici, je les verrai venir. Et je saurai qui rentre.',keep:'Alors je reste devant vous. Ne me demandez pas de ralentir.'}),
-    samir:Object.freeze({entrust:'Laissez-moi une lampe et des draps propres. Je ferai le reste.',keep:'Bien. Mais vous marcherez à mon pas.'}),
-    ines:Object.freeze({entrust:'Ce mur, je connais ses faiblesses. Il connaît les miennes.',keep:'Je prends mes outils. Le mur attendra.'}),
-    malik:Object.freeze({entrust:'Un ordre clair, une ligne à tenir. Cela me suffit.',keep:'Entendu. Je couvre, vous décidez.'})})});
+    lea:Object.freeze({entrust:'D’ici, je les verrai venir. Et je saurai qui rentre.',keep:'Alors je repars devant. Tenez la liste à ma place.'}),
+    samir:Object.freeze({entrust:'Une lampe, des draps propres, un cahier. J’écrirai ce que je vois.',keep:'Bien. Je garde le sac de soins. Vous garderez l’heure.'}),
+    ines:Object.freeze({entrust:'Ce mur, je sais où il cédera. Je commence par là.',keep:'Je prends mes outils. Le mur attendra.'}),
+    malik:Object.freeze({entrust:'Cette fois, l’ordre est clair. Écrivez-le quand même.',keep:'Entendu. Si l’ordre change, dites-le-moi en face.'})})});
   // Rôles des trois géants (GAME_BIBLE §3.5, src/giant-roles219.js), nouvelles campagnes seulement. Ni points de vie ni
   // dégâts ne changent : seul le choix de la cible et le poids des corps tombés près d'une Porte-charniers arrêtée.
   // `breaker.reach` (pixels) : distance au-delà de laquelle une porte ou un pan fissuré n'attire plus la Porte-faille ;
@@ -4002,9 +4002,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    // Visages : un acte bref, une fois par promulgation. Textes PROVISOIRES ; {nom} est une figure de la cité ou un compagnon.
    faces:Object.freeze({provisoire:true,
     conscription:'{nom} range ses outils et prend un fusil au râtelier.',
+    quarantine:'{nom} dépose un repas devant la porte des arrivants et attend une réponse.',
     closedGates:'{nom} pose une gamelle devant la porte fermée, puis rentre.',
     expulsion:'{nom} raccompagne les expulsés jusqu’à la porte et ne reprend pas son poste.',
-    justice:'{nom} rend son brassard : aucune sortie tant que la loi dure.',
+    justice:'{nom} rend son brassard. Aucune sortie tant que la loi dure.',
     deathWatch:'{nom} pose une lampe près du corps et s’assoit.'})});
   // Lieux singuliers (GAME_BIBLE §7.13, rang « singulier »), nouvelles campagnes seulement. `min` à `max` lieux DÉJÀ générés
   // par région, choisis par hachage : à `homeClearance` mètres au moins de D-17, espacés de `spacing`, emprise d'au moins
