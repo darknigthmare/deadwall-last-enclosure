@@ -154,8 +154,8 @@
  const cityMemo=new WeakMap();
  function cityGrid(t){let g=cityMemo.get(t);if(!g){const N=t.tiles;g=gridPrepare(t.water,N,N,{...gridFlow(t.water,t.levels,N),bridge:Uint8Array.from(t.roads,(r,i)=>r&&t.water[i]?1:0)});cityMemo.set(t,g);}return g;}
  // Fenêtre de cantons : cases voisines comprises, pour que le rivage ne casse pas à la frontière de deux cantons.
- function cantonField(world,x0,y0,step,n){
-  const G=C.WorldRelief217Rules,cell=G.cell,pad=2,gx=Math.floor(x0/cell)-pad,gy=Math.floor(y0/cell)-pad,w=Math.ceil((n-1)*step/cell)+pad*2+1,h=w,code=new Uint8Array(w*h),fx=new Float32Array(w*h),fy=new Float32Array(w*h);
+ function cantonField(world,cell,x0,y0,step,n){
+  const pad=2,gx=Math.floor(x0/cell)-pad,gy=Math.floor(y0/cell)-pad,w=Math.ceil((n-1)*step/cell)+pad*2+1,h=w,code=new Uint8Array(w*h),fx=new Float32Array(w*h),fy=new Float32Array(w*h);
   for(const k of world.cantonsIn(gx*cell,gy*cell,(gx+w)*cell,(gy+h)*cell)){
    const side=Math.round(Math.sqrt(k.water.length)),ox=Math.round(k.bounds.x/cell)-gx,oy=Math.round(k.bounds.y/cell)-gy;
    for(let y=Math.max(0,-oy);y<side&&y+oy<h;y++)for(let x=Math.max(0,-ox);x<side&&x+ox<w;x++)code[(y+oy)*w+x+ox]=k.water[y*side+x];
@@ -331,7 +331,7 @@
   const guard=fn=>(...args)=>{if(g.state!=='playing')return false;try{return fn(...args);}catch(error){failed=true;stats.error=String(error?.message||error);return false;}};
   // Région vectorielle (générations 8 à 11) et sol de la cité posé sur elle.
   const region=guard((c,w,view,{time=0,reducedMotion=false,whole=false}={})=>paint(c,{owner:w.hydrology,whole,view,unit:1,origin:{x:0,y:0},field:(x,y,s,n)=>vectorField(w.hydrology,x,y,s,n),water:(x,y)=>w.hydrology.sample(x,y).water},time,reducedMotion));
-  const cantons=guard((c,w,view)=>paint(c,{owner:w,view,unit:1,origin:{x:0,y:0},field:(x,y,s,n)=>cantonField(w,x,y,s,n),water:(x,y)=>w.cantonsIn(x,y,x,y).some(k=>{const cell=C.WorldRelief217Rules.cell,side=Math.round(Math.sqrt(k.water.length));return k.water[Math.floor((y-k.bounds.y)/cell)*side+Math.floor((x-k.bounds.x)/cell)]>0;})},g.elapsed,!!g.settings?.reducedMotion));
+  const cantons=guard((c,w,view,cell)=>paint(c,{owner:w,view,unit:1,origin:{x:0,y:0},field:(x,y,s,n)=>cantonField(w,cell,x,y,s,n),water:(x,y)=>w.cantonsIn(x,y,x,y).some(k=>{const side=Math.round(Math.sqrt(k.water.length));return k.water[Math.floor((y-k.bounds.y)/cell)*side+Math.floor((x-k.bounds.x)/cell)]>0;})},g.elapsed,!!g.settings?.reducedMotion));
   const city=guard((c,terrain,v)=>{const N=terrain.tiles,grid=cityGrid(terrain);let home=null;try{home=root.DeadwallAtlasProjection?.home?.(g);}catch{home=null;}
    return paint(c,{owner:terrain,city:true,view:{l:v.left/UNIT,r:v.right/UNIT,t:v.top/UNIT,b:v.bottom/UNIT},unit:UNIT,beach:.4,origin:{x:home?.minX||0,y:home?.minY||0},step:.5,texels:N*2+1,field:(x,y,s,n)=>gridField(grid,1,0,0,x,y,s,n),water:(x,y)=>{const i=Math.floor(y)*N+Math.floor(x);return terrain.water[i]>0&&!terrain.roads[i];}},g.elapsed,!!g.settings?.reducedMotion);});
   g.waterSurface219=Object.freeze({region,cantons,city,diagnostics:()=>({...stats,available:!!layer,failed})});return true;
