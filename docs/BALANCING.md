@@ -673,3 +673,24 @@ Hiver : pluie 0,4 · puits 0,5 · plein air 0 · serres 0,5 · décomposition 0,
 Assaut de jour : âge 3, effectif 0,8, rangs 2, 3, 5 ou 6 de la saison. Aucun point de vie ni dégât modifié.
 
 **Coopération, suite 219 (`C.CoopSuite219Rules`).** Aucune valeur de combat ni d'économie. Décor lent envoyé une image sur 8 ; signaux du chef de sortie espacés de 1,5 s ; plafonds par image : 160 gisements, 120 cadavres, 6 géants, 8 camions, 64 piles, 120 talus, 120 pièces de quartier. Au-delà de 30 000 octets, cadavres, gisements puis quartiers cèdent avant les bâtiments et les infectés.
+
+### Gradient de distance (génération 12) — `C.WorldGradient219Rules`
+| Bande | Jusqu'à | Lieux gardés* | Relais gardés* | Lieux sains infestés | Infectés en plus (max) | Butin intérieur | Nid | Lot | Effectif des hordes** | Hordes au repos mises en marche | Attente entre hordes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Environs | 2 km | 100 % | 100 % | 0 | 0 | ×1 | ×1 | ×1 | 0 | 0 | ×1 |
+| Arrière-pays | 6 km | 100 % | 80 % | 8 % | 1 | ×1,15 | ×1,15 | ×1,25 | 15 % | 25 % | ×0,9 |
+| Lointain | 12 km | 90 % | 45 % | 16 % | 2 | ×1,35 | ×1,35 | ×1,6 | 30 % | 50 % | ×0,75 |
+| Confins | 24 km | 80 % | 30 % | 24 % | 4 | ×1,6 | ×1,6 | ×2 | 45 % | 75 % | ×0,6 |
+| Au-delà | — | 70 % | 20 % | 32 % | 6 | ×2 | ×2 | ×2,5 | 60 % | 100 % | ×0,5 |
+
+\* Hors agglomération. \*\* Part de l'écart restant jusqu'à l'effectif maximal d'une horde.
+
+Relevé (`node scripts/releve-gradient219.cjs`, 8 graines, 59 cantons sous 2 km puis 128 par bande), « avec (sans gradient) » :
+
+| Bande | Lieux/canton | Relais | Infestés | Infectés/lieu infesté | Butin/contenant | Butin/lieu |
+|---|---|---|---|---|---|---|
+| Environs | 3,10 (3,10) | 7,7 % (7,7 %) | 15,3 % (15,3 %) | 2,79 (2,79) | 10,5 (10,5) | 79 (79) |
+| Arrière-pays | 2,97 (2,97) | 3,9 % (4,7 %) | 32,1 % (25,0 %) | 2,93 (2,32) | 12,3 (10,7) | 99 (86) |
+| Lointain | 2,99 (3,16) | 5,2 % (9,6 %) | 47,3 % (31,6 %) | 3,54 (2,52) | 14,5 (10,6) | 114 (84) |
+| Confins | 2,88 (3,21) | 3,0 % (7,3 %) | 50,7 % (33,3 %) | 4,63 (2,61) | 17,6 (10,8) | 136 (85) |
+| Au-delà | 2,82 (3,38) | 1,7 % (8,1 %) | 60,1 % (31,9 %) | 5,65 (2,57) | 21,3 (10,7) | 167 (84) |

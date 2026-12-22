@@ -1743,7 +1743,7 @@ sauvegarde ; une campagne sans l'option ne lit pas le module (test à globale em
 - [ ] T7.1 G12 pour toute nouvelle campagne ; mention dans le codex et le journal. **Écarté pour l'instant (Q21)** : la
       génération 12 reste une option expérimentale, sans gel des règles.
 - [x] T7.2 Rareté et dureté par distance ; relevé de butin par bande (`scripts/releve-gradient219.cjs`).
-- [ ] T7.3 Mise à jour de `docs/GAME_BIBLE.md` §7.13 ([DÉCISION] → [LIVRÉ]).
+- [x] T7.3 Mise à jour de `docs/GAME_BIBLE.md` §7.13 ([DÉCISION] → [LIVRÉ]).
 
 ### T7.2 — livré
 

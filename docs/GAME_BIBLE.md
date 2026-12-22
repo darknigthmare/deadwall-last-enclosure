@@ -2154,6 +2154,8 @@ ne voient pas ces travaux.
 
 Reste à faire : travaux de terrain aux avant-postes.
 
+**[LIVRÉ, expérimental] Gradient de distance.** Dans le monde sans bord, s'éloigner de D-17 est plus dangereux et plus riche. Cinq bandes : Environs (moins de 2 km, inchangés), Arrière-pays (6 km), Lointain (12 km), Confins (24 km), Au-delà des confins. Les relais s'espacent, les lieux infestés se multiplient, les infectés et les hordes sont plus nombreux, les réserves plus garnies. Les points de vie ne changent jamais. Les lieux remarquables existent aussi dans les cantons ; leur nid et leur lot grossissent avec la distance. Le poste affiche la bande et un message annonce l'entrée dans une bande plus lointaine. Le visité reste : une campagne antérieure garde sa cité et ses cantons vus ; seuls ses cantons jamais vus suivent le gradient. [DÉCISION Q21] La génération 12 reste une option expérimentale, sans gel des règles.
+
 ### 7.14 Se déplacer dans le monde **[DÉCISION]**
 
 #### Véhicules à entretenir

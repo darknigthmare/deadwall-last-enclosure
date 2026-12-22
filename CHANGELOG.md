@@ -1,5 +1,9 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- Monde sans bord (expérimental) : plus on s'éloigne de D-17, plus les infectés et les hordes sont nombreux, les relais rares et les réserves garnies. Rien ne change à moins de 2 km.
+- Monde sans bord : lieux remarquables et trouvailles présents dans les cantons, nid et lot croissants avec la distance.
+- Monde sans bord : bande de distance affichée au poste et annoncée en route ; décor des quartiers visible sur la minicarte de la cité.
+- Les campagnes sans bord existantes gardent leur cité et leurs cantons déjà vus.
 - Coopération : l'invité voit géants, amas, cadavres, gisements, véhicules, quartiers, abords et relief. Une version différente du jeu est refusée avec un message ; le relais doit être mis à jour avec le jeu. Un invité fautif n'arrête plus l'hôte. Le chef de sortie est visible sur l'atlas, la minicarte et la vue régionale du Commandant. L'invité est averti quand la relève fait attendre la cité ; l'introduction rejouée ne l'arrête plus.
 - **Saisons** (nouvelles campagnes) : quatre saisons de six assauts, annoncées à l'avance, qui pèsent sur l'eau, les cultures, les incendies, les corps, les véhicules, les douves et le préavis. Dès la Forteresse, un assaut par saison frappe en plein jour, moins nombreux.
 - Routes et véhicules (nouvelles campagnes) : tronçons Inconnue, Reconnue, Dégagée, Gardée ; routes gardées plus rapides, mais suivies par les migrations ; rappel tracé vers D-17 ; usure et entretien des véhicules ; froid, feu et halte de nuit en région.
