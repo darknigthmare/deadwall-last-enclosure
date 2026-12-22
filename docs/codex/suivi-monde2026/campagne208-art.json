@@ -8,8 +8,8 @@
   "sources": [
     {
       "path": "index.html",
-      "bytes": 39734,
-      "sha256": "3f8ea5bf1ce71a8d80ddfd3c47c761597cf08a64bfe1d8f9f77b2052e4847f47"
+      "bytes": 39873,
+      "sha256": "c2fde66ea9f13892d900334351fc044fedcee29c446822003866aff8691f23a4"
     },
     {
       "path": "scripts/audit-campaign-services208.cjs",
@@ -125,6 +125,11 @@
       "path": "src/atlas-view.js",
       "bytes": 16784,
       "sha256": "e42b534dd4c4ad0079f3a0a635fb0f5347d2ebaca76cca946c25b68f6947d535"
+    },
+    {
+      "path": "src/atmosphere219.js",
+      "bytes": 7854,
+      "sha256": "965d42747cced0a0304de2d9cd092bc0d07a353323444bc183efb20fe0829caf"
     },
     {
       "path": "src/balance217.js",
@@ -538,8 +543,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 415455,
-      "sha256": "e1c6c20307383aa87fd08c44b6ab14c1eadcbe5dab422e2787c7e007d2b5b853"
+      "bytes": 417572,
+      "sha256": "3e1e897ce132b919974354009f3b933183dda433aa9887cb21f0d33ecfb1dba5"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -932,6 +937,11 @@
       "sha256": "9c52904d2e02159fd6cf136e4d1da0bcd6f76daee73fadfefdb3ebbdac39aeb8"
     },
     {
+      "path": "src/lumen-fps219.js",
+      "bytes": 38801,
+      "sha256": "e5cd99b86d367eaa061d1c73e22e20e7dbf6b8be1305db9b858505c4125732d6"
+    },
+    {
       "path": "src/map-recovery216.js",
       "bytes": 2280,
       "sha256": "010638943150fabbe50e585a7debed7858863f0aba50ff4172d3798766aab0b4"
@@ -1167,6 +1177,11 @@
       "sha256": "dcfccf95b72e6c831878ab02e864e8089ccb03b2536a81128c6cdd5f8329d4c7"
     },
     {
+      "path": "src/sky-scene219.js",
+      "bytes": 10834,
+      "sha256": "5933861a99c7876c9c8d5df4c74abd994433a926fce71fdd760ef07afd2883c0"
+    },
+    {
       "path": "src/squad-ui.js",
       "bytes": 5835,
       "sha256": "85d67afd385309a7d54a3792fb5d380ba29ca0c1f035ea2d2d40b15e4efa0b8d"
@@ -1253,8 +1268,8 @@
     },
     {
       "path": "src/vertical-citadel175-render.js",
-      "bytes": 25339,
-      "sha256": "85c13038ab35e093f238a546d59b17818b768dcb87bb8cda57071cac95033546"
+      "bytes": 27188,
+      "sha256": "82dd6936df8200e1810cdc25dd93737bdcebf5749aa0681082ddce87789bbcec"
     },
     {
       "path": "src/vertical-citadel175-state.js",
@@ -1263,8 +1278,8 @@
     },
     {
       "path": "src/vertical-citadel175-ui.js",
-      "bytes": 8300,
-      "sha256": "8bfd3943682ae7cf4ec123a0a42fa29e8a87852c8097ed91aabd6150d9c32f02"
+      "bytes": 8430,
+      "sha256": "3a9c5d4c1a286429cb5e5a761aff78d25f2c15aed9feb8821e8c565005c651c8"
     },
     {
       "path": "src/vertical-citadel175.js",
@@ -1505,8 +1520,8 @@
   "sourcesBefore": [
     {
       "path": "index.html",
-      "bytes": 39734,
-      "sha256": "3f8ea5bf1ce71a8d80ddfd3c47c761597cf08a64bfe1d8f9f77b2052e4847f47"
+      "bytes": 39873,
+      "sha256": "c2fde66ea9f13892d900334351fc044fedcee29c446822003866aff8691f23a4"
     },
     {
       "path": "scripts/audit-campaign-services208.cjs",
@@ -1622,6 +1637,11 @@
       "path": "src/atlas-view.js",
       "bytes": 16784,
       "sha256": "e42b534dd4c4ad0079f3a0a635fb0f5347d2ebaca76cca946c25b68f6947d535"
+    },
+    {
+      "path": "src/atmosphere219.js",
+      "bytes": 7854,
+      "sha256": "965d42747cced0a0304de2d9cd092bc0d07a353323444bc183efb20fe0829caf"
     },
     {
       "path": "src/balance217.js",
@@ -2035,8 +2055,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 415455,
-      "sha256": "e1c6c20307383aa87fd08c44b6ab14c1eadcbe5dab422e2787c7e007d2b5b853"
+      "bytes": 417572,
+      "sha256": "3e1e897ce132b919974354009f3b933183dda433aa9887cb21f0d33ecfb1dba5"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -2429,6 +2449,11 @@
       "sha256": "9c52904d2e02159fd6cf136e4d1da0bcd6f76daee73fadfefdb3ebbdac39aeb8"
     },
     {
+      "path": "src/lumen-fps219.js",
+      "bytes": 38801,
+      "sha256": "e5cd99b86d367eaa061d1c73e22e20e7dbf6b8be1305db9b858505c4125732d6"
+    },
+    {
       "path": "src/map-recovery216.js",
       "bytes": 2280,
       "sha256": "010638943150fabbe50e585a7debed7858863f0aba50ff4172d3798766aab0b4"
@@ -2664,6 +2689,11 @@
       "sha256": "dcfccf95b72e6c831878ab02e864e8089ccb03b2536a81128c6cdd5f8329d4c7"
     },
     {
+      "path": "src/sky-scene219.js",
+      "bytes": 10834,
+      "sha256": "5933861a99c7876c9c8d5df4c74abd994433a926fce71fdd760ef07afd2883c0"
+    },
+    {
       "path": "src/squad-ui.js",
       "bytes": 5835,
       "sha256": "85d67afd385309a7d54a3792fb5d380ba29ca0c1f035ea2d2d40b15e4efa0b8d"
@@ -2750,8 +2780,8 @@
     },
     {
       "path": "src/vertical-citadel175-render.js",
-      "bytes": 25339,
-      "sha256": "85c13038ab35e093f238a546d59b17818b768dcb87bb8cda57071cac95033546"
+      "bytes": 27188,
+      "sha256": "82dd6936df8200e1810cdc25dd93737bdcebf5749aa0681082ddce87789bbcec"
     },
     {
       "path": "src/vertical-citadel175-state.js",
@@ -2760,8 +2790,8 @@
     },
     {
       "path": "src/vertical-citadel175-ui.js",
-      "bytes": 8300,
-      "sha256": "8bfd3943682ae7cf4ec123a0a42fa29e8a87852c8097ed91aabd6150d9c32f02"
+      "bytes": 8430,
+      "sha256": "3a9c5d4c1a286429cb5e5a761aff78d25f2c15aed9feb8821e8c565005c651c8"
     },
     {
       "path": "src/vertical-citadel175.js",
@@ -3002,8 +3032,8 @@
   "sourcesAfter": [
     {
       "path": "index.html",
-      "bytes": 39734,
-      "sha256": "3f8ea5bf1ce71a8d80ddfd3c47c761597cf08a64bfe1d8f9f77b2052e4847f47"
+      "bytes": 39873,
+      "sha256": "c2fde66ea9f13892d900334351fc044fedcee29c446822003866aff8691f23a4"
     },
     {
       "path": "scripts/audit-campaign-services208.cjs",
@@ -3119,6 +3149,11 @@
       "path": "src/atlas-view.js",
       "bytes": 16784,
       "sha256": "e42b534dd4c4ad0079f3a0a635fb0f5347d2ebaca76cca946c25b68f6947d535"
+    },
+    {
+      "path": "src/atmosphere219.js",
+      "bytes": 7854,
+      "sha256": "965d42747cced0a0304de2d9cd092bc0d07a353323444bc183efb20fe0829caf"
     },
     {
       "path": "src/balance217.js",
@@ -3532,8 +3567,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 415455,
-      "sha256": "e1c6c20307383aa87fd08c44b6ab14c1eadcbe5dab422e2787c7e007d2b5b853"
+      "bytes": 417572,
+      "sha256": "3e1e897ce132b919974354009f3b933183dda433aa9887cb21f0d33ecfb1dba5"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -3926,6 +3961,11 @@
       "sha256": "9c52904d2e02159fd6cf136e4d1da0bcd6f76daee73fadfefdb3ebbdac39aeb8"
     },
     {
+      "path": "src/lumen-fps219.js",
+      "bytes": 38801,
+      "sha256": "e5cd99b86d367eaa061d1c73e22e20e7dbf6b8be1305db9b858505c4125732d6"
+    },
+    {
       "path": "src/map-recovery216.js",
       "bytes": 2280,
       "sha256": "010638943150fabbe50e585a7debed7858863f0aba50ff4172d3798766aab0b4"
@@ -4161,6 +4201,11 @@
       "sha256": "dcfccf95b72e6c831878ab02e864e8089ccb03b2536a81128c6cdd5f8329d4c7"
     },
     {
+      "path": "src/sky-scene219.js",
+      "bytes": 10834,
+      "sha256": "5933861a99c7876c9c8d5df4c74abd994433a926fce71fdd760ef07afd2883c0"
+    },
+    {
       "path": "src/squad-ui.js",
       "bytes": 5835,
       "sha256": "85d67afd385309a7d54a3792fb5d380ba29ca0c1f035ea2d2d40b15e4efa0b8d"
@@ -4247,8 +4292,8 @@
     },
     {
       "path": "src/vertical-citadel175-render.js",
-      "bytes": 25339,
-      "sha256": "85c13038ab35e093f238a546d59b17818b768dcb87bb8cda57071cac95033546"
+      "bytes": 27188,
+      "sha256": "82dd6936df8200e1810cdc25dd93737bdcebf5749aa0681082ddce87789bbcec"
     },
     {
       "path": "src/vertical-citadel175-state.js",
@@ -4257,8 +4302,8 @@
     },
     {
       "path": "src/vertical-citadel175-ui.js",
-      "bytes": 8300,
-      "sha256": "8bfd3943682ae7cf4ec123a0a42fa29e8a87852c8097ed91aabd6150d9c32f02"
+      "bytes": 8430,
+      "sha256": "3a9c5d4c1a286429cb5e5a761aff78d25f2c15aed9feb8821e8c565005c651c8"
     },
     {
       "path": "src/vertical-citadel175.js",
@@ -4866,6 +4911,6 @@
     "Four actual V01 source models supply the support rectangles. Activity clocks are explicitly prepared render inputs, not executed service transactions.",
     "No human campaign, physical phone frame rate or complete200model visual qualification is claimed. Transaction and world access proofs are separate."
   ],
-  "startedUtc": "2026-12-06T00:46:03.350Z",
-  "completedUtc": "2026-12-06T00:46:05.015Z"
+  "startedUtc": "2026-12-22T10:07:50.242Z",
+  "completedUtc": "2026-12-22T10:07:52.217Z"
 }
