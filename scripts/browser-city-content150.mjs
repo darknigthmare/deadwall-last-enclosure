@@ -23,69 +23,74 @@ async function withHold(page, context, touch, key, selector, action) {
   }
   return holdInput(page, context, touch, key, selector, action);
 }
-/** The route reads the same collisions as gameplay; it never writes player position. */
-async function planRoute(page, request) {
-  return page.evaluate(request => {
-    const game = DEADWALL, actor = game.player;
-    const target = request.kind === 'node'
-      ? game.world.nodes.filter(node => !node.depleted && node.type === request.type && node.amount >= request.amount)
-        .sort((a, b) => Math.hypot(a.x - actor.x, a.y - actor.y) - Math.hypot(b.x - actor.x, b.y - actor.y))[0]
-      : game.world.buildings.get(request.id);
-    if (!target) throw Error('No live route target: ' + JSON.stringify(request));
-    const range = request.range, finishing = Boolean(target.def && !target.completed);
-    // Real touch release can arrive several movement frames after a sampled
-    // waypoint. Approach unfinished footprints from a wider exterior band.
-    const desired = finishing ? Math.min(70, range - 4) : Math.min(36, range * .65), spacing = 16;
-    const marginForBody = actor.radius + (finishing ? 32 : 5);
-    const start = { x: actor.x, y: actor.y }, targetBox = target.def && {
-      left: target.left - marginForBody, right: target.right + marginForBody,
-      top: target.top - marginForBody, bottom: target.bottom + marginForBody
+/**
+ * The route reads the same collisions as gameplay; it never writes player position.
+ * A real touch release lands several frames late, always past the waypoint. A turn
+ * or a goal therefore counts only if the body may also stand that far beyond it,
+ * and the next segment only if it is clear from that late position too. Re-planning
+ * on one fixed grid replays the same overshoot forever in a narrow passage, so a
+ * finer grid follows; the plain grid stays last for places without that margin.
+ */
+function sampleRoute150(request) {
+  const game = DEADWALL, actor = game.player;
+  const target = request.kind === 'node'
+    ? game.world.nodes.filter(node => !node.depleted && node.type === request.type && node.amount >= request.amount)
+      .sort((a, b) => Math.hypot(a.x - actor.x, a.y - actor.y) - Math.hypot(b.x - actor.x, b.y - actor.y))[0]
+    : game.world.buildings.get(request.id);
+  if (!target) throw Error('No live route target: ' + JSON.stringify(request));
+  const range = request.range, finishing = Boolean(target.def && !target.completed);
+  // Real touch release can arrive several movement frames after a sampled
+  // waypoint. Approach unfinished footprints from a wider exterior band.
+  const desired = finishing ? Math.min(70, range - 4) : Math.min(36, range * .65);
+  const marginForBody = actor.radius + (finishing ? 32 : 5);
+  const start = { x: actor.x, y: actor.y }, targetBox = target.def && {
+    left: target.left - marginForBody, right: target.right + marginForBody,
+    top: target.top - marginForBody, bottom: target.bottom + marginForBody
+  };
+  const goal = point => {
+    if (targetBox && point.x >= targetBox.left && point.x <= targetBox.right && point.y >= targetBox.top && point.y <= targetBox.bottom) return false;
+    return game.fieldcraft.distance(point, target) <= desired && game.workerCanWorkAt({ ...actor, ...point }, target, range);
+  };
+  const steps = [[1, 0, 'right'], [0, -1, 'up'], [-1, 0, 'left'], [0, 1, 'down']], still = [0, 0];
+  for (const [spacing, late] of [[16, 10], [8, 10], [16, 0]]) for (const margin of [128, 256, 512]) {
+    const bounds = { left: Math.min(start.x, target.x) - margin, right: Math.max(start.x, target.x) + margin,
+      top: Math.min(start.y, target.y) - margin, bottom: Math.max(start.y, target.y) + margin };
+    const clear = new Map(), free = (x, y) => {
+      const id = x + ':' + y;
+      if (!clear.has(id)) clear.set(id, x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom && game.friendlyPositionClear(actor, x, y));
+      return clear.get(id);
     };
-    const goal = point => {
-      const probe = { ...actor, ...point };
-      if (targetBox && point.x >= targetBox.left && point.x <= targetBox.right && point.y >= targetBox.top && point.y <= targetBox.bottom) return false;
-      return game.fieldcraft.distance(point, target) <= desired && game.workerCanWorkAt(probe, target, range);
-    };
-    for (const margin of [128, 256, 512]) {
-      const bounds = { left: Math.min(start.x, target.x) - margin, right: Math.max(start.x, target.x) + margin,
-        top: Math.min(start.y, target.y) - margin, bottom: Math.max(start.y, target.y) + margin };
-      const key = (x, y) => x + ':' + y, queue = [{ x: 0, y: 0 }], parents = new Map([[key(0, 0), null]]), clear = new Map();
-      const pointAt = cell => ({ x: start.x + cell.x * spacing, y: start.y + cell.y * spacing });
-      const free = cell => {
-        const id = key(cell.x, cell.y);
-        if (!clear.has(id)) {
-          const point = pointAt(cell);
-          clear.set(id, point.x >= bounds.left && point.x <= bounds.right && point.y >= bounds.top && point.y <= bounds.bottom && game.friendlyPositionClear(actor, point.x, point.y));
-        }
-        return clear.get(id);
-      };
-      let found;
-      for (let head = 0; head < queue.length && head < 12000; head++) {
-        const current = queue[head], point = pointAt(current);
-        if (goal(point)) { found = current; break; }
-        for (const [dx, dy] of [[1, 0], [0, -1], [-1, 0], [0, 1]]) {
-          const next = { x: current.x + dx, y: current.y + dy }, id = key(next.x, next.y);
-          if (parents.has(id) || !free(next)) continue;
-          const nextPoint = pointAt(next);
-          if (![.25, .5, .75].every(t => game.friendlyPositionClear(actor, point.x + (nextPoint.x - point.x) * t, point.y + (nextPoint.y - point.y) * t))) continue;
-          parents.set(id, current); queue.push(next);
-        }
+    // Every place the body may really be: on the line, or late by the previous release.
+    const lates = late ? [0, late / 2, late] : [0];
+    const at = (cell, offset, t = 0, step = still) => ({ x: start.x + (cell.x + step[0] * t) * spacing + offset[0], y: start.y + (cell.y + step[1] * t) * spacing + offset[1] });
+    const lineClear = (cell, step, drift) => lates.every(q => [.25, .5, .75, 1].every(t => { const p = at(cell, [drift[0] * q, drift[1] * q], t, step); return free(p.x, p.y); }));
+    const mayStop = (cell, step) => lates.every(q => { const p = at(cell, [step[0] * q, step[1] * q]); return free(p.x, p.y); });
+    const visited = new Set(), queue = [{ x: 0, y: 0, step: still, drift: still, parent: null }];
+    let found;
+    for (let head = 0; head < queue.length && head < 24000; head++) {
+      const cell = queue[head], stop = cell.parent === null || mayStop(cell, cell.step);
+      if (stop && lates.every(q => goal(at(cell, [cell.step[0] * q, cell.step[1] * q])))) { found = cell; break; }
+      for (const step of steps) {
+        const turn = step !== cell.step;
+        if (turn && (!stop || step[0] === -cell.step[0] && step[1] === -cell.step[1] && cell.parent)) continue;
+        const drift = turn ? cell.step : cell.drift, next = { x: cell.x + step[0], y: cell.y + step[1], step, drift, parent: cell };
+        const id = [next.x, next.y, step[2], late ? drift[2] : ''].join(':');
+        if (visited.has(id) || !lineClear(cell, step, drift)) continue;
+        visited.add(id); queue.push(next);
       }
-      if (!found) continue;
-      const cells = [];
-      for (let cell = found; cell; cell = parents.get(key(cell.x, cell.y))) cells.push(cell);
-      cells.reverse();
-      const segments = [];
-      for (let i = 1; i < cells.length; i++) {
-        const previous = cells[i - 1], cell = cells[i], direction = cell.x > previous.x ? 'right' : cell.x < previous.x ? 'left' : cell.y > previous.y ? 'down' : 'up';
-        if (segments.at(-1)?.direction === direction) segments.at(-1).target = pointAt(cell);
-        else segments.push({ direction, target: pointAt(cell) });
-      }
-      return { target: { id: target.id, x: target.x, y: target.y, type: target.type, amount: target.amount }, segments };
     }
-    throw Error('No sampled collision-safe route to ' + target.id);
-  }, request);
+    if (!found) continue;
+    const cells = [], segments = [];
+    for (let cell = found; cell.parent; cell = cell.parent) cells.unshift(cell);
+    for (const cell of cells) {
+      if (segments.at(-1)?.direction === cell.step[2]) segments.at(-1).target = at(cell, still);
+      else segments.push({ direction: cell.step[2], target: at(cell, still) });
+    }
+    return { target: { id: target.id, x: target.x, y: target.y, type: target.type, amount: target.amount }, segments, spacing, late };
+  }
+  throw Error('No sampled collision-safe route to ' + target.id);
 }
+const planRoute = (page, request) => page.evaluate(sampleRoute150, request);
 
 /** Read the real construction owner and the current safe, reachable exterior pose. */
 function reachedConstructionWorkPoint150({ id, range }) {
