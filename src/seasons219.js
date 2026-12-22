@@ -51,7 +51,7 @@
   }
   function announce(before){
    const q=now();
-   if(at(before).index!==q.index)g.notify?.(q.season.name+' : '+q.season.effect,q.season.id==='winter'?'danger':'normal');
+   if(at(before).index!==q.index)g.notify?.(q.season.name+' — '+q.season.effect,q.season.id==='winter'?'danger':'normal');
    else if(q.left<=R.notice)g.notify?.('Encore '+nights(q.left)+' avant '+q.next.before+'. '+q.next.prepare,'normal');
   }
   const director=g.updateDirector;
@@ -73,7 +73,7 @@
    if(!active())return{summary:'Cette campagne a commencé avant les saisons : son climat ne change pas au fil des assauts.',rows:[{label:'Saison',value:'Non suivie'}]};
    const q=now(),food=(g.population||0)*C.CityLaws217Rules.foodPerPersonSecond,stock=g.resources?.food||0;
    const effects=Object.keys(q.season.factors).map(k=>LABELS[k]+' ×'+number(factor(k))).join(' · ');
-   return{summary:q.season.name+' : '+q.season.effect,rows:[
+   return{summary:q.season.name+' — '+q.season.effect,rows:[
     {label:'Saison',value:q.season.name+' · assaut '+(q.slot+1)+' sur '+R.assaults},
     {label:'Ensuite',value:'Encore '+nights(q.left)+' avant '+q.next.before+'. '+q.next.prepare},
     {label:'Effets',value:effects.charAt(0).toUpperCase()+effects.slice(1)},

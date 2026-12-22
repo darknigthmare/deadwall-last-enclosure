@@ -4021,7 +4021,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    crops:Object.freeze({open:Object.freeze(['farm','courtyardGarden150']),sheltered:Object.freeze(['dayGreenhouse','electricGreenhouse150','agroComplex'])}),
    seasons:Object.freeze([
     Object.freeze({id:'spring',name:'Printemps',before:'le printemps',effect:'crues et sols détrempés : la terre tourne à la boue dès les ondées, les routes basses ralentissent, les douves se remplissent à peu de frais.',
-     prepare:'Reliez les postes par la voirie et creusez les fossés : les crues les rempliront à peu de frais.',factors:Object.freeze({rain:1.25,wells:1.25,mud:1.5,offroad:.85,road:.9,moat:.25})}),
+     prepare:'Reliez les postes par la voirie et creusez les fossés : les crues les rempliront à peu de frais.',factors:Object.freeze({mud:1.5,offroad:.85,road:.9,moat:.25})}),
     Object.freeze({id:'summer',name:'Été',before:'l’été',effect:'sécheresse et incendies : moins de pluie, puits bas, soins et cultures boivent davantage, les foyers gagnent plus vite.',
      prepare:'Remplissez les citernes et prévoyez une équipe de secours contre les incendies.',factors:Object.freeze({rain:.5,wells:.6,need:1.5,fire:1.5,rot:1.5,mud:.75,moat:1.5})}),
     Object.freeze({id:'autumn',name:'Automne',before:'l’automne',effect:'boue et brouillard : véhicules et fourgons peinent hors des routes, l’alerte est plus courte.',

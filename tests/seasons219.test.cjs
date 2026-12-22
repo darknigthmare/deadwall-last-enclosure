@@ -55,7 +55,7 @@ test('campagne neuve : printemps, annonces, sauvegarde et reprise ; ancienne cam
   dawn(g,4);assert.ok(!notes.some(t=>/avant l’été/.test(t)));
   dawn(g,5);assert.ok(notes.some(t=>t.startsWith('Encore deux nuits avant l’été.')));
   dawn(g,6);assert.ok(notes.some(t=>t.startsWith('Encore une nuit avant l’été.')));
-  dawn(g,7);assert.ok(notes.some(t=>t.startsWith('Été : ')));assert.equal(s.current().id,'summer');
+  dawn(g,7);assert.ok(notes.some(t=>t.startsWith('Été — ')));assert.equal(s.current().id,'summer');
   dawn(g,WINTER-2);assert.ok(notes.some(t=>/^Encore deux nuits avant l’hiver\. Mettez des vivres/.test(t)));
   dawn(g,WINTER);assert.equal(s.riverFrozen(),true);
   const saved=g.serialize();assert.deepEqual(saved.expansions127.modules.seasons219,s.snapshot());
@@ -83,10 +83,17 @@ test('hiver : les fermes s’arrêtent, les serres tiennent à demi, la cuisine 
 
 test('eau : la saison règle les puits, les besoins, la pluie des citernes et les douves',()=>{
   const g=campaign();
-  g.wave=SUMMER;assert.deepEqual(g.cityWater219.factors(),{source:.6,need:1.5});g.wave=1;assert.deepEqual(g.cityWater219.factors(),{source:1.25,need:1});
+  g.wave=SUMMER;assert.deepEqual(g.cityWater219.factors(),{source:.6,need:1.5});g.wave=1;assert.deepEqual(g.cityWater219.factors(),{source:1,need:1});
   build(g,'fireCistern',-14,0);
   const rain=wave=>{g.wave=wave;const data=g.serialize();for(const t of data.siege.tanks)t.water=0;data.weather=1;data.resources.fuel=0;data.weatherTarget=1;g.restoreSave(data);g.phaseTime=99;g.update(.05);return g.siege.cityReserve215().water;};
-  const spring=rain(1),summer=rain(SUMMER);assert.ok(spring>0);assert.ok(Math.abs(spring/summer-2.5)<.01,spring+' / '+summer);
+  const spring=rain(1),summer=rain(SUMMER);assert.ok(spring>0);assert.ok(Math.abs(spring/summer-2)<.01,spring+' / '+summer);
+});
+
+test('douves : au printemps, la crue réduit l’eau tirée des citernes ; l’été la renchérit',()=>{
+  const g=campaign();build(g,'fireCistern',-14,0);const M=C.Earthworks217Rules.moat,x=T(g.core()).x+14,y=T(g.core()).y+2,data=g.serialize();
+  data.siege.tanks.forEach(t=>{t.water=100;});data.expansions127.modules.earthworks217={version:2,active:true,earth:0,ditches:[{x,y,dug:C.Earthworks217Rules.digSeconds,fill:0,wet:false,back:null}],banks:[]};
+  assert.equal(g.restoreSave(data),true);g.player.x=x*C.TILE+16;g.player.y=(y+1)*C.TILE+16;
+  for(const [wave,k]of [[1,.25],[SUMMER,1.5],[AUTUMN,1]]){g.wave=wave;const q=g.earthworks217.floodQuote();assert.equal(q.ok,true,q.reason);near(q.water,M.fillWater*k);}
 });
 
 test('incendies : le foyer gagne plus vite en été, sans changer la règle ordinaire',()=>{
