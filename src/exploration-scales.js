@@ -64,7 +64,7 @@
   // Le bilan logistique existant précise l'autonomie d'une réserve que la cité consomme plus vite qu'elle ne la produit.
   const logistics=C.FieldOperations?.logistics,rows=new Map();
   if(typeof logistics==='function'&&cap>0){
-   const report=logistics({resources:stock,storage:cap,population:g.population,buildings:list,hasResearch:id=>Boolean(g.hasResearch?.(id)),inputReserve:id=>g.fortificationPack?.inputReserve?.(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute?.()||0});
+   const report=logistics({resources:stock,storage:cap,population:g.population,buildings:list,hasResearch:id=>Boolean(g.hasResearch?.(id)),inputReserve:id=>g.fortificationPack?.inputReserve?.(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:(g.siege?.pumpFuelPerMinute?.()||0)+(g.greatWorks219?.fuelRate?.()||0)*60});
    for(const row of report.rows)rows.set(row.key,row);
   }
   const salvo=volley(g,list),ranked=[];

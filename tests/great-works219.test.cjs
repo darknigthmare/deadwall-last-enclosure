@@ -40,11 +40,11 @@ function put(g,type,gx,gy){const B=g.core().constructor,b=new B(g.nextId++,type,
 function assault(g){g.phase='assault';g.phaseTime=1e6;g.zombies=[];g.units=[];g.player.x=g.core().x;g.player.y=g.core().y;g.rebuildBuckets();}
 function zombie(g,x,y){assert.equal(g.spawnZombie('walker'),true);const z=g.zombies.at(-1);Object.assign(z,{x,y,lastX:x,lastY:y,attackCooldown:0});return z;}
 
-test('ouvrages 219 : règles gelées, quatre ouvrages en tranches, points de vie pour les six',()=>{
+test('ouvrages 219 : règles gelées, ouvrages en tranches, points de vie pour toutes les cibles',()=>{
   const deep=o=>{assert.ok(Object.isFrozen(o));for(const v of Object.values(o))if(v&&typeof v==='object')deep(v);};deep(R);
-  assert.equal(R.startAge,R1.startAge);assert.deepEqual(G.IDS,['rampartWalk','greatDepot','drawbridge','convoyStation']);
-  assert.deepEqual(Object.keys(R.health),[...First.IDS,...G.IDS]);
-  for(const id of G.IDS){const w=R.works[id];assert.equal(w.steps.length,3);assert.equal(w.site.heights.length,3);for(const s of w.steps){assert.equal(s.seconds,60);const n=Object.values(s.cost).reduce((a,b)=>a+b,0);assert.ok(n>=1200&&n<=1800,id+' '+n);for(const k of Object.keys(s.cost))assert.ok(C.RESOURCE_KEYS.includes(k));}}
+  assert.equal(R.startAge,R1.startAge);assert.deepEqual(G.IDS.slice(0,4),['rampartWalk','greatDepot','drawbridge','convoyStation']);
+  assert.deepEqual(Object.keys(R.health),[...First.IDS,...G.IDS.filter(id=>R.works[id].site.over!=='walls')]);
+  for(const id of G.IDS){const w=R.works[id];assert.equal(w.steps.length,id==='colossalRampart'?4:3);assert.equal(w.site.heights.length,w.steps.length);for(const s of w.steps){assert.equal(s.seconds,60);const n=Object.values(s.cost).reduce((a,b)=>a+b,0);assert.ok(n>=1200&&n<=1800,id+' '+n);for(const k of Object.keys(s.cost))assert.ok(C.RESOURCE_KEYS.includes(k));}}
 });
 
 test('ouvrages 219 : état validé strictement, absent des anciennes sauvegardes = inactif',()=>{
@@ -68,7 +68,7 @@ test('ouvrages 219 : script publié, module enregistré, aucun hasard ni ressour
 test('ouvrages 219 : actif en campagne neuve, fermé avant l’âge, chantier par tranches et reprise',()=>{
   const g=city(R.startAge-1),W=api(g);
   assert.equal(W.active(),true);assert.equal(W.open(),false);assert.deepEqual(W.actions(),[]);for(const id of G.IDS)assert.match(W.launch(id).reason,/viendront/);
-  assert.deepEqual(saved(g),G.fresh());toAge(g,R.startAge);assert.equal(W.open(),true);assert.equal(W.actions().filter(a=>a.id.startsWith('launch-')).length,4);
+  assert.deepEqual(saved(g),G.fresh());toAge(g,R.startAge);assert.equal(W.open(),true);assert.equal(W.actions().filter(a=>a.id.startsWith('launch-')).length,G.IDS.length);
   assert.match(W.launch('greatDepot').reason,/emprise/);
   // Les emprises des deux modules se réservent l'une contre l'autre.
   const b=spot(g,'belfry');ok(g.greatWorks217.place('belfry',b.gx,b.gy));assert.equal(W.siteQuote('greatDepot',b.gx,b.gy).ok,false);

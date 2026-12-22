@@ -375,6 +375,17 @@
    const q=drainQuote();if(!q.ok)return{ok:false,reason:q.reason};
    dry(q.cells,'Douve vidée : '+many(q.cells.length,'case redevient un fossé','cases redeviennent des fossés')+'. L’eau n’est pas rendue.');g.save?.(false);return{ok:true};
   }
+  // Grandes douves (src/great-works219.js) : les fossés ouverts et secs retenus par `test` passent en eau, au même prix par
+  // case que la mise en eau à la main, tant que les citernes gardent `keep` de leur capacité. Rend les cases en eau du front.
+  function irrigate(test,keep=0){
+   if(!active()||!watered()||!playing())return 0;
+   const mine=state.ditches.filter(test);
+   if(!sieged()&&g.cityWater215.stage()===0){
+    const {water,capacity}=g.cityWater215.reserve(),list=mine.filter(floodable).slice(0,Math.max(0,Math.floor((water-capacity*keep+EPS)/fillWater())));
+    if(list.length){const drawn=g.siege?.drawCityWater215?.(list.length*fillWater())||0;for(const d of list.slice(0,Math.floor((drawn+EPS)/fillWater())))d.wet=true;reroute();}
+   }
+   return mine.filter(d=>d.wet).length;
+  }
   // Entretien des douves : elles puisent dans les citernes après la population. Sans eau, elles se vident.
   function upkeep(dt){
    if(!active()||!(dt>0)||!Number.isFinite(dt)||!playing())return 0;
@@ -570,7 +581,7 @@
   const api=Object.freeze({ID,BANK,active,unlocked,speed,rampBonus,earth:()=>state.earth,moatBodies,
    at:(x,y)=>{const d=at(x,y);return d?{...d,dug:dug(d),work:d.dug,full:full(d),open:open(d)}:null;},list:()=>state.ditches.map(d=>({...d})),
    bankAt:(x,y)=>{const b=bankAt(x,y);return b?{...b,built:built(b),work:b.built}:null;},banks:()=>state.banks.map(b=>({...b})),
-   tally,quote,bankQuote,dig,raise,plan,placeLine,backfill,backfillQuote,level,levelQuote,flood,floodQuote,drain,drainQuote,upkeep,receive,updateAssignedUnit,tick,overview,actions,snapshot});
+   tally,quote,bankQuote,dig,raise,plan,placeLine,backfill,backfillQuote,level,levelQuote,flood,floodQuote,drain,drainQuote,irrigate,upkeep,receive,updateAssignedUnit,tick,overview,actions,snapshot});
   g.earthworks217=api;
   g.expansions.register({id:'earthworks217',title:'Travaux de terrain',overview,actions,validate,snapshot,restore:raw=>load(validate(raw)),reset:()=>load(fresh())});
   return api;

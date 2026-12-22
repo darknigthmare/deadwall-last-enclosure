@@ -12,7 +12,7 @@
    partie de son avancement (positions réelles des infectés, aucun dégât infligé), une tranche construite peut rouvrir.
    Une campagne de la première tranche (état version 1) est convertie sans perte : ses ouvrages restent sans emprise et
    fonctionnent comme avant, sauf si le joueur leur en choisit une.
-   Le chantier (`yard`, plus bas) sert aussi src/great-works219.js, qui fait des six ouvrages une cible de la horde pendant l'assaut.
+   Le chantier (`yard`, plus bas) sert aussi src/great-works219.js, qui fait des ouvrages une cible de la horde pendant l'assaut.
    Ce module ne crée aucune ressource, ne tire aucun hasard et ne pose aucun bâtiment. La carte du panneau de droite, la
    silhouette et le repère dessiné au-dessus du dépôt ne font que lire l'état. */
 (function(root){'use strict';
@@ -33,14 +33,15 @@
  function initial(){return{version:2,active:false,ground:false,works:Object.fromEntries(IDS.map(id=>[id,none()])),sites:Object.fromEntries(IDS.map(id=>[id,null]))};}
  // Lectures d'une table de règles (`site`, `works`), partagées avec src/great-works219.js.
  function measures(R){
-  const ids=Object.keys(R.works),total=id=>R.works[id].steps.length,size=id=>R.works[id].site.size;
+  const ids=Object.keys(R.works),total=id=>R.works[id].steps.length,size=id=>R.works[id].site.size,over=id=>R.works[id].site.over==='walls';
   // Avancement qu'un assaut peut retirer au plus à la tranche touchée.
   const budget=(id,k)=>R.works[id].steps[k].seconds*R.site.maxLossShare;
   // Achevé : toutes les tranches payées et construites. C'est la seule condition de tout effet.
   const complete=(state,id)=>state.active&&state.works[id].steps===total(id);
   // Signature ajoutée par les ouvrages achevés.
   const signature=state=>ids.reduce((n,id)=>n+(complete(state,id)?R.works[id].signature:0),0);
-  return{total,size,budget,complete,signature,maxScar:Math.max(...ids.flatMap(id=>R.works[id].steps.map((s,k)=>budget(id,k)))),box:(id,site)=>({gx:site.gx,gy:site.gy,w:size(id)[0],h:size(id)[1]})};
+  return{total,size,over,budget,complete,signature,maxScar:Math.max(...ids.flatMap(id=>R.works[id].steps.map((s,k)=>budget(id,k)))),// `turn` : ouvrage bâti sur des murs (`site.over`), couché le long d'un pan nord-sud.
+   box:(id,site)=>{const [w,h]=size(id);return{gx:site.gx,gy:site.gy,w:site.turn?h:w,h:site.turn?w:h};}};
  }
  const overlaps=(a,b)=>a.gx<b.gx+b.w&&b.gx<a.gx+a.w&&a.gy<b.gy+b.h&&b.gy<a.gy+a.h;
  const {signature,total}=measures(R);
@@ -48,7 +49,7 @@
  const exact=(v,keys)=>Object.keys(v).length===keys.length&&Object.keys(v).every(k=>keys.includes(k));
  // Avancement et emprises relus strictement ; `bad` lève l'erreur du module propriétaire.
  function readWorks(R,active,rawWorks,rawSites,bad){
-  const IDS=Object.keys(R.works),{total,size,maxScar,box}=measures(R);
+  const IDS=Object.keys(R.works),{total,over,maxScar,box}=measures(R);
   const works={};
   for(const id of IDS){
    const w=rawWorks[id];
@@ -64,11 +65,13 @@
   for(const id of IDS){
    const t=rawSites[id];
    if(t===null){sites[id]=null;continue;}
-   const [w,h]=size(id),w0=works[id];
-   if(!plain(t)||!exact(t,SITE_KEYS)||!active||!Number.isInteger(t.gx)||!Number.isInteger(t.gy)||t.gx<1||t.gy<1||t.gx+w>=TILES-1||t.gy+h>=TILES-1)bad();
+   const w0=works[id];
+   if(!plain(t)||!exact(t,over(id)?[...SITE_KEYS,'turn']:SITE_KEYS)||over(id)&&typeof t.turn!=='boolean')bad();
+   const {w,h}=box(id,t);
+   if(!active||!Number.isInteger(t.gx)||!Number.isInteger(t.gy)||t.gx<1||t.gy<1||t.gx+w>=TILES-1||t.gy+h>=TILES-1)bad();
    // Seule une tranche inachevée garde la trace d'un piétinement, jamais plus que le plafond d'un assaut.
    if(typeof t.scar!=='number'||!Number.isFinite(t.scar)||t.scar<0||t.scar>maxScar+EPS||t.scar>0&&w0.steps>=total(id))bad();
-   sites[id]={gx:t.gx,gy:t.gy,scar:t.scar};
+   sites[id]={gx:t.gx,gy:t.gy,scar:t.scar,...(over(id)?{turn:t.turn}:{})};
   }
   for(let i=0;i<IDS.length;i++)for(const other of IDS.slice(i+1))if(sites[IDS[i]]&&sites[other]&&overlaps(box(IDS[i],sites[IDS[i]]),box(other,sites[other])))bad();
   return{works,sites};
@@ -109,7 +112,7 @@
  // Chantier commun aux grands ouvrages : une table de règles, un état, des tranches, une emprise, une silhouette.
  // Chaque module propriétaire (celui-ci et src/great-works219.js) garde ses effets, sa fiche et sa sauvegarde.
  function yard(g,{R,kind,entry,NAMES,TERMS,TAGS,blank,paint}){
-  const IDS=Object.keys(R.works),S=R.site,TYPE=kind+':',{total,size,budget,complete,signature,box}=measures(R);
+  const IDS=Object.keys(R.works),S=R.site,TYPE=kind+':',{total,size,over,budget,complete,signature,box}=measures(R);
   let state=blank();
   const active=()=>state.active,age=()=>g.tier?.id||0,open=()=>active()&&age()>=R.startAge;
   const done=id=>IDS.includes(id)&&complete(state,id),sieged=()=>g.phase==='warning'||g.phase==='assault';
@@ -129,6 +132,7 @@
    if(w.steps>=total(id))return{ok:false,reason:'Ouvrage achevé.'};
    if(w.left>0)return{ok:false,reason:'Tranche en chantier : encore '+C.formatTime(w.left)+'.'};
    if(state.ground&&!state.sites[id])return{ok:false,reason:'Choisissez d’abord l’emprise du chantier sur la carte.'};
+   if(broken(id))return{ok:false,reason:'Le pan de murs est ouvert : relevez d’abord les murs qui portent l’ouvrage.'};
    if(sieged())return{ok:false,reason:'Aucune tranche ne se lance de l’alerte à la fin de l’assaut.'};
    if(w.wave!==null&&!(g.wave>w.wave))return{ok:false,reason:'Une seule tranche par nuit : la suivante après le prochain assaut repoussé.'};
    if(!Number.isInteger(g.wave)||g.wave<0||g.wave>MAX_WAVE)return{ok:false,reason:'Nuit de campagne illisible.'};
@@ -137,6 +141,13 @@
    if(!atDepot())return{ok:false,reason:'Décidez-le au dépôt de D-17, à pied et les mains libres.'};
    return{ok:true,cost:price};
   }
+  // Ouvrage bâti sur des murs : les murs achevés de son pan ; un support de citadelle verticale n'en fait pas partie.
+  const bearer=(x,y)=>{const b=g.world?.atCell?.(x,y);return b&&!b.dead&&b.completed&&b.def.wall&&!C.VerticalCitadel175?.bases?.[b.type]?b:null;};
+  function walls(id){
+   const t=over(id)&&state.sites[id];if(!t)return[];
+   const a=box(id,t),out=[];for(let y=0;y<a.h;y++)for(let x=0;x<a.w;x++)out.push(bearer(a.gx+x,a.gy+y));return out;
+  }
+  const broken=id=>over(id)&&walls(id).includes(null);
   // Emprise : un rectangle de cases réservé par ce module, jamais un ouvrage du monde. La pose de tout ouvrage y est
   // refusée par la lecture d'emplacement du monde, enveloppée ici ; le champ de flux et les points de vie ne changent pas.
   let bound=null,probing=null,cached={key:'',quote:null};
@@ -150,7 +161,7 @@
     const result=place(def,gx,gy,rotation,ignoreId,...rest);if(!result.valid||!state.active)return result;
     const d=def?.id&&Object.hasOwn(C.BUILDINGS,def.id)&&typeof w.definition==='function'?w.definition(def.id)||def:def,base=Array.isArray(d?.size)?d.size:[1,1],turned=Math.abs(rotation)%2===1;
     const area={gx,gy,w:turned?base[1]:base[0],h:turned?base[0]:base[1]};
-    for(const id of IDS){const t=state.sites[id];if(t&&probing!==id&&overlaps(area,box(id,t)))return{valid:false,reason:'Emprise d’un grand ouvrage'};}
+    for(const id of IDS){const t=state.sites[id];if(t&&probing!==id&&!(over(id)&&d.wall)&&overlaps(area,box(id,t)))return{valid:false,reason:'Emprise d’un grand ouvrage'};}
     return result;
    };
   }
@@ -166,14 +177,18 @@
    if(sieged())return'Aucune emprise ne se pose de l’alerte à la fin de l’assaut.';
    return null;
   }
-  function siteQuote(id,gx,gy){
+  function siteQuote(id,gx,gy,turn=false){
    const closed=siteGate(id);if(closed)return{ok:false,reason:closed};
    if(!Number.isInteger(gx)||!Number.isInteger(gy))return{ok:false,reason:'Case illisible.'};
    bind();
-   const [w,h]=size(id),area={gx,gy,w,h},c=coreCell();
+   const {w,h}=box(id,{gx,gy,turn:over(id)&&turn}),area={gx,gy,w,h},c=coreCell();
    if(!c)return{ok:false,reason:'Dépôt introuvable.'};
    if(Math.max(Math.abs(gx-c.x),Math.abs(gx+w-1-c.x),Math.abs(gy-c.y),Math.abs(gy+h-1-c.y))>S.reach)return{ok:false,reason:'Hors de l’emprise de la cité'};
    for(const other of IDS)if(other!==id&&state.sites[other]&&overlaps(area,box(other,state.sites[other])))return{ok:false,reason:'Emprise d’un autre grand ouvrage'};
+   if(over(id)){
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!bearer(gx+x,gy+y))return{ok:false,reason:'Il faut '+w*h+' cases de murs achevés en ligne droite'};
+    return{ok:true};
+   }
    const key=[id,gx,gy,g.world.navigationVersion,g.world.nodes?.length,JSON.stringify([state.sites,g.greatWorks217?.sites(),g.greatWorks219?.sites()]),Math.floor((Number(g.elapsed)||0)*2)].join('|');
    if(cached.key===key)return cached.quote;
    let quote={ok:true};probing=id;
@@ -181,9 +196,9 @@
    finally{probing=null;}
    cached={key,quote};return quote;
   }
-  function place(id,gx,gy){
-   const q=siteQuote(id,gx,gy);if(!q.ok)return q;
-   const moved=Boolean(state.sites[id]);state.sites[id]={gx,gy,scar:0};
+  function place(id,gx,gy,turn=false){
+   const q=siteQuote(id,gx,gy,turn);if(!q.ok)return q;
+   const moved=Boolean(state.sites[id]);state.sites[id]={gx,gy,scar:0,...(over(id)?{turn}:{})};
    if(mine(g.selectedBuild))g.cancelPlacement?.();
    g.notify?.('Emprise '+(moved?'déplacée':'posée')+' : '+NAMES[id]+', '+size(id).join(' × ')+' cases. '+(state.works[id].steps>=total(id)?'L’ouvrage achevé s’y dresse.':'Une tranche inachevée y reste exposée : la horde qui la foule pendant l’assaut en défait une partie.'),'good');
    g.audio?.build?.();g.save(false);return{ok:true};
@@ -199,7 +214,7 @@
   // Piétinement : pendant l'assaut, chaque infecté debout dans l'emprise d'une tranche inachevée défait du chantier,
   // jusqu'au plafond de l'assaut. La tranche en chantier recule ; entre deux tranches, la dernière construite rouvre.
   function inside(t,id){
-   const [w,h]=size(id),l=t.gx*TILE,top=t.gy*TILE,r=l+w*TILE,b=top+h*TILE;let n=0;
+   const {w,h}=box(id,t),l=t.gx*TILE,top=t.gy*TILE,r=l+w*TILE,b=top+h*TILE;let n=0;
    for(const z of g.zombies||[])if(z&&!z.dead&&z.health>0&&!z.regionAbsent&&z.x>=l&&z.x<=r&&z.y>=top&&z.y<=b)n++;
    return n;
   }
@@ -234,7 +249,7 @@
    bind();trample(dt);
    if(sieged()||!crew())return;
    for(const id of IDS){
-    const w=state.works[id];if(!(w.left>0))continue;
+    const w=state.works[id];if(!(w.left>0)||broken(id))continue;
     w.left=Math.max(0,w.left-dt);if(w.left>0)continue;
     w.steps++;
     if(w.steps<total(id))g.notify?.(NAMES[id]+' : tranche '+w.steps+' sur '+total(id)+' construite. La suivante se lance après le prochain assaut repoussé.','good');
@@ -244,7 +259,7 @@
   function status(id){
    const w=state.works[id],n=total(id);
    if(w.steps>=n)return'Achevé';
-   if(w.left>0)return'Tranche '+(w.steps+1)+' sur '+n+' en chantier · '+C.formatTime(w.left)+(sieged()?' (arrêté pendant l’assaut)':crew()?'':' (aucun ouvrier présent)');
+   if(w.left>0)return'Tranche '+(w.steps+1)+' sur '+n+' en chantier · '+C.formatTime(w.left)+(sieged()?' (arrêté pendant l’assaut)':broken(id)?' (arrêté : pan de murs ouvert)':crew()?'':' (aucun ouvrier présent)');
    return w.steps>0?w.steps+' tranche'+(w.steps>1?'s':'')+' sur '+n+' · sans effet avant la dernière':'Non commencé';
   }
   function siteText(id){
@@ -267,7 +282,7 @@
    return[...launches(),...IDS.filter(id=>!(state.sites[id]&&(state.works[id].steps>0||state.works[id].left>0))).map(id=>{
     const t=state.sites[id],q=siteGate(id);
     return{id:'site-'+id,label:(t?'Déplacer l’emprise : ':state.ground?'Choisir l’emprise : ':'Poser une emprise (facultatif) : ')+NAMES[id],
-     description:'Emprise de '+size(id).join(' × ')+' cases dans la cité, à '+S.reach+' cases au plus du dépôt. Aucun ouvrage ne s’y pose ensuite. La silhouette y grandit à chaque tranche ; une tranche inachevée y est exposée à la horde.',
+     description:over(id)?'Pan droit de '+size(id).join(' × ')+' cases de murs achevés, portes comprises, à '+S.reach+' cases au plus du dépôt. Les murs restent ceux de la cité : ils s’attaquent, se réparent et s’améliorent comme avant.':'Emprise de '+size(id).join(' × ')+' cases dans la cité, à '+S.reach+' cases au plus du dépôt. Aucun ouvrage ne s’y pose ensuite. La silhouette y grandit à chaque tranche ; une tranche inachevée y est exposée à la horde.',
      disabled:Boolean(q),reason:q||'Aperçu sous le curseur ; clic pour poser, Échap pour renoncer.',close:true,run:()=>choose(id)};
    })];
   }
@@ -292,7 +307,7 @@
    const core=typeof g.core==='function'?g.core():null;
    if(!open()||!core||!Number.isFinite(core.x)||!Number.isFinite(core.y))return[];
    return IDS.map((id,i)=>{
-    const t=state.sites[id],[w,h]=size(id),base={id,steps:state.works[id].steps,total:total(id),building:state.works[id].left>0,done:done(id),sited:Boolean(t)};
+    const t=state.sites[id],{w,h}=box(id,t||{}),base={id,steps:state.works[id].steps,total:total(id),building:state.works[id].left>0,done:done(id),sited:Boolean(t)};
     return t?{...base,x:(t.gx+w/2)*TILE,y:(t.gy+h)*TILE}:{...base,x:core.x+(i*2-(IDS.length-1))*46,y:core.y-58};
    }).filter(m=>m.steps>0||m.building||m.sited);
   }
@@ -338,7 +353,7 @@
    const out=[];
    for(const id of IDS){
     const t=state.sites[id];if(!t)continue;
-    const [w,h]=size(id),wk=state.works[id],heights=R.works[id].site.heights,l=t.gx*TILE,top=t.gy*TILE;
+    const {w,h}=box(id,t),wk=state.works[id],heights=R.works[id].site.heights,l=t.gx*TILE,top=t.gy*TILE;
     out.push({id,left:l,top,right:l+w*TILE,bottom:top+h*TILE,steps:wk.steps,total:total(id),building:wk.left>0,done:done(id),
      height:wk.steps>0?heights[wk.steps-1]*UNIT:0,next:wk.steps<total(id)?heights[wk.steps]*UNIT:null,
      share:wk.left>0?1-wk.left/R.works[id].steps[wk.steps].seconds:0,levels:heights.slice(0,wk.steps).map(m=>m*UNIT),scarred:t.scar>0});
@@ -359,16 +374,21 @@
   const lineWall=g.isLineWall;
   if(typeof lineWall==='function')g.isLineWall=function(def,...rest){return!def&&mine(this.selectedBuild)?false:lineWall.call(this,def,...rest);};
   // Clic : l'emprise est centrée sur le curseur, comme son aperçu.
-  const corner=(id,x,y)=>({gx:C.grid(x)-Math.floor(size(id)[0]/2),gy:C.grid(y)-Math.floor(size(id)[1]/2)});
+  // Sur des murs, l'emprise cherche le sens et le décalage qui suivent le pan sous le curseur.
+  function aim(id,cx,cy){
+   const at=(turn,shift)=>{const {w,h}=box(id,{turn});return{gx:cx-Math.floor(w/2)+(turn?0:shift),gy:cy-Math.floor(h/2)+(turn?shift:0),turn};};
+   if(over(id)&&bearer(cx,cy))for(let k=0;k<size(id)[0];k++)for(const turn of [false,true]){const p=at(turn,k%2?(k+1)/2:-k/2);if(siteQuote(id,p.gx,p.gy,turn).ok)return p;}
+   return at(false,0);
+  }
   const placeOne=g.placeOne;
   if(typeof placeOne==='function')g.placeOne=function(type,gx,gy,...rest){
    const id=mine(type);if(!id)return placeOne.call(this,type,gx,gy,...rest);
-   const at={gx:gx-Math.floor(size(id)[0]/2),gy:gy-Math.floor(size(id)[1]/2)},q=place(id,at.gx,at.gy);if(!q.ok)this.notify?.(q.reason,'danger');return q.ok;
+   const at=aim(id,gx,gy),q=place(id,at.gx,at.gy,at.turn);if(!q.ok)this.notify?.(q.reason,'danger');return q.ok;
   };
   const placement=g.drawPlacement;
   if(typeof placement==='function')g.drawPlacement=function(ctx,...rest){
    const id=this.rallyPlacement?null:mine(this.selectedBuild);if(!id)return placement.call(this,ctx,...rest);
-   const at=corner(id,this.input.mouseWorldX,this.input.mouseWorldY),q=siteQuote(id,at.gx,at.gy),[w,h]=size(id);
+   const at=aim(id,C.grid(this.input.mouseWorldX),C.grid(this.input.mouseWorldY)),q=siteQuote(id,at.gx,at.gy,at.turn),{w,h}=box(id,at);
    ctx.save();ctx.globalAlpha=.58;ctx.fillStyle=q.ok?'rgba(111,164,102,.55)':'rgba(183,71,62,.55)';ctx.fillRect(at.gx*TILE+2,at.gy*TILE+2,w*TILE-4,h*TILE-4);
    ctx.strokeStyle='rgba(255,255,255,.7)';ctx.strokeRect(at.gx*TILE+2,at.gy*TILE+2,w*TILE-4,h*TILE-4);
    if(typeof ctx.fillText==='function'){
@@ -380,7 +400,7 @@
   };
   // Le monde est refait à chaque campagne et à chaque reprise : la réserve d'emprise le suit.
   for(const name of ['startNew','restoreSave']){const old=g[name];if(typeof old!=='function')continue;g[name]=function(...args){const result=old.apply(this,args);bind();return result;};}
-  const sites=()=>Object.fromEntries(IDS.map(id=>[id,state.sites[id]?{...state.sites[id],w:size(id)[0],h:size(id)[1]}:null]));
+  const sites=()=>Object.fromEntries(IDS.map(id=>[id,state.sites[id]?(({w,h})=>({...state.sites[id],w,h}))(box(id,state.sites[id])):null]));
   const steps=id=>IDS.includes(id)?state.works[id].steps:0;
   // Tranche la plus haute détruite par la horde, avec le chantier posé dessus : elle se relance et se repaie.
   function raze(id){
@@ -388,7 +408,7 @@
    const w=state.works[id];w.steps--;w.left=0;if(!w.steps)w.wave=null;if(state.sites[id])state.sites[id].scar=0;
    g.refreshMetrics?.(true);return true;
   }
-  return{state:()=>state,use:next=>{state=next;bind();},active,open,done,sieged,atDepot,siteRow,siteText,workRows,launches,actions,signature:()=>signature(state),quote,launch,tick,status,marks,drawMarks,sites,siteQuote,place,choose,silhouettes,steps,raze};
+  return{state:()=>state,use:next=>{state=next;bind();},active,open,done,sieged,atDepot,siteRow,siteText,workRows,launches,actions,signature:()=>signature(state),quote,launch,tick,status,marks,drawMarks,sites,siteQuote,place,choose,silhouettes,steps,raze,walls};
  }
  function install(g){
   if(g.greatWorks217)return g.greatWorks217;if(!g.expansions)throw Error('Installer les opérations avant les grands ouvrages.');

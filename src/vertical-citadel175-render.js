@@ -190,6 +190,8 @@
    if(T)for(const d of root.DeadwallQuarterDecor218?.boxesFor?.(g,T)||[])fixed(d.box,d.tint);
    // Travaux de terrain (src/groundworks219.js) : fossés, douves, talus et carrières ; aucune boîte sans travaux.
    for(const d of root.DeadwallGroundworks219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
+   // Grands ouvrages (src/great-works219.js) : silhouettes des emprises posées, étage par étage ; rien sans emprise.
+   for(const d of root.DeadwallGreatWorks219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
    // Marée à l'horizon (src/horde-horizon217.js) : la masse des fronts attendus, au bord de la carte ; rien au calme.
    for(const d of root.DeadwallHordeHorizon217?.fpsBoxes?.(g,T)||[])cube(out,d.box,d.tint);
    const changed=staticMesh.update(staticBoxes);

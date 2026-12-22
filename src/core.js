@@ -4177,8 +4177,8 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   C.Tide219Rules=Object.freeze({version:1,cap:20,
    guard:Object.freeze({types:Object.freeze(['watchtower','concreteWatch150']),seconds:2,posts:3}),lea:4,outpost:Object.freeze({seconds:3,posts:2}),spotted:5,
    migration:Object.freeze({minDistance:900,sight:550,watch:900,road:.5,cull:.15,floor:8})});
-  // Ouvrages de cité (GAME_BIBLE §8.4, src/great-works219.js) : quatre grands ouvrages de plus, bâtis comme ceux de
-  // C.GreatWorks217Rules (mêmes sens de `site`, `steps`, `signature`), et la règle de l'ouvrage du monde pour les six.
+  // Ouvrages de cité (GAME_BIBLE §8.4, src/great-works219.js) : neuf grands ouvrages de plus, bâtis comme ceux de
+  // C.GreatWorks217Rules (mêmes sens de `site`, `steps`, `signature`), et la règle de l'ouvrage du monde pour ceux de `health`.
   // `target` : pendant l'assaut, les infectés à `reach` cases d'un ouvrage debout s'en détournent, `attackers` au plus à la fois.
   // `health` : points de vie de la tranche la plus haute. À zéro elle est détruite ; elle se relance et se repaie.
   // `morale` : chaque logement à `radius` cases de la nécropole achevée retire `perHome` au plafond du moral, `most` au plus ;
@@ -4186,14 +4186,27 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // rampartWalk.speed : vitesse des fusiliers de l'alerte à la fin de l'assaut. drawbridge : `reach` cases jusqu'à la porte servie,
   // `damage` part des dégâts reçue pont levé, `flowCost` poids de la porte dans le champ de flux (porte 48, porte blindée 72, béton 225).
   // convoyStation : `lot` multiplie le lot d'un convoi d'avant-poste ; `reach` remplace la portée d'attrait commune.
+  // waterTower : `flow` eau par seconde vers les citernes (× débit de saison des puits) ; `spill` part de leur eau perdue s'il tombe.
+  // greatMoat : met en eau les fossés de son front tant que les citernes dépassent `keep` de leur capacité ; `summerLeak` eau
+  // perdue en plus par case et par seconde l'été. greatPower : `power` courant contre `fuel` carburant par seconde ; les Éteints la
+  // coupent les nuits multiples de `cutEvery`, sauf `guards` fusiliers à `guardReach` cases. transmitter : `radio` portée en mètres.
+  // colossalRampart : posé sur un pan droit de murs achevés (`over`), jamais une génération de mur. Achevé, le pan se franchit comme
+  // s'il portait `load` corps de moins (16 par mètre, comme C.VerticalSiege176.loadPerMetre) et, gardé par `guards` fusiliers à
+  // `guardReach` cases, encaisse `damage`. Commencé et inachevé, il encaisse `openDamage` et l'échafaudage vaut `openLoad` corps.
   {const f=Object.freeze,step=cost=>f({seconds:60,cost:f(cost)}),site=(size,heights)=>f({size:f(size),heights:f(heights)}),base=C.GreatWorks217Rules;
   C.GreatWorks219Rules=f({version:1,startAge:base.startAge,activationReach:base.activationReach,site:base.site,
-   target:f({attackers:8,reach:3}),health:f({belfry:1500,necropolis:2400,rampartWalk:1500,greatDepot:2400,drawbridge:1500,convoyStation:2400}),
+   target:f({attackers:8,reach:3}),health:f({belfry:1500,necropolis:2400,rampartWalk:1500,greatDepot:2400,drawbridge:1500,convoyStation:2400,waterTower:1500,greatMoat:1500,greatPower:2400,transmitter:1500}),
    morale:f({radius:12,perHome:3,most:20,drain:.25}),works:f({
    rampartWalk:f({signature:0,speed:1.3,site:site([6,2],[4,7,10]),steps:f([step({stone:800,wood:400}),step({stone:900,scrap:400}),step({wood:600,scrap:700})])}),
    greatDepot:f({signature:0,site:site([6,5],[3,6,9]),steps:f([step({stone:1000,wood:500}),step({stone:700,scrap:900}),step({wood:900,scrap:900})])}),
    drawbridge:f({signature:0,reach:8,damage:.5,flowCost:225,site:site([3,3],[5,9,12]),steps:f([step({stone:900,wood:300}),step({wood:600,scrap:800}),step({wood:400,scrap:1000})])}),
-   convoyStation:f({signature:60,lot:2,reach:6,site:site([8,5],[3,6,8]),steps:f([step({stone:1000,wood:400}),step({stone:600,scrap:1000}),step({wood:700,scrap:900,fuel:200})])})})});}
+   convoyStation:f({signature:60,lot:2,reach:6,site:site([8,5],[3,6,8]),steps:f([step({stone:1000,wood:400}),step({stone:600,scrap:1000}),step({wood:700,scrap:900,fuel:200})])}),
+   waterTower:f({signature:0,flow:.3,spill:.6,site:site([3,3],[8,16,24]),steps:f([step({stone:900,scrap:400}),step({stone:500,scrap:900}),step({wood:400,scrap:1000})])}),
+   greatMoat:f({signature:0,keep:.25,summerLeak:.008,site:site([5,3],[3,5,7]),steps:f([step({stone:1000,wood:400}),step({stone:900,scrap:500}),step({wood:500,scrap:900})])}),
+   greatPower:f({signature:120,power:420,fuel:.3,cutEvery:2,guards:2,guardReach:8,site:site([8,6],[6,12,20]),steps:f([step({stone:1000,scrap:600}),step({stone:600,scrap:1000}),step({wood:500,scrap:1000,fuel:200})])}),
+   transmitter:f({signature:100,radio:12000,site:site([3,3],[12,26,40]),steps:f([step({stone:800,scrap:500}),step({wood:400,scrap:1000}),step({wood:300,scrap:1000,fuel:100})])}),
+   colossalRampart:f({signature:80,damage:.5,openDamage:1.5,load:768,openLoad:8,guards:2,guardReach:4,site:f({size:f([16,1]),heights:f([24,32,40,48]),over:'walls'}),
+    steps:f([step({stone:1000,wood:700}),step({stone:1000,scrap:700}),step({stone:1000,wood:300,scrap:500}),step({stone:1000,scrap:800})])})})});}
   // Absence (GAME_BIBLE §7.15 et §2.5, src/last-stand219.js), nouvelles campagnes seulement.
   // Dernier carré : `toll`, part des non-combattants perdue au repli ; `worn`, intégrité laissée au plus aux bâtiments ;
   // `share`, part d'un coup porté au centre qui atteint un défenseur ; `core`, intégrité du centre repris ; reprise à `reach`

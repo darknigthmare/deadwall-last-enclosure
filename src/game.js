@@ -2402,6 +2402,7 @@
 
     economyTick(dt){let foodUse=this.population*.0065*dt;this.resources.food=Math.max(0,this.resources.food-foodUse);if(this.resources.food<=.01)this.morale=Math.max(0,this.morale-dt*.7);else this.morale=Math.min(100,this.morale+dt*.08);
       for(const b of this.world.buildings.values())if(!b.dead&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&(b.type==='generator'||b.def.generatorFuel)&&this.resources.fuel>0)this.resources.fuel=Math.max(0,this.resources.fuel-dt*(b.def.generatorFuel||.018)*(this.hasResearch('grid')?.75:1));
+      const central=this.greatWorks219?.fuelRate?.()||0;if(central>0)this.resources.fuel=Math.max(0,this.resources.fuel-dt*central);
       for(const b of this.world.buildings.values()){
         const activity=this.productionActivity159||(this.productionActivity159=new WeakMap());
         activity.delete(b);
@@ -3167,7 +3168,7 @@
       text(ui.summary,engine.state.completed.length+' / '+O.CONTRACTS.length+' contrats livrés · '+Object.keys(O.BLUEPRINTS).filter(id=>engine.canBuild(id)).length+' / 4 plans récupérés');
     }
     if(!ui.logisticsPanel.classList.contains('hidden')){
-      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)*(g.biomeNature219?.yieldFactor(b,key)??1)*(g.seasons219?.yieldFactor(b,key)??1)});
+      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:(g.siege?.pumpFuelPerMinute()||0)+(g.greatWorks219?.fuelRate()||0)*60,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)*(g.biomeNature219?.yieldFactor(b,key)??1)*(g.seasons219?.yieldFactor(b,key)??1)});
       for(const row of report.rows){const cells=ui.rows.get(row.key);text(cells[0],Math.floor(row.stock)+' / '+row.capacity);text(cells[1],row.production.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[2],row.consumption.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[3],(row.net>=0?'+':'')+row.net.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));cells[3].dataset.negative=String(row.net<0);}
       text(ui.logisticsStatus,report.unpowered+' équipement(s) sans allocation complète · '+report.pausedIndustry+' industrie(s) arrêtée(s). Les tirs, récoltes, chantiers et variations futures de stocks ne sont pas projetés.');
     }

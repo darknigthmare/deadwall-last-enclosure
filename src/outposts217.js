@@ -341,11 +341,13 @@
   }
   const roads=()=>active()?state.posts.map(p=>{const r=routeOf(p.id),s=site(p.id);return r&&s?{id:p.id,name:title(s),x:s.x,y:s.y,side:r.side,metres:r.metres,guarded:fed(p),rank:p.rank,path:r.path.map(q=>({...q}))}:null;}).filter(Boolean):[];
   // Portée radio : vraie hors région, à portée de D-17 ou d'un avant-poste (portée de son rang) ; sans limite pour une ancienne campagne.
+  // Émetteur régional (src/great-works219.js) : il porte la radio de D-17 plus loin.
+  const homeRadio=()=>Math.max(R.radio.range,g.greatWorks219?.radioRange?.()||0);
   function radioInRange(){
    if(!active())return true;
    const f=g.frontier.position();if(!f?.active)return true;
    const w=world(),near=(q,range)=>Math.hypot(q.x-f.x,q.y-f.y)<=range;
-   if(!w.home||near(w.home,R.radio.range))return true;
+   if(!w.home||near(w.home,homeRadio()))return true;
    return state.posts.some(p=>{const s=site(p.id);return s&&near(s,RANKS[p.rank].radio);});
   }
   // Faits lus par la radio de cité pendant une sortie : chutes et passages tenus de la vague en cours.
@@ -381,7 +383,7 @@
     {label:'Rangs',value:RANKS.map((r,i)=>r.name+(i?' (sur place, '+bagText(r.cost)+' du dépôt, '+seconds(r.seconds)+' de chantier)':' (à l’établissement)')+' : '+effects(i)).join(' — ')+'. Un chantier ne progresse que si la garnison est ravitaillée.'},
     {label:'Chute',value:'Une migration qui passe à '+metres(FALL.range)+' d’un avant-poste, hors de vue du Commandant, le fait tomber si elle compte plus d’infectés que la garnison n’en tient (moitié faute de ravitaillement). Les fusiliers sont tués, la route n’est plus gardée et le lieu se réinfeste.'},
     {label:'Signature',value:'En sortie, chaque avant-poste fait du bruit : les migrations et les meutes qui l’entendent obliquent vers lui. Il les détourne de leur route… et s’expose à elles.'},
-    {label:'Radio',value:'Portée : '+metres(R.radio.range)+' autour de D-17, et autour de chaque avant-poste selon son rang ('+RANKS.map(r=>r.name+' '+metres(r.radio)).join(', ')+'). Au-delà, silence.'});
+    {label:'Radio',value:'Portée : '+metres(homeRadio())+' autour de D-17, et autour de chaque avant-poste selon son rang ('+RANKS.map(r=>r.name+' '+metres(r.radio)).join(', ')+'). Au-delà, silence.'});
    if(state.fallen.length)rows.push({label:'Tombés',value:state.fallen.slice(-3).reverse().map(f=>title(site(f.id))+' ('+RANKS[f.rank].name+', vague '+f.wave+')').join(' · ')+'.'});
    return{summary:'Un avant-poste immobilise des hommes, de la nourriture et du carburant ; en échange, sa route est gardée et un convoi rentre seul tant que le lieu a quelque chose à donner. Il peut tomber.',rows};
   }

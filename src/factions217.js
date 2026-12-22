@@ -194,6 +194,7 @@
   const entente=id=>state.rep[id]>=R.ententeAt;
   const free=()=>state.fate==='free';
   // Retour d'un fourgon chargé : l'affaire se règle sur la route, aux abords de la cité, avant le déchargement.
+  const luring=()=>g.greatWorks219?.lure?.()===true;
   function resolveReturn(v){
    const escorted=state.leg.checks>=R.escort.checks&&state.leg.guarded>=R.escort.checks;
    state.exposed=false;state.leg={checks:0,guarded:0};
@@ -201,6 +202,8 @@
    // Rouleurs détruits ou ralliés : plus personne ne suit le fourgon.
    if(!free()||!present('rouleurs')){g.save(false);return;}
    state.returns=Math.min(MAX,state.returns+1);
+   // Émetteur régional (src/great-works219.js) : les Rouleurs l'écoutent, un retour chargé compte double.
+   if(luring()&&!ambushAt(state.returns))state.returns=Math.min(MAX,state.returns+1);
    if(!state.spotted){state.spotted=true;affair('rouleurs','spotted');g.notify?.('Des motards ont suivi le fourgon à distance jusqu’aux abords de D-17. Les Rouleurs savent désormais qu’il rentre chargé.','danger');}
    if(!ambushAt(state.returns)){g.save(false);return;}
    // Justice expéditive (src/city-laws219.js) : une part des barrages est prévenue, ses guetteurs exécutés.
@@ -476,7 +479,7 @@
    if(state.fate==='destroyed')return'Route du retour libre : le repaire des Rouleurs a été vidé.';
    if(state.fate==='rallied')return'Route du retour libre : les Rouleurs vivent à D-17.';
    if(!state.spotted)return'Route du retour libre pour l’instant. Un fourgon qui rentre chargé finit par être remarqué.';
-   const n=untilAmbush(state.returns),rule=state.rep.rouleurs<=R.hostileAt?RAID.hostile:RAID,when=n===1?'Barrage attendu au prochain retour chargé':'Barrage attendu dans '+n+' retours chargés';
+   const n=Math.ceil(untilAmbush(state.returns)/(luring()?2:1)),rule=state.rep.rouleurs<=R.hostileAt?RAID.hostile:RAID,when=n===1?'Barrage attendu au prochain retour chargé':'Barrage attendu dans '+n+' retours chargés';
    if(entente('rouleurs'))return'Entente : pas de barrage tant qu’elle tient (un tribut ou un renseignement acheté avant la vague '+(state.kept+R.entente.memory)+' la prolonge).';
    if(state.passes>0)return when+' ; tribut déjà versé, le fourgon passera.';
    return when+' : jusqu’à '+Math.round(rule.share*100)+' % du coffre, '+rule.maxLoss+' unités au plus, carburant d’abord. '+parade;
