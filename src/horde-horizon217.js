@@ -115,11 +115,13 @@
   h=Math.imul(h,0x165667b1);h^=h>>>13;
   return (h>>>0)/4294967296;
  }
+ // Durée de l'alerte en cours : celle que le préavis gagné a fixée (src/tide219.js), sinon les dix secondes du moteur.
+ const warningSpan=g=>Math.max(10,Number(g.tide219?.warningSpan?.())||0);
  // Épaisseur de la masse, de 0 à 1. Pendant l'alerte elle grossit à mesure que le préavis s'écoule.
  function mass(g,state){
   const size=clamp(Math.sqrt(state.remaining/FULL_MASS),0,1);
   if(state.phase!=='warning')return size;
-  return size*clamp(1-(Number(g.phaseTime)||0)/10,.35,1);
+  return size*clamp(1-(Number(g.phaseTime)||0)/warningSpan(g),.35,1);
  }
  // Profondeur occupée, en rangs : un à deux rangs pour une poignée de contacts, toute la bande pour une marée.
  function rowsOf(strength){return 1.2+strength*(ROWS-1.2);}
@@ -194,6 +196,31 @@
      list.push({front:span.front,x,y,facing:fy>0?Math.PI/2:fy<0?-Math.PI/2:fx>0?0:Math.PI,scale:(.9+build*.24)*(kind<.07?1.2:1),sway:hash(seed,state.wave,index,col,row,6)*Math.PI*2,
       detail,tint:Math.floor(trait),shade:build*8%1<.6?0:1,hunch:kind>.82,reach:kind>=.07&&kind<.27,fx,fy,px:x,py:y,step:0});
     }
+   }
+  }
+  return list;
+ }
+ // Vue à la première personne de la citadelle : la même masse en volumes, en mètres. Trois rangs de blocs sombres coiffés d'une
+ // ligne de têtes, échelonnés depuis le bord : vus d'en haut, leur profondeur compte plus que leur taille.
+ // Chaque emplacement a ses seuils, comme les silhouettes. Lecture seule.
+ const FPS_CAP=240,FPS_CAP_LOW=72,FPS_ROWS=Object.freeze([1.4,4.6,8.6]),FPS_BODY=Object.freeze([[.12,.13,.11],[.15,.14,.11],[.13,.15,.14]].map(Object.freeze)),FPS_HEAD=Object.freeze([.34,.32,.27]);
+ function fpsBoxes(g,T){
+  const state=horizon(g);if(!state)return [];
+  const tile=(root.DeadwallCore||(typeof require==='function'?require('./core.js'):null))?.TILE||32,side=worldSize(g)/tile,seed=seedOf(g),strength=mass(g,state),cover=coverOf(strength),list=[];
+  const budget=Math.floor((g.settings?.quality==='low'?FPS_CAP_LOW:FPS_CAP)/state.fronts.length/FPS_ROWS.length/2);
+  for(const front of state.fronts){
+   const index=DIRECTIONS.indexOf(front),spans=entrySpans(g,front)?.map(e=>[e[0]/tile,e[1]/tile]),horizontal=front==='north'||front==='south',low=front==='north'||front==='west';
+   // Sur terrain, tout le budget va à la portion ouverte du bord ; un bloc ne descend pas sous 0,9 m.
+   const from=spans?Math.min(side-1,...spans.map(e=>e[0])):1,to=spans?Math.max(from,...spans.map(e=>e[1])):side-1,columns=Math.min(budget,Math.floor((to-from)/.9)),step=(to-from)/columns;
+   for(let row=0;row<FPS_ROWS.length;row++)for(let col=0;col<columns;col++){
+    const r=salt=>hash(seed,state.wave,index,col,row+40,salt),along=from+(col+.5)*step;
+    if(r(0)>=cover*(row?strength**row:1)||spans&&!spans.some(([a,b])=>along>=a&&along<=b))continue;
+    const w=step*(.72+.4*r(1)),d=.7+.5*r(2),top=1.32+.22*r(3),inward=FPS_ROWS[row]+(r(4)-.5)*1.6,across=low?inward:side-inward;
+    const ground=y=>T?T.elevation(g.world,(horizontal?along:y)*tile,(horizontal?y:along)*tile):0,floor=ground(across);
+    // Une falaise qui s'avance dans l'entrée ne porte personne : la masse reste au niveau du bord.
+    if(floor>ground(low?.5:side-.5)+1)continue;
+    const box=(length,depth,z,height)=>horizontal?{x:along-length/2,y:across-depth/2,z,w:length,h:depth,d:height}:{x:across-depth/2,y:along-length/2,z,w:depth,h:length,d:height};
+    list.push({box:box(w,d,floor,top),tint:FPS_BODY[Math.floor(r(5)*FPS_BODY.length)]},{box:box(w*.82,d*.4,floor+top,.26),tint:FPS_HEAD});
    }
   }
   return list;
@@ -449,5 +476,5 @@
   g.hordeHorizon217=Object.freeze({render,horizon:()=>horizon(g),silhouettes:options=>silhouettes(g,options),paint:ctx=>paint(ctx,g),sentence:()=>sentence(horizon(g)),leader:()=>leaderOf(g),siege:()=>siegeOf(g)});
   render();return true;
  }
- return Object.freeze({install,horizon,sentence,leaderOf,leaderSentence,siegeOf,siegeSentence,silhouettes,paint,limits:Object.freeze({cap:CAP,capLow:CAP_LOW,heads:HEADS,headsLow:HEADS_LOW,band:BAND,clearance:CLEARANCE_MAX,clearing:PLAYER_CLEARING,cue:CUE+CUE_MARGIN})});
+ return Object.freeze({install,horizon,sentence,leaderOf,leaderSentence,siegeOf,siegeSentence,silhouettes,fpsBoxes,paint,limits:Object.freeze({fps:FPS_CAP,fpsLow:FPS_CAP_LOW,cap:CAP,capLow:CAP_LOW,heads:HEADS,headsLow:HEADS_LOW,band:BAND,clearance:CLEARANCE_MAX,clearing:PLAYER_CLEARING,cue:CUE+CUE_MARGIN})});
 });

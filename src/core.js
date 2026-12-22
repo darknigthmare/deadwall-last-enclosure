@@ -4138,6 +4138,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    fonderie:Object.freeze({rep:Object.freeze([-1,2]),feed:Object.freeze({food:12}),memory:3,order:Object.freeze({scrap:20}),ammo:14,ententeAmmo:18,delay:1}),
    bateliers:Object.freeze({rep:Object.freeze([0,2]),freight:Object.freeze({fuel:8,food:10}),back:Object.freeze({stone:36,wood:28}),ententeFood:8,waves:2,heldWaves:1}),
    preau:Object.freeze({rep:Object.freeze([0,2]),take:4,everyWaves:3,floor:30,gift:Object.freeze({food:6}),memory:5,askAfter:4,beds:4,welcome:Object.freeze({food:16}),meal:5,morale:4})});
+  // Marée (GAME_BIBLE §8.6, src/tide219.js), nouvelles campagnes seulement.
+  // Préavis gagné, en secondes ajoutées à l'alerte du moteur : par poste de guet achevé (`posts` comptés au plus), Léa valide dans
+  // l'équipe, par avant-poste ravitaillé que la radio relaie (`posts` au plus), migration repérée ; `cap` borne la somme.
+  // Migration : horde régionale tenue pour le noyau de la vague, à `minDistance` mètres au moins de D-17 ; repérée par le Commandant à
+  // `sight` mètres ou par un avant-poste à `watch` mètres. `road` : part de la route dans son cap, le reste vise D-17.
+  // `cull` : part de la vague que l'on peut abattre en région avant l'alerte, sans descendre sous `floor` contacts.
+  C.Tide219Rules=Object.freeze({version:1,cap:20,
+   guard:Object.freeze({types:Object.freeze(['watchtower','concreteWatch150']),seconds:2,posts:3}),lea:4,outpost:Object.freeze({seconds:3,posts:2}),spotted:5,
+   migration:Object.freeze({minDistance:900,sight:550,watch:900,road:.5,cull:.15,floor:8})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

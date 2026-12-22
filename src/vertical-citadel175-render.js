@@ -190,6 +190,8 @@
    if(T)for(const d of root.DeadwallQuarterDecor218?.boxesFor?.(g,T)||[])fixed(d.box,d.tint);
    // Travaux de terrain (src/groundworks219.js) : fossés, douves, talus et carrières ; aucune boîte sans travaux.
    for(const d of root.DeadwallGroundworks219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
+   // Marée à l'horizon (src/horde-horizon217.js) : la masse des fronts attendus, au bord de la carte ; rien au calme.
+   for(const d of root.DeadwallHordeHorizon217?.fpsBoxes?.(g,T)||[])cube(out,d.box,d.tint);
    const changed=staticMesh.update(staticBoxes);
    if(pipe){
     try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,dynamic:out,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}

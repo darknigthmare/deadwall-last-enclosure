@@ -89,7 +89,7 @@ function stepGroups(dt){
    // O9 : loin de toute route d'un monde sans bord, la horde garde son cap.
    const nr=w.nearestRoad(h),ra=nr?Math.atan2(nr.road.b.y-nr.road.a.y,nr.road.b.x-nr.road.a.x):h.a,blend=h.kind==='migrating'?.86:.45;
    h.a=Math.atan2(Math.sin(h.a)*(1-blend)+Math.sin(ra)*blend,Math.cos(h.a)*(1-blend)+Math.cos(ra)*blend);
-   if(h.kind==='migrating')h.a=g.roads219?.guide?.(h)??h.a;
+   if(h.kind==='migrating'){const led=g.roads219?.guide?.(h)??h.a;h.a=led!==h.a?led:g.tide219?.steer?.(h)??h.a;}
    if(h.kind==='frenzied')h.a+=(G.hash(h.id,Math.floor(state.clock))%2001-1000)/9000;
    let nx=h.x+Math.cos(h.a)*rule.speed*dt,ny=h.y+Math.sin(h.a)*rule.speed*dt;
    if(Math.hypot(nx-(w.home?.x??4096),ny-(w.home?.y??4096))<R.homeExclusion){h.a=Math.atan2(h.y-(w.home?.y??4096),h.x-(w.home?.x??4096));nx=h.x+Math.cos(h.a)*rule.speed*dt;ny=h.y+Math.sin(h.a)*rule.speed*dt;}

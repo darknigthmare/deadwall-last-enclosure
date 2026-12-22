@@ -378,3 +378,21 @@ test('marée 217 : repère sobre d’une abomination du siège sur son front, pr
   Horizon.paint(ctx,g);assert.ok(texts.includes('COMBLE-FOSSÉ'),'repère devant la masse');
   assert.equal(Horizon.siegeOf(make({...mark,mark:5})),null,'lecture défensive');
 });
+
+test('marée 219 : vue du rempart — masse en volumes bornée, au bord des fronts attendus, qui grossit puis s’amenuise',()=>{
+  const at=(o={})=>Horizon.fpsBoxes(stub({wavePlan:{total:900},...o}),null),side=SIZE/C.TILE;
+  assert.deepEqual(at({phase:'calm'}),[]);
+  const full=at();assert.ok(full.length>120&&full.length<=Horizon.limits.fps);assert.deepEqual(at(),full,'positions fixes');
+  assert.ok(at({settings:{quality:'low'}}).length<=Horizon.limits.fpsLow);
+  assert.ok(at({phaseTime:10}).length<full.length,'elle grossit pendant l’alerte');
+  assert.ok(at({phaseTime:10,tide219:{warningSpan:()=>30}}).length>at({phaseTime:29,tide219:{warningSpan:()=>30}}).length,'sur toute la durée gagnée');
+  const few=at({phase:'assault',pendingSpawns:C.normalizeSpawnCounts({walker:12})});assert.ok(few.length>0&&few.length<full.length/2);
+  const edge={north:b=>b.y,west:b=>b.x,south:b=>side-b.y-b.h,east:b=>side-b.x-b.w};
+  for(const front of Object.keys(edge))for(const {box:b} of at({fronts:[front]})){assert.ok(edge[front](b)>0&&edge[front](b)<10,front);assert.ok(b.x>=-.6&&b.y>=-.6&&b.x+b.w<=side+.6&&b.y+b.h<=side+.6);assert.ok([b.x,b.y,b.z,b.w,b.h,b.d].every(Number.isFinite)&&b.z+b.d<2);}
+  assert.ok(at({fronts:['north','east','south','west']}).length<=Horizon.limits.fps);
+  // Terrain : posée sur le relief, devant les seules entrées ouvertes.
+  const sides={north:{status:'ouvert',entries:[{from:40,to:52}]},east:{status:'clos',entries:[]}},T={elevation:()=>4};
+  const boxes=Horizon.fpsBoxes(stub({fronts:['north','east'],wavePlan:{total:900},world:{seed:17117,terrain217:{sides}}}),T);
+  assert.ok(boxes.length>20);assert.ok(boxes.every(({box:b})=>b.z>=4&&b.x>39&&b.x+b.w<53&&b.y<10));
+  assert.match(fs.readFileSync(path.join(root,'src/vertical-citadel175-render.js'),'utf8'),/DeadwallHordeHorizon217\?\.fpsBoxes/);
+});
