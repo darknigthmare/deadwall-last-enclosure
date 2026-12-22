@@ -9,15 +9,21 @@
      Pendant l'assaut et la sécurisation, la maladie ne compte que `sickness.siegeWalls` de la charge au pied des murs : les
      corps frais d'un mur assiégé ne pourrissent pas encore. Au calme, ceux que le déblaiement n'a pas retirés comptent en entier.
      Cette part ne touche que le compte de la maladie : la charge du mur, ses rampes et ses brèches restent celles du moteur.
+   - un amas se brûle sur place : décision du Commandant près du mur, payée en carburant ; il fume, éclaire, attire, et menace ce
+     qui est inflammable à côté par la propagation ordinaire des incendies ;
+   - des dégâts réels au pied d'un amas le font glisser : les corps glissés restent à traiter, ceux qui montaient retombent ;
+   - des porteurs, ouvriers affectés, emportent dépouilles et corps d'amas à pied, jamais pendant l'alerte ni l'assaut.
    Cette maladie est celle des charniers ; elle n'a rien à voir avec ce qui relève les morts.
    Bûcher et fosse sont des emplacements tenus par ce module, près du dépôt : aucun bâtiment n'est posé.
    La Nécropole achevée (src/great-works217.js, lue par `corpses()`) hâte le bûcher et agrandit les fosses : un corps n'y
    prend qu'une part de place. Le remplissage reste compté en places de la fosse ordinaire, donc la sauvegarde ne change pas.
    Ce module ne crée aucune ressource et ne tire aucun hasard. La carte et les repères dessinés ne font que lire l'état. */
 (function(root){'use strict';
- const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.CorpseChain217Rules,P=R.pyre,F=R.pit,S=R.sickness,W=R.weather;
+ const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.CorpseChain217Rules,P=R.pyre,F=R.pit,S=R.sickness,W=R.weather,H=R.heapFire,L=R.slip,Q=R.crew;
  const START=C.tierLabel(R.startAge);
  const KEYS=['version','active','pending','burned','buried','pyre','pitLeft','pitOpen','pitFill','pitsClosed','exposure','sick','deaths','ill','died','saved'];
+ // Clés écrites seulement quand elles servent : une sauvegarde antérieure reste valide telle quelle.
+ const EXTRA=['heapFires','crew'];
  const FUELS=Object.keys(P.cost),FUEL_NAMES={wood:'bois',fuel:'carburant'},MAX=1e9,MAX_COUNT=1e6,EPS=1e-9,REFRESH_SECONDS=.5,MARK_DROP=112;
  function initial(){return{version:1,active:false,pending:0,burned:0,buried:0,pyre:null,pitLeft:0,pitOpen:false,pitFill:0,pitsClosed:0,exposure:0,sick:0,deaths:0,ill:0,died:0,saved:0};}
  // Échéances atteintes après `e` secondes d'exposition continue. Les nouveaux malades cessent quand les morts commencent.
@@ -36,8 +42,10 @@
  function validate(raw){
   if(raw===undefined)return initial();
   const bad=()=>{throw Error('Filière des corps 217 invalide.');};
+  const extra=EXTRA.filter(k=>raw&&Object.hasOwn(Object(raw),k)),fits=(list,max,keys,ok)=>Array.isArray(list)&&list.length>0&&list.length<=max&&new Set(list.map(e=>e?.id)).size===list.length
+   &&list.every(e=>e&&typeof e==='object'&&Object.keys(e).length===keys.length&&keys.every(k=>Object.hasOwn(e,k))&&Number.isInteger(e.id)&&e.id>0&&ok(e));
   const span=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max,count=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
-  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1||typeof raw.active!=='boolean'||Object.keys(raw).length!==KEYS.length||Object.keys(raw).some(k=>!KEYS.includes(k)))bad();
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1||typeof raw.active!=='boolean'||Object.keys(raw).length!==KEYS.length+extra.length||Object.keys(raw).some(k=>!KEYS.includes(k)&&!extra.includes(k)))bad();
   if(!span(raw.pending,MAX)||!span(raw.burned,MAX)||!span(raw.buried,MAX)||raw.pyre!==null&&!FUELS.includes(raw.pyre)||!span(raw.pitLeft,F.digSeconds)||typeof raw.pitOpen!=='boolean'
    ||!span(raw.pitFill,F.capacity)||!count(raw.pitsClosed,MAX_COUNT)||!span(raw.exposure,MAX)||!count(raw.sick,sickSlots(raw.exposure))||!count(raw.deaths,deathSlots(raw.exposure))
    ||!count(raw.ill,MAX_COUNT)||!count(raw.died,MAX_COUNT)||!count(raw.saved,MAX_COUNT))bad();
@@ -45,8 +53,9 @@
   if(raw.pitLeft>0&&raw.pitOpen||!raw.pitOpen&&raw.pitFill>0||raw.pitFill>=F.capacity)bad();
   // Un bûcher ne brûle que s'il reste des corps.
   if(raw.pyre!==null&&!(raw.pending>0))bad();
+  if(extra.length&&!raw.active||raw.heapFires!==undefined&&!fits(raw.heapFires,H.max,['id','age'],f=>span(f.age,H.maxSeconds))||raw.crew!==undefined&&!fits(raw.crew,Q.max,['id','load'],c=>span(c.load,Q.carry)))bad();
   if(!raw.active&&KEYS.some(k=>k!=='version'&&k!=='active'&&raw[k]!==0&&raw[k]!==null&&raw[k]!==false))bad();
-  const out={};for(const k of KEYS)out[k]=raw[k];return out;
+  const out={};for(const k of KEYS)out[k]=raw[k];for(const k of extra)out[k]=raw[k].map(e=>({...e}));return out;
  }
  const NOTICES={1:['Salubrité : trop de corps restent dans la cité. Brûlez-les ou ensevelissez-les ; le moral baissera si rien ne change.','normal'],
   2:['Salubrité : l’odeur des corps pèse sur la cité. Le moral baisse.','danger'],
@@ -101,10 +110,8 @@
    if(!open()||!(n>0)||!Number.isFinite(n))return 0;
    const before=state.pending;state.pending=Math.min(MAX,before+n);return state.pending-before;
   }
-  function atDepot(){
-   const core=g.core(),p=g.frontier?.position?.();
-   return Boolean(g.expansions.canAct()&&!g.expansions.busy('corpseChain217')&&!(g.player.reload>0)&&!g.selectedBuild&&!g.fieldcraft?.context?.().mounted&&!p?.active&&!g.expeditions?.driving?.()&&core&&g.workerCanWorkAt(g.player,core,R.reach));
-  }
+  const handsFree=()=>Boolean(g.expansions.canAct()&&!g.expansions.busy('corpseChain217')&&!(g.player.reload>0)&&!g.selectedBuild&&!g.fieldcraft?.context?.().mounted&&!g.frontier?.position?.()?.active&&!g.player.regionAbsent&&!g.expeditions?.driving?.());
+  function atDepot(){const core=g.core();return Boolean(handsFree()&&core&&g.workerCanWorkAt(g.player,core,R.reach));}
   const DEPOT='Décidez-le au dépôt de D-17, à pied et les mains libres.';
   function gate(){return !active()?'Cette campagne ne suit pas la filière des corps.':!open()?'La filière des corps viendra à l’âge '+START+'.':null;}
   function lightQuote(fuel){
@@ -145,6 +152,193 @@
    g.notify?.('Fosse en chantier : '+C.formatTime(F.digSeconds)+' de terrassement par les ouvriers, arrêté pendant les assauts. Elle recevra '+whole(pitCapacity())+' corps'+necropolis()+'.');
    g.audio?.build?.();g.save(false);return{ok:true};
   }
+  // ——— Amas : murs chargés, face extérieure, incendie, affaissement ———
+  const WHERE={north:'au nord',east:'à l’est',south:'au sud',west:'à l’ouest'};
+  const heaped=(b,min)=>Boolean(b&&!b.dead&&b.completed&&b.def?.wall&&b.corpseLoad>=min);
+  const away=(b,x,y)=>Math.hypot(Math.max(0,b.left-x,x-b.right),Math.max(0,b.top-y,y-b.bottom));
+  const sideOf=b=>root.DeadwallBattlefield.direction(g.core(),b);
+  // Bande de `depth` unités au pied de la face extérieure ; un rempart de citadelle s'encombre sur ses quatre faces.
+  function foot(b,x,y,depth){
+   if(C.VerticalCitadel175.bases[b.type]){const d=away(b,x,y);return d>0&&d<=depth;}
+   const side=sideOf(b),flat=side==='north'||side==='south',along=flat?x:y,out=side==='north'?b.top-y:side==='south'?y-b.bottom:side==='west'?b.left-x:x-b.right;
+   return out>=-4&&out<=depth&&along>=(flat?b.left:b.top)-8&&along<=(flat?b.right:b.bottom)+8;
+  }
+  const blaze=id=>state.heapFires?.find(f=>f.id===id)||null,alight=id=>Boolean(blaze(id));
+  // Foyer vu par la propagation et les peintres : la bande de l'amas, pas le mur.
+  function hearth(b){
+   const side=sideOf(b),d=H.depth,flat=side==='north'||side==='south',box={left:b.left,right:b.right,top:b.top,bottom:b.bottom};
+   if(side==='north'){box.bottom=b.top;box.top=b.top-d;}else if(side==='south'){box.top=b.bottom;box.bottom=b.bottom+d;}else if(side==='west'){box.right=b.left;box.left=b.left-d;}else{box.left=b.right;box.right=b.right+d;}
+   return{id:b.id,side,flat,...box,x:(box.left+box.right)/2,y:(box.top+box.bottom)/2};
+  }
+  const fires=()=>open()?(state.heapFires||[]).flatMap(f=>{const b=g.world?.buildings?.get(f.id);return b&&!b.dead?[{...hearth(b),age:f.age,load:b.corpseLoad,light:H.light}]:[];}):[];
+  // Amas le plus haut à portée du Commandant.
+  function heapNear(){
+   const p=g.player;let best=null;
+   for(const b of g.world?.buildings?.values?.()||[])if(heaped(b,H.min)&&!alight(b.id)&&away(b,p.x,p.y)<=H.reach&&(!best||b.corpseLoad>best.corpseLoad))best=b;
+   return best;
+  }
+  function burnQuote(){
+   const closed=gate();if(closed)return{ok:false,reason:closed};
+   if((state.heapFires?.length||0)>=H.max)return{ok:false,reason:'Trop d’amas brûlent déjà.'};
+   if(!handsFree())return{ok:false,reason:'Il faut être à pied dans la cité, les mains libres.'};
+   const b=heapNear();if(!b)return{ok:false,reason:'Approchez-vous à '+Math.round(H.reach/C.TILE)+' m d’un mur chargé d’au moins '+H.min+' corps.'};
+   if(!((g.resources?.fuel||0)>=H.fuel))return{ok:false,reason:'Il faut '+H.fuel+' carburant au dépôt.'};
+   return{ok:true,id:b.id,side:sideOf(b),bodies:b.corpseLoad};
+  }
+  function burnHeap(){
+   const q=burnQuote();if(!q.ok)return q;
+   g.resources.fuel-=H.fuel;(state.heapFires??=[]).push({id:q.id,age:0});g.refreshMetrics?.(true);
+   g.notify?.('Amas incendié '+WHERE[q.side]+' : '+whole(q.bodies)+' corps. Sa lueur et sa fumée attirent (signature +'+H.signature+') ; ce qui est inflammable à côté peut prendre.','danger');
+   g.audio?.ui?.();g.save(false);return{ok:true};
+  }
+  function burnHeaps(dt){
+   const wet=Math.max(0,Math.min(1,Number(g.weather)||0)),pace=(1-wet*.5)*(g.seasons219?.factor?.('fire')??1);let ended=false;
+   for(const f of [...state.heapFires]){
+    const b=g.world.buildings.get(f.id);let done=!heaped(b,EPS);
+    if(!done){
+     const before=f.age,used=g.shedCorpses219(b,(H.perSecond+H.share*b.corpseLoad)*pace*dt);
+     state.burned=Math.min(MAX,state.burned+used);f.age=Math.min(H.maxSeconds,before+dt);
+     const every=C.Siege?.RULES?.spreadSeconds||4,beat=t=>Math.floor((t-H.heatSeconds)/every);
+     if(f.age>=H.heatSeconds&&(before<H.heatSeconds||beat(f.age)>beat(before))){const hit=g.siege?.radiate219?.({...hearth(b),id:0});if(hit)g.notify?.('L’amas en feu a embrasé '+hit.def.name+'.','danger');}
+     done=b.corpseLoad<.5||f.age>=H.maxSeconds;
+     if(done)g.notify?.(b.corpseLoad<.5?'Amas consumé '+WHERE[sideOf(b)]+'.':'Le feu de l’amas s’étouffe '+WHERE[sideOf(b)]+' : '+whole(b.corpseLoad)+' corps restent.','normal');
+     if(b.corpseLoad<.5)state.burned=Math.min(MAX,state.burned+g.shedCorpses219(b,.5));
+    }
+    if(done){state.heapFires.splice(state.heapFires.indexOf(f),1);ended=true;}
+   }
+   if(!state.heapFires.length)delete state.heapFires;if(ended)g.refreshMetrics?.(true);
+  }
+  // Affaissement : les dégâts reçus au pied s'ajoutent ; à chaque palier, une tranche glisse et la rampe est relue.
+  let strain=new Map(),slipped=-Infinity;
+  function slide(b,damage){
+   if(!active()||!heaped(b,L.min)||!(damage>0)||!Number.isFinite(damage))return 0;
+   let sum=(strain.get(b.id)||0)+damage,gone=0;
+   while(sum>=L.damage&&b.corpseLoad>0){sum-=L.damage;gone+=g.shedCorpses219(b,Math.max(L.bodies,b.corpseLoad*L.share));}
+   if(!gone){strain.set(b.id,sum);return 0;}
+   if(b.corpseLoad>0)strain.set(b.id,sum);else strain.delete(b.id);
+   receive(gone);g.hordeMass219?.shake?.(b.id);
+   g.floaters?.push({x:b.x,y:b.y-18,text:'L’AMAS GLISSE',color:'#d2b48a',life:1,maxLife:1});
+   const now=Number(g.elapsed)||0;if(now<slipped||now-slipped>=L.noticeSeconds){slipped=now;g.notify?.('L’amas '+WHERE[sideOf(b)]+' s’affaisse sous les tirs : ceux qui montaient retombent.','good');}
+   return gone;
+  }
+  function footOf(x,y){for(const b of g.world?.buildings?.values?.()||[])if(heaped(b,L.min)&&foot(b,x,y,L.depth))return b;return null;}
+  // Coup reçu au sol. `radius` : souffle, plein au centre et nul au bord, sur tous les amas qu'il atteint.
+  function struck(x,y,damage,radius=0){
+   if(!active()||!Number.isFinite(x)||!Number.isFinite(y))return 0;
+   if(!(radius>0)){const b=footOf(x,y);return b?slide(b,damage):0;}
+   let gone=0;for(const b of [...g.world.buildings.values()]){if(!heaped(b,L.min))continue;const d=away(b,x,y);if(d<radius)gone+=slide(b,damage*L.blast*(1-d/radius));}return gone;
+  }
+  // Tir visé du Commandant : la balle s'arrête au pied visé, dans l'amas ou dans l'infecté qui s'y presse.
+  const shoot=g.shootPlayer;
+  if(typeof shoot==='function')g.shootPlayer=function(...args){
+   const first=this.projectiles?.length||0,result=shoot.apply(this,args),i=this.input,b=active()&&i&&!i.touchFire&&this.projectiles.length>first?footOf(i.mouseWorldX,i.mouseWorldY):null;
+   if(b)for(const p of this.projectiles.slice(first)){p.heap219=b;p.range=Math.min(p.range,Math.hypot(i.mouseWorldX-p.x,i.mouseWorldY-p.y));}
+   return result;
+  };
+  const flight=g.updateProjectiles;
+  if(typeof flight==='function')g.updateProjectiles=function(...args){
+   const aimed=this.projectiles.filter(p=>p.heap219&&!p.dead),result=flight.apply(this,args);
+   for(const p of aimed)if(p.dead&&foot(p.heap219,p.x,p.y,L.depth))slide(p.heap219,p.damage);
+   return result;
+  };
+  const destroy=g.destroyBuilding;
+  if(typeof destroy==='function')g.destroyBuilding=function(b,...rest){
+   const radius=b&&!b.dead&&b.completed?b.def?.explosive||0:0,result=destroy.call(this,b,...rest);
+   if(radius>0&&b.dead&&!this.gameOver)struck(b.x,b.y,120,radius);return result;
+  };
+  // Geste sur place : ACTION / E maintenue près d'un amas, si rien d'autre n'occupe la touche.
+  let held=0;
+  const interaction=g.updateInteraction;
+  if(typeof interaction==='function')g.updateInteraction=function(dt,...rest){
+   const result=interaction.call(this,dt,...rest);
+   if(this.interactionText||!open()||this.state!=='playing'||this.paused||this.gameOver||!(dt>0)||!Number.isFinite(dt)||!burnQuote().ok){held=0;return result;}
+   held=this.input?.keys?.has?.('KeyE')?held+dt:0;
+   if(held>=H.holdSeconds-EPS){held=0;burnHeap();return result;}
+   this.interactionText=held?'Incendier l’amas · '+Math.floor(held)+' / '+H.holdSeconds+' s':'ACTION / E ('+H.holdSeconds+' s) : incendier l’amas · '+H.fuel+' carburant';
+   return result;
+  };
+
+  // ——— Porteurs ———
+  const member=id=>state.crew?.find(c=>c.id===id)||null,isAssigned=id=>Boolean(member(id)),jobs=new Map();
+  let loading=null;
+  const elsewhere=id=>{const t=g.territories?.snapshot?.();return Boolean(g.siege?.isAssigned(id)||g.citadel?.isEscort(id)||g.infrastructure?.isAssigned(id)||g.salvage?.isAssigned(id)||g.expeditions?.isAssigned(id)||g.vertical175?.population?.isAssigned(id)||t?.withdrawing?.includes(id)||Object.values(t?.sectors||{}).some(s=>s.workerId===id));};
+  const bodies=()=>(g.unitRemains218?.remains?.()||[]).filter(r=>!r.settled);
+  const work=()=>bodies().length>0||[...(g.world?.buildings?.values?.()||[])].some(b=>heaped(b,1));
+  const volunteer=()=>g.units.filter(u=>present(u)&&u.kind==='worker'&&!isAssigned(u.id)&&!elsewhere(u.id)&&!g.cityLaws219?.held?.(u.id)).sort((a,b)=>a.id-b.id)[0]||null;
+  function assignQuote(){
+   const closed=gate();if(closed)return{ok:false,reason:closed};
+   if((state.crew?.length||0)>=Q.max)return{ok:false,reason:'Équipe complète : '+Q.max+' porteurs au plus.'};
+   if(!g.canIssueCommand())return{ok:false,reason:'Aucun ordre possible maintenant.'};
+   return volunteer()?{ok:true}:{ok:false,reason:'Aucun ouvrier libre.'};
+  }
+  function assignBearer(){
+   const q=assignQuote();if(!q.ok)return q;
+   const u=volunteer();(state.crew??=[]).push({id:u.id,load:0});u.navigation=null;
+   g.notify?.('Un ouvrier est affecté au transport des corps.','normal');g.audio?.ui?.();g.save(false);return{ok:true};
+  }
+  // Un porteur qui part ou qui meurt laisse sa charge à traiter : aucun corps ne disparaît.
+  function dismiss(c){state.crew.splice(state.crew.indexOf(c),1);if(!state.crew.length)delete state.crew;jobs.delete(c.id);receive(c.load);const u=g.units.find(u=>u.id===c.id);if(u){u.state='idle';u.think=0;u.navigation=null;}}
+  function releaseBearer(){
+   if(!state.crew?.length)return{ok:false,reason:'Aucun porteur affecté.'};if(!g.canIssueCommand())return{ok:false,reason:'Aucun ordre possible maintenant.'};
+   dismiss(state.crew[state.crew.length-1]);g.audio?.ui?.();g.save(false);return{ok:true};
+  }
+  // Où porter : fosse ouverte, bûcher allumé ou nécropole achevée, au plus près et accessible ; sinon le dépôt.
+  function destination(u){
+   const list=marks().filter(m=>m.id==='pyre'||!m.digging).map(m=>({id:m.id,x:m.x,y:m.y,label:m.id==='pyre'?'au bûcher':'à la fosse'})),n=g.greatWorks217?.done?.('necropolis')&&g.greatWorks217.sites?.().necropolis;
+   if(n)list.push({id:'necropolis',x:(n.gx+n.w/2)*C.TILE,y:(n.gy+n.h/2)*C.TILE,label:'à la nécropole',reach:Math.max(n.w,n.h)*C.TILE/2});
+   const far=p=>(p.x-u.x)**2+(p.y-u.y)**2,core=g.core();
+   return list.filter(p=>g.workerJobAvailable(u,'bear:'+p.id)).sort((a,b)=>far(a)-far(b))[0]||{id:'depot',x:core.x,y:core.y,label:'au dépôt',building:core};
+  }
+  // `danger` : la menace que le moteur voit près de lui, s'il y en a une.
+  function updateAssignedUnit(u,dt,danger=null){
+   const c=u&&member(u.id);if(!c||!open()||!live(u)||!(dt>0)||!Number.isFinite(dt))return false;
+   const core=g.core();if(!core)return false;
+   if(g.cityLaws219?.steer?.(u,dt))return true;
+   const job=jobs.get(u.id)||{lift:0,body:null,text:''};jobs.set(u.id,job);u.targetNode=-1;
+   if(danger){u.state='flee';job.lift=0;job.body=null;job.text='se replie';g.moveUnitToward(u,core,dt,u.speed*C.NPC_RULES.fleeSpeedMultiplier);return true;}
+   if(g.workerOrder==='retreat'){job.text='en repli';g.retreatWorker(u,core,dt);return true;}
+   if(u.carry>0&&u.carryType){u.state='return';job.text='rend sa récolte';g.depositWorker(u,core,dt);return true;}
+   const deliver=()=>{
+    const p=destination(u);u.state='return';job.text='porte '+whole(c.load)+' corps '+p.label;
+    if(g.workerCanWorkAt(u,p.building||p,Q.drop+(p.reach||0))){receive(c.load);c.load=0;job.wall=null;u.state='idle';}else g.moveWorkerToJob(u,p.building||p,dt,'bear:'+p.id);
+   };
+   // De l'alerte à la fin de l'assaut, personne ne sort chercher un corps : la charge déjà prise est rentrée, puis on attend.
+   if(sieged()){
+    job.lift=0;job.body=null;if(c.load>0){deliver();return true;}
+    u.state='idle';job.text='attend au dépôt la fin de l’assaut';if(!g.workerCanWorkAt(u,core,C.WORKER_RULES.retreatRadius))g.moveUnitToward(u,core,dt);return true;
+   }
+   if(c.load>=Q.carry-EPS){deliver();return true;}
+   // Une dépouille peut se relever : elle passe avant les amas. Un corps, un porteur.
+   if(!(c.load>0)){
+    const taken=new Set([...jobs].filter(([id])=>id!==u.id).map(([,j])=>j.body)),list=bodies().filter(r=>!taken.has(r.id)&&g.workerJobAvailable(u,'bear:'+r.id));
+    const r=list.find(r=>r.id===job.body)||list.sort((a,b)=>(a.x-u.x)**2+(a.y-u.y)**2-(b.x-u.x)**2-(b.y-u.y)**2)[0];
+    if(r){
+     if(job.body!==r.id){job.body=r.id;job.lift=0;}
+     u.state='clear';u.targetBuilding=-1;
+     if(!g.workerCanWorkAt(u,r,Q.range)){job.text='va chercher une dépouille';g.moveWorkerToJob(u,r,dt,'bear:'+r.id);return true;}
+     job.text='lève une dépouille';job.lift+=dt;g.recordActorAction159?.(u,'clear',1.2,{continuous:true,facing:Math.atan2(r.y-u.y,r.x-u.x)});
+     if(job.lift>=Q.liftSeconds-EPS){job.lift=0;job.body=null;if(g.unitRemains218.lift(r.id)){c.load=1;job.single=true;}}
+     return true;
+    }
+    job.body=null;job.single=false;
+   }
+   if(job.single){deliver();return true;}
+   let wall=g.world.buildings.get(job.wall);if(!heaped(wall,EPS)||alight(wall.id)||!g.workerJobAvailable(u,'clear:'+wall.id))wall=c.load>0?null:g.workerCleanupTarget(u);
+   if(!wall||wall.corpseLoad<1&&!(c.load>0)){
+    if(c.load>0){deliver();return true;}
+    job.wall=null;u.state='idle';job.text='attend : aucun corps à porter';if(!g.workerCanWorkAt(u,core,C.WORKER_RULES.retreatRadius))g.moveUnitToward(u,core,dt,u.speed*.6);return true;
+   }
+   job.wall=wall.id;u.state='clear';u.targetBuilding=wall.id;const p=g.workerCleanupPoint(u,wall);
+   if(!g.workerCanWorkAt(u,p,C.WORKER_RULES.cleanupRange)){job.text='va au pied du mur';g.moveWorkerToJob(u,p,dt,'clear:'+wall.id);return true;}
+   job.text='charge des corps';loading=c;try{g.clearCorpsesWithWorker(u,wall,dt*(g.balance217?.effort?.()??1)*calmPace());}finally{loading=null;}
+   g.recordActorAction159?.(u,'clear',1.2,{continuous:true,facing:Math.atan2(wall.y-u.y,wall.x-u.x)});return true;
+  }
+  const drawUnit=g.drawUnit;
+  if(typeof drawUnit==='function')g.drawUnit=function(ctx,u,...rest){
+   const result=drawUnit.call(this,ctx,u,...rest);
+   if(member(u?.id)?.load>0){ctx.save();ctx.translate(u.x-Math.cos(u.facing||0)*15,u.y-Math.sin(u.facing||0)*15);ctx.rotate(u.facing||0);ctx.fillStyle='#4a4338';ctx.fillRect(-11,-6,22,12);ctx.fillStyle='#8c8471';ctx.fillRect(-9,-4,18,8);ctx.restore();}
+   return result;
+  };
   function burn(dt){
    const fuel=state.pyre,per=P.cost[fuel],stock=Math.max(0,g.resources[fuel]||0);
    const want=Math.min(state.pending,P.perSecond*boost().pyre*dt),done=Math.min(want,stock/per);
@@ -207,6 +401,8 @@
   }
   function tick(dt){
    if(!open()||!(dt>0)||!Number.isFinite(dt)||g.state!=='playing'||g.gameOver)return;
+   for(const c of [...(state.crew||[])]){const u=g.units.find(u=>u.id===c.id);if(!live(u)||u.kind!=='worker')dismiss(c);}
+   if(state.heapFires)burnHeaps(dt);
    if(state.pyre)burn(dt);
    bury(dt);
    sickness(dt);
@@ -244,6 +440,9 @@
     ...(districtText()?[{label:'Par district',value:districtText()}]:[]),
     {label:'Bûcher',value:pyreText()+' — '+amount(P.cost.wood)+' bois ou '+amount(P.cost.fuel)+' carburant par corps ; s’éteint seul sans corps ni combustible.'},
     {label:'Fosse',value:pitText()+' — '+cost(F.cost)+' et '+C.formatTime(F.digSeconds)+' de chantier ; '+amount(F.perSecond*60)+' corps par minute, '+whole(pitCapacity())+' corps'+necropolis()+', puis elle se referme.'},
+    {label:'Amas incendiés',value:(state.heapFires?.length?fires().map(f=>WHERE[f.side]+', '+whole(f.load)+' corps').join(' · '):'Aucun')+' — '+H.fuel+' carburant, sur place, à '+Math.round(H.reach/C.TILE)+' m du mur au plus. Signature +'+H.signature+' par amas ; une palissade voisine peut prendre feu.'},
+    {label:'Affaisser un amas',value:'Visez son pied : '+L.damage+' points de dégâts font glisser au moins '+L.bodies+' corps, qui restent à traiter. Une explosion compte '+L.blast+' fois.'},
+    {label:'Porteurs',value:(state.crew?.length?plural(state.crew.length,'affecté','affectés')+' : '+state.crew.map(c=>jobs.get(c.id)?.text||'prend son poste').join(' · '):'Aucun')+' — dépouilles d’abord, puis '+Q.carry+' corps d’amas par trajet, vers la fosse, le bûcher ou la nécropole. Ils ne sortent ni pendant l’alerte ni pendant l’assaut.'},
     {label:'Salubrité',value:PHASES[s]+(s>0?' · seuil dépassé depuis '+C.formatTime(state.exposure):'')},
     {label:'Ensuite',value:nextText()},
     {label:'Médicaments',value:'Une mort est évitée contre '+dose+' médicaments'+(clinic()?' (clinique en service)':' ('+S.medicine.clinic+' avec une clinique en service)')+' ; le dépôt en a '+Math.floor(g.resources?.medicine||0)+'.'},
@@ -261,6 +460,10 @@
    if(!state.pitOpen){const q=pitQuote();list.push({id:'open-pit',label:'Ouvrir une fosse',
     description:'Coût : '+cost(F.cost)+', '+C.formatTime(F.digSeconds)+' de chantier d’ouvriers. Ensevelit '+amount(F.perSecond*60)+' corps par minute, sans combustible ni signature ; pleine à '+whole(pitCapacity())+' corps'+necropolis()+', elle se referme.',
     disabled:!q.ok,reason:q.reason||'Le stock paie maintenant ; rien n’est rendu.',run:openPit});}
+   if([...(g.world?.buildings?.values?.()||[])].some(b=>heaped(b,H.min)&&!alight(b.id))){const q=burnQuote();list.push({id:'burn-heap',label:'Incendier l’amas à portée'+(q.ok?' ('+WHERE[q.side]+')':''),
+    description:'Coût : '+H.fuel+' carburant. L’amas brûle par le pied et la rampe descend. Signature +'+H.signature+' tant qu’il brûle ; ce qui est inflammable à côté est menacé.',disabled:!q.ok,reason:q.reason||'Le feu ne s’arrête pas sur commande.',run:burnHeap});}
+   if(work()||state.crew?.length){const q=assignQuote();list.push({id:'assign-bearer',label:'Affecter un porteur',description:'Un ouvrier libre emporte les dépouilles, puis les corps des amas, à pied. Il ne récolte plus.',disabled:!q.ok,reason:q.reason||plural(state.crew?.length||0,'porteur','porteurs')+' sur '+Q.max+'.',run:assignBearer});}
+   if(state.crew?.length)list.push({id:'release-bearer',label:'Relever un porteur',description:'Il rend sa charge aux corps à traiter et reprend l’ordre général.',disabled:!g.canIssueCommand(),reason:'Le dernier affecté est relevé.',run:releaseBearer});
    return list;
   }
   // La filière avance avec l'économie, comme les autres règles de cité.
@@ -271,10 +474,12 @@
   // Cadence des ouvriers au calme (`calmClear`), lue par la boucle des ouvriers du moteur : règle sans état, lue dans la
   // phase de la vague déjà sauvegardée. 1 hors de la filière, avant son âge et pendant l'alerte, l'assaut et la sécurisation.
   const calmPace=()=>open()&&g.phase==='calm'?R.calmClear:1;
-  g.clearCorpsesWithWorker=function(...args){const removed=clear.apply(this,args);if(removed>0)receive(removed);return removed;};
+  // Un porteur garde ce qu'il lève jusqu'à destination ; au-delà de sa charge, le reste est à traiter comme d'habitude.
+  g.clearCorpsesWithWorker=function(...args){const removed=clear.apply(this,args);if(removed>0){const n=loading?Math.min(removed,Q.carry-loading.load):0;if(n>0)loading.load+=n;receive(removed-n);}return removed;};
   // Signature : la fumée du bûcher s'ajoute au calcul du moteur, qui reste seul à le refaire.
+  const signature=()=>open()?(state.pyre?P.signature:0)+(state.heapFires?.length||0)*H.signature:0;
   const metrics=g.refreshMetrics;
-  g.refreshMetrics=function(...args){const result=metrics.apply(this,args);if(open()&&state.pyre&&Number.isFinite(this.signature))this.signature+=P.signature;return result;};
+  g.refreshMetrics=function(...args){const result=metrics.apply(this,args);if(Number.isFinite(this.signature))this.signature+=signature();return result;};
 
   // Présentation : carte « Corps et salubrité » dans le dossier de situation. Lecture seule.
   const doc=root.document,ROWS=[['pending','Corps à traiter'],['left','Corps laissés'],['pyre','Bûcher'],['pit','Fosse'],['health','Salubrité'],['next','Ensuite']];
@@ -348,10 +553,11 @@
    if(ctx&&typeof ctx.save==='function'&&g.state==='playing'&&!g.gameOver&&g.camera&&g.width>0&&g.height>0&&!g.frontier?.active?.()&&!g.player?.regionAbsent){ctx.save();try{drawMarks(ctx);}catch(error){/* affichage facultatif */}finally{ctx.restore();}}
    return result;
   };
-  const fresh=()=>{text='';clock=-Infinity;};
-  const api=Object.freeze({active,open,pending:()=>state.pending,left,counted,calmPace,byDistrict,threshold:limit,stage:()=>stage(state.exposure),burning:()=>open()&&state.pyre?state.pyre:null,signature:()=>open()&&state.pyre?P.signature:0,
+  const fresh=()=>{text='';clock=-Infinity;strain=new Map();slipped=-Infinity;held=0;jobs.clear();loading=null;};
+  const api=Object.freeze({active,open,pending:()=>state.pending,left,counted,calmPace,byDistrict,threshold:limit,stage:()=>stage(state.exposure),burning:()=>open()&&state.pyre?state.pyre:null,signature,
    pit:()=>({digging:state.pitLeft>0,left:state.pitLeft,open:state.pitOpen,fill:state.pitFill,closed:state.pitsClosed}),
-   receive,lightQuote,light,douseQuote,douse,pitQuote,openPit,tick,overview,actions,render,marks,drawMarks,snapshot:()=>validate(state)});g.corpseChain217=api;
+   receive,burnQuote,burnHeap,fires,alight,struck,foot,crew:()=>(state.crew||[]).map(c=>({...c,text:jobs.get(c.id)?.text||''})),isAssigned,assignQuote,assignBearer,releaseBearer,updateAssignedUnit,
+   lightQuote,light,douseQuote,douse,pitQuote,openPit,tick,overview,actions,render,marks,drawMarks,snapshot:()=>validate(state)});g.corpseChain217=api;
   g.expansions.register({id:'corpseChain217',title:'Corps et salubrité',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);announced=stage(state.exposure);fresh();},reset:()=>{state={...initial(),active:true};announced=0;fresh();}});
   return api;

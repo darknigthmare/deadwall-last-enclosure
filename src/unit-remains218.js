@@ -6,6 +6,7 @@
    - Le sort et le délai d'un corps viennent d'un hachage de la graine et de son numéro : aucun tirage n'est pris au
      flux de la simulation, et recharger une sauvegarde ne change pas le sort d'un mort.
    - Le Commandant peut emporter un corps frais (ACTION / E maintenue à côté) : il rejoint la filière des corps.
+   - Des porteurs affectés (fiche « Corps et salubrité ») les emportent à pied, hors des assauts.
    - Passé le délai le plus long, un corps ne se relèvera plus : la cité le ramasse et le remet à la filière.
    Un départ (eau, moral) n'est pas une mort et ne laisse rien. Une unité tuée en hauteur ou hors de la cité non plus.
    Ce module ne crée aucune ressource. Le dessin ne fait que lire l'état. */
@@ -124,9 +125,13 @@
    for(const r of state.remains){const d=(r.x-p.x)**2+(r.y-p.y)**2;if(d<=bestD){bestD=d;best=r;}}
    return best;
   }
-  function carry(id){
+  // Corps levé par un porteur (src/corpse-chain217.js) ou par le Commandant : il quitte le sol et ne se relèvera pas.
+  function lift(id){
    const i=state.remains.findIndex(r=>r.id===id);if(i<0)return false;
-   state.remains.splice(i,1);state.carried=Math.min(MAX_COUNT,state.carried+1);
+   state.remains.splice(i,1);state.carried=Math.min(MAX_COUNT,state.carried+1);if(carrying===id){carrying=null;progress=0;}return true;
+  }
+  function carry(id){
+   if(!lift(id))return false;
    const taken=hand();
    g.notify?.(taken>0?'Dépouille emportée : un corps de plus à brûler ou à ensevelir.':'Dépouille emportée hors des murs.','normal');return true;
   }
@@ -149,7 +154,7 @@
     {label:'Règle',value:'Une unité qui meurt au sol dans la cité, quelle qu’en soit la cause, laisse une dépouille. '+percent+' des corps se relèvent, '+window+' après la mort, là où ils sont tombés.'},
     {label:'Dépouilles dans la cité',value:list.length?list.map(r=>title(r.kind)+' '+place(r)+', depuis '+C.formatTime(r.age)+(r.settled?', veillé':'')).join(' · '):'Aucune.'},
     {label:'Échéance',value:list.length?'La plus ancienne a '+C.formatTime(oldest)+'. Passé '+R.maxSeconds+' s, un corps ne se relèvera plus : la cité le ramasse.':'Sans objet.'},
-    {label:'Que faire',value:'Tenez-vous à côté et maintenez ACTION / E pendant '+R.carrySeconds+' s pour emporter le corps, ou postez une arme à portée. Un corps relevé est un infecté ordinaire, déjà à l’intérieur.'},
+    {label:'Que faire',value:'Tenez-vous à côté et maintenez ACTION / E pendant '+R.carrySeconds+' s pour emporter le corps, affectez des porteurs, ou postez une arme à portée. Un corps relevé est un infecté ordinaire, déjà à l’intérieur.'},
     {label:'Destination',value:g.corpseChain217?.open?.()?'Un corps emporté ou ramassé rejoint les corps à brûler ou à ensevelir.':'Avant la filière des corps, un corps emporté est sorti des murs.'},
     {label:'Bilan',value:plural(state.laid,'mort laissé','morts laissés')+' · '+plural(state.risen,'relevé','relevés')+' · '+plural(state.carried,'emporté','emportés')+' · '+plural(state.collected,'ramassé froid','ramassés froids')}
    ]};
@@ -178,7 +183,7 @@
   };
   const forget=()=>{progress=0;carrying=null;noticed=-Infinity;};
   const api=Object.freeze({active,remains:()=>state.remains.map(r=>({...r})),count:()=>state.remains.length,nearby:()=>{const r=nearby();return r?{...r}:null;},
-   fate:id=>fate(seed(),id),place,lay,settle,tick,carry,interact,overview,actions:()=>[],snapshot:()=>validate(state)});g.unitRemains218=api;
+   fate:id=>fate(seed(),id),place,lay,settle,tick,lift,carry,interact,overview,actions:()=>[],snapshot:()=>validate(state)});g.unitRemains218=api;
   g.expansions.register({id:'unitRemains218',title:'Dépouilles',overview,actions:api.actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;

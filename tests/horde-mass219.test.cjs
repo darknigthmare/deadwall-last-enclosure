@@ -191,3 +191,39 @@ test('masses 219 : coop — l’invité reçoit chaque masse comme un compte, da
   const state=g.random.state,view=g.coopHost217.view(1);assert.equal(g.random.state,state);
   assert.ok(view.masses.length<=F.maxMasses);for(const m of g.hordeMass219.masses())assert.ok(view.masses.some(v=>v[2]===m.count),m.front);assert.ok(view.hidden>=massed(g));
 });
+
+// ——— K25 : l'amas monte par les vivants ———
+const G=R.ramp;
+function siteWall(g,type='concreteWall'){
+  const core=g.core();g.zombies=[];g.world.nodes=g.world.nodes.filter(n=>Math.abs(n.x-core.x)>400||Math.abs(n.y-core.y)>900);
+  return wall(g,type,core.x,core.y-400);
+}
+const crowd=(g,b,n,kind='walker')=>Array.from({length:n},(_,i)=>{const z=g.raiseRemains218(b.left+4+i%24,b.top-22);z.kind=kind;return z;});
+const pace=(g,n=3)=>{for(let i=0;i<n;i++)g.updateZombies(.001+G.scan);};
+test('rampe vivante : les infectés arrêtés contre la face extérieure comptent tant qu’ils y sont, sans charger le mur de corps',()=>{
+  const g=campaign(),b=siteWall(g);b.health=1e9;g.phase='assault';b.corpseLoad=10;const M9=g.hordeMass219,runner={id:0,kind:'runner'};
+  assert.equal(M9.ramp(b),0);assert.equal(g.zombieCanClimb(runner,b),false);
+  const list=crowd(g,b,20);pace(g);assert.ok(Math.abs(M9.ramp(b)-20*G.weight)<1e-9,'vingt arrêtés : '+M9.ramp(b));assert.equal(b.corpseLoad>9.9&&b.corpseLoad<=10,true,'aucun corps créé');
+  assert.equal(g.zombieCanClimb(runner,b),true,'10 corps + 7 de vivants > 15');assert.equal(g.zombieCanClimb({id:0,kind:'walker'},b),false,'l’Errant ne grimpe toujours pas');
+  // Ceux qui sont dedans, côté cité, ne montent rien.
+  for(const z of list)z.y=b.bottom+20;g.hordeMass219.shake(b.id);pace(g,1);assert.equal(M9.ramp(b),0,'face intérieure');
+  // Ils tombent : la rampe redescend aussitôt relue.
+  for(const z of list){z.y=b.top-22;z.x=b.x;}pace(g);assert.ok(M9.ramp(b)>0);for(const z of list)z.dead=true;pace(g,1);assert.equal(M9.ramp(b),0);assert.equal(g.zombieCanClimb(runner,b),false);
+});
+test('rampe vivante : un passant ne compte pas ; la rampe cédée, les grimpeurs retombent du côté le plus proche',()=>{
+  const g=campaign(),b=siteWall(g);b.health=1e9;g.phase='assault';const M9=g.hordeMass219;pace(g,1);
+  crowd(g,b,1);pace(g,1);assert.equal(M9.ramp(b),0,'vu pour la première fois, pas encore arrêté');pace(g,1);assert.ok(M9.ramp(b)>0);
+  b.corpseLoad=60;g.zombies=[];const out=crowd(g,b,1,'runner')[0],inn=crowd(g,b,1,'runner')[0];Object.assign(out,{x:b.x,y:b.top+6});Object.assign(inn,{x:b.x,y:b.bottom-6});
+  M9.shake(b.id);assert.ok(out.y>b.top&&inn.y<b.bottom,'tant que l’amas porte, personne ne tombe');
+  b.corpseLoad=2;assert.equal(M9.shake(b.id),2);assert.ok(out.y<b.top&&inn.y>b.bottom);assert.ok(out.stagger>0&&!out.dead);assert.equal(g.hostileBuildingAt(out,out.x,out.y),null);
+});
+test('rampe vivante : une masse au contact pèse aussi sur la rampe au sol ; rien dans une ancienne campagne ; rien de sauvegardé',()=>{
+  const g=crowded(campaign()),b=siteWall(g),m=g.hordeMass219.masses()[0];
+  const data=copy(g.serialize());module219(data).masses[0].at=b.top-TILE;g.zombies=[];
+  assert.equal(g.restoreSave(data),true);g.zombies=[];const w=g.world.buildings.get(b.id);w.health=1e9;g.updateZombies(.01);
+  const share=g.hordeMass219.weight(w,0,G.apron*TILE);assert.ok(m&&share>0);assert.ok(Math.abs(g.hordeMass219.ramp(w)-share*G.weight)<1e-6,'part de masse au droit du mur');
+  assert.deepEqual(Object.keys(module219(g.serialize())),['version','active','serial','spill','beat','masses']);
+  // Ancienne campagne : module absent, aucune rampe vivante.
+  const calm=campaign(),old=copy(calm.serialize());delete old.expansions127.modules.hordeMass219;assert.equal(calm.restoreSave(old),true);
+  const v=siteWall(calm);v.health=1e9;crowd(calm,v,30);pace(calm);assert.equal(calm.hordeMass219.active(),false);assert.equal(calm.hordeMass219.ramp(v),0);assert.equal(calm.zombieCanClimb({id:0,kind:'runner'},v),false);
+});

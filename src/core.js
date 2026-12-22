@@ -1154,6 +1154,8 @@
       if(origin==='machinery'&&(!(SOURCES.includes(b.type)||b.def?.generatorFuel||['ammo','fuel'].includes(b.def?.urbanKind))||b.health/(b.maxHealth||b.def.health)>RULES.ignitionRatio))return false;
       this.state.fires.push({id:b.id,heat:RULES.initialHeat,age:0,spread:0,origin});this.addStat('ignitions',1);this.log('ignited',b.id,at);return true;
     }
+    // Structure inflammable la plus proche d'un foyer, prise par la propagation ordinaire. Le foyer peut être un amas de corps.
+    radiate(source,buildings,at=0){const target=buildings.filter(c=>operational(c)&&c.id!==source.id&&susceptibility(c)&&!this.fire(c.id)&&!this.state.wet.some(w=>w.id===c.id)&&edgeDistance(source,c)<=RULES.spreadGap&&heatClear(source,c,buildings)).sort((a,c)=>edgeDistance(source,a)-edgeDistance(source,c)||a.id-c.id)[0];return target&&this.ignite(target,'spread',at)?target:null;}
     explosion(source,buildings,at=0){let count=0;for(const b of buildings.slice().sort((a,b)=>a.id-b.id))if(b.id!==source.id&&edgeDistance(source,b)<=Math.min(70,source.def?.explosive||0)&&heatClear(source,b,buildings))count+=Number(this.ignite(b,'blast',at));return count;}
     step(dt,{buildings,resources,weather=0,running=false,damage,units=[],at=0,rainFactor=1,fireFactor=1}){
       if(!running||!finite(dt,Number.MIN_VALUE,RULES.maxStep)||!Array.isArray(buildings)||!object(resources)||!finite(resources.fuel))return false;
@@ -1170,7 +1172,7 @@
       if(typeof damage==='function'&&damage(b,(RULES.damageBase+RULES.damageHeat*f.heat)*susceptibility(b)*dt)===false)return true;
         if(!live(b))continue;
         if(f.age>=RULES.burnSeconds){this.state.fires.splice(this.state.fires.indexOf(f),1);this.addStat('burnedOut',1);this.log('burnedOut',f.id,at);continue;}
-        if(f.spread>=RULES.spreadSeconds){f.spread=0;if(f.heat>=RULES.spreadHeat){const target=buildings.filter(c=>operational(c)&&c.id!==b.id&&susceptibility(c)&&!this.fire(c.id)&&!this.state.wet.some(w=>w.id===c.id)&&edgeDistance(b,c)<=RULES.spreadGap&&heatClear(b,c,buildings)).sort((a,c)=>edgeDistance(b,a)-edgeDistance(b,c)||a.id-c.id)[0];if(target)this.ignite(target,'spread',at);}}
+        if(f.spread>=RULES.spreadSeconds){f.spread=0;if(f.heat>=RULES.spreadHeat)this.radiate(b,buildings,at);}
       }
       this.reconcile(buildings,units);return true;
     }
@@ -3627,7 +3629,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   pit:Object.freeze({cost:Object.freeze({wood:20}),digSeconds:45,perSecond:.25,capacity:120}),
   sickness:Object.freeze({base:40,perPerson:4,clearRatio:.6,graceSeconds:120,moraleDrain:.2,sickWarnSeconds:300,sickSeconds:420,sickInterval:90,sickDamage:.35,
    deathWarnSeconds:780,deathSeconds:960,deathInterval:180,medicine:Object.freeze({plain:4,clinic:2}),siegeWalls:.25}),
-  weather:Object.freeze({wetAbove:.62,wet:1.5,dryBelow:.1,dry:.75})});
+  weather:Object.freeze({wetAbove:.62,wet:1.5,dryBelow:.1,dry:.75}),
+  // Amas incendié : allumé contre `fuel`, à `reach` unités du mur au plus et dès `min` corps ; brûle `perSecond` corps par
+  // seconde plus `share` de l'amas, `maxSeconds` au plus. Au bout de `heatSeconds`, il embrase ce qui brûle à côté.
+  heapFire:Object.freeze({fuel:8,min:8,reach:160,holdSeconds:3,perSecond:.6,share:.02,maxSeconds:120,heatSeconds:12,signature:40,light:120,max:8,depth:28}),
+  // Amas affaissé : `damage` points de dégâts reçus au pied (bande de `depth` unités) font glisser `bodies` corps, ou `share`
+  // de l'amas s'il est très haut. Un souffle, qui prend toute la largeur, compte `blast` fois.
+  slip:Object.freeze({min:6,depth:44,damage:270,bodies:3,share:.04,blast:4,noticeSeconds:30}),
+  // Porteurs : ouvriers affectés, `max` au plus ; une dépouille ou `carry` corps d'amas par trajet.
+  crew:Object.freeze({max:6,carry:6,liftSeconds:4,range:40,drop:70})});
  // Vagues menées (GAME_BIBLE §3.5, la Meneuse), nouvelles campagnes seulement. À partir de `firstWave`, une vague sur
  // `every` est menée (décalage tiré de la graine, jamais une vague de géants). La Meneuse est une Errante ordinaire,
  // postée à `standoff` unités du bord de carte, entre `spanMin` et `spanMax` de sa longueur. Vivante à l'assaut : le
@@ -4236,7 +4246,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // d'Errant. `blast` : corps touchés au plus par une explosion. `surge` : au-delà de `over` contacts, plafond des infectés
   // détaillés, la vague gagne `share` de ce qui dépasse, `most` au plus ; en deçà, effectif inchangé.
   C.HordeMass219Rules=Object.freeze({version:1,area:.4,aspect:2.5,width:40,speed:1,standoff:1,core:12,spill:.05,push:6,ranks:20,grip:3,blast:24,
-   surge:Object.freeze({over:720,share:.5,most:1500})});
+   surge:Object.freeze({over:720,share:.5,most:1500}),
+   // Rampe vivante au sol : un infecté arrêté à `reach` unités d'un mur y pèse `weight` fois son corps tant qu'il y est ; une
+   // masse, à `apron` cases au plus. `still` : déplacement sous lequel il est arrêté, entre deux relevés de `scan` secondes.
+   ramp:Object.freeze({scan:.3,reach:16,still:4,weight:.35,apron:3,stagger:1})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

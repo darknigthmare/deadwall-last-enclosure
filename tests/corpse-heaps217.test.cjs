@@ -336,3 +336,18 @@ test('amas 217 : source en lecture seule, sans hasard ni horloge propre',()=>{
   assert.ok(art.includes('if (b.corpseLoad > 4 && !globalThis.DEADWALL?.corpseHeaps217?.covers?.(b)) {'));
   assert.ok(art.includes('for (let i = 0; i < Math.min(8, b.corpseLoad / 3); i++) {'),'les huit marques existent toujours');
 });
+
+test('K25 : la lecture compte les vivants entassés ; le déblaiement ne compte que les corps',()=>{
+  const g=stub([wall(2,9,3,FIRST*.6)],{hordeMass219:{ramp:()=>FIRST*.3}}),[h]=Heaps.heaps(g);
+  assert.ok(Math.abs(h.load-FIRST*.9)<1e-9);assert.equal(h.state,'imminent');assert.equal(h.bodies,FIRST*.6);
+  assert.equal(Heaps.clearing(h).seconds,Math.ceil(FIRST*.6/C.WORKER_RULES.cleanupPerSecond));
+  assert.equal(Heaps.heaps(stub([wall(2,9,3,0)],{hordeMass219:{ramp:()=>4}})).length,1,'des vivants sans corps se voient');
+});
+test('K25 : minicarte — repère des amas dangereux et des amas en feu, rien pour les autres, regroupés',()=>{
+  const draw=(walls,extra={})=>{const canvas=createCanvas(160,160),ctx=canvas.getContext('2d'),g=stub(walls,{local:{size:640},minimap:{width:160,height:160},...extra});return{n:Heaps.markMinimap(ctx,g),data:ctx.getImageData(0,0,160,160).data};};
+  assert.equal(draw([wall(2,9,3,FIRST*.7)]).n,0,'haut : pas encore dangereux');
+  const one=draw([wall(2,9,3,FIRST*.9)]);assert.equal(one.n,1);assert.ok(one.data.some(v=>v>0));
+  assert.equal(draw([wall(2,9,3,FIRST*2),wall(3,10,3,FIRST*2)],{local:{size:1280}}).n,1,'deux murs voisins, un repère');assert.equal(draw([wall(2,9,3,FIRST*2),wall(3,17,6,FIRST*.9)]).n,2);
+  assert.equal(draw([],{corpseChain217:{fires:()=>[{x:300,y:80,side:'north'}]}}).n,1);
+  const {g}=campaign(),{north}=enclose(g);north.corpseLoad=FIRST*2;const read=()=>JSON.stringify({...g.serialize(),timestamp:0}),before=read();g.renderMinimap();assert.ok(read()===before,'aucun effet');
+});

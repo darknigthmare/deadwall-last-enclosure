@@ -226,3 +226,9 @@ test('dépouilles 218 : le rendu ne peint plus un corps emporté',()=>{
   const shirts=()=>{let n=0;const c=g.ctx,fill=c.fillRect;c.fillRect=function(...a){if(this.fillStyle==='#8a7440')n++;return fill&&fill.apply(this,a);};try{g.render();}finally{c.fillRect=fill;}return n;};
   assert.equal(shirts(),1);assert.equal(g.unitRemains218.carry(body.id),true);assert.equal(g.unitRemains218.carry(body.id),false);assert.equal(shirts(),0);
 });
+
+test('dépouilles 218 : un corps levé par un porteur quitte le sol sans passer par la filière ; une seule fois',()=>{
+  const g=campaign(),core=g.core();g.unitRemains218.lay({kind:'worker',x:core.x,y:core.y+90});const [r]=g.unitRemains218.remains(),pending=g.corpseChain217.pending();
+  assert.equal(g.unitRemains218.lift(r.id),true);assert.equal(g.unitRemains218.lift(r.id),false);assert.equal(g.unitRemains218.count(),0);
+  assert.equal(state(g).carried,1);assert.equal(g.corpseChain217.pending(),pending);assert.doesNotThrow(()=>U.validate(state(g)));
+});

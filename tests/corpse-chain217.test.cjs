@@ -393,3 +393,93 @@ test('filière des corps : au calme, les ouvriers déblaient ×calmClear par la 
   // Le geste lui-même (Commandant, ouvrier appelé directement) garde la cadence du moteur.
   const {wall,worker}=wallWithWorker(calm(g));wall.corpseLoad=20;near(g.clearCorpsesWithWorker(worker,wall,1),C.WORKER_RULES.cleanupPerSecond);
 });
+
+// ——— K25 : incendier, affaisser, porter ———
+const H=R.heapFire,L=R.slip,Q=R.crew;
+// Mur posé au nord du dépôt, face extérieure au nord ; le Commandant se tient derrière.
+function northWall(g,load,type='concreteWall',gap=10){
+  const core=g.core(),B=core.constructor,f=T(core),b=new B(g.nextId++,type,f.x,f.y-gap,0,1);b.health=b.def.health;b.corpseLoad=load;g.world.add(b);
+  g.world.nodes=g.world.nodes.filter(n=>Math.hypot(n.x-b.x,n.y-b.y)>200);g.player.x=b.x;g.player.y=b.bottom+40;g.player.reload=0;g.refreshMetrics(true);return b;
+}
+const zombie=(g,kind,x,y)=>{const z=g.raiseRemains218(x,y);z.kind=kind;return z;};
+test('incendier un amas : décision sur place, payée en carburant ; brûle par degrés, attire, éclaire, s’éteint ; repris par la sauvegarde',()=>{
+  const g=outpost(),A=g.corpseChain217,wall=northWall(g,20),notes=watch(g);g.zombies=[];g.resources.fuel=H.fuel-1;
+  assert.match(A.burnQuote().reason,/carburant/);assert.equal(A.burnHeap().ok,false);assert.equal(wall.corpseLoad,20);
+  g.resources.fuel=50;const far=g.player.y;g.player.y=wall.bottom+H.reach+40;assert.match(A.burnQuote().reason,/Approchez/);g.player.y=far;
+  const base=g.signature;assert.ok(A.actions().some(a=>a.id==='burn-heap'&&!a.disabled));ok(A.burnHeap(),'incendie');
+  assert.equal(g.resources.fuel,50-H.fuel);near(g.signature,base+H.signature);assert.equal(A.signature(),H.signature);assert.ok(A.alight(wall.id));assert.equal(A.burnHeap().ok,false);
+  const [f]=A.fires();assert.equal(f.side,'north');assert.ok(f.bottom===wall.top&&f.top<wall.top,'le feu est au pied, dehors');
+  assert.ok(g.nightwatch.sources(false).some(l=>l.id==='heap-'+wall.id&&l.r===H.light),'lueur réelle');
+  // Un amas en feu n'est plus un travail d'ouvrier.
+  assert.notEqual(g.workerCleanupTarget(g.units.find(u=>u.kind==='worker')),wall);
+  run(g,5,.25);assert.ok(wall.corpseLoad<20&&wall.corpseLoad>10,'progressif : '+wall.corpseLoad);near(state(g).burned,20-wall.corpseLoad,'corps comptés brûlés');assert.equal(A.pending(),0);
+  const saved=JSON.parse(JSON.stringify(g.serialize())),load=wall.corpseLoad;assert.deepEqual(state(g).heapFires,[{id:wall.id,age:5}]);
+  assert.equal(g.restoreSave(saved),true);calm(g);assert.ok(A.alight(wall.id));near(g.world.buildings.get(wall.id).corpseLoad,load);
+  run(g,60,.25);assert.equal(g.world.buildings.get(wall.id).corpseLoad,0);assert.equal(A.alight(wall.id),false);assert.equal('heapFires' in state(g),false,'clé absente quand rien ne brûle');
+  g.refreshMetrics(true);assert.equal(A.signature(),0);assert.ok(notes.some(t=>/^Amas incendié au nord/.test(t))&&notes.some(t=>/^Amas consumé au nord/.test(t)));
+});
+test('incendier un amas : la palissade prend par la propagation ordinaire, le béton non ; un mur perdu emporte son feu',()=>{
+  const g=outpost(),A=g.corpseChain217,wood=northWall(g,60,'woodWall');g.zombies=[];g.resources.fuel=50;ok(A.burnHeap());
+  run(g,H.heatSeconds-1,.25);assert.equal(g.siege.snapshot().fires.length,0,'un délai pour réagir');
+  run(g,2,.25);assert.deepEqual(g.siege.snapshot().fires.map(f=>[f.id,f.origin]),[[wood.id,'spread']]);
+  g.destroyBuilding(wood);run(g,1,.25);assert.equal(A.fires().length,0);assert.equal('heapFires' in state(g),false);
+  const h=outpost();northWall(h,60);h.zombies=[];h.resources.fuel=50;ok(h.corpseChain217.burnHeap());run(h,H.maxSeconds+5,.25);
+  assert.equal(h.siege.snapshot().fires.length,0,'béton : rien ne prend');assert.equal(h.corpseChain217.fires().length,0);
+});
+test('incendier un amas : ACTION / E tenue près du mur, jamais avant la filière',()=>{
+  const g=outpost(),A=g.corpseChain217,wall=northWall(g,20);g.zombies=[];g.resources.fuel=50;
+  g.updateInteraction(.1);assert.match(g.interactionText,/incendier l’amas/);g.input.keys.add('KeyE');
+  for(let t=0;t<H.holdSeconds-.2;t+=.1)g.updateInteraction(.1);assert.equal(A.alight(wall.id),false);
+  for(let i=0;i<4;i++)g.updateInteraction(.1);assert.equal(A.alight(wall.id),true);g.input.keys.clear();
+  const early=calm(campaign());northWall(early,20);early.zombies=[];early.resources.fuel=50;early.updateInteraction(.1);assert.doesNotMatch(early.interactionText,/amas/);assert.match(early.corpseChain217.burnHeap().reason,/viendra/);
+});
+test('affaisser un amas : les balles visées au pied le font glisser, corps conservés, grimpeurs retombés ; ailleurs, rien',()=>{
+  const g=outpost(),A=g.corpseChain217,wall=northWall(g,18);g.zombies=[];g.phase='assault';
+  // Un grimpeur est sur le mur, porté par la rampe.
+  const z=zombie(g,'runner',wall.x,wall.top+6);z.id=18*1000;assert.equal(g.zombieCanClimb(z,wall),true);
+  const p=g.player,fire=(x,y)=>{g.input.touchFire=false;g.input.mouseWorldX=x;g.input.mouseWorldY=y;p.facing=Math.atan2(y-p.y,x-p.x);p.shootCooldown=0;p.reload=0;p.magazine[p.weapon]=20;g.shootPlayer();for(let i=0;i<40&&g.projectiles.length;i++)g.updateProjectiles(.02);};
+  g.zombies=[];g.rebuildBuckets();for(let i=0;i<20;i++)fire(wall.x,wall.top-200);assert.equal(wall.corpseLoad,18,'un tir qui passe au-dessus ne touche pas l’amas');
+  g.zombies=[z];let shots=0;while(wall.corpseLoad===18&&shots<60){z.x=wall.x;z.y=wall.top+6;g.buckets.clear();fire(wall.x,wall.top-16);shots++;}
+  assert.ok(shots>1&&shots<60,'il faut plusieurs balles : '+shots);near(wall.corpseLoad,18-L.bodies);near(A.pending(),L.bodies,'les corps glissés restent à traiter');
+  assert.equal(g.zombieCanClimb(z,wall),false);assert.ok(z.y<wall.top,'il retombe dehors');assert.ok(z.stagger>0);assert.equal(z.dead,false);
+  // Souffle : tous les amas atteints, sans jamais descendre sous zéro.
+  const before=wall.corpseLoad;A.struck(wall.x,wall.top-10,L.damage/L.blast*2,100);assert.ok(wall.corpseLoad<before);A.struck(wall.x,wall.top-10,1e6,100);assert.equal(wall.corpseLoad,0);near(A.pending(),18);
+  assert.equal(A.struck(NaN,0,500),0);assert.equal(A.struck(wall.x,wall.top-10,500),0,'sans amas, rien');
+});
+const bearing=(g,seconds,dt=.05)=>{for(let t=0;t<seconds;t+=dt){g.elapsed+=dt;g.updateUnits(dt);g.corpseChain217.tick(dt);}};
+test('porteurs : ouvrier affecté, trajet réel, dépouille puis amas ; rien ne se perd, personne dehors pendant l’assaut',()=>{
+  const g=outpost(),A=g.corpseChain217,core=g.core(),wall=northWall(g,20,'concreteWall',7);g.zombies=[];g.corpses=[];
+  const u=g.units.find(u=>u.kind==='worker');g.units=[u];u.x=core.x;u.y=T(core).y*TILE-20;u.carry=0;
+  g.unitRemains218.lay({kind:'worker',x:core.x-60,y:T(core).y*TILE-60});
+  ok(A.assignBearer(),'affectation');assert.equal(A.isAssigned(u.id),true);assert.match(A.assignQuote().reason,/libre/);assert.equal(g.siege.assign().ok,false,'pas deux affectations');
+  // Pendant l'assaut : il attend, la dépouille et l'amas restent.
+  g.phase='assault';bearing(g,20);assert.equal(g.unitRemains218.count(),1);assert.equal(wall.corpseLoad,20);assert.match(A.crew()[0].text,/attend/);
+  g.phase='calm';for(let i=0;i<40&&g.unitRemains218.count();i++)bearing(g,1);
+  assert.equal(g.unitRemains218.count(),0);near(A.pending()+A.crew()[0].load,1,'levé ou livré, jamais perdu');
+  for(let i=0;i<40&&A.pending()<1;i++)bearing(g,1);near(A.pending(),1,'dépouille livrée');assert.equal(state(g).crew[0].id,u.id);
+  // Amas : une charge à la fois, conservée à tout instant.
+  let far=0;for(let i=0;i<90&&A.pending()<1+Q.carry-1e-6;i++){bearing(g,1);assert.ok(Math.abs(wall.corpseLoad+A.crew()[0].load+A.pending()-21)<1e-6,'conservation');far=Math.max(far,Math.hypot(u.x-core.x,u.y-core.y));}
+  assert.ok(A.pending()>=1+Q.carry-1e-6,'livré : '+A.pending()+' · '+A.crew()[0].text);assert.ok(far>120,'il est allé au mur');
+  // Sauvegarde en route, puis mort : sa charge reste à traiter.
+  while(!(A.crew()[0].load>1))bearing(g,1);const saved=JSON.parse(JSON.stringify(g.serialize())),load=A.crew()[0].load,pending=A.pending();
+  assert.equal(g.restoreSave(saved),true);calm(g);near(A.crew()[0].load,load);const again=g.units.find(v=>v.id===u.id);g.damageUnit(again,1e6);A.tick(.01);
+  assert.equal(A.crew().length,0);near(A.pending(),pending+load);assert.equal('crew' in state(g),false);
+});
+test('porteurs : vers la fosse ouverte ou le bûcher allumé ; un infecté proche les fait fuir ; relève',()=>{
+  const g=outpost(),A=g.corpseChain217,core=g.core();g.zombies=[];const u=g.units.find(u=>u.kind==='worker');g.units=[u];
+  withState(g,{pitOpen:true,crew:[{id:u.id,load:3}]});const v=g.units.find(x=>x.id===u.id);v.x=core.x;v.y=T(core).y*TILE-30;g.zombies=[];
+  bearing(g,.1);assert.match(A.crew()[0].text,/fosse/);for(let i=0;i<30&&A.crew()[0].load;i++)bearing(g,1);assert.equal(A.crew()[0].load,0);
+  const pit=A.marks().find(m=>m.id==='pit');assert.ok(Math.hypot(v.x-pit.x,v.y-pit.y)<=Q.drop+1,'livré à la fosse même');
+  zombie(g,'walker',v.x+60,v.y);g.rebuildBuckets();bearing(g,.1);assert.equal(v.state,'flee');g.zombies=[];g.rebuildBuckets();
+  ok(A.releaseBearer());assert.equal(A.isAssigned(u.id),false);assert.equal(A.releaseBearer().ok,false);
+});
+test('K25 : clés facultatives validées strictement ; ancienne campagne inactive, aucune règle nouvelle',()=>{
+  const good={...fresh(),heapFires:[{id:4,age:3}],crew:[{id:9,load:2}]};assert.deepEqual(K.validate(good),good);assert.notEqual(K.validate(good).crew[0],good.crew[0]);
+  for(const bad of [{heapFires:[]},{heapFires:{}},{heapFires:[{id:4,age:H.maxSeconds+1}]},{heapFires:[{id:4,age:1},{id:4,age:2}]},{heapFires:[{id:0,age:1}]},{heapFires:[null]},{heapFires:[{id:4,age:1,x:1}]},
+    {crew:[]},{crew:[{id:9}]},{crew:[{id:9,load:Q.carry+1}]},{crew:[{id:1.5,load:0}]},{crew:Array.from({length:Q.max+1},(_,i)=>({id:i+1,load:0}))}])assert.throws(()=>K.validate({...fresh(),...bad}),/Filière des corps 217 invalide/,JSON.stringify(bad));
+  assert.throws(()=>K.validate({...none(),crew:[{id:9,load:0}]}));
+  const g=outpost(),data=JSON.parse(JSON.stringify(g.serialize()));delete data.expansions127.modules.corpseChain217;assert.equal(g.restoreSave(data),true);calm(g);
+  const A=g.corpseChain217,wall=northWall(g,30);g.zombies=[];g.resources.fuel=99;const before=JSON.stringify(state(g));
+  assert.equal(A.burnHeap().ok,false);assert.equal(A.struck(wall.x,wall.top-10,1e5),0);assert.equal(A.assignBearer().ok,false);assert.equal(A.updateAssignedUnit(g.units[0],.1),false);
+  g.updateInteraction(.1);assert.doesNotMatch(g.interactionText,/amas/);assert.equal(wall.corpseLoad,30);assert.equal(JSON.stringify(state(g)),before);assert.equal(A.signature(),0);
+});
