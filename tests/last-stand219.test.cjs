@@ -92,7 +92,7 @@ for(const [name,empty,why] of [['défenseurs',g=>{for(const u of g.units)if(u.ki
   });
 
 test('dernier carré 219 : une cité sans défenseur ne tient pas, même en absence',()=>{
-  const {g}=city({soldiers:0});leave(g);const n=ends(g);crush(g);step(g);assert.equal(g.gameOver,true);assert.equal(n(),1);
+  const {g}=city({soldiers:0});leave(g);const n=ends(g);crush(g);assert.equal(g.gameOver,true,'dans l’image même');step(g);assert.equal(n(),1);
 });
 
 test('dernier carré 219 : sauvegarde et reprise à l’identique, avant et après le repli',()=>{
@@ -124,6 +124,7 @@ test('dernier carré 219 : radio et encart, silence hors de portée',()=>{
   g.cityRadio217.tick();crush(g);step(g);g.elapsed+=1;g.cityRadio217.tick();
   assert.match(g.lastStand219.radioFact().text,/Les survivants tiennent l’enceinte intérieure : 4 défenseurs/);assert.equal(g.lastStand219.radioFact().level,1);
   g.updateUI();const panel=doc.getElementById('lastStandPanel219')||g.ui.hud.children.find(n=>n.id==='lastStandPanel219');assert.ok(panel);assert.equal(panel.classList.contains('hidden'),false);
+  g.departure130.beforeExit();assert.equal(g.departure130.status().visible,true);const notice=doc.getElementById('departureWarning130')||g.ui.hud.children.find(n=>n.id==='departureWarning130');assert.equal(notice.classList.contains('hidden'),true,'le préavis se tait');
   const text=panel.children.map(n=>n.textContent).join(' ');assert.match(text,/4 défenseurs/);assert.doesNotMatch(text,/\d+:\d\d|seconde|minute/,'aucun compte à rebours');
   reach=false;g.updateUI();assert.equal(panel.classList.contains('hidden'),true);
   g.resources.ammo=R.low.ammo-1;assert.equal(g.lastStand219.radioFact().level,2);

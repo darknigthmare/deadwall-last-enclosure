@@ -66,9 +66,10 @@
   }
   const lack=()=>!defenders(g).length?'defenders':g.resources.ammo<1?'ammo':g.resources.food<=.01?'food':null;
   // Appelé par le moteur (destroyBuilding) quand le centre va tomber : vrai si les survivants tiennent encore.
+  // Sans défenseur, munition ou vivre, il n'y a pas de réduit : la défaite est immédiate, dans l'image même.
   // Les conséquences attendent la fin du pas ; `settled` les garde dues si une sauvegarde passe entre les deux.
   function fall(core){
-   if(ending||!playing()||!state.stand&&!away())return false;
+   if(ending||!playing()||!state.stand&&(!away()||lack()))return false;
    core.health=1;state.stand||={wave:wave(),settled:false};return true;
   }
   // Coup porté au centre pendant le dernier carré : une part atteint le défenseur le plus valide.
