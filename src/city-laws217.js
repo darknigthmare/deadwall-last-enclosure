@@ -54,6 +54,8 @@
   const inForce=id=>open()&&state[id].on,sieged=()=>g.phase==='warning'||g.phase==='assault';
   const waterFollowed=()=>Boolean(g.cityWater215?.active?.());
   const waterFactor=()=>inForce('waterRation')&&waterFollowed()?R.waterRation.waterFactor:1;
+  // Le plafond compte ensemble les lois des deux modules (src/city-laws219.js).
+  const total=()=>engaged(state)+(g.cityLaws219?.engaged?.()||0);
   const price=id=>id==='waterRation'&&g.cityWater219?.rationPrice?.()||TERMS[id].price;
   function atDepot(){
    const core=g.core(),p=g.frontier?.position?.();
@@ -69,7 +71,7 @@
    if(sieged())return{ok:false,reason:'Aucune loi ne change de l’alerte à la fin de l’assaut.'};
    if(!law.on){
     const limit=cap(age());
-    if(engaged(state)>=limit)return{ok:false,reason:'À cet âge, la cité ne tient que '+limit+' loi'+(limit>1?'s':'')+' à la fois. Abrogez-en une d’abord.'};
+    if(total()>=limit)return{ok:false,reason:'À cet âge, la cité ne tient que '+limit+' loi'+(limit>1?'s':'')+' à la fois. Abrogez-en une d’abord.'};
     if(id==='waterRation'&&!waterFollowed())return{ok:false,reason:'Cette campagne ne suit pas l’eau de cité : rien à rationner.'};
    }
    if(!atDepot())return{ok:false,reason:DEPOT};
@@ -128,7 +130,7 @@
   function overview(){
    if(!active())return{summary:'Cette campagne ne suit pas les lois de cité. Elle peut les activer une fois, au dépôt.',rows:[{label:'Lois de cité',value:'Non suivies'}]};
    if(!open())return{summary:'La cité est encore assez petite pour se gouverner sans lois. Les lois viendront à l’âge '+START+'.',rows:[{label:'Lois de cité',value:'Aucune avant l’âge '+START}]};
-   const limit=cap(age()),count=engaged(state),people=g.population||0;
+   const limit=cap(age()),count=total(),people=g.population||0;
    const rows=[{label:'Lois engagées',value:count+' / '+limit+' à cet âge'},
     {label:'Changement',value:'Au dépôt ; effet après '+C.formatTime(R.delaySeconds)+', jamais de l’alerte à la fin de l’assaut.'}];
    for(const id of IDS){
@@ -161,7 +163,7 @@
   g.clearCorpsesWithWorker=function(unit,wall,dt,...rest){
    return clear.call(this,unit,wall,state.dutyLeft>0&&unit&&unit!==this.player&&unit.kind==='worker'?dt*R.clearingDuty.speed:dt,...rest);
   };
-  const api=Object.freeze({active,open,inForce,waterFactor,cap:()=>cap(age()),engaged:()=>engaged(state),duty:()=>state.dutyLeft,quote,change,tick,overview,actions,activationQuote,activate,snapshot:()=>validate(state)});g.cityLaws217=api;
+  const api=Object.freeze({active,open,inForce,waterFactor,cap:()=>cap(age()),engaged:()=>engaged(state),duty:()=>state.dutyLeft,atDepot,quote,change,tick,overview,actions,activationQuote,activate,snapshot:()=>validate(state)});g.cityLaws217=api;
   g.expansions.register({id:'cityLaws217',title:'Lois de la cité',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);},reset:()=>{state={...initial(),active:true};}});
   return api;
  }

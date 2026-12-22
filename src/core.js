@@ -3982,6 +3982,30 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    kinds:Object.freeze({water:Object.freeze(['piece','plan']),hospital:Object.freeze(['recruit','plan']),barracks:Object.freeze(['recruit','plan']),
     fuel:Object.freeze(['machine','piece']),silo:Object.freeze(['plan','machine']),station:Object.freeze(['machine','piece']),dam:Object.freeze(['piece','machine']),
     transmitter:Object.freeze(['plan','recruit']),power:Object.freeze(['machine','piece'])})});
+  // Lois de cité, suite (docs/GAME_BIBLE.md §8.5, src/city-laws219.js), nouvelles campagnes seulement. Âge, plafond et délai
+  // restent ceux de `CityLaws217Rules`. Valeurs non éprouvées en partie réelle.
+  // conscription : tir d'un ouvrier armé (portée, dégâts, cadence, une munition par coup), au-dessous d'un fusilier.
+  // arrivals : part des réfugiés qui arrivent mordus, leur santé, et le délai au bout duquel la blessure les emporte si les
+  // soins ne les ont pas remis d'ici là (aucune contagion : §2.4). quarantine : durée d'isolement, lits laissés vides par
+  // isolé. closedGates : réfugiés refoulés à chaque venue (bornes) ; chacun devient UN marcheur de la horde suivante.
+  // expulsion : moral perdu par expulsé ; `refusal` : chance qu'un secouriste refuse, soins arrêtés `refusalSeconds`.
+  // justice : un barrage prévenu tous les `every`, `executed` exécutés à chaque fois, qui rejoignent la horde suivante ;
+  // `objectors` : ordre dans lequel un compagnon de l'équipe s'y oppose. deathWatch : veilleurs par corps et durée.
+  C.CityLaws219Rules=Object.freeze({version:1,
+   conscription:Object.freeze({range:240,damage:14,cooldown:.6}),
+   arrivals:Object.freeze({bittenShare:.5,health:.5,seconds:90}),
+   quarantine:Object.freeze({seconds:120,emptyBeds:1}),
+   closedGates:Object.freeze({min:2,max:5}),
+   expulsion:Object.freeze({morale:6,refusal:.5,refusalSeconds:120}),
+   justice:Object.freeze({every:2,executed:3,objectors:Object.freeze(['samir','lea','ines','malik'])}),
+   deathWatch:Object.freeze({watchers:2,seconds:90}),
+   // Visages : un acte bref, une fois par promulgation. Textes PROVISOIRES ; {nom} est une figure de la cité ou un compagnon.
+   faces:Object.freeze({provisoire:true,
+    conscription:'{nom} range ses outils et prend un fusil au râtelier.',
+    closedGates:'{nom} pose une gamelle devant la porte fermée, puis rentre.',
+    expulsion:'{nom} raccompagne les expulsés jusqu’à la porte et ne reprend pas son poste.',
+    justice:'{nom} rend son brassard : aucune sortie tant que la loi dure.',
+    deathWatch:'{nom} pose une lampe près du corps et s’assoit.'})});
   // Lieux singuliers (GAME_BIBLE §7.13, rang « singulier »), nouvelles campagnes seulement. `min` à `max` lieux DÉJÀ générés
   // par région, choisis par hachage : à `homeClearance` mètres au moins de D-17, espacés de `spacing`, emprise d'au moins
   // `minArea` m², jamais un lieu remarquable. Vu de loin à `sight`, repéré en sortie à `spot`, décision prise sur place à

@@ -1767,6 +1767,8 @@
         if(this.territories?.updateAssignedUnit(u,dt))continue;
         if(this.earthworks217?.updateAssignedUnit(u,dt))continue;
         if(this.groundworks219?.updateAssignedUnit(u,dt))continue;
+        // Lois de cité (src/city-laws219.js) : isolés, veilleurs, secouristes qui refusent, ouvriers armés.
+        if(this.cityLaws219?.steer(u,dt))continue;
         const danger=this.nearestZombie(u.x,u.y,C.SURVIVORS[u.kind]?.specialist?C.NPC_RULES.dangerRange:105);
         if(u.kind==='worker'){
           if(danger){u.state='flee';this.moveUnitToward(u,core,dt,u.speed*1.25);continue;}
@@ -2002,7 +2004,7 @@
         while((this.spawnQueue.length||spawnCount(this.pendingSpawns))&&this.spawnTimer<=0&&this.zombies.length<PERFORMANCE_LIMITS.zombies){this.refillSpawnQueue();this.spawnZombie(this.spawnQueue.pop());this.spawnTimer+=this.world.terrain217?this.spawnGap217():this.wavePlan?.spawnInterval||.3;}
         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
         if(!this.spawnQueue.length&&!spawnCount(this.pendingSpawns)&&!this.zombies.some(z=>!z.dead)&&!this.vertical175?.hasActiveSiege()){this.phase='aftermath';this.phaseTime=8;this.stats.wavesSurvived++;this.research.insight=Math.min(C.RESEARCH_INSIGHT_MAX,this.research.insight+1+(this.wave%5===0?1:0));this.notify(`Vague ${this.wave} repoussée. Sécurisation du périmètre.`,'good');this.save(false);}
-      }else if(this.phase==='aftermath'&&this.phaseTime<=0){const completed=this.wave;this.wave++;this.phase='calm';this.phaseTime=Math.max(38,84-this.wave*1.15)*this.difficulty.calmTime;add(this.resources,{food:10+completed*1.5,ammo:12+completed*2,scrap:5+completed},this.storage);if(completed%2===0&&this.population<this.housing){const core=this.core();this.units.push(new Unit(this.nextId++,'worker',core.x+this.random.range(-40,40),core.y+this.random.range(-40,40)));this.notify('Des survivants ont rejoint la cité.','good');}if(!this.weather193?.active()&&this.random.chance(.35))this.weatherTarget=this.random.range(.3,1);this.refreshMetrics(true);}
+      }else if(this.phase==='aftermath'&&this.phaseTime<=0){const completed=this.wave;this.wave++;this.phase='calm';this.phaseTime=Math.max(38,84-this.wave*1.15)*this.difficulty.calmTime;add(this.resources,{food:10+completed*1.5,ammo:12+completed*2,scrap:5+completed},this.storage);if(completed%2===0&&!this.cityLaws219?.refuse()&&this.population<this.housing){const core=this.core();this.units.push(new Unit(this.nextId++,'worker',core.x+this.random.range(-40,40),core.y+this.random.range(-40,40)));this.cityLaws219?.arrive(this.units[this.units.length-1],true);this.notify('Des survivants ont rejoint la cité.','good');}if(!this.weather193?.active()&&this.random.chance(.35))this.weatherTarget=this.random.range(.3,1);this.refreshMetrics(true);}
     }
 
     prepareWave() {
@@ -2394,7 +2396,7 @@
       for(const b of this.world.buildings.values()){
         const activity=this.productionActivity159||(this.productionActivity159=new WeakMap());
         activity.delete(b);
-        if(b.dead||!b.completed||(b.gridOffline&&!this.powerGrid?.hasProduction(b.id))||b.territoryOffline||b.siegeOffline||b.dayOffline||!b.def.production)continue;
+        if(b.dead||!b.completed||(b.gridOffline&&!this.powerGrid?.hasProduction(b.id))||b.territoryOffline||b.siegeOffline||b.dayOffline||!b.def.production||this.cityLaws219?.halted())continue;
         const crisisFactor=b.def.powerUse&&this.activeCrisis?.id==='blackout'&&this.activeCrisis.status==='resolved'&&this.activeCrisis.choice==='B'?.5:1;
         const powerFactor=b.def.powerUse?(b.powered?1:b.powerShare*(this.hasResearch('grid')?.7:.35)):1;
         if(powerFactor<=.05&&!this.powerGrid?.hasProduction(b.id))continue;
@@ -4136,9 +4138,10 @@
       secure:Boolean(point&&secure(point)&&secure(g.player)),tier:g.tier.id,has:type=>g.world.has(type),population:1+g.units.filter(live).length,housing:g.housing,
       resources:g.resources,point:p};
   }
-  function status(id){ensure();return D.enlistStatus(engine.state,id,context(id));}
+  const shut=()=>g.cityLaws219?.closed()?{ok:false,reason:g.cityLaws219.CLOSED}:null;
+  function status(id){ensure();return shut()||D.enlistStatus(engine.state,id,context(id));}
   function enlist(id){
-    reconcile();const ctx=context(id),check=D.enlistStatus(engine.state,id,ctx);if(!check.ok)return{...check,reason:tell(check.reason)};
+    reconcile();const ctx=context(id),check=shut()||D.enlistStatus(engine.state,id,ctx);if(!check.ok)return{...check,reason:tell(check.reason)};
     if(enlisting)return{ok:false,reason:'Prise en charge déjà engagée.'};
     if(typeof g.createProtectedSurvivor!=='function')return{ok:false,reason:tell('Fabrique de survivants absente : installation incomplète.')};
     const beforeResources={...g.resources},ids=new Set(g.units.map(u=>u.id)),nextId=g.nextId,beforeState=engine.snapshot();enlisting=true;
@@ -4162,7 +4165,7 @@
     if((!live(g.player)||g.workerOrder==='retreat')&&call.status!=='return'){call.status='return';u.navigation=null;}
     const threat=g.nearestZombie(u.x,u.y,90);if(threat&&g.hostileLineClear(threat,u)&&call.status!=='return'){call.status='return';u.navigation=null;}
     if(secure(home)&&g.workerCanWorkAt(u,home,R.homeRange)){
-      engine.finish(call.id,true,g.elapsed);u.state='idle';u.think=0;u.targetNode=-1;u.targetBuilding=-1;u.targetUnit=-1;u.navigation=null;
+      engine.finish(call.id,true,g.elapsed);u.state='idle';u.think=0;u.targetNode=-1;u.targetBuilding=-1;u.targetUnit=-1;u.navigation=null;g.cityLaws219?.arrive(u);
       tell(D.BY_ID[call.id].arrival,'good');return true;
     }
     if(call.status==='hold'){u.state='idle';return true;}

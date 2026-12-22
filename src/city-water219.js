@@ -45,7 +45,7 @@
    if(!season)return{source:1,need:1};
    try{const f=season()||{};return{source:clampFactor(f.source),need:clampFactor(f.need)};}catch(error){return{source:1,need:1};}
   }
-  const working=b=>live(b)&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!(b.gridOffline&&!g.powerGrid?.hasProduction?.(b.id));
+  const working=b=>live(b)&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!(b.def.production&&g.cityLaws219?.halted?.())&&!(b.gridOffline&&!g.powerGrid?.hasProduction?.(b.id));
   const buildings=()=>g.world?.buildings?[...g.world.buildings.values()]:[];
   const isCrop=b=>b?.def?.production?.food>0;
   // Une culture ne compte que si elle produit réellement : mêmes conditions que le pas d'économie (src/game.js,

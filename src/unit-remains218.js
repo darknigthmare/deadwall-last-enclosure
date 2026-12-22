@@ -35,10 +35,10 @@
   if(!Number.isInteger(raw.serial)||raw.serial<1||raw.serial>MAX_SERIAL||!Array.isArray(raw.remains)||raw.remains.length>R.maxRemains||!count(raw.laid)||!count(raw.risen)||!count(raw.carried)||!count(raw.collected))bad();
   let last=0;const remains=[];
   for(const r of raw.remains){
-   if(!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).length!==ITEM.length||Object.keys(r).some(k=>!ITEM.includes(k)))bad();
+   if(!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).length!==ITEM.length+(r.settled===true?1:0)||Object.keys(r).some(k=>!ITEM.includes(k)&&k!=='settled'))bad();
    // Numéros croissants et déjà attribués ; un corps plus vieux que le délai le plus long a déjà été ramassé.
    if(!Number.isInteger(r.id)||r.id<=last||r.id>=raw.serial||!span(r.x,MAX_XY)||!span(r.y,MAX_XY)||typeof r.kind!=='string'||!Object.hasOwn(C.SURVIVORS,r.kind)||!span(r.age,R.maxSeconds))bad();
-   last=r.id;remains.push({id:r.id,x:r.x,y:r.y,kind:r.kind,age:r.age});
+   last=r.id;remains.push({id:r.id,x:r.x,y:r.y,kind:r.kind,age:r.age,...(r.settled?{settled:true}:{})});
   }
   if(raw.laid<remains.length||raw.risen+raw.carried+raw.collected+remains.length>raw.laid||raw.laid>raw.serial-1)bad();
   if(!raw.active&&(raw.serial!==1||raw.laid!==0))bad();
@@ -96,7 +96,7 @@
    if(!active()||!(dt>0)||!Number.isFinite(dt)||g.state!=='playing'||g.gameOver||!state.remains.length)return 0;
    let changed=0;const kept=[];
    for(const r of state.remains){
-    const f=fate(seed(),r.id),next=Math.min(R.maxSeconds,r.age+dt);
+    const sort=fate(seed(),r.id),f={rises:sort.rises&&!r.settled,at:sort.at},next=Math.min(R.maxSeconds,r.age+dt);
     if(f.rises&&r.age<f.at&&next>=f.at){
      // Plafond d'infectés atteint : le corps attend, la question reste entière.
      if(rise(r)){changed++;if(carrying===r.id){carrying=null;progress=0;}continue;}
@@ -108,6 +108,14 @@
     kept.push(r);
    }
    state.remains=kept;return changed;
+  }
+  // Corps réglé (lois de cité, src/city-laws219.js) : veillé, il reste là et ne se relèvera pas ; expulsé (`gone`), il
+  // quitte les murs aussitôt.
+  function settle(id,gone=false){
+   const i=state.remains.findIndex(r=>r.id===id);if(i<0)return false;
+   if(gone){state.remains.splice(i,1);state.collected=Math.min(MAX_COUNT,state.collected+1);if(carrying===id){carrying=null;progress=0;}}
+   else state.remains[i].settled=true;
+   return true;
   }
   // Corps le plus proche à portée du Commandant, présent et à pied dans la cité.
   function nearby(){
@@ -139,7 +147,7 @@
    const list=state.remains,oldest=list.reduce((m,r)=>Math.max(m,r.age),0);
    return{summary:list.length?plural(list.length,'dépouille attend','dépouilles attendent')+' dans la cité. Une partie des morts se relève : emportez-les ou gardez-les à vue.':'Aucune dépouille dans la cité. Toute unité qui meurt ici laisse un corps, et une partie des morts se relève.',rows:[
     {label:'Règle',value:'Une unité qui meurt au sol dans la cité, quelle qu’en soit la cause, laisse une dépouille. '+percent+' des corps se relèvent, '+window+' après la mort, là où ils sont tombés.'},
-    {label:'Dépouilles dans la cité',value:list.length?list.map(r=>title(r.kind)+' '+place(r)+', depuis '+C.formatTime(r.age)).join(' · '):'Aucune.'},
+    {label:'Dépouilles dans la cité',value:list.length?list.map(r=>title(r.kind)+' '+place(r)+', depuis '+C.formatTime(r.age)+(r.settled?', veillé':'')).join(' · '):'Aucune.'},
     {label:'Échéance',value:list.length?'La plus ancienne a '+C.formatTime(oldest)+'. Passé '+R.maxSeconds+' s, un corps ne se relèvera plus : la cité le ramasse.':'Sans objet.'},
     {label:'Que faire',value:'Tenez-vous à côté et maintenez ACTION / E pendant '+R.carrySeconds+' s pour emporter le corps, ou postez une arme à portée. Un corps relevé est un infecté ordinaire, déjà à l’intérieur.'},
     {label:'Destination',value:g.corpseChain217?.open?.()?'Un corps emporté ou ramassé rejoint les corps à brûler ou à ensevelir.':'Avant la filière des corps, un corps emporté est sorti des murs.'},
@@ -170,7 +178,7 @@
   };
   const forget=()=>{progress=0;carrying=null;noticed=-Infinity;};
   const api=Object.freeze({active,remains:()=>state.remains.map(r=>({...r})),count:()=>state.remains.length,nearby:()=>{const r=nearby();return r?{...r}:null;},
-   fate:id=>fate(seed(),id),place,lay,tick,carry,interact,overview,actions:()=>[],snapshot:()=>validate(state)});g.unitRemains218=api;
+   fate:id=>fate(seed(),id),place,lay,settle,tick,carry,interact,overview,actions:()=>[],snapshot:()=>validate(state)});g.unitRemains218=api;
   g.expansions.register({id:'unitRemains218',title:'Dépouilles',overview,actions:api.actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;
