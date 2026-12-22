@@ -766,3 +766,7 @@ Rampe vivante mesurée en simulation, enceinte complète sans défenseur, 150 s 
 - Rappel sur route gardée : × 1,2.
 - Bruit à pleine vitesse (m) : vélo 5, skate 6, compacte 30, break 36 (inchangé), moto 42, buggy 44, fourgon 46, bus 56, camion 62. Il en reste 30 % à l'arrêt. Allure réduite : vitesse × 0,5.
 - Réserve : valeurs non éprouvées en partie longue.
+
+**Siège visible** (`SiegeView219Rules`, présentation seule)
+
+Relevé du siège toutes les 0,25 s ; chute 0,62 s, redressement 0,4 s ; brèche lue à 104 px, flux plein à 26 infectés ; FPS 1 300 boîtes (420 en qualité basse), portée 90 m ; image d'invité : 12 feux, 48 rampes, 12 brèches, 48 combattants, 12 visées et 12 tirs, 24 corps. Aucun effet sur dégâts, stocks ou hordes. Coût GPU réel non mesuré.

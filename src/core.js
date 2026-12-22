@@ -4504,7 +4504,7 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Brèche ouverte. `reach` : distance (px) où un infecté compte comme entrant ; `full` : nombre qui donne le flux plein.
   breach:{reach:104,full:26,dust:14,dustLow:6,grit:18,gritLow:7,rubble:7,lean:.3,max:12},
   // Vue de citadelle, distances en mètres. `boxes` : plafond par image, partagé du plus proche au plus lointain.
-  fps:{boxes:1300,boxesLow:420,share:.45,range:90,near:28,mid:52,walls:18,wallsLow:6,heaps:40,heapsLow:14,bodies:11,crest:3,flames:9,remains:24,remainsLow:8,glow:1.1},
+  fps:{boxes:1300,boxesLow:420,share:.45,range:90,near:28,mid:52,walls:18,wallsLow:6,heaps:40,heapsLow:14,bodies:11,crest:3,flames:9,remains:24,remainsLow:8,glow:.3},
   // Image de l'invité : amas en feu, part vivante des amas, brèches ouvertes ; en région, combattants, tirs et corps.
   frame:{maxFires:12,maxRamps:48,maxBreaches:12,maxFighters:48,maxLines:12,maxFallen:24}
  });

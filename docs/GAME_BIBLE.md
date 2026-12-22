@@ -3023,7 +3023,9 @@ logiciel.
 
 **Amas et corps [LIVRÉ]** (`corpse-chain217.js`, `horde-mass219.js`). Un amas se brûle sur place contre du carburant : il éclaire, fume, attire et menace ce qui est inflammable à côté. Des tirs visés à son pied, ou une explosion, le font glisser : la rampe baisse, les grimpeurs retombent, les corps restent à traiter. Au sol comme à la citadelle, l'amas monte aussi par les vivants arrêtés contre le mur, masses comprises. Des porteurs affectés emportent dépouilles et corps d'amas vers la fosse, le bûcher, la nécropole ou le dépôt ; ils ne vont chercher aucun corps pendant l'alerte ni l'assaut. La minicarte signale les amas imminents, franchis ou en feu.
 
-Reste à faire : animer le franchissement.
+**Ce que l'on voit du siège [LIVRÉ]** (`src/siege-view219.js`). Un infecté qui franchit un mur le fait sous les yeux du joueur : il monte l'amas, passe la crête, bascule et retombe. Une brèche montre la presse réelle : sans entrant, pas de poussière. La vue de citadelle montre les mêmes amas, feux, fissures et dépouilles que la vue 2,5D. L'invité voit le siège de l'hôte et, chef de sortie, l'affrontement de région, sans rien y décider. Ces images lisent la simulation et ne la modifient jamais.
+
+Restent à faire : poussière et fumée en vue FPS ; grimpeurs des murs de citadelle chez l'invité ; l'engouffrement encore visible après une reprise de sauvegarde.
 
 #### Les murs colossaux
 
@@ -3097,9 +3099,9 @@ le nombre d'ouvrages emportés.
 - **Abomination en approche** : géant qui vise un ouvrage du pan ou se tient à moins de 13 m, Comble-fossé, Traîne-épave ou Meneuse dérangée à cette distance.
 - Carte « SIGNES DE BRÈCHE » dans le dossier de situation ; chaque signe est annoncé une fois par pan, jamais au chargement. Une campagne d'avant la règle des pans n'a aucun signe.
 
-Réserves : non joué. Les fissures sont peu lisibles sous un amas dessiné, et la vue FPS ne les montre pas. Le seuil de 8 est arbitraire.
+Réserves : non joué. Les fissures sont peu lisibles sous un amas dessiné. Le seuil de 8 est arbitraire.
 
-Restent à faire : fissures en vue FPS ; l'engouffrement montré ; la décision tenir, évacuer ou sacrifier avec les districts ; une seule brèche nommée par rupture dans l'état des secteurs.
+Restent à faire : la décision tenir, évacuer ou sacrifier avec les districts ; une seule brèche nommée par rupture dans l'état des secteurs.
 
 ### 8.7 La filière des corps **[DÉCISION]**
 
@@ -3204,8 +3206,7 @@ murs, chaleur, rôle propre de la Nécropole dans la filière.
   test `tests/unit-remains218.test.cjs`.
 
 Restent à faire : corps des unités
-tuées en hauteur ; corps en région et aux avant-postes ;
-vue à la première personne. Ces valeurs n'ont été éprouvées par aucune
+tuées en hauteur ; corps en région et aux avant-postes. Ces valeurs n'ont été éprouvées par aucune
 campagne humaine.
 
 ### 8.8 Ce que la fin de jeu ne doit pas devenir
