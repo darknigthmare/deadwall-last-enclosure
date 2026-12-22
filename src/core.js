@@ -3924,6 +3924,19 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   C.CompanionWounds219Rules=Object.freeze({version:1,marks:3,woundAssaults:1,careAssaults:3,careBuildings:Object.freeze(['clinic','hospital','regionalHospital']),
    endurance:100,contact:2,harmPerEnemy:2.5,maxEnemies:4,recovery:1,
    remainsKind:Object.freeze({lea:'soldier',samir:'medic',ines:'engineer',malik:'soldier'})});
+  // Districts commandés (GAME_BIBLE §8.2 et §2.7, src/district-command219.js), nouvelles campagnes seulement.
+  // `slots` : districts commandables, de l'enceinte intérieure vers l'extérieur ; `signature` : points ajoutés par district
+  // commandé ; `reserve` : `lot` déplacé à la fois, `cap` par matériau et par district, recomplétée au calme toutes les
+  // `seconds` tant que le dépôt garde `keep` ; `stationTiles` : distance (cases) d'une garnison à sa porte, au plus ;
+  // `choice.marks` : marques à partir desquelles un compagnon propose de veiller un secteur ; `reach` : portée du dépôt (px).
+  // `replies` : textes provisoires, à remplacer par l'auteur.
+  C.DistrictCommand219Rules=Object.freeze({version:1,startAge:5,slots:8,signature:30,reach:100,stationTiles:5,
+   reserve:Object.freeze({lot:50,cap:300,keep:100,seconds:20}),choice:Object.freeze({marks:2}),
+   replies:Object.freeze({provisoire:true,
+    lea:Object.freeze({entrust:'D’ici, je les verrai venir. Et je saurai qui rentre.',keep:'Alors je reste devant vous. Ne me demandez pas de ralentir.'}),
+    samir:Object.freeze({entrust:'Laissez-moi une lampe et des draps propres. Je ferai le reste.',keep:'Bien. Mais vous marcherez à mon pas.'}),
+    ines:Object.freeze({entrust:'Ce mur, je connais ses faiblesses. Il connaît les miennes.',keep:'Je prends mes outils. Le mur attendra.'}),
+    malik:Object.freeze({entrust:'Un ordre clair, une ligne à tenir. Cela me suffit.',keep:'Entendu. Je couvre, vous décidez.'})})});
   // Rôles des trois géants (GAME_BIBLE §3.5, src/giant-roles219.js), nouvelles campagnes seulement. Ni points de vie ni
   // dégâts ne changent : seul le choix de la cible et le poids des corps tombés près d'une Porte-charniers arrêtée.
   // `breaker.reach` (pixels) : distance au-delà de laquelle une porte ou un pan fissuré n'attire plus la Porte-faille ;

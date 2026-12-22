@@ -288,7 +288,7 @@
    const begun=IDS.filter(id=>state.works[id].wave!==null),live=IDS.filter(done),extra=signature(state);
    const head=live.length===IDS.length?'Tous achevés':live.length?live.length+' achevé'+(live.length>1?'s':'')+' sur '+IDS.length:begun.length?'En chantier':'Aucun chantier lancé';
    const works={};for(const id of IDS){const w=state.works[id];works[id]=w.steps>=total(id)?'Achevé':w.left>0?(w.steps+1)+'/'+total(id)+' · '+C.formatTime(w.left)+(sieged()?' · arrêté':''):w.steps+'/'+total(id);}
-   const foot=(extra>0?'Signature ajoutée par les ouvrages achevés : +'+extra+' (part « Grands ouvrages et bûcher » de la signature ci-dessus). ':'')+(live.length===IDS.length?'':'Tranches à lancer au dépôt, fiche « Grands ouvrages » des opérations ; aucun effet avant la dernière.');
+   const foot=(extra>0?'Signature ajoutée par les ouvrages achevés : +'+extra+' (part « Grands ouvrages, bûcher et districts » de la signature ci-dessus). ':'')+(live.length===IDS.length?'':'Tranches à lancer au dépôt, fiche « Grands ouvrages » des opérations ; aucun effet avant la dernière.');
    return{head,works,foot};
   }
   function render(){

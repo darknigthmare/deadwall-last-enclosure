@@ -22,8 +22,8 @@
    {key:'power',label:'Consommation électrique',value:(Number(g.powerUsed)||0)*2},
    {key:'structures',label:'Nombre de structures',value:(g.world?.buildings?.size||0)*.35},
    // Cinquième part : ce que les règles de cité ajoutent au calcul du moteur, lu chez leurs propriétaires
-   // (grands ouvrages achevés, src/great-works217.js ; bûcher allumé, src/corpse-chain217.js).
-   {key:'works',label:'Grands ouvrages et bûcher',value:part(g.greatWorks217)+part(g.corpseChain217)}
+   // (grands ouvrages achevés, src/great-works217.js ; bûcher allumé, src/corpse-chain217.js ; districts commandés, src/district-command219.js).
+   {key:'works',label:'Grands ouvrages, bûcher et districts',value:part(g.greatWorks217)+part(g.corpseChain217)+part(g.districtCommand219)}
   ];
   return Object.freeze({total:Number(g.signature)||0,parts:Object.freeze(parts.map(Object.freeze))});
  }

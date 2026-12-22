@@ -83,7 +83,7 @@ if(tab==='people'){
  const duties={lea:'Repère les hordes à '+rules.scoutRange+' m, à l’extérieur.',samir:'Soigne '+rules.healPerSecond+' PV/s à moins de '+rules.healRange+' m : '+rules.medicinePerHealth+' médicament du sac par PV.',ines:'Répare un véhicule encore en état à '+rules.repairRange+' m : '+rules.repairPerSecond+' PV/s contre '+rules.scrapPerHealth+' ferraille du sac par PV.',malik:'Couvre les ennemis visibles à '+rules.shotRange+' m : '+rules.shotDamage+' dégâts toutes les '+rules.shotInterval+' s, contre '+rules.shotAmmo+' munition du sac.'};
  for(const[id,p]of Object.entries(R.companions)){
   const active=v.companions.some(c=>c.id===id),a=el('article',undefined,'evo-card');a.id='evoCompanion-'+id;
-  const reason=f.active?'Revenez à D-17 pour modifier l’équipe.':!g.canIssueCommand()?'Affectation disponible dans le commandement en partie.':active?'':g.population<min?'Il faut '+min+' personnes dans la cité.':v.companions.length>=max?'L’équipe de sortie est complète.':g.resources.food<food?'Nourriture insuffisante.':'';
+  const reason=f.active?'Revenez à D-17 pour modifier l’équipe.':!g.canIssueCommand()?'Affectation disponible dans le commandement en partie.':active?'':g.districtCommand219?.posted?.(id)?'En poste à D-17 ('+g.districtCommand219.postLabel(id)+').':g.population<min?'Il faut '+min+' personnes dans la cité.':v.companions.length>=max?'L’équipe de sortie est complète.':g.resources.food<food?'Nourriture insuffisante.':'';
   const b=btn(active?'RETIRER':'AFFECTER','comp-'+id,()=>active?g.worldEvolution.removeCompanion(id):g.worldEvolution.assignCompanion(id));b.disabled=!!reason;
   a.append(el('strong',p.name),el('span',p.role),el('p',duties[id]),b);if(reason)a.append(el('small',reason));nextBody.append(a);
  }

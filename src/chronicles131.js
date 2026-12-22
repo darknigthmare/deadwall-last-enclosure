@@ -94,7 +94,7 @@ function install(g){
  // Faits lus, jamais créés : affectation réelle, relevé achevé, brèche ou secteur perdu de la nuit en cours, âge atteint.
  function arcFacts(){
   const team=g.worldEvolution?.snapshot?.().companions||[],order=g.fallbackOrder,log=order?.nightLog?.(),breach=order?.status?.().lastBreach,done=C.NARRATIVE_RULES.surveySeconds;
-  return{alive:id=>team.some(c=>c.id===id&&c.health>0)&&!g.companionWounds219?.sidelined?.(id),
+  return{alive:id=>(team.some(c=>c.id===id&&c.health>0)||g.districtCommand219?.posted?.(id)===true)&&!g.companionWounds219?.sidelined?.(id),
    trace:a=>g.narrative?.sectors?.[a.sector]?.survey===done||!!a.record&&state.collected.includes(a.record),
    trial:g.phase==='assault'&&(!!log&&log.wave===g.wave&&log.lost.length>0||!!breach&&breach.wave===g.wave),
    city:(g.tier?.id??0)>=ARC_CITY_TIER};
@@ -105,7 +105,7 @@ function install(g){
   arcClock+=dt;if(arcClock<ARC_CHECK_SECONDS)return;arcClock=0;
   const f=arcFacts(),quiet=arcQuiet;arcQuiet=false;let added=false;
   for(const a of A){if(!f.alive(a.id))continue;
-   const due=[true,f.trace(a),!quiet&&f.trial,f.city];
+   const due=[true,f.trace(a),!quiet&&(g.districtCommand219?.posted?.(a.id)?g.districtCommand219.trial(a.id):f.trial),f.city];
    for(const step of a.steps){const id=a.id+':'+step.stage;if(state.arcs.includes(id)||!due[step.stage-1])continue;state.arcs.push(id);added=true;if(!quiet)announce('Entretien : '+a.name+' — '+step.title+'.');}
   }
   if(added&&!quiet)g.save(false);

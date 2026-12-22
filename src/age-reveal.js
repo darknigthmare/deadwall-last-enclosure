@@ -35,7 +35,7 @@
    {key:'water',label:'Eau de la cité',age:C.CityWater215Rules?.startAge??4,packs:['cityWater215','cityWater219']},
    {key:'territories',label:'Quartiers',age:5,fieldViews:['territories']},
    {key:'expeditions',label:'Expéditions et voiture',age:5,ids:['expOpen']},
-   {key:'districts',label:'Districts',age:5,ids:['districtsList']},
+   {key:'districts',label:'Districts',age:C.DistrictCommand219Rules?.startAge??5,ids:['districtsList'],packs:['districtCommand219']},
    {key:'circuits',label:'Circuits électriques',age:5,ids:['grid12CircuitsTitle','grid12Filters','grid12Circuits','grid12Pages','grid12CircuitsNote']},
    {key:'giants',label:'Rôles des géants',age:C.VerticalCitadel175?.siege?.kinds?.breaker?.tier??6,packs:['giantRoles219']},
    {key:'laws',label:'Lois de la cité',age:C.CityLaws217Rules?.startAge??7,packs:['cityLaws217']},

@@ -156,7 +156,7 @@
    const tally=c.marks?count(id)+(c.marks>=R.marks?' : la prochaine blessure grave sera mortelle':''):'Aucune marque';
    if(c.status==='wounded')return tally+' · blessure grave, indisponible encore '+assaults(c.left)+'.';
    if(c.status==='care')return tally+' · convalescence, encore '+assaults(c.left)+' ; une marque sera effacée au terme.';
-   return tally+' · en service'+(team().some(p=>p.id===id)?' · tenue en sortie '+hold+' %':'')+'.';
+   return tally+' · en service'+(g.districtCommand219?.posted?.(id)?' · '+g.districtCommand219.postLabel(id):'')+(team().some(p=>p.id===id)?' · tenue en sortie '+hold+' %':'')+'.';
   }
   function overview(){
    if(!active())return{summary:'Cette campagne a commencé avant cette règle : ses compagnons ne sont jamais blessés. La règle ne s’active pas en cours de campagne.',rows:[

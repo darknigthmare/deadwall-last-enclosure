@@ -1868,7 +1868,7 @@
     }
 
     findEngineerTarget(unit) {
-      return [...this.world.buildings.values()].filter(building=>this.engineerTargetValid(unit,building)).sort((a,b)=>(b.priority||2)-(a.priority||2)||a.health/a.maxHealth-b.health/b.maxHealth||distSq(unit,a)-distSq(unit,b))[0]||null;
+      return [...this.world.buildings.values()].filter(building=>this.engineerTargetValid(unit,building)).sort((a,b)=>(b.priority||2)-(a.priority||2)||(this.districtCommand219?this.districtCommand219.serve(b)-this.districtCommand219.serve(a):0)||a.health/a.maxHealth-b.health/b.maxHealth||distSq(unit,a)-distSq(unit,b))[0]||null;
     }
 
     repairWithEngineer(unit, building, dt, point=null) {
