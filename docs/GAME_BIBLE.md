@@ -367,7 +367,7 @@ Blessures, marques, convalescence et mort (`src/companion-wounds219.js`, `C.Comp
 - **Épreuve** : pour un compagnon en poste, elle s'ouvre quand son propre district ou secteur subit une brèche ou une perte.
 - Un compagnon en poste ne part pas en sortie. Il peut tomber dans la cité et, s'il meurt, y laisser une dépouille.
 
-Textes validés le 22 décembre 2026 ([RECIT_219.md](RECIT_219.md)). Reste à faire : chapitre VII après une reconquête (dernier carré, §7.15).
+Textes validés le 22 décembre 2026 ([RECIT_219.md](RECIT_219.md)). Le chapitre VII s'ouvre aussi après une reconquête (dernier carré, §7.15).
 
 ### 2.8 Vocabulaire canonique **[PROPOSITION]**
 
