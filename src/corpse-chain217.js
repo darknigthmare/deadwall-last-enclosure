@@ -69,6 +69,8 @@
   const settling=()=>g.phase==='assault'||g.phase==='aftermath';
   const counted=()=>state.pending+walls()*(settling()?S.siegeWalls:1)+(g.earthworks217?.moatBodies?.()||0);
   const rain=()=>weatherFactor(Number(g.weather)||0);
+  // Saison (src/seasons219.js) : le froid conserve les corps, la chaleur hâte le mal.
+  const rot=()=>g.seasons219?.factor?.('rot')||1;
   // Nécropole : facteurs du bûcher et de la fosse, lus chez leur propriétaire ; 1 sans elle.
   const boost=()=>{const b=g.greatWorks217?.corpses?.();return{pyre:b?.pyre>0?b.pyre:1,pit:b?.pit>0?b.pit:1};};
   const pitCapacity=()=>F.capacity*boost().pit;
@@ -194,7 +196,7 @@
     if(state.exposure>0){if(announced)g.notify?.('Salubrité : la cité est assainie. La maladie recule.','good');state.exposure=0;state.sick=0;state.deaths=0;announced=0;}
     return;
    }
-   state.exposure=Math.min(MAX,state.exposure+dt*rain());
+   state.exposure=Math.min(MAX,state.exposure+dt*rain()*rot());
    const now=stage(state.exposure);
    if(now>=2)g.morale=Math.max(0,g.morale-dt*S.moraleDrain);
    for(;announced<now;){const notice=NOTICES[++announced];if(notice)g.notify?.(notice[0],notice[1]);}
@@ -219,7 +221,7 @@
   }
   const PHASES=['Salubre','Trop de corps : délai de grâce','Premier temps : le moral baisse','Premier temps : le moral baisse','Deuxième temps : des habitants tombent malades','Deuxième temps : des habitants tombent malades','Troisième temps : les plus fragiles meurent'];
   function nextText(){
-   const s=stage(state.exposure),e=state.exposure,f=rain(),wait=t=>C.formatTime(Math.max(0,t-e)/f);
+   const s=stage(state.exposure),e=state.exposure,f=rain(),wait=t=>C.formatTime(Math.max(0,t-e)/(f*rot()));
    if(s===0)return'Rien tant que les corps laissés restent sous le seuil.';
    const pace=f>1?' (la pluie hâte le mal)':f<1?' (le temps sec le ralentit)':'';
    const text=s===1?'Le moral baissera dans '+wait(S.graceSeconds)+'.':s<=3?'Premier malade dans '+wait(S.sickSeconds)+'.'
@@ -246,7 +248,7 @@
     {label:'Ensuite',value:nextText()},
     {label:'Médicaments',value:'Une mort est évitée contre '+dose+' médicaments'+(clinic()?' (clinique en service)':' ('+S.medicine.clinic+' avec une clinique en service)')+' ; le dépôt en a '+Math.floor(g.resources?.medicine||0)+'.'},
     {label:'Bilan',value:whole(state.burned)+' brûlés · '+whole(state.buried)+' ensevelis · '+plural(state.ill,'malade','malades')+' · '+plural(state.saved,'sauvé','sauvés')+' · '+plural(state.died,'mort','morts')},
-    {label:'Météo',value:'La pluie hâte la maladie (×'+factor(W.wet)+'), le temps sec la ralentit (×'+factor(W.dry)+').'}
+    {label:'Météo',value:'La pluie hâte la maladie (×'+factor(W.wet)+'), le temps sec la ralentit (×'+factor(W.dry)+').'+(rot()===1?'':' Saison : ×'+factor(rot())+'.')}
    ]};
   }
   function actions(){
@@ -298,7 +300,7 @@
    return{head:s>0?PHASES[s]:state.pyre?'Le bûcher brûle':state.pitOpen?'Fosse ouverte':state.pending>=1?'Des corps attendent':'Cité salubre',
     rows:{pending:whole(state.pending),left:whole(left())+(settling()?' (comptés '+whole(counted())+')':'')+' · seuil '+whole(limit()),pyre:state.pyre?'Brûle au '+FUEL_NAMES[state.pyre]+' · signature +'+P.signature:'Éteint',
      pit:state.pitLeft>0?'En chantier · '+C.formatTime(state.pitLeft):state.pitOpen?whole(pitBodies())+' / '+whole(pitCapacity()):'Aucune',health:PHASES[s],next:nextText()},
-    foot:'Bûcher et fosse se décident au dépôt, fiche « Corps et salubrité » des opérations.'+(state.pyre?' Signature du bûcher : +'+P.signature+' (part « Grands ouvrages et bûcher » de la signature ci-dessus).':'')};
+    foot:'Bûcher et fosse se décident au dépôt, fiche « Corps et salubrité » des opérations.'+(state.pyre?' Signature du bûcher : +'+P.signature+' (part « Grands ouvrages, bûcher et districts » de la signature ci-dessus).':'')};
   }
   function render(){
    const node=attach();if(!node)return false;

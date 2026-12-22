@@ -258,6 +258,7 @@ test('travaux de terrain : aucun tirage aléatoire, aucun dégât, aucune horlog
 
 const BANK='bank217',K=R.talus,M=R.moat;
 function cistern(g,water){
+  g.wave=C.Seasons219Rules.assaults*2+1; // Automne : la douve suit sa règle ordinaire ; les saisons ont leurs propres tests.
   const core=g.core(),B=core.constructor,f=T.footprint(core),b=new B(g.nextId++,'fireCistern',f.x+8,f.y,0,1);b.health=b.def.health;g.world.add(b);g.refreshMetrics(true);
   g.siege.snapshot();const data=g.serialize();const tank=data.siege.tanks.find(t=>t.id===b.id);assert.ok(tank,'citerne reconnue');tank.water=water;
   assert.equal(g.restoreSave(data),true);return b.id;

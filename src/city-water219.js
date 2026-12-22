@@ -45,12 +45,13 @@
    if(!season)return{source:1,need:1};
    try{const f=season()||{};return{source:clampFactor(f.source),need:clampFactor(f.need)};}catch(error){return{source:1,need:1};}
   }
-  const working=b=>live(b)&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!(b.gridOffline&&!g.powerGrid?.hasProduction?.(b.id));
+  const working=b=>live(b)&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!(b.def.production&&g.cityLaws219?.halted?.())&&!(b.gridOffline&&!g.powerGrid?.hasProduction?.(b.id));
   const buildings=()=>g.world?.buildings?[...g.world.buildings.values()]:[];
   const isCrop=b=>b?.def?.production?.food>0;
   // Une culture ne compte que si elle produit réellement : mêmes conditions que le pas d'économie (src/game.js,
   // `economyTick`) — courant, intrants et place en stock. Arrêtée, elle ne boit pas et ne paie aucun rendement.
   function producing(b){
+   if(g.seasons219?.yieldFactor?.(b,'food')===0)return false;
    const grid=Boolean(g.powerGrid?.hasProduction?.(b.id));
    const power=b.def.powerUse?(b.powered?1:(b.powerShare||0)*(g.hasResearch?.('grid')?.7:.35)):1;
    if(power<=.05&&!grid)return false;

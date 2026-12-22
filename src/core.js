@@ -1155,9 +1155,9 @@
       this.state.fires.push({id:b.id,heat:RULES.initialHeat,age:0,spread:0,origin});this.addStat('ignitions',1);this.log('ignited',b.id,at);return true;
     }
     explosion(source,buildings,at=0){let count=0;for(const b of buildings.slice().sort((a,b)=>a.id-b.id))if(b.id!==source.id&&edgeDistance(source,b)<=Math.min(70,source.def?.explosive||0)&&heatClear(source,b,buildings))count+=Number(this.ignite(b,'blast',at));return count;}
-    step(dt,{buildings,resources,weather=0,running=false,damage,units=[],at=0,rainFactor=1}){
+    step(dt,{buildings,resources,weather=0,running=false,damage,units=[],at=0,rainFactor=1,fireFactor=1}){
       if(!running||!finite(dt,Number.MIN_VALUE,RULES.maxStep)||!Array.isArray(buildings)||!object(resources)||!finite(resources.fuel))return false;
-      this.reconcile(buildings,units);weather=finite(weather,0,1)?weather:0;
+      this.reconcile(buildings,units);weather=finite(weather,0,1)?weather:0;const blaze=finite(fireFactor,0,4)?fireFactor:1;
       this.state.wet=this.state.wet.map(w=>({...w,seconds:w.seconds-dt})).filter(w=>w.seconds>0);
       for(const t of this.state.tanks){const b=buildings.find(b=>b.id===t.id);if(!operational(b))continue;
         const flow=waterFlow(t.water,{powered:b.powered&&!this.fire(b.id),weather,fuel:resources.fuel,rainFactor},dt);
@@ -1165,7 +1165,7 @@
       }
       const byId=new Map(buildings.map(b=>[b.id,b]));
       for(const f of [...this.state.fires]){const b=byId.get(f.id);if(!operational(b))continue;
-        f.age=Math.min(RULES.burnSeconds,f.age+dt);f.heat=Math.min(100,f.heat+RULES.heatGrowth*(1-weather*.5)*dt);f.spread=Math.min(RULES.spreadSeconds,f.spread+dt);
+        f.age=Math.min(RULES.burnSeconds,f.age+dt);f.heat=Math.min(100,f.heat+RULES.heatGrowth*blaze*(1-weather*.5)*dt);f.spread=Math.min(RULES.spreadSeconds,f.spread+dt*blaze);
       // Explicit false stops after fatal damage; legacy undefined callbacks continue.
       if(typeof damage==='function'&&damage(b,(RULES.damageBase+RULES.damageHeat*f.heat)*susceptibility(b)*dt)===false)return true;
         if(!live(b))continue;
@@ -1336,7 +1336,8 @@
   }return result;
  }
  function dayDuration(wave,factor=1,scenarioSeconds=82){if(!integer(wave,1,1e7)||!finite(factor,.1,3)||!finite(scenarioSeconds,0,300))throw new Error('Cycle invalide.');return (wave===1?RULES.firstDay+scenarioSeconds-82:Math.max(RULES.minDay,RULES.day-(wave-1)*RULES.dayDecay))*factor;}
- function clock(phase,remaining,duration,nightProgress=0){const clamp=v=>Math.max(0,Math.min(1,v));if(phase==='calm')return .27+.45*(1-clamp(remaining/Math.max(1,duration)));if(phase==='warning')return .74;if(phase==='assault')return .83+.12*clamp(nightProgress);if(phase==='aftermath')return .98;return .5;}
+ // `daylight` : assaut de jour (src/seasons219.js), la journée entière tient avant le soir.
+ function clock(phase,remaining,duration,nightProgress=0,daylight=false){const clamp=v=>Math.max(0,Math.min(1,v));if(daylight){if(phase==='calm')return .27+.15*(1-clamp(remaining/Math.max(1,duration)));if(phase==='warning')return .43;if(phase==='assault')return .45+.17*clamp(nightProgress);if(phase==='aftermath')return .64;}if(phase==='calm')return .27+.45*(1-clamp(remaining/Math.max(1,duration)));if(phase==='warning')return .74;if(phase==='assault')return .83+.12*clamp(nightProgress);if(phase==='aftermath')return .98;return .5;}
  function unlocked(state,key){return state.sites.some(s=>s.survey>=RULES.surveySeconds&&BY_ID[s.id].unlock===key);}
  function footprint(planId,gx,gy){const p=PLANS.find(p=>p.id===planId);if(!p||!integer(gx,-128,128)||!integer(gy,-128,128))throw new Error('Projet inconnu.');if(p.layout)return p.layout.map(([type,x,y,rotation=0])=>({type,gx:gx+x,gy:gy+y,rotation}));const list=[],doorX=Math.floor(p.w/2)-1;
   for(let y=0;y<p.h;y++)for(let x=0;x<p.w;x++)if(!x||!y||x===p.w-1||y===p.h-1){const door=(y===p.h-1||p.id==='airlock'&&y===0)&&(x===doorX||x===doorX+1);if(!door)list.push({type:'woodWall',gx:gx+x,gy:gy+y,rotation:0});else if(x===doorX)list.push({type:'gate',gx:gx+x,gy:gy+y,rotation:0});}
@@ -3886,7 +3887,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // `perInhabitant` silhouette par habitant, `max` au plus (`maxLow` en qualité légère), `walk` et `flee` en unités de
   // monde par seconde, `cycle` : durée d'un trajet (bornes, secondes), `square` : profondeur de la place, en anneau autour du dépôt,
   // `labelZoom` : zoom à partir duquel le prénom d'une figure se lit. Aucune de ces valeurs ne touche stock, dégât ou vague.
-  // `data` : prénoms épicènes et métiers par profil d'unité, PROVISOIRES (à valider) ; aucun n'est l'un de « ceux d'avant »
+  // `data` : prénoms épicènes et métiers par profil d'unité, retenus ; aucun n'est l'un de « ceux d'avant »
   // (§2.6) ni un compagnon (§2.7).
   C.Citizens218Rules=Object.freeze({version:1,figures:12,registerMax:200,
    drawn:Object.freeze({perInhabitant:1,max:40,maxLow:16,walk:26,flee:58,cycle:Object.freeze([20,40]),square:70,labelZoom:.9}),
@@ -3924,6 +3925,19 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   C.CompanionWounds219Rules=Object.freeze({version:1,marks:3,woundAssaults:1,careAssaults:3,careBuildings:Object.freeze(['clinic','hospital','regionalHospital']),
    endurance:100,contact:2,harmPerEnemy:2.5,maxEnemies:4,recovery:1,
    remainsKind:Object.freeze({lea:'soldier',samir:'medic',ines:'engineer',malik:'soldier'})});
+  // Districts commandés (GAME_BIBLE §8.2 et §2.7, src/district-command219.js), nouvelles campagnes seulement.
+  // `slots` : districts commandables, de l'enceinte intérieure vers l'extérieur ; `signature` : points ajoutés par district
+  // commandé ; `reserve` : `lot` déplacé à la fois, `cap` par matériau et par district, recomplétée au calme toutes les
+  // `seconds` tant que le dépôt garde `keep` ; `stationTiles` : distance (cases) d'une garnison à sa porte, au plus ;
+  // `choice.marks` : marques à partir desquelles un compagnon propose de veiller un secteur ; `reach` : portée du dépôt (px).
+  // `replies` : textes validés par l'auteur.
+  C.DistrictCommand219Rules=Object.freeze({version:1,startAge:5,slots:8,signature:60,reach:100,stationTiles:5,
+   reserve:Object.freeze({lot:50,cap:300,keep:100,seconds:20}),choice:Object.freeze({marks:2}),
+   replies:Object.freeze({
+    lea:Object.freeze({entrust:'D’ici, je les verrai venir. Et je saurai qui rentre.',keep:'Alors je repars devant. Tenez la liste à ma place.'}),
+    samir:Object.freeze({entrust:'Une lampe, des draps propres, un cahier. J’écrirai ce que je vois.',keep:'Bien. Je garde le sac de soins. Vous garderez l’heure.'}),
+    ines:Object.freeze({entrust:'Ce mur, je sais où il cédera. Je commence par là.',keep:'Je prends mes outils. Le mur attendra.'}),
+    malik:Object.freeze({entrust:'Cette fois, l’ordre est clair. Écrivez-le quand même.',keep:'Entendu. Si l’ordre change, dites-le-moi en face.'})})});
   // Rôles des trois géants (GAME_BIBLE §3.5, src/giant-roles219.js), nouvelles campagnes seulement. Ni points de vie ni
   // dégâts ne changent : seul le choix de la cible et le poids des corps tombés près d'une Porte-charniers arrêtée.
   // `breaker.reach` (pixels) : distance au-delà de laquelle une porte ou un pan fissuré n'attire plus la Porte-faille ;
@@ -3969,16 +3983,61 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    kinds:Object.freeze({water:Object.freeze(['piece','plan']),hospital:Object.freeze(['recruit','plan']),barracks:Object.freeze(['recruit','plan']),
     fuel:Object.freeze(['machine','piece']),silo:Object.freeze(['plan','machine']),station:Object.freeze(['machine','piece']),dam:Object.freeze(['piece','machine']),
     transmitter:Object.freeze(['plan','recruit']),power:Object.freeze(['machine','piece'])})});
+  // Lois de cité, suite (docs/GAME_BIBLE.md §8.5, src/city-laws219.js), nouvelles campagnes seulement. Âge, plafond et délai
+  // restent ceux de `CityLaws217Rules`. Valeurs non éprouvées en partie réelle.
+  // conscription : tir d'un ouvrier armé (portée, dégâts, cadence, une munition par coup), au-dessous d'un fusilier.
+  // arrivals : part des réfugiés qui arrivent mordus, leur santé, et le délai au bout duquel la blessure les emporte si les
+  // soins ne les ont pas remis d'ici là (aucune contagion : §2.4). quarantine : durée d'isolement, lits laissés vides par
+  // isolé. closedGates : réfugiés refoulés à chaque venue (bornes) ; chacun devient UN marcheur de la horde suivante.
+  // expulsion : moral perdu par expulsé ; `refusal` : chance qu'un secouriste refuse, soins arrêtés `refusalSeconds`.
+  // justice : un barrage prévenu tous les `every`, `executed` exécutés à chaque fois, qui rejoignent la horde suivante ;
+  // `objectors` : ordre dans lequel un compagnon de l'équipe s'y oppose. deathWatch : veilleurs par corps et durée.
+  C.CityLaws219Rules=Object.freeze({version:1,
+   conscription:Object.freeze({range:240,damage:14,cooldown:.6}),
+   arrivals:Object.freeze({bittenShare:.5,health:.5,seconds:90}),
+   quarantine:Object.freeze({seconds:120,emptyBeds:1}),
+   closedGates:Object.freeze({min:2,max:5}),
+   expulsion:Object.freeze({morale:6,refusal:.5,refusalSeconds:120}),
+   justice:Object.freeze({every:2,executed:3,objectors:Object.freeze(['samir','lea','ines','malik'])}),
+   deathWatch:Object.freeze({watchers:2,seconds:90}),
+   // Visages : un acte bref, une fois par promulgation. Textes validés ; {nom} est une figure de la cité ou un compagnon.
+   faces:Object.freeze({
+    conscription:'{nom} range ses outils et prend un fusil au râtelier.',
+    quarantine:'{nom} dépose un repas devant la porte des arrivants et attend une réponse.',
+    closedGates:'{nom} pose une gamelle devant la porte fermée, puis rentre.',
+    expulsion:'{nom} raccompagne les expulsés jusqu’à la porte et ne reprend pas son poste.',
+    justice:'{nom} rend son brassard. Aucune sortie tant que la loi dure.',
+    deathWatch:'{nom} pose une lampe près du corps et s’assoit.'})});
+  // Saisons longues (GAME_BIBLE §7.10 et §7.6), nouvelles campagnes seulement. Une saison dure `assaults` assauts, comptés sur le
+  // numéro de vague ; annoncée quand il en reste `notice` ou moins. `factors` : 1 si absent, bornés par `range` à la lecture.
+  //   rain : pluie recueillie · wells / need : apport des puits, besoins en eau des soins et des cultures · open / sheltered : récolte
+  //   des cultures de plein air / sous abri · fire : chaleur et propagation d'un foyer · rot : décomposition (charge au pied des murs,
+  //   maladie) · mud : pluie ressentie par le sol (boue au-delà de 0,62) · offroad / road : véhicules hors chaussée / sur chaussée ·
+  //   moat : eau des douves · warning : préavis de l'alerte · arrivals : intervalle entre deux arrivées · calm : durée du calme.
+  // Assaut de jour : un par saison, dès l'âge `startAge` (Forteresse), au rang `slots` de la saison tiré par hachage de la graine ; ces
+  // rangs évitent les nuits noires et deux assauts de jour de suite. `share` : part de l'effectif, sans préavis réduit.
+  C.Seasons219Rules=Object.freeze({version:1,assaults:6,notice:2,range:Object.freeze([0,2]),
+   dayAssault:Object.freeze({startAge:3,slots:Object.freeze([1,2,4,5]),share:.8}),
+   crops:Object.freeze({open:Object.freeze(['farm','courtyardGarden150']),sheltered:Object.freeze(['dayGreenhouse','electricGreenhouse150','agroComplex'])}),
+   seasons:Object.freeze([
+    Object.freeze({id:'spring',name:'Printemps',before:'le printemps',effect:'crues et sols détrempés : la terre tourne à la boue dès les ondées, les routes basses ralentissent, les douves se remplissent à peu de frais.',
+     prepare:'Reliez les postes par la voirie et creusez les fossés : les crues les rempliront à peu de frais.',factors:Object.freeze({mud:1.5,offroad:.85,road:.9,moat:.25})}),
+    Object.freeze({id:'summer',name:'Été',before:'l’été',effect:'sécheresse et incendies : moins de pluie, puits bas, soins et cultures boivent davantage, les foyers gagnent plus vite.',
+     prepare:'Remplissez les citernes et prévoyez une équipe de secours contre les incendies.',factors:Object.freeze({rain:.5,wells:.6,need:1.5,fire:1.5,rot:1.5,mud:.75,moat:1.5})}),
+    Object.freeze({id:'autumn',name:'Automne',before:'l’automne',effect:'boue et brouillard : véhicules et fourgons peinent hors des routes, l’alerte est plus courte.',
+     prepare:'Finissez la voirie des fourgons et le guet : l’alerte sera plus courte.',factors:Object.freeze({mud:1.5,offroad:.7,warning:.7})}),
+    Object.freeze({id:'winter',name:'Hiver',before:'l’hiver',effect:'gel et nuits longues : cultures de plein air à l’arrêt, serres à demi, eau gelée, corps conservés plus longtemps, assauts plus longs.',
+     prepare:'Mettez des vivres de côté et bâtissez des cuisines : l’élevage et la cueillette continueront, pas les champs.',factors:Object.freeze({rain:.4,wells:.5,open:0,sheltered:.5,rot:.5,mud:.5,moat:.5,arrivals:1.25,calm:1.15})})])});
   // Lieux singuliers (GAME_BIBLE §7.13, rang « singulier »), nouvelles campagnes seulement. `min` à `max` lieux DÉJÀ générés
   // par région, choisis par hachage : à `homeClearance` mètres au moins de D-17, espacés de `spacing`, emprise d'au moins
   // `minArea` m², jamais un lieu remarquable. Vu de loin à `sight`, repéré en sortie à `spot`, décision prise sur place à
-  // `reach` mètres, une seule fois. `places` : table PROVISOIRE (textes à fournir) — nom, lien (récit ou faction), trace,
+  // `reach` mètres, une seule fois. `places` : table des textes validés — nom, lien (récit ou faction), trace,
   // rencontre, et une décision à deux issues ; `effect` : moral de la cité et, au plus, un lot chargé dans le sac.
   C.Singular219Rules=(()=>{
    const o=(id,label,result,morale,carry)=>Object.freeze({id,label,result,effect:Object.freeze({morale,carry:carry?Object.freeze({resource:carry[0],amount:carry[1]}):null})});
    const p=(id,name,link,trace,encounter,question,a,b)=>Object.freeze({id,name,link,trace,encounter,question,options:Object.freeze([a,b])});
    return Object.freeze({version:1,min:3,max:5,homeClearance:3000,spacing:4000,minArea:200,maxGeneration:8,sight:2500,spot:600,reach:12,
-    places:Object.freeze({provisoire:true,list:Object.freeze([
+    places:Object.freeze({list:Object.freeze([
      p('registre','Le Registre','recit','Des centaines de noms à la craie, datés des premières semaines. Les derniers sont rayés d’une autre main.',
       'Sous la dernière colonne, une caisse de rations scellée : « pour ceux qui reviendront ».','Que faire de la caisse ?',
       o('a','Emporter la caisse','La caisse est dans le sac. Personne ne reviendra la chercher ; on le saura à D-17.',-3,['food',10]),
@@ -4011,6 +4070,24 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
       'Il reste un fond de cuve, et un mot : « servez-vous, laissez-en ».','Que faire du fond de cuve ?',
       o('a','Tout prendre','Le fond de cuve est dans le sac. Le mot reste sous l’essuie-glace.',-3,['fuel',12]),
       o('b','En laisser comme demandé','Le fond de cuve reste, le mot aussi.',3,null))])})});})();
+  // Routes et véhicules (GAME_BIBLE §7.14, src/roads219.js), nouvelles campagnes seulement.
+  // Tronçon : `section` petites routes voisines d'un même axe ; reconnu quand la part `known` en a été parcourue (à `margin`
+  // mètres du bord au plus) ; dégagé quand `wrecks` épaves de ses abords, au plus, sont démontées jusqu'au bout et qu'aucune
+  // Traîne-épave ne le barre à `barred` mètres ; gardé par la route d'un avant-poste ravitaillé.
+  // `speed` : facteur de vitesse d'un véhicule selon l'état, jamais une peine. `mudRelief` : part de la
+  // peine de saison sur route qu'un tronçon dégagé ou gardé rend au véhicule.
+  // Usure : mètres réels × `rate` ; `life` mètres = usure pleine. Sans effet sous `from`, puis jusqu'à −`slow` de vitesse.
+  // Entretien : `cost` pour une usure pleine, au prorata, 1 au moins ; `danger` : distance sûre pour travailler dehors.
+  // Migrations : à `reach` mètres d'une route gardée, entre `stop` et `range` mètres de D-17, le cap tourne de la part `pull`.
+  // Nuit dehors : `notice` secondes avant l'alerte, annonce des haltes ; `cold` : endurance perdue par seconde sans feu ni abri ;
+  // un feu posé porte à `glow` mètres (nuit noire : `glowBlack`) toutes les `every` secondes ; une halte choisie de jour et
+  // tenue `sleep` secondes de nuit, à `halt` mètres, rend `health` points de vie au Commandant au matin.
+  C.Roads219Rules=Object.freeze({version:1,section:5,known:.6,margin:3,wrecks:2,wreckReach:120,barred:60,
+   speed:Object.freeze({unknown:1,known:1,cleared:1.08,guarded:1.15}),mudRelief:.5,
+   wear:Object.freeze({life:12000,from:.4,slow:.3,warn:Object.freeze([.4,.7,1]),rate:Object.freeze({off:1.5,unknown:1,known:1,cleared:.75,guarded:.5,home:.5}),
+    cost:Object.freeze({scrap:12,wood:4}),danger:20}),
+   lure:Object.freeze({reach:350,range:9000,stop:900,ahead:120,pull:.6}),
+   night:Object.freeze({notice:45,dark:.45,cold:3.5,glow:90,glowBlack:150,every:10,halt:14,sleep:40,health:15,offers:4,range:3000})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),
@@ -4204,6 +4281,8 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   sun:{rise:.86,south:.5,intensity:20,fade:.09},moon:{intensity:.42},
   fog:{clear:.0011,rain:.0062,mist:.0042,mistStart:.2,mistEnd:.36},
   wet:{from:.04,full:.5,drySeconds:150},
+  // Teinte de la lumière par saison (rouge, vert, bleu), lue chez src/seasons219.js.
+  seasons:{spring:[1,1.02,.98],summer:[1.05,1.01,.93],autumn:[1.06,.98,.88],winter:[.92,.98,1.08]},
   // Éclairs : forte averse seulement, au plus un par fenêtre, jamais en animations réduites.
   lightning:{rain:.72,window:9,chance:.42,seconds:.5,strength:.55},
   // Vue de dessus. `shadow` : assombrissement d'un nuage plein au zénith ; `cast` : ombre portée des bâtiments.
@@ -4216,5 +4295,27 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
    detail:{near:34,far:95,actor:48},
    tiers:[{scale:.7,near:0,far:1024,strips:1},{scale:1,near:1024,far:1024,strips:2},{scale:1.5,near:2048,far:2048,strips:2}]
   }
+ });
+ // Surface de l'eau (docs/WATER_219.md). Présentation seule : longueurs en mètres, durées en secondes, couleurs 0…1.
+ root.DeadwallCore.WaterSurface219Rules=freeze({
+  version:1,
+  // Champ de rivage : tuiles du monde calculées une fois ; `pixels` : finesse visée à l'écran pour un texel.
+  tile:{texels:128,finest:.25,coarsest:16,pixels:7,keep:64,perFrame:1},
+  // Portée de la distance au rivage : fine (dix texels) pour le contour et l'écume, large pour la profondeur et la houle.
+  reach:{fineTexels:10,coarse:32},
+  // Spectre de vagues : somme de sinusoïdes de période commune, orientées par le vent. `repeats` : répétitions entières par `wrap`.
+  spectrum:{size:256,count:72,maxWave:44,falloff:1.35,spread:2.2},wrap:2048,repeats:[64,51,63],speeds:[1.5,.62,.3],
+  // Par famille : houle, turbidité, vitesse du courant au centre, distance au rivage où le fond est atteint.
+  kinds:{
+   pool:{swell:.05,turbid:.85,speed:0,slope:1.6},pond:{swell:.14,turbid:.72,speed:0,slope:6},lake:{swell:.42,turbid:.4,speed:0,slope:26},
+   stream:{swell:.07,turbid:.42,speed:.6,slope:1},river:{swell:.17,turbid:.6,speed:.95,slope:4.5},
+   sea:{swell:.95,turbid:.3,speed:0,slope:90},ocean:{swell:1,turbid:.12,speed:0,slope:180}
+  },
+  maxDepth:18,windFull:110,flowSeconds:2.6,wakes:10,widestBank:18,
+  // Vue de dessus : inclinaison du regard (même obliquité que les façades peintes), part du ciel reflété à la verticale.
+  view:{tilt:.62,mirror:.045},
+  // Vue FPS : pas de la recherche de reflet dans le champ de hauteur.
+  fps:{steps:18,start:.5,growth:1.24},
+  resolutions:[.5,1]
  });
 })(globalThis);

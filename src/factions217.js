@@ -36,7 +36,7 @@
  const KEYS_V1=['version','active','spotted','returns','exposed','passes','rep','affairs','relay'];
  const KEYS=[...KEYS_V1,'lairs','leg','kept','entente','fate','rally','intel','noise','traded','recruit'],STAGES=['none','open','owed'];
  const CODES_V1={rouleurs:['spotted','robbed','deterred','passed','tribute','guarded'],relais:['asked','helped','returned','unanswered']};
- const CODES={rouleurs:[...CODES_V1.rouleurs,'friendly','intel','stormed','rallied','rallyAsked','decayed'],relais:[...CODES_V1.relais,'traded','recruited']};
+ const CODES={rouleurs:[...CODES_V1.rouleurs,'friendly','intel','stormed','rallied','rallyAsked','decayed','executed'],relais:[...CODES_V1.relais,'traded','recruited']};
  const FATES=['free','destroyed','rallied'],RECRUIT=['none','offered','taken'],INTEL=['led','site'];
  const MAX=1e6,ID=/^P\d{4}$/,CHECK_SECONDS=.5;
  // Usage compatible lu sur le titre d'origine du lieu (avant la variante et le bourg).
@@ -202,6 +202,9 @@
    state.returns=Math.min(MAX,state.returns+1);
    if(!state.spotted){state.spotted=true;affair('rouleurs','spotted');g.notify?.('Des motards ont suivi le fourgon à distance jusqu’aux abords de D-17. Les Rouleurs savent désormais qu’il rentre chargé.','danger');}
    if(!ambushAt(state.returns)){g.save(false);return;}
+   // Justice expéditive (src/city-laws219.js) : une part des barrages est prévenue, ses guetteurs exécutés.
+   const executed=g.cityLaws219?.execute?.(state.returns/RAID.period)||0;
+   if(executed){affair('rouleurs','executed',executed);g.save(false);return;}
    // Route gardée (avant-postes 217) : un fourgon qui rentre du côté d'un avant-poste n'est pas barré ; le tribut est gardé.
    const guard=g.outposts217?.guards?.(v);
    if(guard){affair('rouleurs','guarded');g.notify?.('Les Rouleurs n’ont pas barré la route du retour : elle est gardée par l’avant-poste « '+guard+' ».','good');}
@@ -262,7 +265,13 @@
    if(changed)g.save(false);
   }
   function tickNoise(){if(state.noise>0&&wave()>state.noise){state.noise=0;g.refreshMetrics?.(true);g.save(false);}}
-  function tick(dt){if(!active()||!(dt>0)||g.state!=='playing'||g.gameOver)return;tickRoad();tickRelay();tickEntente();tickNoise();}
+  // Justice expéditive : dès sa première entrée en vigueur, les Rouleurs restent hostiles, loi abrogée ou non.
+  const feud=()=>Boolean(g.cityLaws219?.feud?.());
+  function tickFeud(){
+   if(!state.spotted||!free()||!feud())return;
+   state.rep.rouleurs=R.factions.rouleurs.min;state.passes=0;state.entente=null;state.rally={stage:'none',wave:0};
+  }
+  function tick(dt){if(!active()||!(dt>0)||g.state!=='playing'||g.gameOver)return;tickFeud();tickRoad();tickRelay();tickEntente();tickNoise();}
   // --- Repaires : lus sur le monde, repérés en sortie seulement. ---
   const world=()=>{try{return g.frontier?.world?.()||null;}catch(error){return null;}};
   const lairOf=id=>{const w=world();return w?lairs(w)[id]:null;};
@@ -295,6 +304,7 @@
    if(!active())return{ok:false,reason:NONE};
    if(!state.spotted)return{ok:false,reason:'Personne n’a encore approché le fourgon.'};
    if(!free())return{ok:false,reason:state.fate==='destroyed'?'Les Rouleurs ne sont plus.':'Les Rouleurs vivent désormais à D-17.'};
+   if(feud())return{ok:false,reason:'Les Rouleurs ne traitent plus avec D-17 depuis les exécutions.'};
    if(state.passes>=RAID.maxPasses)return{ok:false,reason:'Le prochain barrage est déjà payé.'};
    if(!atDepot())return{ok:false,reason:DEPOT};
    const cost=tribute();return C.canAfford(g.resources,cost)?{ok:true}:{ok:false,reason:'Stock insuffisant : '+bagText(cost)+' exigés.'};
@@ -358,13 +368,15 @@
   function welcome(kind,n){
    const made=[];for(const s of spots(n)){const u=g.createProtectedSurvivor(kind,s.x,s.y);if(u)made.push(u);}
    if(made.length<n){g.units=g.units.filter(u=>!made.includes(u));return false;}
+   for(const u of made)g.cityLaws219?.arrive?.(u);
    g.refreshMetrics?.(true);return true;
   }
-  const housed=n=>Number(g.population)+n<=Number(g.housing);
+  const housed=n=>Number(g.population)+n<=Number(g.housing),shut=()=>g.cityLaws219?.closed?.()?{ok:false,reason:g.cityLaws219.CLOSED}:null;
   function rallyQuote(){
    if(!active())return{ok:false,reason:NONE};
    if(state.rally.stage!=='asked')return{ok:false,reason:'Les Rouleurs n’ont rien demandé : un ralliement se demande après une Entente tenue.'};
    if(!atDepot())return{ok:false,reason:DEPOT};
+   if(shut())return shut();
    if(!housed(R.rally.members))return{ok:false,reason:'Logements insuffisants : '+R.rally.members+' places libres requises.'};
    if(typeof g.createProtectedSurvivor!=='function'||spots(R.rally.members).length<R.rally.members)return{ok:false,reason:'Aucune place libre près du dépôt pour les accueillir.'};
    return C.canAfford(g.resources,R.rally.cost)?{ok:true}:{ok:false,reason:'Stock insuffisant : '+bagText(R.rally.cost)+' requis.'};
@@ -420,6 +432,7 @@
    if(!active())return{ok:false,reason:NONE};
    if(state.recruit!=='offered')return{ok:false,reason:state.recruit==='taken'?'La recrue des Relais a déjà rejoint D-17.':'Les Relais ne proposent personne avant l’Entente.'};
    if(!atDepot())return{ok:false,reason:DEPOT};
+   if(shut())return shut();
    if(!housed(1))return{ok:false,reason:'Logements insuffisants.'};
    return typeof g.createProtectedSurvivor==='function'&&spots(1).length?{ok:true}:{ok:false,reason:'Aucune place libre près du dépôt.'};
   }
@@ -441,6 +454,7 @@
    stormed:a=>'repaire pris et vidé, '+a.amount+' fusiliers tués',
    rallied:a=>'ralliés à D-17, '+a.amount+' fusiliers de plus',
    rallyAsked:()=>'ils demandent à rejoindre D-17',
+   executed:a=>a.amount+' des leurs pris et exécutés, pas de barrage',
    decayed:()=>'rien reçu depuis '+R.entente.memory+' vagues, la relation se refroidit',
    asked:a=>request(a.amount).relay+' demande '+bagText(request(a.amount).ask),
    helped:a=>'aide envoyée '+to(request(a.amount).relay),

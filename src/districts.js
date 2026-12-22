@@ -202,7 +202,7 @@
     }
     // État et consigne de chaque district, lus chez leur propriétaire (src/city-radio217.js) quand il est là.
     let postures=[];try{postures=g.cityRadio217?.districtStates?.()||[];}catch(error){postures=[];}
-    districts.forEach((district,index)=>{const node=rowNodes[index],p=postures.find(d=>d.rank===district.rank);write(node.text,describe(C,district));write(node.post,p&&g.cityRadio217.active()?(p.state?p.label+' · ':'')+'consigne : '+p.text.toLowerCase():'');const mark=district.infected?'true':'false';if(node.item.dataset.infected!==mark)node.item.dataset.infected=mark;});
+    districts.forEach((district,index)=>{const node=rowNodes[index],p=postures.find(d=>d.rank===district.rank);write(node.text,describe(C,district));write(node.post,[p&&g.cityRadio217.active()?(p.state?p.label+' · ':'')+'consigne : '+p.text.toLowerCase():'',g.districtCommand219?.line?.(district.rank)].filter(Boolean).join(' · '));const mark=district.infected?'true':'false';if(node.item.dataset.infected!==mark)node.item.dataset.infected=mark;});
     const show=canChoose&&closed>1;lineTitle.hidden=!show;lineBox.hidden=!show;lineNote.hidden=!show;
     if(!show){if(lineKey){lineKey='';lineBox.replaceChildren();buttons.length=0;}return;}
     if(lineKey!==String(closed)){
@@ -211,7 +211,7 @@
     }
     const held=line(),locked=order.status().mode==='everyone';
     for(const node of buttons){const pressed=String(Number(node.dataset.rank)===held?.rank);if(node.getAttribute('aria-pressed')!==pressed)node.setAttribute('aria-pressed',pressed);node.disabled=locked;}
-    write(lineNote,held?'Le repli général verrouillera '+many(held.gates.length,'porte','portes')+' : '+held.name.toLowerCase()+'. Tout le monde rentre vers le centre ; rien n’est fermé tant que quelqu’un est au-delà de cette ligne.'+(locked?' Levez le repli pour changer de ligne.':''):'');
+    write(lineNote,held?'Le repli général verrouillera '+many(held.gates.length,'porte','portes')+' : '+held.name.toLowerCase()+'. Tout le monde rentre vers le centre ; rien n’est fermé tant que quelqu’un est au-delà de cette ligne.'+(locked?' Levez le repli pour changer de ligne.':'')+(g.districtCommand219?.fallbackNote?.()?' '+g.districtCommand219.fallbackNote():''):'');
    };
    const updateUI=g.updateUI;if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);refresh();return result;};
   }

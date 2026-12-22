@@ -6,6 +6,7 @@ import {chromium} from 'playwright';
 import {createGameServer} from './server.mjs';
 import {ready} from './browser-qa-common142.mjs';
 import {saveReloadContinue} from './browser-qa-common144.mjs';
+import {lowContrast} from './contrast219.mjs';
 
 const root=path.resolve(process.env.DEADWALL_QA_ROOT||'dist');
 const output=path.resolve(process.env.MENU194_QA_OUT||'artifacts/qa/player-menus194');await mkdir(output,{recursive:true});
@@ -92,6 +93,12 @@ try{
    await click('#pauseButton');await click('#quitButton');const menuSnapshot=await snapshot(page);page.once('dialog',d=>d.dismiss());await click('#newGameButton');check('Cancelling replacement preserves the current campaign',await snapshot(page)===menuSnapshot);
    await shot('returned-title');
   }catch(e){profile.failure=String(e.stack||e);await shot('failure').catch(()=>{});}finally{await context.close();}
+ }
+ // Lisibilité : page à part, car ce relevé ouvre tous les dossiers.
+ for(const width of [1366,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});errors(page);await page.goto(base,{waitUntil:'networkidle',timeout:120000});await ready(page);
+  await page.evaluate(()=>{DEADWALL.startNew('standard','17117');DEADWALL.campaignIntro132?.skip?.();document.getElementById('cityCommandButton').click();});await page.waitForTimeout(400);
+  const contrast=await lowContrast(page);report.checks.push({label:'Notebook text keeps a 3:1 contrast at '+width+' px',pass:!contrast.rows.length&&contrast.views>10,...contrast});assert.ok(contrast.views>10,'Notebook views opened');assert.deepEqual(contrast.rows,[]);await page.close();
  }
  // A separate, explicit source-tool session, not a loophole in the player checks.
  const author=await browser.newPage({viewport:{width:1366,height:900}});errors(author);await author.goto(base+'?tools=1&fixture=legacy',{waitUntil:'networkidle',timeout:120000});await ready(author);await author.waitForFunction(()=>DEADWALL.playerMenus194?.mode==='author');

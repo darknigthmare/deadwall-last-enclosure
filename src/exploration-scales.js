@@ -25,7 +25,8 @@
    {kind:'pack',id:'exploration',label:'Trajets et récupération'}]},
   {id:'secteurs',order:2,name:'Les routes',text:'Postes tenus et lignes de fourgons.',entries:[
    {kind:'fieldView',id:'territories',label:'Quartiers tenus et fourgons'},
-   {kind:'control',id:'expOpen',label:'Expéditions et voiture'}]},
+   {kind:'control',id:'expOpen',label:'Expéditions et voiture'},
+   {kind:'pack',id:'roads219',label:'Routes et véhicules'}]},
   {id:'region',order:3,name:'La région',text:'Carte lointaine, voyages longs.',entries:[
    {kind:'fieldView',id:'recon',label:'Carte et exploration'},
    {kind:'pack',id:'exploration131',label:'Voyages lointains'},

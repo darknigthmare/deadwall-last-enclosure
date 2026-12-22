@@ -109,7 +109,7 @@
   function actions(){if(active())return[];const q=activationQuote();return[{id:'activate',label:'Suivre l’eau de cité pour cette campagne',description:'Conserve le monde et les stocks. À partir de l’âge '+START+', la population puise dans les citernes ; une pénurie fait baisser le moral, puis partir des ouvriers, puis mourir les plus fragiles. Activation durable.',disabled:!q.ok,reason:q.reason||'Aucun matériau consommé ; aucune eau n’est créée.',run:activate}];}
   const economy=g.economyTick;
   g.economyTick=function(dt,...rest){const result=economy.call(this,dt,...rest);tick(dt);return result;};
-  const api=Object.freeze({active,needed,stage:()=>stage(state.dry),reserve,tick,overview,actions,activationQuote,activate,departWorker,snapshot:()=>validate(state)});g.cityWater215=api;
+  const api=Object.freeze({active,needed,stage:()=>stage(state.dry),reserve,tick,overview,actions,activationQuote,activate,departWorker,assigned,snapshot:()=>validate(state)});g.cityWater215=api;
   g.expansions.register({id:'cityWater215',title:'Eau de la cité',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);announced=stage(state.dry);},reset:()=>{state={...initial(),active:true};announced=0;}});
   return api;
  }

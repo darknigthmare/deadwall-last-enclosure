@@ -1717,7 +1717,7 @@
 
     updateBuildings(dt) {
       for (const b of [...this.world.buildings.values()]) {
-        if (b.dead) continue; b.fireCooldown=Math.max(0,b.fireCooldown-dt);b.flash=Math.max(0,b.flash-dt);b.underAttack=Math.max(0,b.underAttack-dt);b.corpseLoad=Math.max(0,b.corpseLoad-dt*C.WORKER_RULES.passiveDecayPerSecond);
+        if (b.dead) continue; b.fireCooldown=Math.max(0,b.fireCooldown-dt);b.flash=Math.max(0,b.flash-dt);b.underAttack=Math.max(0,b.underAttack-dt);b.corpseLoad=Math.max(0,b.corpseLoad-dt*C.WORKER_RULES.passiveDecayPerSecond*(this.seasons219?.factor('rot')??1));
         if(!b.completed){if(b.work(dt*.075))this.completeBuilding(b);continue;}
         if(b.def.range&&b.powered&&this.resources.ammo>=(b.def.ammoPerShot||1)&&(!this.citadel||this.citadel.canFire(b.def.ammoPerShot||1))&&b.fireCooldown<=0){const target=this.fireTarget217(b.x,b.y,b.def.range,b.x,b.y-3);if(target){b.turretAngle=Math.atan2(target.y-b.y,target.x-b.x);b.fireCooldown=1/b.def.fireRate;this.resources.ammo-=b.def.ammoPerShot||1;b.flash=.06;this.fireFriendly(b.x,b.y-3,b.turretAngle,b.def.damage*(this.hasResearch('ballistics')?1.12:1),b.def.range,b.type==='heavyTurret'?'#ffc56e':'#ffe4a1');}}
         if(b.type==='clinic'&&b.powered&&b.health>0&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!b.gridOffline&&Number.isFinite(dt)&&dt>0){
@@ -1767,6 +1767,8 @@
         if(this.territories?.updateAssignedUnit(u,dt))continue;
         if(this.earthworks217?.updateAssignedUnit(u,dt))continue;
         if(this.groundworks219?.updateAssignedUnit(u,dt))continue;
+        // Lois de cité (src/city-laws219.js) : isolés, veilleurs, secouristes qui refusent, ouvriers armés.
+        if(this.cityLaws219?.steer(u,dt))continue;
         const danger=this.nearestZombie(u.x,u.y,C.SURVIVORS[u.kind]?.specialist?C.NPC_RULES.dangerRange:105);
         if(u.kind==='worker'){
           if(danger){u.state='flee';this.moveUnitToward(u,core,dt,u.speed*1.25);continue;}
@@ -1868,7 +1870,7 @@
     }
 
     findEngineerTarget(unit) {
-      return [...this.world.buildings.values()].filter(building=>this.engineerTargetValid(unit,building)).sort((a,b)=>(b.priority||2)-(a.priority||2)||a.health/a.maxHealth-b.health/b.maxHealth||distSq(unit,a)-distSq(unit,b))[0]||null;
+      return [...this.world.buildings.values()].filter(building=>this.engineerTargetValid(unit,building)).sort((a,b)=>(b.priority||2)-(a.priority||2)||(this.districtCommand219?this.districtCommand219.serve(b)-this.districtCommand219.serve(a):0)||a.health/a.maxHealth-b.health/b.maxHealth||distSq(unit,a)-distSq(unit,b))[0]||null;
     }
 
     repairWithEngineer(unit, building, dt, point=null) {
@@ -2002,11 +2004,12 @@
         while((this.spawnQueue.length||spawnCount(this.pendingSpawns))&&this.spawnTimer<=0&&this.zombies.length<PERFORMANCE_LIMITS.zombies){this.refillSpawnQueue();this.spawnZombie(this.spawnQueue.pop());this.spawnTimer+=this.world.terrain217?this.spawnGap217():this.wavePlan?.spawnInterval||.3;}
         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
         if(!this.spawnQueue.length&&!spawnCount(this.pendingSpawns)&&!this.zombies.some(z=>!z.dead)&&!this.vertical175?.hasActiveSiege()){this.phase='aftermath';this.phaseTime=8;this.stats.wavesSurvived++;this.research.insight=Math.min(C.RESEARCH_INSIGHT_MAX,this.research.insight+1+(this.wave%5===0?1:0));this.notify(`Vague ${this.wave} repoussée. Sécurisation du périmètre.`,'good');this.save(false);}
-      }else if(this.phase==='aftermath'&&this.phaseTime<=0){const completed=this.wave;this.wave++;this.phase='calm';this.phaseTime=Math.max(38,84-this.wave*1.15)*this.difficulty.calmTime;add(this.resources,{food:10+completed*1.5,ammo:12+completed*2,scrap:5+completed},this.storage);if(completed%2===0&&this.population<this.housing){const core=this.core();this.units.push(new Unit(this.nextId++,'worker',core.x+this.random.range(-40,40),core.y+this.random.range(-40,40)));this.notify('Des survivants ont rejoint la cité.','good');}if(!this.weather193?.active()&&this.random.chance(.35))this.weatherTarget=this.random.range(.3,1);this.refreshMetrics(true);}
+      }else if(this.phase==='aftermath'&&this.phaseTime<=0){const completed=this.wave;this.wave++;this.phase='calm';this.phaseTime=Math.max(38,84-this.wave*1.15)*this.difficulty.calmTime;add(this.resources,{food:10+completed*1.5,ammo:12+completed*2,scrap:5+completed},this.storage);if(completed%2===0&&!this.cityLaws219?.refuse()&&this.population<this.housing){const core=this.core();this.units.push(new Unit(this.nextId++,'worker',core.x+this.random.range(-40,40),core.y+this.random.range(-40,40)));this.cityLaws219?.arrive(this.units[this.units.length-1],true);this.notify('Des survivants ont rejoint la cité.','good');}if(!this.weather193?.active()&&this.random.chance(.35))this.weatherTarget=this.random.range(.3,1);this.refreshMetrics(true);}
     }
 
     prepareWave() {
       this.wavePlan=wavePlan(this.wave,this.difficulty,this.signature,this.balance217?.curve());
+      if(this.seasons219)this.wavePlan=this.seasons219.wavePlan(this.wavePlan);
       if(this.world.terrain217?.sides)return this.prepareFronts217();
       const dirs=['north','east','south','west'];this.random.shuffle(dirs);this.fronts=dirs.slice(0,this.wavePlan.fronts);
     }
@@ -2394,7 +2397,7 @@
       for(const b of this.world.buildings.values()){
         const activity=this.productionActivity159||(this.productionActivity159=new WeakMap());
         activity.delete(b);
-        if(b.dead||!b.completed||(b.gridOffline&&!this.powerGrid?.hasProduction(b.id))||b.territoryOffline||b.siegeOffline||b.dayOffline||!b.def.production)continue;
+        if(b.dead||!b.completed||(b.gridOffline&&!this.powerGrid?.hasProduction(b.id))||b.territoryOffline||b.siegeOffline||b.dayOffline||!b.def.production||this.cityLaws219?.halted())continue;
         const crisisFactor=b.def.powerUse&&this.activeCrisis?.id==='blackout'&&this.activeCrisis.status==='resolved'&&this.activeCrisis.choice==='B'?.5:1;
         const powerFactor=b.def.powerUse?(b.powered?1:b.powerShare*(this.hasResearch('grid')?.7:.35)):1;
         if(powerFactor<=.05&&!this.powerGrid?.hasProduction(b.id))continue;
@@ -2402,10 +2405,10 @@
         const plans=this.vertical175?.productionPlans(b)||[b.def];let activeSeconds=0;
         for(const plan of plans){
           const fraction=productionFraction(this.resources,plan.production,plan.consumes,this.storage,seconds);
-          if(fraction<=0)continue;
+          if(fraction<=0||plan.production?.food>0&&this.seasons219?.yieldFactor(b,'food')===0)continue;
           activeSeconds=Math.max(activeSeconds,seconds*fraction);
           for(const [key,rate]of Object.entries(plan.consumes||{}))this.resources[key]-=rate*seconds*fraction;
-          for(const [key,rate]of Object.entries(plan.production||{}))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction*(this.biome217?.yieldFactor(b,key)??1)*(this.cityWater219?.yieldFactor(b,key)??1)*(this.biomeNature219?.yieldFactor(b,key)??1));
+          for(const [key,rate]of Object.entries(plan.production||{}))this.resources[key]=Math.min(this.storage,this.resources[key]+rate*seconds*fraction*(this.biome217?.yieldFactor(b,key)??1)*(this.cityWater219?.yieldFactor(b,key)??1)*(this.biomeNature219?.yieldFactor(b,key)??1)*(this.seasons219?.yieldFactor(b,key)??1));
         }
         if(activeSeconds>0)activity.set(b,{at:this.elapsed,duration:Math.max(.25,dt),seconds:activeSeconds});
       }
@@ -2504,7 +2507,7 @@
     updateNarrative() {
       if(this.state!=='playing'||this.gameOver)return;
       const N=globalThis.DeadwallNarrative;
-      for(const id of N.chaptersFor(this.narrative,{objectiveIndex:this.objectiveIndex,wavesSurvived:this.stats.wavesSurvived})){
+      for(const id of N.chaptersFor(this.narrative,{objectiveIndex:this.objectiveIndex,wavesSurvived:this.stats.wavesSurvived,tier:this.tier.id,entrusted:[1,2,3,4,5,6,7,8].some(rank=>this.districtCommand219?.lead?.(rank)),faction:this.factions217?.fate?.(),closedGates:this.cityLaws219?.closed?.(),retaken:this.lastStand219?.retaken?.()===true})){
         this.narrative.chapters.push(id);this.narrative.unread.push('chapter:'+id);
         this.notify('Registre D-17 : '+N.CHAPTERS.find(item=>item.id===id).title+'.','good');
       }
@@ -3156,7 +3159,7 @@
       text(ui.summary,engine.state.completed.length+' / '+O.CONTRACTS.length+' contrats livrés · '+Object.keys(O.BLUEPRINTS).filter(id=>engine.canBuild(id)).length+' / 4 plans récupérés');
     }
     if(!ui.logisticsPanel.classList.contains('hidden')){
-      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)*(g.biomeNature219?.yieldFactor(b,key)??1)});
+      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)*(g.biomeNature219?.yieldFactor(b,key)??1)*(g.seasons219?.yieldFactor(b,key)??1)});
       for(const row of report.rows){const cells=ui.rows.get(row.key);text(cells[0],Math.floor(row.stock)+' / '+row.capacity);text(cells[1],row.production.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[2],row.consumption.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[3],(row.net>=0?'+':'')+row.net.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));cells[3].dataset.negative=String(row.net<0);}
       text(ui.logisticsStatus,report.unpowered+' équipement(s) sans allocation complète · '+report.pausedIndustry+' industrie(s) arrêtée(s). Les tirs, récoltes, chantiers et variations futures de stocks ne sont pas projetés.');
     }
@@ -3369,7 +3372,7 @@
      while(budget>R.epsilon){
        const next=route.cells[route.index]||route.endpoint||target,dist=distance(truck,next);
        if(dist<1){if(route.index<route.cells.length){route.index++;continue;}break;}
-       const boost=g.infrastructure?.speed(truck.x,truck.y,'truck')||1;
+       const road=g.infrastructure?.speed(truck.x,truck.y,'truck')||1,boost=road*(g.seasons219?.ground(road>1)??1);
        const step=Math.min(7,budget*boost,dist),dx=(next.x-truck.x)/dist,dy=(next.y-truck.y)/dist;
        const x=truck.x+dx*step,y=truck.y+dy*step;
        if(!g.friendlyPositionClear({radius:R.truckRadius},x,y)){
@@ -3714,7 +3717,7 @@
     ensure();dousing.clear();mark();const result=original(dt);
     if(running()&&Number.isFinite(dt)&&dt>0){
       const before=engine.state.fires.length;fireDamage=true;
-      try{engine.step(Math.min(dt,R.maxStep),{buildings:buildings(),resources:g.resources,weather:g.weather,running:true,damage:(b,n)=>{g.damageBuilding(b,n);return !g.gameOver;},units:g.units,at:g.elapsed,rainFactor:g.biome217?.factor('rain')??1});}finally{fireDamage=false;}
+      try{engine.step(Math.min(dt,R.maxStep),{buildings:buildings(),resources:g.resources,weather:g.weather,running:true,damage:(b,n)=>{g.damageBuilding(b,n);return !g.gameOver;},units:g.units,at:g.elapsed,rainFactor:(g.biome217?.factor('rain')??1)*(g.seasons219?.factor('rain')??1),fireFactor:g.seasons219?.factor('fire')??1});}finally{fireDamage=false;}
       if(g.gameOver)return result;
       if(!live(g.player))engine.playerDown();mark();
       if(engine.state.fires.length!==before)g.refreshMetrics(true);
@@ -3753,7 +3756,7 @@
   function pumpFuelPerMinute(){
     ensure();let fuel=g.resources.fuel,cost=0;
     for(const t of engine.state.tanks){const b=g.world.buildings.get(t.id);if(!operational(b))continue;
-      const flow=F.waterFlow(t.water,{powered:b.powered&&!engine.fire(b.id),weather:g.weather||0,fuel,rainFactor:g.biome217?.factor('rain')??1},R.maxStep);fuel=Math.max(0,fuel-flow.cost);cost+=flow.cost;
+      const flow=F.waterFlow(t.water,{powered:b.powered&&!engine.fire(b.id),weather:g.weather||0,fuel,rainFactor:(g.biome217?.factor('rain')??1)*(g.seasons219?.factor('rain')??1)},R.maxStep);fuel=Math.max(0,fuel-flow.cost);cost+=flow.cost;
     }return cost/R.maxStep*60;
   }
   function overview(){reconcile();const bs=buildings(),list=engine.state.fires.map(f=>{const b=g.world.buildings.get(f.id);return{...f,name:b?.def.name||'Structure',health:b?.health||0};});
@@ -3907,8 +3910,8 @@
   tool=tool===value?'none':value;if(tool!=='none')g.cancelPlacement?.();if(tool!=='none'&&g.siege?.toolActive())g.siege.toggleTool();g.releaseInputs?.();if(g.player)g.player.reload=0;
   tell(tool==='survey'?'Carnet équipé : ACTION relève puis récupère. Rangez-le pour récolter ou construire normalement.':tool==='brace'?'Étais équipés : sélectionnez une porte achevée et maintenez ACTION pendant le calme.':'Outils rangés : interactions ordinaires rétablies.');return true;}
  function focusSite(id){const s=engine.state.sites.find(s=>s.id===id&&s.seen);if(!s||!g.canIssueCommand())return false;selectedSite=id;if(tool!=='survey')setTool('survey');g.showCommand?.(false);tell('Rejoignez '+D.BY_ID[id].name+'. Le relevé se fait sur place.');return true;}
- function syncClock(){g.dayClock=D.clock(g.phase,g.phaseTime,engine.state.day.duration,engine.state.night?engine.state.night.emitted/engine.state.night.total:0);}
- function beginDay(){engine.state.day={wave:g.wave,duration:D.dayDuration(g.wave,g.difficulty?.calmTime||1,C.START_SCENARIOS?.[g.scenarioId]?.calmSeconds??82)};g.phaseTime=engine.state.day.duration;engine.state.night=null;engine.state.braces=engine.state.braces.filter(b=>b.wave===g.wave);syncClock();}
+ function syncClock(){g.dayClock=D.clock(g.phase,g.phaseTime,engine.state.day.duration,engine.state.night?engine.state.night.emitted/engine.state.night.total:0,g.seasons219?.dayAssault()===true);}
+ function beginDay(){engine.state.day={wave:g.wave,duration:D.dayDuration(g.wave,g.difficulty?.calmTime||1,C.START_SCENARIOS?.[g.scenarioId]?.calmSeconds??82)*(g.seasons219?.factor('calm')??1)};g.phaseTime=engine.state.day.duration;engine.state.night=null;engine.state.braces=engine.state.braces.filter(b=>b.wave===g.wave);syncClock();}
  function finishDay(confirm=false){if(!g.canIssueCommand()||!day()||!atCore())return {ok:false,reason:tell('Revenez près du centre pendant le calme.')};
   const concerns=[];if(g.fieldOperations?.snapshot?.().active)concerns.push('une sortie en cours');if(g.siege?.snapshot().fires.length)concerns.push('un incendie actif');if(g.salvage?.snapshot().crews.length)concerns.push('des récupérateurs encore affectés');if(g.territories?.snapshot().trucks.length)concerns.push('des convois en trajet');if(g.citadel?.overview().active)concerns.push('des escortes en cours');
   if(!confirm)return {ok:false,confirm:true,reason:'Déclencher le crépuscule maintenant ? Aucun chantier ni trajet ne sera terminé à votre place'+(concerns.length?' ; '+concerns.join(', '):'')+'.'};
@@ -4070,7 +4073,7 @@
   let members='',bracesKey='';const siteRows=new Map();
   function open(){for(const s of field.children)if(s.tagName==='SECTION')s.classList.toggle('hidden',s!==panel);for(const b of nav.children)b.setAttribute('aria-pressed',String(b===tab));confirm.classList.add('hidden');refresh();}
   function refresh(){const v=g.dayworks.overview(),playing=g.state==='playing'&&!g.gameOver,can=g.canIssueCommand();hud.classList.toggle('hidden',!playing);
-   text(hudTitle,v.day?'JOUR · '+C.formatTime(v.remaining):v.phase==='warning'?'CRÉPUSCULE':'NUIT · TENIR LES LIGNES');text(hudInfo,v.known+'/18 traces · '+v.braces.filter(b=>b.hp>0).length+' portes étayées');
+   text(hudTitle,v.day?'JOUR · '+C.formatTime(v.remaining):g.seasons219?.dayAssault()?'ASSAUT DE JOUR · TENIR LES LIGNES':v.phase==='warning'?'CRÉPUSCULE':'NUIT · TENIR LES LIGNES');text(hudInfo,v.known+'/18 traces · '+v.braces.filter(b=>b.hp>0).length+' portes étayées');
    if(panel.classList.contains('hidden'))return;panel.dataset.night=String(!v.day);text(title,v.day?'Bâtir avant la nuit':'Tenir jusqu’à l’aube');text(timer,v.day?C.formatTime(v.remaining):'—');text(found,v.known+'/18');fill.style.width=(v.day?clamp(v.remaining/Math.max(1,v.duration)*100):0)+'%';text(status,v.notice||'Le calme ne dure pas indéfiniment. Ramenez les équipes avant le soir.');
    const currentPlans=g.dayworks.plans();for(const p of currentPlans){const view=planViews.get(p.id);text(view.size,p.w+' × '+p.h+(p.geometryVersion202?' MÈTRES':' CELLULES'));text(view.description,p.description);}
    survey.disabled=brace.disabled=stow.disabled=!playing||g.player.dead;survey.setAttribute('aria-pressed',String(v.tool==='survey'));brace.setAttribute('aria-pressed',String(v.tool==='brace'));text(toolNotice,v.tool==='survey'?'CARNET : ACTION / E relève et récupère sur place.':v.tool==='brace'?'ÉTAIS : sélectionnez une porte achevée, rejoignez sa face accessible et maintenez ACTION.':'Les armes et actions habituelles sont disponibles.');finish.disabled=!can||!v.day;confirm.disabled=!can||!v.day;
@@ -4136,9 +4139,10 @@
       secure:Boolean(point&&secure(point)&&secure(g.player)),tier:g.tier.id,has:type=>g.world.has(type),population:1+g.units.filter(live).length,housing:g.housing,
       resources:g.resources,point:p};
   }
-  function status(id){ensure();return D.enlistStatus(engine.state,id,context(id));}
+  const shut=()=>g.cityLaws219?.closed()?{ok:false,reason:g.cityLaws219.CLOSED}:null;
+  function status(id){ensure();return shut()||D.enlistStatus(engine.state,id,context(id));}
   function enlist(id){
-    reconcile();const ctx=context(id),check=D.enlistStatus(engine.state,id,ctx);if(!check.ok)return{...check,reason:tell(check.reason)};
+    reconcile();const ctx=context(id),check=shut()||D.enlistStatus(engine.state,id,ctx);if(!check.ok)return{...check,reason:tell(check.reason)};
     if(enlisting)return{ok:false,reason:'Prise en charge déjà engagée.'};
     if(typeof g.createProtectedSurvivor!=='function')return{ok:false,reason:tell('Fabrique de survivants absente : installation incomplète.')};
     const beforeResources={...g.resources},ids=new Set(g.units.map(u=>u.id)),nextId=g.nextId,beforeState=engine.snapshot();enlisting=true;
@@ -4162,7 +4166,7 @@
     if((!live(g.player)||g.workerOrder==='retreat')&&call.status!=='return'){call.status='return';u.navigation=null;}
     const threat=g.nearestZombie(u.x,u.y,90);if(threat&&g.hostileLineClear(threat,u)&&call.status!=='return'){call.status='return';u.navigation=null;}
     if(secure(home)&&g.workerCanWorkAt(u,home,R.homeRange)){
-      engine.finish(call.id,true,g.elapsed);u.state='idle';u.think=0;u.targetNode=-1;u.targetBuilding=-1;u.targetUnit=-1;u.navigation=null;
+      engine.finish(call.id,true,g.elapsed);u.state='idle';u.think=0;u.targetNode=-1;u.targetBuilding=-1;u.targetUnit=-1;u.navigation=null;g.cityLaws219?.arrive(u);
       tell(D.BY_ID[call.id].arrival,'good');return true;
     }
     if(call.status==='hold'){u.state='idle';return true;}

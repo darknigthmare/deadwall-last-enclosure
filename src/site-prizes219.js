@@ -109,14 +109,14 @@
   }
   // Recrue en attente : elle se présente au dépôt quand un logement est libre. Aucun coût, aucun tirage.
   function enlist(){
-   if(!state.recruits.length||typeof g.createProtectedSurvivor!=='function'||!(g.population<g.housing))return;
+   if(!state.recruits.length||typeof g.createProtectedSurvivor!=='function'||!(g.population<g.housing)||g.cityLaws219?.closed?.())return;
    const core=g.core?.();if(!core)return;
    const kind=state.recruits[0],reach=(Math.max(core.w||0,core.h||0)/2+1.5)*C.TILE;
    for(const[dx,dy]of ARRIVAL){
     let unit=null;try{unit=g.createProtectedSurvivor(kind,core.x+dx*reach,core.y+dy*reach);}catch{unit=null;}
     if(!unit)continue;
     if(g.workerOrder==='retreat')unit.state='flee';
-    state.recruits.shift();g.refreshMetrics?.(true);
+    state.recruits.shift();g.cityLaws219?.arrive?.(unit);g.refreshMetrics?.(true);
     g.notify?.('Recrue qualifiée : '+C.SURVIVORS[kind].name.toLowerCase()+' à D-17, sans coût.','good');g.save?.(false);return;
    }
   }

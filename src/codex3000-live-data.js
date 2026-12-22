@@ -406,6 +406,8 @@ const chunks217=(w,chunk)=>w.chunkRange?w.chunkRange(chunk).count:Math.ceil(w.si
  function draw(c,w,rawView,{scale=32,map=false,time=0,reducedMotion=false}={}){
   if(!enabled(w)||!Number.isFinite(scale)||scale<=0)return false;const v=bounds(rawView);if(!validView(v))return false;
   const list=features(w,{l:v.l-20,r:v.r+20,t:v.t-20,b:v.b+20});if(!Array.isArray(list))return false;
+  // Surface animée (reflets, houle, écume, grèves) : seule quand ses tuiles sont prêtes, par-dessus ces aplats sinon.
+  const surface=map?null:globalThis.DEADWALL?.waterSurface219;if(surface?.region(c,w,v,{time,reducedMotion,whole:true}))return true;
   c.save();try{c.beginPath();c.rect(v.l,v.t,v.r-v.l,v.b-v.t);c.clip();
    // Every bank precedes every body: a tributary never paints earth over its receiving water.
    for(const f of list){const s=Object.hasOwn(STYLE,f.kind)&&STYLE[f.kind];if(s)paint(c,f,s.bank,Math.max(0,f.bankWidth||0));}
@@ -418,7 +420,9 @@ const chunks217=(w,chunk)=>w.chunkRange?w.chunkRange(chunk).count:Math.ceil(w.si
      flowMarks(c,f,v,clock,scale);stillMarks(c,f,v,clock,scale);coastalMarks(c,f,v,clock,scale);c.restore();
     }
    }
-  }finally{c.restore();}return true;
+  }finally{c.restore();}
+  surface?.region(c,w,v,{time,reducedMotion});
+  return true;
  }
  function drawCrossings(c,w,rawView,{scale=32,map=false}={}){
   if(!enabled(w)||!Number.isFinite(scale)||scale<=0)return 0;const v=bounds(rawView);if(!validView(v))return 0;let count=0;

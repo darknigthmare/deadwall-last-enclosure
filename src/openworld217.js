@@ -174,8 +174,8 @@
     c.globalAlpha=map?.8:.38;c.fillStyle=water?WATER_COLOR[water]||WATER_COLOR[1]:LEVEL[Math.max(0,Math.min(LEVEL.length-1,k.levels[i]))];c.fillRect(x,y,CELL+.05,CELL+.05);
    }
   }
+  c.globalAlpha=1;if(!map)root.DEADWALL?.waterSurface219?.cantons(c,world,{l,r,t,b},C.WorldRelief217Rules.cell);
   // Arêtes de falaise : trait sombre et ombre portée du côté bas (rampes exclues par edgesIn).
-  c.globalAlpha=1;
   for(const e of world.edgesIn?.(l,t,r,b)||[]){
    const low=e.before<e.after?-1:1,ox=e.axis==='v'?low*1.4:0,oy=e.axis==='v'?0:low*1.4;
    c.strokeStyle='rgba(18,22,16,.45)';c.lineWidth=map?2.4:2.8;c.beginPath();c.moveTo(e.a.x+ox,e.a.y+oy);c.lineTo(e.b.x+ox,e.b.y+oy);c.stroke();

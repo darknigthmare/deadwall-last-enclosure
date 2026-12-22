@@ -269,7 +269,7 @@ un même événement.
 | **Oumar** | Conducteur | Second conducteur du dernier convoi, avec Sami V. | [DÉCISION] |
 | **Nora** et **Héloïse** | Soignantes | Deux soignantes du même dispensaire : les soins sans diagnostic | [DÉCISION] |
 | **Lina** et **Solène** | Habitantes | Deux voisines de la même rue : la liste des voisins, le mot sous la porte | [DÉCISION] |
-| **Aline**, **Basile** | Habitants | Témoins du barrage et des ordres contradictoires | [LIVRÉ], textes provisoires |
+| **Aline**, **Basile** | Habitants | Témoins du barrage et des ordres contradictoires | [LIVRÉ] |
 
 Règles qui ne changent pas **[LIVRÉ]** :
 
@@ -277,7 +277,7 @@ Règles qui ne changent pas **[LIVRÉ]** :
 - ce ne sont pas des PNJ présents, et aucun ne revient ;
 - aucun appel radio ne les déclare vivants.
 
-Aline et Basile sont reliés au barrage par leur signature (« témoin du barrage ») et par une ligne du carnet affichée sous leurs documents relevés (`D.barrage`, textes provisoires). Leurs documents ne sont pas réécrits ; leur sort reste inconnu.
+Aline et Basile sont reliés au barrage par leur signature (« témoin du barrage ») et par une ligne du carnet affichée sous leurs documents relevés (`D.barrage`). Leurs documents ne sont pas réécrits ; leur sort reste inconnu.
 
 ### 2.7 Les quatre compagnons **[DÉCISION : arc court]**
 
@@ -342,11 +342,7 @@ d'avant » et **quatre entretiens**, soit seize textes
   passée ne compte jamais comme Épreuve.
 - Test `tests/companion-arcs217.test.cjs`.
 
-Écarts : l'Épreuve n'est pas liée au secteur du compagnon, car aucune
-affectation de compagnon à un secteur n'existe ; l'étape Choix pose sa
-question sans offrir encore la décision (district confié ou non). Le jeu
-limite à deux compagnons à la fois : une campagne voit deux arcs en même
-temps.
+Écart d'origine, levé par la troisième tranche ci-dessous : l'Épreuve n'était liée à aucun secteur et le Choix n'offrait pas de décision. Le jeu limite à deux compagnons à la fois : une campagne voit deux arcs en même temps.
 
 **Deuxième tranche livrée [LIVRÉ]**, nouvelles campagnes seulement
 
@@ -360,9 +356,16 @@ Blessures, marques, convalescence et mort (`src/companion-wounds219.js`, `C.Comp
 - Les marques appartiennent à la campagne : la relève du Commandant ne les efface pas.
 - Une campagne antérieure garde des compagnons qui ne sont jamais blessés.
 
-Écarts : aucun compagnon n'est posté dans la cité, donc aucune chute pendant un assaut ni dépouille de compagnon dans les murs tant que l'affectation à un district n'existe pas (§8.2) ; « son district change de responsable » attend la même tranche. L'écran d'affectation ne montre pas encore la raison d'un refus, qui arrive par notification.
+Écart : l'écran d'affectation ne montre pas encore la raison d'un refus, qui arrive par notification.
 
-Restent à faire : la décision du Choix avec les districts ; l'Épreuve liée au secteur ; les chapitres V à VII.
+**Troisième tranche livrée [LIVRÉ]**, nouvelles campagnes seulement
+
+- **Choix** : à l'âge 6, un compagnon portant deux marques propose une fois de rester veiller un secteur. Le Commandant le lui confie ou le garde ; la réponse est définitive. Huit répliques.
+- **Veille** : un seul veilleur par côté. À priorité égale, les ingénieurs servent ce côté d'abord. Il peut changer de secteur ou quitter la veille.
+- **Épreuve** : pour un compagnon en poste, elle s'ouvre quand son propre district ou secteur subit une brèche ou une perte.
+- Un compagnon en poste ne part pas en sortie. Il peut tomber dans la cité et, s'il meurt, y laisser une dépouille.
+
+Textes validés le 22 décembre 2026 ([RECIT_219.md](RECIT_219.md)). Reste à faire : chapitre VII après une reconquête (dernier carré, §7.15).
 
 ### 2.8 Vocabulaire canonique **[PROPOSITION]**
 
@@ -1150,12 +1153,12 @@ usages de l'eau », révélée à l'âge Ville.
   cible de la horde.
 - **Aucune migration de contenu** : les réserves s'échangeaient déjà à 1 pour
   1 ; seuls le compte commun et le retour du seau aux citernes sont nouveaux.
-- Château d'eau et réseau, lien avec les saisons : non livrés ici.
+- Château d'eau et réseau : non livrés ici. Lien avec les saisons : §7.10.
 - Campagnes existantes : inchangées, sans activation possible pour l'instant.
 - Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
 Restent à faire : élevage alimenté par les citernes ; puits comme objet du
-monde ; château d'eau et réseau ; effet des saisons.
+monde ; château d'eau et réseau.
 
 ### 7.4 Économie urbaine, énergie et signature **[LIVRÉ]**
 
@@ -1354,6 +1357,8 @@ d'expédition ne sont plus proposées avant.
 
 **Chasse et pêche comme sources [LIVRÉ]** : pour le besoin de nourriture, le carnet propose le gibier vivant, les dépouilles à préparer et les poissons à portée, à moins de 60 m du Commandant, comptés à ce que l'espèce donne encore. Seulement dehors ; le bouton ouvre « Chasse et pêche ». Présentation seule. Réserve : depuis la cité, rien n'est proposé.
 
+« Les routes » ont leur fiche, « Routes et véhicules », ouverte depuis la carte de la deuxième échelle.
+
 Restent à faire : le besoin « route coupée », une durée de trajet.
 
 ### 7.10 Météo, élevage, cueillette **[LIVRÉ]**
@@ -1386,6 +1391,21 @@ Restent à faire : le besoin « route coupée », une durée de trajet.
   - la météo doit peser sur le siège (visibilité, boue, feu) et sur l'eau ;
   - le cuir doit trouver un second débouché (équipement, protections) ;
   - ces trois systèmes relèvent de l'échelle 1 et de l'âge 5.
+
+**Eau visible (décembre 2026, [WATER_219.md](WATER_219.md)).** La surface de l'eau est commune à la région, à la cité et à
+la vue FPS : vent, courant, profondeur, pluie et ciel s'y lisent. Elle montre l'emprise du jeu et ne la change jamais.
+
+#### Saisons longues, première tranche **[LIVRÉ]**, nouvelles campagnes seulement
+
+(`src/seasons219.js`, `C.Seasons219Rules`, test `tests/seasons219.test.cjs`)
+- Printemps, été, automne, hiver : six assauts chacun, lus sur le numéro de vague. Aucun tirage, aucune horloge. Annonce à deux nuits puis une nuit du changement, avec ce qu'il faut préparer. Fiche « Saisons » dans RÉGION, après la météo et l'eau.
+- **Printemps** : la terre tourne à la boue dès les ondées, véhicules ralentis même sur route, douves remplies et entretenues au quart de l'eau.
+- **Été** : moitié moins de pluie recueillie, puits ×0,6, soins et cultures boivent ×1,5, incendies ×1,5, corps décomposés plus vite.
+- **Automne** : véhicules et fourgons ×0,7 hors des routes, préavis ×0,7.
+- **Hiver** : fermes et jardins à l'arrêt, serres de moitié, eau gelée (pluie ×0,4, puits ×0,5), corps conservés deux fois plus longtemps au pied des murs, maladie deux fois plus lente, arrivées plus espacées donc assauts plus longs, calme ×1,15. Cuisines, halles, conserveries, élevage et cueillette continuent.
+- **Assauts de jour (§7.6)** : dès la Forteresse, un par saison, jamais deux de suite ni une nuit noire. Effectif ×0,8, préavis entier, annoncé au signal.
+- La lumière du ciel prend une légère teinte de saison, sans effet de jeu.
+- Limites : pas de neige ; les rivières ne débordent ni ne se traversent gelées (seul un lecteur existe) ; pas de feu de végétation ; bûchers et panneaux solaires inchangés ; convois d'avant-poste inchangés ; sol de région à pied inchangé. Aucune campagne humaine n'a éprouvé ces valeurs.
 
 ### 7.11 Citadelle verticale **[LIVRÉ]**
 
@@ -1878,9 +1898,9 @@ corriger aurait changé la liste des lieux des campagnes existantes.
   - Un plan ou une machine que la cité a déjà vaut une pièce.
 - **Rang singulier [DÉCISION : trois à cinq par région]** : des lieux déjà générés, à 3 km au moins de D-17, espacés de 4 km, jamais remarquables. Vus de loin sans nom, repérés en sortie à 600 m (nom et trace), puis une décision sur place à deux issues, prise une seule fois : emporter (un lot dans le sac, le moral baisse) ou laisser (le moral monte). Le prix est annoncé avant le choix. Chaque lieu est lié au récit ou à une faction ; le lien est gardé avec la décision.
 
-Réserves : rien n'a été joué en partie réelle. Les huit textes sont provisoires. Le lieu hôte est tiré sans regard pour son usage (un « Relais muet » peut tomber dans une librairie). La « menace propre au lieu » n'existe pas. Le lien de faction ne change aucune relation. Le plan est une remise après la pose. La recrue ignore l'âge et le bâtiment requis. Aucun lieu singulier en génération 12. Les trouvailles n'ont aucun repère sur l'atlas.
+Réserves : rien n'a été joué en partie réelle. Les huit textes sont validés (22 décembre 2026). Le lieu hôte est tiré sans regard pour son usage (un « Relais muet » peut tomber dans une librairie). La « menace propre au lieu » n'existe pas. Le lien de faction ne change aucune relation. Le plan est une remise après la pose. La recrue ignore l'âge et le bâtiment requis. Aucun lieu singulier en génération 12. Les trouvailles n'ont aucun repère sur l'atlas.
 
-Restent à faire : la menace propre au lieu, l'effet d'une décision sur une faction, les textes définitifs.
+Restent à faire : la menace propre au lieu, l'effet d'une décision sur une faction.
 
 #### Direction : un terrain modifiable
 
@@ -2270,6 +2290,21 @@ La diversion est faible (environ 14 % du cap d'une migration) et ne réduit
 pas les vagues. Un Relais risque d'être très fragile pendant les sorties
 longues. « Une bonne route sert aussi l'ennemi » n'est pas fait.
 
+#### Quatrième tranche livrée **[LIVRÉ]** : états de route, entretien, nuit dehors
+
+Nouvelles campagnes seulement (`src/roads219.js`, valeurs dans `C.Roads219Rules`, test `tests/roads219.test.cjs`).
+
+- **« Les routes », deuxième échelle** : la fiche « Routes et véhicules » compte les tronçons par état et indique le plus proche à reconnaître et le plus proche à dégager.
+- **États** : Inconnue → Reconnue (60 % du tronçon parcouru) → Dégagée (deux épaves au plus démontées jusqu'au bout, aucune Traîne-épave en travers) → Gardée (route d'un avant-poste ravitaillé). Seul le parcours est sauvegardé ; le reste est relu des faits.
+- **Une bonne route** : vitesse +8 % dégagée, +15 % gardée ; usure moindre.
+- **Elle sert aussi l'ennemi** : une migration à moins de 350 m d'une route gardée la remonte vers D-17, jusqu'à 900 m de la cité.
+- **Usure** : en mètres réels, pleine à 12 000 m. Au-delà de 40 %, le véhicule ralentit, de 30 % au plus. Il ne tombe pas en panne et n'est jamais perdu. Entretien au prorata, 12 ferraille et 4 bois au plus, au dépôt ou dans le sac.
+- **Nuit dehors** : sans feu, abri ni véhicule, l'endurance revient deux fois moins vite. Un feu protège mais attire, plus loin encore par nuit noire. Une halte choisie avant la nuit (bivouac, feu, avant-poste, relais) et tenue 40 s rend 15 points de vie au matin.
+
+Réserves : jamais joué en partie réelle. L'usure ne ralentit pas dans D-17.
+
+Restent à faire : fourgons des territoires sur les routes gardées, remorquage, bruit selon le moteur, garage de cité.
+
 ### 7.15 La cité autonome **[DÉCISION]**
 
 #### D'où l'on part **[LIVRÉ]**
@@ -2409,8 +2444,11 @@ cessent de produire jusqu'à la fin de l'assaut, les portes peuvent être
 closes au retour, et les sections restent groupées au centre après la
 levée. À valider côté récit : Sami V. est-il bien vivant à D-17 ?
 
-Restent à faire : consignes par district et « sacrifier un secteur », rappel par les routes
-gardées, estimation honnête au départ, dernier carré.
+La consigne d'un district s'affiche avec son responsable, sa garnison et sa réserve (§8.2). Elle s'applique même si le poste est vacant.
+
+**Rappel par les routes [LIVRÉ]** (nouvelles campagnes) Avant la nuit, si la radio porte, D-17 rappelle le Commandant : le chemin le plus rapide selon l'état des routes est tracé en région et sur la carte, avec la distance, la durée et la part gardée. Il peut aussi être demandé depuis la fiche. Le Commandant n'est jamais déplacé.
+
+Restent à faire : « sacrifier un secteur », estimation honnête au départ, dernier carré.
 
 ---
 
@@ -2527,10 +2565,20 @@ périmètre réellement fermé.
   sauvegardé. Le seuil de mur fragile est celui du relevé de champ de
   bataille.
 
-Restent à faire : responsable, garnison affectée, stocks propres et
-priorité ; ordres *tenir / évacuer / sacrifier* ; repli des unités vers une
-enceinte plutôt que vers le centre ; état des secteurs (§8.3) par district ;
-révélation à l'âge 6 (la section est visible dès maintenant).
+#### Deuxième tranche livrée **[LIVRÉ]** : districts commandés, nouvelles campagnes seulement
+
+À partir de l'âge 6 (`src/district-command219.js`, `C.DistrictCommand219Rules`, test `tests/district-command219.test.cjs`).
+
+- **Responsable** : un compagnon ou une figure nommée, un seul poste par personne. Mort ou inapte, il laisse le poste vacant, annoncé une fois. Un district est *commandé* s'il a un responsable et une enceinte réellement fermée.
+- **Garnison** : une section existante tient un point près d'une porte, sans poursuite. Elle suit les ordres de repli et regagne son district au calme, repli levé. Un ralliement du Commandant la reprend.
+- **Réserve** : des lots de bois, ferraille et pierre pris au dépôt, qui ne servent qu'aux réparations du district par les ingénieurs. Au calme, le dépôt recomplète une réserve entamée. Rendue au dépôt dans la limite du stockage ; rien n'est créé ni perdu.
+- **Priorité** : basse, normale ou haute. Ordre des ingénieurs, après la priorité donnée à la structure, et du ravitaillement.
+- **Contrepartie** : signature par district commandé, stocks immobilisés, compagnons retirés des sorties.
+- Un compagnon en poste est blessé gravement si son côté est perdu.
+
+Limites : les postes suivent le rang de l'enceinte. Si l'intérieure cède, la suivante devient le rang 1 ; le rang laissé vide est suspendu, sans perte. Une enceinte ouverte rend sa réserve inutilisable jusqu'à sa refermeture. Jamais joué en conditions réelles.
+
+Restent à faire : effet de *évacuer* et *sacrifier* sur les réserves (§8.3) ; repli vers une enceinte plutôt que vers le centre.
 
 ### 8.3 Sacrifice et reconquête **[DÉCISION]**
 
@@ -2753,8 +2801,24 @@ Règles propres aux lois dures :
   probablement trop doux.
 - Aucune de ces valeurs n'a été éprouvée par une campagne humaine.
 
-Restent à faire : conscription, quarantaine des arrivants, les lois dures et
-leurs visages, le lien avec les Éteints.
+#### Deuxième tranche livrée **[LIVRÉ]**, nouvelles campagnes seulement
+
+Six lois de plus (`src/city-laws219.js`, valeurs dans `C.CityLaws219Rules`, test `tests/city-laws219.test.cjs`). Même âge, même délai de 60 s, même gel de l'alerte à la fin de l'assaut ; le plafond compte ensemble les neuf lois.
+
+| Loi | Effet | Prix |
+|---|---|---|
+| Conscription | De l'alerte à la fin de l'assaut, les ouvriers sans affectation tirent au point de ralliement | Production et chantiers d'ouvrier arrêtés ; des civils meurent en première ligne |
+| Quarantaine des arrivants | Tout arrivant est isolé 2 min ; mort à l'isolement, il ne se relève pas | Accueil retardé, un logement vide de plus par isolé |
+| Portes closes | Personne n'entre, recrues comprises | Croissance arrêtée ; à chaque venue, 2 à 5 refoulés s'ajoutent à la horde suivante |
+| Expulsion des mordus | Aucun corps ne reste dans les murs | Après l'assaut, tout blessé d'un infecté est chassé ; moral −6 par expulsé ; une fois sur deux, les secouristes refusent de soigner 2 min |
+| Justice expéditive | Un barrage des Rouleurs sur deux est prévenu | Rouleurs hostiles pour de bon ; trois exécutés rejoignent la horde ; un compagnon de l'équipe cesse de sortir |
+| Garde des morts | Un corps veillé ne se relève pas | Deux habitants immobilisés 90 s par mort |
+
+- « Mordu » veut dire blessé par un infecté : aucune contagion (§2.4), l'étiquette tombe avec la guérison. Dès l'âge des lois, un réfugié sur deux arrive mordu et meurt en 90 s sans soins complets.
+- Abroger ne rend rien : la fiche garde le compte de ce qui a été payé.
+- Six visages, un geste chacun ([RECIT_219.md](RECIT_219.md)).
+
+Réserves : aucune campagne humaine. La quarantaine et les refoulés pèsent peu, faute de réfugiés nombreux. Restent à faire : extinction des feux (§11.3), travail forcé des ralliés.
 
 Les lois prolongent les quatre crises existantes : une crise est un choix
 ponctuel, une loi est un choix durable. Révélées à l'âge 8.
@@ -3118,8 +3182,8 @@ déclenche par un fait de jeu, s'ajoute au registre et ne termine rien.
 | VI. Les autres | Première faction ralliée ou détruite | D-17 n'est plus seule ; ce qu'elle fait aux autres dit ce qu'elle est. |
 | VII. Revenir | Cité reconquise après un dernier carré, ou Mégaville III atteinte | « Un endroit où revenir » : la phrase de Luc, vérifiée ou démentie par la campagne. |
 
-- [PROPOSITION] Les titres et les textes restent à écrire selon le ton du
-  §9.3.
+- **[LIVRÉ]** Titres et textes validés le 22 décembre 2026 ([RECIT_219.md](RECIT_219.md)) : `src/narrative.js`, test
+  `tests/narrative.test.cjs`. Une version par campagne pour VI et VII. La reconquête attend le dernier carré (§7.15).
 - Le chapitre VI a deux versions, selon que la première faction a été
   ralliée ou détruite. Aucune n'est présentée comme la bonne.
 - Les lois dures (§8.5) peuvent colorer le chapitre VII : une cité aux
