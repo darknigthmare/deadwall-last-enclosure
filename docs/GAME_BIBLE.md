@@ -2527,8 +2527,14 @@ Détails :
   au fond d'un dossier.
 - Une campagne reprise ne répète pas l'annonce de l'ancienne nuit.
 
-Restent à faire dans ce rang : munitions tirées par la garnison. Fronts
-nommés et secteurs perdus ou repris : §8.3.
+**Munitions de la garnison [LIVRÉ].** Le bilan de nuit sépare les tirs du
+Commandant, les munitions des équipiers (fusiliers, gardes de rempart,
+ouvriers armés) et celles des tourelles (au sol, caissons, affûts de
+citadelle). Elles sont comptées au tir, jamais au ravitaillement. Une nuit
+antérieure au relevé n'affiche pas ces lignes. Le poste de tir tenu par le
+Commandant et les tirs des invités ne sont comptés nulle part.
+
+Fronts nommés et secteurs perdus ou repris : §8.3.
 
 #### Repli sur l'enceinte intérieure et brèches nommées **[LIVRÉ]**
 
@@ -2561,10 +2567,14 @@ Limites :
   précédent, les brèches ouvertes et la ligne de repli choisie sont
   **sauvegardés** (module additif `fallback217`). Une reprise ne réannonce
   rien ; une sauvegarde plus ancienne se charge sans ordre ni brèche.
-- Le repli vise toujours le centre. Le repli **enceinte par enceinte**, avec
-  le choix de la ligne à tenir, viendra avec les districts (§8.2).
+- Le repli des seuls combattants vise toujours le centre, comme le repli
+  général des campagnes déjà commencées.
 - Le repli général est le premier pas du sacrifice de secteur (§8.3), sans
   encore l'évacuation des stocks ni l'état « perdu ».
+
+**Repli dans l'enceinte choisie [LIVRÉ], nouvelles campagnes** (`src/fallback-order.js`, test `tests/sectors219.test.cjs`). Le repli général se fait dans la ligne choisie. Chaque habitant rejoint le logement réel le plus proche où il reste de la place ; à défaut le centre, à défaut un point près d'une porte. Les sections tiennent un point près des portes de cette ligne. Rien n'est verrouillé avant le dernier passage. Une porte que le Commandant tenait fermée se rouvre en passage allié tant que quelqu'un doit la franchir, puis se referme. Si l'enceinte tombe, le repli passe à celle encore fermée. L'ordre est sauvegardé en cours de route.
+
+Réserves : densité de monde aux portes d'une grande cité non mesurée. Après « Lever le repli », les sections sans garnison attendent un nouveau ralliement.
 
 ### 8.2 Districts autonomes **[DÉCISION]**
 
@@ -2592,7 +2602,7 @@ périmètre réellement fermé.
   comptés : bâtiments achevés, logements, équipiers par rôle, portes et leur
   mode, ouvrages en service et fragiles, infectés présents.
 - Dès qu'il y a deux enceintes fermées, le Commandant choisit la **ligne de
-  repli général** : tout le monde rentre toujours vers le centre, mais ce
+  repli général** : tout le monde rentre (au centre, ou dans cette enceinte pour les nouvelles campagnes), et ce
   sont les portes de l'enceinte choisie qui sont verrouillées, et seulement
   quand plus personne n'est au-delà. Si cette ligne tombe, le repli revient
   à l'enceinte encore fermée.
@@ -2614,7 +2624,7 @@ périmètre réellement fermé.
 
 Limites : les postes suivent le rang de l'enceinte. Si l'intérieure cède, la suivante devient le rang 1 ; le rang laissé vide est suspendu, sans perte. Une enceinte ouverte rend sa réserve inutilisable jusqu'à sa refermeture. Jamais joué en conditions réelles.
 
-Restent à faire : repli vers une enceinte plutôt que vers le centre. L'effet de « sacrifier » sur les réserves est livré, §8.3 ; « évacuer » laisse la réserve en place tant que le secteur n'est pas perdu.
+Le repli se fait dans l'enceinte choisie (§8.1). L'effet de « sacrifier » sur les réserves est livré, §8.3 ; « évacuer » laisse la réserve en place tant que le secteur n'est pas perdu.
 
 ### 8.3 Sacrifice et reconquête **[DÉCISION]**
 
@@ -3112,7 +3122,11 @@ le nombre d'ouvrages emportés.
 
 Réserves : non joué. Les fissures sont peu lisibles sous un amas dessiné. Le seuil de 8 est arbitraire.
 
-Restent à faire : la décision tenir, évacuer ou sacrifier avec les districts ; une seule brèche nommée par rupture dans l'état des secteurs.
+**Tenir, évacuer, sacrifier [LIVRÉ].** Quand un pan menace un district, la carte « Signes de brèche » propose les trois décisions, chiffrées sur l'état réel : personnes à replier, portes verrouillées, stocks perdus ou laissés, moral, bâtiments et logements arrêtés. Le choix devient la consigne du district : aucun second système. Il s'applique aussitôt pendant l'alerte ou l'assaut, sinon à l'alerte si le mur menace encore. Changer d'avis dans la même vague est suivi. Sacrifier reste voilé jusqu'à sa révélation.
+
+**Une brèche nommée par rupture [LIVRÉ].** Des ouvrages voisins tombés dans le même relevé (0,5 s) comptent pour une seule brèche, même en angle, dans l'état des côtés comme dans celui des districts. Chaque emplacement reste à rebâtir pour la refermer.
+
+Réserves : aucun assaut complet joué. Si le volet « Situation » est replié, seule la notification prévient du mur menacé. Une décision prise pendant un repli déjà en cours attend.
 
 ### 8.7 La filière des corps **[DÉCISION]**
 
