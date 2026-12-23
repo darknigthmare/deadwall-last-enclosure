@@ -486,7 +486,7 @@ test('avant-postes 217 : aucun tirage, aucune horloge, monde intact, module réf
   const source=fs.readFileSync(path.join(root,'src/outposts217.js'),'utf8');
   for(const forbidden of ['Math.random','.random.','.random(','rng','localStorage','Date.now','performance.now','setTimeout','setInterval','nextId','.health=','.health-=','damage','zombies'])assert.equal(source.includes(forbidden),false,forbidden);
   assert.equal((source.match(/g\.resources\[k\]\+=/g)||[]).length,1,'un seul point de crédit : la livraison d’un convoi');
-  assert.equal((source.match(/C\.spend\(/g)||[]).length,4,'quatre débits : l’établissement, l’entretien, le chantier de rang et le relèvement d’un poste ruiné');
+  assert.equal((source.match(/C\.spend\(/g)||[]).length,5,'cinq débits : l’établissement, l’entretien, le chantier de rang, le travail de terrain et le relèvement d’un poste ruiné');
   for(const gone of ['holding','R.hold','R.caps','frontier.taken','state.taken','.taken['])assert.equal(source.includes(gone),false,gone+' : le module n’écrit pas le registre régional lui-même');
   assert.equal((source.match(/takeFromSite\(/g)||[]).length,1,'un seul point de prélèvement : le convoi, chez le propriétaire');assert.equal((source.match(/g\.resources\.fuel-=/g)||[]).length,1,'un débit : le carburant du convoi');
   for(const file of ['index.html','sw.js','src/expansion-kit.js','src/expansion-ui.js'])assert.ok(fs.readFileSync(path.join(root,file),'utf8').includes('outposts217'),file);
