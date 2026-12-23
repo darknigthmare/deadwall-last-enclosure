@@ -35,7 +35,7 @@
  const R=C.Outposts217Rules,CONVOY=R.convoy,UPKEEP=R.upkeep,RANKS=R.ranks,TOP=RANKS.length-1,FALL=R.fall;
  const ID=/^P\d{4}$/,GROUP=/^W\d{4}$/,KEYS=['version','active','posts','fallen','reinfested'],KEYS_V2=['version','active','posts'];
  const POST_V2=['id','garrison','founded','convoy','hauled','note','sent'],POST=[...POST_V2,'rank','work'],WORK=['rank','left'],FALLEN=['id','wave','by','rank'];
- const NOTES=['held','delivered','nofuel','full','empty','unfed'],MAX_WAVE=1e6,MAX_POSTS=R.limits.posts,MAX_HAULED=R.limits.hauled,OFFERS=6;
+ const NOTES=['held','delivered','nofuel','full','empty','unfed','cut'],MAX_WAVE=1e6,MAX_POSTS=R.limits.posts,MAX_HAULED=R.limits.hauled,OFFERS=6;
  // Réglages techniques, sans effet sur l'équilibrage : cadence du relevé des hordes, borne des lieux réinfestés.
  const CHECK_SECONDS=.25,MAX_SITES=4096;
  // Bornes de l'état v1, gardées pour valider puis convertir une sauvegarde de la première tranche.
@@ -302,6 +302,9 @@
    if(!C.canAfford(g.resources,UPKEEP)){p.note='unfed';if(was!=='unfed')g.notify?.('Avant-poste de '+name+' non ravitaillé : il faut '+bagText(UPKEEP)+' au dépôt à chaque vague. Sa route n’est plus gardée et son convoi ne part pas.','danger');return true;}
    C.spend(g.resources,UPKEEP);
    if(was==='unfed')g.notify?.('Avant-poste de '+name+' de nouveau ravitaillé : sa route est gardée.','good');
+   // Route barrée (src/roads219.js) : rien ne part, rien n'est pris au lieu ; la garnison, elle, a été nourrie.
+   const barred=g.roads219?.barred?.(p.id);
+   if(barred){p.note='cut';if(was!=='cut')g.notify?.('Convoi de '+name+' resté sur place : route coupée, '+barred.section+'. '+barred.remedy,'danger');return true;}
    const stock=stockOf(p.id),left=stock.free;
    if(!(C.bagTotal(left)>1e-9)){p.note='empty';if(was!=='empty')g.notify?.('Convoi : il ne reste rien à prendre à '+name+(C.bagTotal(stock.locked)>1e-9?' hors ce qui est sous clé ('+bagText(stock.locked)+')':'')+'. Plus de convoi tant que rien n’y est ouvert ; la garnison garde toujours la route.');return true;}
    if(!(g.resources.fuel>=CONVOY.fuel)){p.note='nofuel';g.notify?.('Convoi de '+name+' resté sur place : il faut '+CONVOY.fuel+' carburant au dépôt pour le faire rouler.','danger');return true;}
@@ -309,12 +312,14 @@
    if(!(load.total>1e-9)){p.note='full';g.notify?.('Convoi de '+name+' resté sur place : le dépôt n’a pas la place.');return true;}
    g.resources.fuel-=CONVOY.fuel;
    // Prélèvement chez le propriétaire du registre régional : seul ce qui a réellement quitté le lieu entre au dépôt.
-   const got=C.makeBag();let sent=0;
-   for(const k of C.RESOURCE_KEYS){if(!(load.bag[k]>0))continue;const n=g.frontier.takeFromSite(p.id,k,load.bag[k]);got[k]=n;g.resources[k]+=n;p.hauled[k]=Math.min(MAX_HAULED,p.hauled[k]+n);sent+=n;}
+   // Trajets (src/roads219.js) : le lot prend la route et n'est au dépôt qu'à l'arrivée ; sans cette règle, il arrive aussitôt.
+   const got=C.makeBag(),travels=g.roads219?.active?.()===true;let sent=0;
+   for(const k of C.RESOURCE_KEYS){if(!(load.bag[k]>0))continue;const n=g.frontier.takeFromSite(p.id,k,load.bag[k]);got[k]=n;if(!travels)g.resources[k]+=n;p.hauled[k]=Math.min(MAX_HAULED,p.hauled[k]+n);sent+=n;}
    // Le registre garde au plus le lot du rang (état validé) ; l'annonce donne le chiffre réel, gare de convois comprise.
    p.sent=Math.min(RANKS[p.rank].lot,sent);
    const after=stockOf(p.id),rest=C.bagTotal(after.free),done=!(rest>1e-9);
    p.note=done?'empty':'delivered';
+   if(travels){const away=g.roads219.depart(p.id,got);g.notify?.('Convoi de '+name+' parti avec '+bagText(got)+', '+CONVOY.fuel+' carburant brûlé : à D-17 dans environ '+seconds(away)+'. '+(done?'C’était le dernier convoi.':'Reste sur place : '+amount(rest)+'.'),'good');return true;}
    g.notify?.('Convoi de '+name+' arrivé seul par la route gardée : '+bagText(got)+' au dépôt, '+CONVOY.fuel+' carburant brûlé. '+(done?'Il ne reste rien à prendre sur place'+(C.bagTotal(after.locked)>1e-9?' hors ce qui est sous clé':'')+' : c’était le dernier convoi.':'Reste sur place : '+amount(rest)+'.'),'good');
    return true;
   }
@@ -339,6 +344,8 @@
    // Voisins liés par un accord ou ralliés (src/factions219.js) : leur lieu garde la route comme un avant-poste.
    return g.factions219?.guards?.(side)||null;
   }
+  // Route d'un lieu, avant-poste tombé compris : un convoi parti avant la chute roule encore, sans garde.
+  const roadTo=id=>{const r=active()&&site(id)?routeOf(id):null,p=r&&post(id);return r?{id,name:title(site(id)),path:r.path,guarded:Boolean(p&&fed(p))}:null;};
   const roads=()=>active()?state.posts.map(p=>{const r=routeOf(p.id),s=site(p.id);return r&&s?{id:p.id,name:title(s),x:s.x,y:s.y,side:r.side,metres:r.metres,guarded:fed(p),rank:p.rank,path:r.path.map(q=>({...q}))}:null;}).filter(Boolean):[];
   // Portée radio : vraie hors région, à portée de D-17 ou d'un avant-poste (portée de son rang) ; sans limite pour une ancienne campagne.
   // Émetteur régional (src/great-works219.js) : il porte la radio de D-17 plus loin.
@@ -358,9 +365,9 @@
    for(const e of passed.values())if(e.wave===w&&post(e.id))out.push({key:'outposthold:'+e.id+':'+e.by,level:1,tone:'good',text:'Avant-poste '+of(title(site(e.id)))+' : une migration de '+e.alive+' infectés est passée, la garnison a tenu.'});
    return out;
   }
-  const NOTE_TEXT={held:()=>'premier convoi à la prochaine accalmie',delivered:p=>'dernier convoi : '+amount(p.sent)+' unités'+(g.greatWorks219?.convoyLot?.()>1&&p.sent>=RANKS[p.rank].lot?' ou plus (gare de convois)':'')+' livrées (vague '+p.convoy+')',
+  const NOTE_TEXT={held:()=>'premier convoi à la prochaine accalmie',delivered:p=>'dernier convoi : '+amount(p.sent)+' unités'+(g.greatWorks219?.convoyLot?.()>1&&p.sent>=RANKS[p.rank].lot?' ou plus (gare de convois)':'')+(g.roads219?.active?.()?' parties':' livrées')+' (vague '+p.convoy+')',
    nofuel:p=>'convoi resté sur place faute de carburant (vague '+p.convoy+')',full:p=>'convoi resté sur place, dépôt plein (vague '+p.convoy+')',empty:()=>'plus rien à prendre, plus de convoi',
-   unfed:p=>'garnison non ravitaillée (vague '+p.convoy+'), pas de convoi'};
+   cut:p=>'convoi resté sur place, route coupée (vague '+p.convoy+')',unfed:p=>'garnison non ravitaillée (vague '+p.convoy+'), pas de convoi'};
   function line(p){
    const r=routeOf(p.id),stock=stockOf(p.id),left=stock.free,locked=C.bagTotal(stock.locked)>1e-9?' (sous clé : '+bagText(stock.locked)+')':'';
    return RANKS[p.rank].name+' · '+p.garrison+' fusiliers en garnison · route '+(r?(p.note==='unfed'?'non gardée':'gardée')+' côté '+SIDE[r.side]+', '+metres(r.metres):'coupée')+' · reste sur place : '+(C.bagTotal(left)>1e-9?bagText(left):'rien')+locked+' · '+NOTE_TEXT[p.note](p)+'.'
@@ -438,7 +445,7 @@
    }
   }
   const api=Object.freeze({active:()=>state.active,open:()=>open(age()),posts:()=>state.posts.map(p=>({...p,hauled:{...p.hauled},work:p.work?{...p.work}:null,name:title(site(p.id)),left:leftOf(p),holds:defence(p)})),candidates:()=>active()?candidates().map(p=>p.id):[],
-   stock:id=>active()&&site(id)?stockOf(id):null,foundQuote,found,abandonQuote,abandon,rankQuote,rankUp,tick,watch,signal,loud:()=>[...loud],guards,guardsGate,roads,radioInRange,radioFacts,
+   stock:id=>active()&&site(id)?stockOf(id):null,foundQuote,found,abandonQuote,abandon,rankQuote,rankUp,tick,watch,signal,loud:()=>[...loud],guards,guardsGate,roads,roadTo,radioInRange,radioFacts,
    siteExtra:(w,p)=>p&&typeof p.id==='string'?extraOf(p.id):0,fallen:()=>state.fallen.map(f=>({...f})),overview,actions,drawAtlas,drawRegion,snapshot:()=>validate(state)});g.outposts217=api;
   g.expansions.register({id:'outposts217',title:'Avant-postes',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});

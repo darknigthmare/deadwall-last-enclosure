@@ -7,6 +7,11 @@
    - Rappel : le chemin le plus rapide par l'état des routes, dessiné. Le Commandant n'est jamais déplacé.
    - Usure : mètres réellement roulés, lus au passage de `travel131.consumeDistance`. Un véhicule usé ralentit, il ne
      tombe jamais en panne et ne disparaît jamais. L'entretien est payé en ferraille et en bois.
+   - Trajets (K26) : un lot d'avant-poste roule vers D-17 pendant un temps qui suit la distance, l'état de la route et la
+     saison. Il est pris au lieu au départ ; il arrive au dépôt, ou une horde en prend une part. Une Traîne-épave l'arrête.
+     Un convoi ne compte pas comme un retour chargé : les Rouleurs (factions217) ne le barrent pas en plus.
+   - Remorquage : un fourgon de D-17 va chercher le véhicule laissé sans carburant et le dépose devant l'accès le plus proche.
+   - Rappel suivi sur une route gardée : le Commandant va plus vite. Bruit du moteur : selon le véhicule et son allure.
    - Nuit dehors : sans feu ni abri, le froid ralentit la récupération ; un feu protège mais s'entend et se voit de loin ;
      une halte choisie avant la nuit repose le Commandant.
    Aucun tirage, aucune horloge murale, monde et génération inchangés. Une campagne commencée avant n'a rien de tout cela. */
@@ -14,10 +19,11 @@
  const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
  const C=need('DeadwallCore','./core.js'),Routing=need('DeadwallFrontierRouting','./frontier-routing.js'),G=need('DeadwallFrontierGeometry','./frontier-geometry.js');
  const P=need('DeadwallAtlasProjection','./atlas-projection.js');
- const R=C.Roads219Rules,WEAR=R.wear,LURE=R.lure,NIGHT=R.night;
+ const R=C.Roads219Rules,WEAR=R.wear,LURE=R.lure,NIGHT=R.night,TRIP=R.trip,TOW=R.tow,NOISE=R.noise;
  // Réglages techniques, sans effet sur l'équilibrage : cadences de relevé (secondes de jeu), bornes de la sauvegarde.
- const SURVEY=.25,REFRESH=.5,RETRACE=3,STRAY=12,MAX_ROADS=4096,MAX_FAR=2048,MAX_WAVE=1e6,MAX_COORD=1e7;
- const KEYS=['version','active','seen','far','wear','halt'],HALT=['kind','id','x','y','wave','slept'],KINDS=['camp','fire','outpost','relay'];
+ const SURVEY=.25,REFRESH=.5,RETRACE=3,STRAY=12,MAX_ROADS=4096,MAX_FAR=2048,MAX_WAVE=1e6,MAX_COORD=1e7,MAX_TRIPS=512,EPS=1e-6;
+ const KEYS=['version','active','seen','far','wear','halt'],HALT=['kind','id','x','y','wave','slept'],KINDS=['camp','fire','outpost','relay'],TRIPKEYS=['id','wave','left','cargo','hits'],TOWKEYS=['id','phase','left'];
+ const SITE=/^(?:P\d{4}|K(?:0|-?[1-9]\d{0,6})_(?:0|-?[1-9]\d{0,6}):site:\d{1,5})$/,GROUP=/^W\d{4}$/;
  const FAR=/^K(?:0|-?[1-9]\d{0,6})_(?:0|-?[1-9]\d{0,6}):[\w:-]{1,40}$/;
  const STATES=Object.freeze(['unknown','known','cleared','guarded']);
  const NAMES=Object.freeze({unknown:'Inconnue',known:'Reconnue',cleared:'Dégagée',guarded:'Gardée'});
@@ -30,9 +36,12 @@
  const num=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
  const exact=(o,keys)=>Boolean(o)&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(o,k));
  // `seen` : un bit par petite route de la région finie (`rN`), en hexadécimal, sans zéro final. `far` : routes d'un monde sans bord.
- function validate(raw,full){
-  if(raw===undefined)return initial();
+ // `trips` et `tow` n'existent dans la sauvegarde que s'il y a un convoi ou un remorquage en route : l'état d'avant K26 reste valide.
+ function validate(input,full){
+  if(input===undefined)return initial();
   const bad=()=>{throw Error('Routes 219 invalides.');};
+  if(!input||typeof input!=='object')bad();
+  const {trips:lots=[],tow=null,...raw}=input;
   if(!exact(raw,KEYS)||raw.version!==1||typeof raw.active!=='boolean'||typeof raw.seen!=='string'||raw.seen.length>MAX_ROADS/4||!/^(?:[0-9a-f]*[1-9a-f])?$/.test(raw.seen)
    ||!Array.isArray(raw.far)||raw.far.length>MAX_FAR||raw.far.some((id,i)=>typeof id!=='string'||!FAR.test(id)||i&&!(raw.far[i-1]<id)))bad();
   const generation=full?.frontier?.generation;
@@ -40,8 +49,17 @@
   let wear=null,halt=null;
   if(raw.wear!==null){const w=raw.wear;if(!exact(w,['id','metres'])||!int(w.id,1,0x7ffffffe)||!num(w.metres,0,WEAR.life))bad();wear={id:w.id,metres:w.metres};}
   if(raw.halt!==null){const h=raw.halt;if(!exact(h,HALT)||!KINDS.includes(h.kind)||typeof h.id!=='string'||!/^[\w:-]{1,60}$/.test(h.id)||!num(h.x,-MAX_COORD,MAX_COORD)||!num(h.y,-MAX_COORD,MAX_COORD)||!int(h.wave,0,MAX_WAVE)||!num(h.slept,0,NIGHT.sleep))bad();halt={...h};}
-  if(!raw.active&&(raw.seen||raw.far.length||wear||halt))bad();
-  return{version:1,active:raw.active,seen:raw.seen,far:[...raw.far],wear,halt};
+  if(!Array.isArray(lots)||lots.length>MAX_TRIPS)bad();
+  const taken=full?.frontier?.taken,trips=lots.map(t=>{
+   if(!exact(t,TRIPKEYS)||typeof t.id!=='string'||!SITE.test(t.id)||!int(t.wave,0,MAX_WAVE)||!num(t.left,0,MAX_COORD)||!exact(t.cargo,C.RESOURCE_KEYS)||C.RESOURCE_KEYS.some(k=>!num(t.cargo[k],0,1e6))
+    ||!Array.isArray(t.hits)||t.hits.length>64||new Set(t.hits).size!==t.hits.length||t.hits.some(id=>typeof id!=='string'||!GROUP.test(id)))bad();
+   return{id:t.id,wave:t.wave,left:t.left,cargo:{...t.cargo},hits:[...t.hits]};
+  });
+  // Un lot en route a été écrit dans les prélèvements de son lieu, dans la même sauvegarde.
+  if(taken)for(const id of new Set(trips.map(t=>t.id))){let sum=0;for(const key of Object.keys(taken))if(key.startsWith(id+':'))sum+=Number(taken[key])||0;if(trips.reduce((n,t)=>n+(t.id===id?C.bagTotal(t.cargo):0),0)>sum+EPS)bad();}
+  if(tow!==null&&(!exact(tow,TOWKEYS)||!int(tow.id,1,0x7ffffffe)||!['out','back'].includes(tow.phase)||!num(tow.left,0,MAX_COORD)))bad();
+  if(!raw.active&&(raw.seen||raw.far.length||wear||halt||trips.length||tow))bad();
+  return{version:1,active:raw.active,seen:raw.seen,far:[...raw.far],wear,halt,...(trips.length?{trips}:{}),...(tow?{tow:{...tow}}:{})};
  }
  const hasBit=(hex,n)=>{const d=hex.charAt(n>>2);return d!==''&&(parseInt(d,16)>>(n&3)&1)===1;};
  function setBit(hex,n){const at=n>>2,s=hex.padEnd(at+1,'0');return s.slice(0,at)+(parseInt(s[at],16)|1<<(n&3)).toString(16)+s.slice(at+1);}
@@ -54,6 +72,14 @@
  const CAPS=['au nord','au nord-est','à l’est','au sud-est','au sud','au sud-ouest','à l’ouest','au nord-ouest'];
  const cap=(dx,dy)=>CAPS[(Math.round(Math.atan2(dx,-dy)/(Math.PI/4))%8+8)%8];
  const bagText=bag=>Object.keys(bag).map(k=>bag[k]+' '+C.RESOURCE_META[k].label.toLowerCase()).join(', ');
+ const lengthOf=path=>{let n=0;for(let i=1;i<path.length;i++)n+=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);return n;};
+ // Point à `d` mètres du début d'un tracé, et son cap.
+ function along(path,d){
+  for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],n=Math.hypot(b.x-a.x,b.y-a.y);if(n>0&&(d<=n||i===path.length-1)){const t=Math.max(0,Math.min(1,d/n));return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,a:Math.atan2(b.y-a.y,b.x-a.x)};}d-=n;}
+  return{x:path[0].x,y:path[0].y,a:0};
+ }
+ // Point d'un tracé à moins de `reach` mètres de `p`.
+ const beside=(p,path,reach)=>path.some((q,i)=>i>0&&G.nearest(p,path[i-1],q).d<=reach);
  // Tas binaire minimal ; à coût égal, le plus petit nœud sort le premier.
  const before=(a,b)=>a.cost<b.cost||a.cost===b.cost&&a.id<b.id;
  function push(heap,v){let i=heap.length;heap.push(v);while(i){const p=(i-1)>>1;if(!before(v,heap[p]))break;heap[i]=heap[p];i=p;}heap[i]=v;}
@@ -61,8 +87,8 @@
 
  function install(g,doc){
   if(g.roads219)return g.roads219;if(!g.expansions)throw Error('Installer les opérations avant les routes 219.');
-  let state=initial(),books=new WeakMap(),facts=null,trace=null,clocks={survey:0,refresh:0,trace:0,fire:0},told={notice:-1,wear:0,car:null};
-  const forget=()=>{books=new WeakMap();facts=null;trace=null;clocks={survey:0,refresh:0,trace:0,fire:0};told={notice:-1,wear:0,car:null};};
+  let state=initial(),books=new WeakMap(),facts=null,trace=null,clocks={survey:0,refresh:0,trace:0,fire:0,haul:0},told={notice:-1,wear:0,car:null},slow=false,tug=null,tugFrom=null,said=new Set(),landed=new WeakMap();
+  const forget=()=>{books=new WeakMap();facts=null;trace=null;clocks={survey:0,refresh:0,trace:0,fire:0,haul:0};told={notice:-1,wear:0,car:null};slow=false;tug=tugFrom=null;said.clear();};
   const active=()=>state.active&&Boolean(g.frontier);
   const position=()=>g.frontier.position(),world=()=>g.frontier.world();
   const outside=()=>active()&&position().active===true;
@@ -172,7 +198,7 @@
   }
   function driveFactor(x,y){
    if(!active())return 1;const v=car(),kind=stateAt(x,y);
-   return(R.speed[kind]||1)*mudRelief(kind)*wearFactor(v?wearOf(v.id)/WEAR.life:0);
+   return(slow?NOISE.slow:1)*(R.speed[kind]||1)*mudRelief(kind)*wearFactor(v?wearOf(v.id)/WEAR.life:0);
   }
   function needs(){
    const v=active()?car():null;if(!v)return null;
@@ -218,7 +244,7 @@
    if(w.unbounded){const r=w.home&&w.route(from,w.home);return r?{path:r.path.map(p=>({x:p.x,y:p.y})),metres:r.metres,seconds:r.metres/speed,guarded:0,gate:null}:null;}
    if(!w.home)return null;
    const out=Routing.outsideWorld(w,P.home(w)),graph=Routing.graph(out),start=out.nearestRoad(from);if(!start)return null;
-   const rate=new Map(),rateOf=road=>{const s=sectionOf(road);if(!s)return 1;if(!rate.has(s))rate.set(s,R.speed[stateOf(s)]);return rate.get(s);};
+   const rate=new Map(),rateOf=road=>{const s=sectionOf(road);if(!s)return 1;if(!rate.has(s)){const kind=stateOf(s);rate.set(s,R.speed[kind]*(kind==='guarded'?R.recall:1));}return rate.get(s);};
    // Arêtes pondérées par l'état de leur route : copie locale, le graphe partagé n'est pas modifié.
    const next=graph.nodes.map(()=>[]),index=new Map();
    out.roads.forEach((road,i)=>{index.set(road,i);const k=rateOf(road),t=graph.tracks[i];for(let j=1;j<t.length;j++){const a=graph.nodes[t[j-1].id],b=graph.nodes[t[j].id],d=Math.hypot(a.x-b.x,a.y-b.y);next[t[j-1].id].push([t[j].id,d/k,road,d]);next[t[j].id].push([t[j-1].id,d/k,road,d]);}});
@@ -233,8 +259,8 @@
    for(let id=best.node;id>=0;){const n=graph.nodes[id],v=via[id];path.push({x:n.x,y:n.y});if(!v)break;if(roadState(v.road)==='guarded')guarded+=v.d;id=v.from;}
    path.push({x:start.x,y:start.y},{x:from.x,y:from.y});path.reverse();
    for(let i=1;i<path.length;i++)length+=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);
-   // Véhicule : le temps suit l'état des routes. À pied, l'état choisit la route, il n'accélère pas la marche.
-   return{path,metres:length,seconds:(driving?best.total+start.d:length)/speed,guarded:length?guarded/length:0,gate:best.gate.name};
+   // Véhicule : le temps suit l'état des routes. À pied, seule une route gardée accélère la marche (rappel).
+   return{path,metres:length,seconds:(driving?best.total+start.d:length-guarded+guarded/R.recall)/speed,guarded:length?guarded/length:0,gate:best.gate.name};
   }
   function retrace(){const f=position();const driving=f.car?.driving===true,r=f.active?route({x:f.x,y:f.y},driving):null;trace=r&&{...r,driving};return trace;}
   // Suivi du tracé (un segment de longueur nulle ne donne pas de distance, il est ignoré) : tant que le Commandant le suit, la partie parcourue est retirée ; à l'écart, il est recalculé.
@@ -253,6 +279,140 @@
   }
   const recallInfo=()=>trace?{path:trace.path.map(p=>({...p})),metres:trace.metres,seconds:trace.seconds,guarded:trace.guarded,gate:trace.gate}:null;
   const clearRecall=()=>{trace=null;return{ok:true};};
+  // Route gardée sous un point. Un monde sans bord n'a pas de tronçons : la route de l'avant-poste y fait foi.
+  const guardedAt=(x,y)=>world().unbounded?seenFacts().lines.some(l=>beside({x,y},l.path,STRAY)):stateAt(x,y)==='guarded';
+  // Commandant rappelé, sur son retour tracé, vers D-17 et sur une route gardée ; 1 partout ailleurs.
+  function recallFactor(x,y,dx,dy){
+   if(!trace||!outside()||position().z!==0)return 1;
+   let best=null;for(let i=1;i<trace.path.length;i++){const a=trace.path[i-1],b=trace.path[i],q=G.nearest({x,y},a,b);if(q.d>=0&&(!best||q.d<best.d))best={d:q.d,ahead:(b.x-a.x)*dx+(b.y-a.y)*dy};}
+   return best&&best.d<=STRAY&&best.ahead>0&&guardedAt(x,y)?R.recall:1;
+  }
+
+  /* ---------- Bruit et allure ---------- */
+  const togglePace=()=>{if(!outside()||position().car?.driving!==true)return false;slow=!slow;say(slow?'Allure réduite : le moteur s’entend de moins loin.':'Allure normale.');return true;};
+  // Rayon d'attraction du moteur à la vitesse réelle ; `null` laisse la valeur du moteur du jeu.
+  function engineNoise(speed){
+   if(!active())return null;
+   const p=profile(),fleet=C.WorldEvolution.RULES.vehicles,radius=NOISE.radius[Object.keys(fleet).find(id=>fleet[id].name===p.name)];if(!radius)return null;
+   return radius*(NOISE.floor+(1-NOISE.floor)*Math.max(0,Math.min(1,speed/p.speed)));
+  }
+
+  /* ---------- Trajets : convois des avant-postes ---------- */
+  const van=()=>C.WorldEvolution.RULES.vehicles.van,season=()=>g.seasons219?.ground?.(true)??1;
+  const barriers=()=>(g.regionAbominations219?.view?.()||[]).filter(v=>v.kind==='wreck');
+  const groups=()=>(g.worldEvolution?.overview?.().groups||[]).filter(h=>h.alive>0);
+  const sectionAt=(p,name)=>{const near=world().nearestRoad(p),s=near&&sectionOf(near.road),h=world().home;return s?nameOf(s):'route de '+name+(h?', à '+metres(Math.hypot(p.x-h.x,p.y-h.y))+' '+cap(p.x-h.x,p.y-h.y)+' de D-17':'');};
+  const remedy=v=>v.alive?'Abattez la Traîne-épave, puis dégagez son épave à pied.':'Dégagez à pied l’épave de la Traîne-épave.';
+  // Ce qui barre la route d'un avant-poste, ou `null`.
+  function barred(id){
+   const line=active()?g.outposts217?.roadTo?.(id):null,v=line&&barriers().find(b=>beside(b,line.path,R.barred));
+   return v?{section:sectionAt(v,line.name),remedy:remedy(v)}:null;
+  }
+  // Vitesse d'un fourgon de D-17 en un point ; une route d'avant-poste ravitaillé est gardée sur toute sa longueur.
+  const pace=(p,safe)=>van().speed*season()*(R.speed[safe?'guarded':stateAt(p.x,p.y)]||1);
+  // Obstacle droit devant : à portée, et plus près si l'on avance.
+  const blocked=(p,ahead)=>barriers().some(v=>{const d=Math.hypot(v.x-p.x,v.y-p.y);return d<=R.barred&&Math.hypot(v.x-ahead.x,v.y-ahead.y)<d;});
+  function depart(id,cargo){
+   const line=g.outposts217.roadTo(id),left=lengthOf(line.path);
+   (state.trips||=[]).push({id,wave:wave(),left,cargo:{...C.makeBag(),...cargo},hits:[]});
+   return left/pace(line.path[0],line.guarded);
+  }
+  const once=(key,text,tone)=>{if(!said.has(key)){said.add(key);say(text,tone);}};
+  function haul(dt){
+   const hordes=groups();let changed=false;
+   for(const t of [...state.trips]){
+    const line=g.outposts217?.roadTo?.(t.id),key=t.id+':'+t.wave,name=line?.name||t.id;
+    if(!line)t.left=0;
+    if(t.left>0){
+     const p=along(line.path,t.left);
+     if(blocked(p,along(line.path,Math.max(0,t.left-1)))){once(key+':stop','Convoi de '+name+' arrêté par une Traîne-épave : '+sectionAt(p,name)+'. Il repartira la route dégagée.','danger');continue;}
+     const h=hordes.find(q=>!t.hits.includes(q.id)&&Math.hypot(q.x-p.x,q.y-p.y)<=TRIP.reach);
+     if(h&&t.hits.length<64){
+      t.hits.push(h.id);const share=line.guarded?TRIP.loss.guarded:TRIP.loss.open,lost=C.makeBag();changed=true;
+      for(const k of C.RESOURCE_KEYS){lost[k]=t.cargo[k]*share;t.cargo[k]-=lost[k];}
+      say('Convoi de '+name+' attaqué par une horde de '+Math.round(h.alive)+' infectés : '+sectionAt(p,name)+'. Perdu : '+lot(lost)+(line.guarded?'. La garde de la route a sauvé le reste.':'. La route n’était plus gardée.'),'danger');
+     }
+     t.left=Math.max(0,t.left-pace(p,line.guarded)*dt);
+    }
+    if(t.left>0||g.phase!=='calm')continue;
+    for(const k of C.RESOURCE_KEYS){const n=Math.min(t.cargo[k],Math.max(0,g.storage-g.resources[k]));if(!(n>0))continue;g.resources[k]+=n;t.cargo[k]-=n;landed.set(t,(landed.get(t)||0)+n);}
+    if(C.bagTotal(t.cargo)>EPS){once(key+':full','Convoi de '+name+' à D-17, dépôt plein : le reste attend dans le fourgon ('+lot(t.cargo)+').','danger');continue;}
+    state.trips.splice(state.trips.indexOf(t),1);changed=true;say('Convoi de '+name+' arrivé au dépôt : '+Math.round((landed.get(t)||0)*10)/10+' unités livrées.','good');
+   }
+   if(changed)g.save?.(false);
+  }
+  const lot=bag=>C.RESOURCE_KEYS.filter(k=>bag[k]>EPS).map(k=>(Math.round(bag[k]*10)/10).toLocaleString('fr-FR')+' '+C.RESOURCE_META[k].label.toLowerCase()).join(', ');
+  // Convois en route, pour la fiche et la carte.
+  const trips=()=>(active()&&state.trips||[]).map(t=>{const line=g.outposts217?.roadTo?.(t.id);if(!line)return null;const p=along(line.path,t.left),stop=t.left>0&&blocked(p,along(line.path,Math.max(0,t.left-1)));
+   return{id:t.id,name:line.name,x:p.x,y:p.y,left:t.left,cargo:{...t.cargo},guarded:line.guarded,stopped:stop,seconds:t.left/pace(p,line.guarded)};}).filter(Boolean);
+  const tripText=t=>t.stopped?'arrêté, route barrée':t.left>0?duration(t.seconds)+(t.guarded?'':', sans garde'):g.phase==='calm'?'attend une place au dépôt':'attend le calme pour décharger';
+  // Fourgon de quartier du côté d'un avant-poste ravitaillé : la route y est gardée.
+  const truckRisk=p=>active()&&g.outposts217?.guards?.(p)?TRIP.cityRisk:1;
+
+  /* ---------- Route coupée : chaque territoire, le tronçon et ce qui le rouvre ---------- */
+  function cuts(){
+   if(!active())return[];
+   if(facts?.cuts&&(!g.frontier.worldReady()||facts.world===world()))return facts.cuts;
+   const out=[],list=g.outposts217?.roads?.()||[],hordes=list.length?groups():[];
+   for(const r of list){
+    const wall=barred(r.id),add=(state,section,effect,fix)=>out.push({id:r.id,name:r.name,state,section,effect,remedy:fix});
+    if(wall)add('cut',wall.section,'Aucun convoi ne part.',wall.remedy);
+    else if(!r.guarded)add('lost',sectionAt(r,r.name)+', plus gardée','Aucun convoi ne part.','Il faut '+bagText(C.Outposts217Rules.upkeep)+' au dépôt à la prochaine accalmie.');
+    else{const h=hordes.find(q=>beside(q,r.path,TRIP.reach));if(h)add('harried',sectionAt(h,r.name)+', tenue par '+h.alive+' infectés','Chaque convoi y perd '+Math.round(TRIP.loss.guarded*100)+' %.','Dispersez cette horde.');}
+   }
+   for(const c of g.territories?.roadCuts?.()||[])out.push({...c,effect:'Aucune livraison.'});
+   if(facts)facts.cuts=out;return out;
+  }
+
+  /* ---------- Remorquage ---------- */
+  // Tracé du véhicule laissé jusqu'à l'accès de D-17 le plus rapide, gardé tant que le véhicule ne bouge pas de lui-même.
+  function tugPath(c){const key=c.id+':'+c.x+':'+c.y;if(tugFrom!==key){tugFrom=key;tug=route({x:c.x,y:c.y},true)?.path||null;}return tug;}
+  const hitched=()=>active()&&state.tow?.phase==='back';
+  function towQuote(){
+   const no=reason=>({ok:false,reason}),f=active()?position():null,c=f?.car,v=car();
+   if(!c||!v||v.id!==c.id)return no('Aucun véhicule laissé en région.');
+   if(state.tow)return no('La dépanneuse est déjà en route.');
+   if(c.driving)return no('Descendez du véhicule.');
+   const p=profile();if(!(p.tank>0))return no(p.name+' : ce véhicule se ramène à la main.');
+   if(!g.expansions.canAct()||g.expansions.busy('roads219'))return no('Terminez l’intervention en cours.');
+   const core=g.core?.();
+   if(f.active?g.outposts217?.radioInRange?.()===false:!core||!g.workerCanWorkAt(g.player,core,C.Travel131Rules.homeReach))return no(f.active?'Hors de portée radio de D-17.':'Demandez-le au dépôt de D-17.');
+   if(!g.territories?.garage?.())return no('Il faut un garage logistique en service à D-17.');
+   const path=tugPath(c);if(!path)return no('Aucune route ne relie ce véhicule à D-17.');
+   const far=lengthOf(path),own=g.travel131?.fuelCost?.(far,p.fuel,v.id)??far*p.fuel;
+   if(v.fuel>=own)return no('Il a assez de carburant pour rentrer seul.');
+   const wall=barriers().find(b=>beside(b,path,R.barred));if(wall)return no('Route coupée : '+sectionAt(wall,'D-17')+'. '+remedy(wall));
+   // Aller à vide, retour chargé : la masse suit l'emprise du véhicule, comparée à celle du fourgon.
+   const cost={fuel:Math.ceil(far*van().fuel*(2+p.w*p.h/(van().w*van().h)))};
+   if(!C.canAfford(g.resources,cost))return{ok:false,reason:'Il faut '+bagText(cost)+' au dépôt.',cost};
+   return{ok:true,cost,metres:far,seconds:far/pace(path.at(-1),false)*(1+1/TOW.speed)};
+  }
+  function tow(){
+   const q=towQuote();if(!q.ok){say(q.reason,'danger');return{ok:false,reason:q.reason};}
+   C.spend(g.resources,q.cost);state.tow={id:car().id,phase:'out',left:q.metres};
+   say('Une dépanneuse quitte D-17 : '+bagText(q.cost)+' brûlé, retour dans environ '+duration(q.seconds)+'.','good');g.save?.(false);return{ok:true};
+  }
+  // Véhicule repris, détruit ou disparu : la dépanneuse rentre seule, le carburant est brûlé.
+  function pull(dt){
+   const t=state.tow,c=position().car,v=car(),end=(text,tone)=>{state.tow=null;tug=tugFrom=null;say(text,tone);g.save?.(false);};
+   if(!c||!v||v.id!==t.id||c.id!==t.id||c.driving)return end('Remorquage abandonné : le véhicule n’est plus à prendre. La dépanneuse rentre.');
+   const path=tugPath(c);if(!path)return end('Remorquage abandonné : plus aucune route jusqu’au véhicule. La dépanneuse rentre.','danger');
+   const far=lengthOf(path);
+   if(t.phase==='out'){
+    t.left=Math.min(t.left,far);const p=along(path,t.left);if(blocked(p,along(path,Math.max(0,t.left-1))))return;
+    t.left-=pace(p,false)*dt;if(t.left>0)return;
+    t.phase='back';t.left=far;say('Véhicule attelé : il revient à '+Math.round(TOW.speed*100)+' % de la vitesse du fourgon.','good');g.save?.(false);return;
+   }
+   if(blocked(c,along(path,1)))return;
+   const step=Math.min(pace(c,false)*TOW.speed*dt,Math.max(0,far-TOW.stop)),p=along(path,step);
+   if(step>0&&g.frontier.towCar?.(p.x,p.y,p.a)!==true)return;
+   // Le reste du tracé vaut pour la nouvelle position : il n'est recalculé qu'à la reprise d'une sauvegarde.
+   let d=step,i=1;while(i<path.length-1&&d>=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y)){d-=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);i++;}
+   tug=[{x:p.x,y:p.y},...path.slice(i)];tugFrom=c.id+':'+p.x+':'+p.y;t.left=far-step;
+   if(t.left<=TOW.stop+EPS)end('Véhicule déposé devant D-17. Faites le plein avant de le rentrer.','good');
+  }
+  const towing=()=>{const t=active()&&state.tow,c=t&&position().car,path=c&&tugPath(c);if(!path)return null;const p=t.phase==='out'?along(path,t.left):c;return{phase:t.phase,x:p.x,y:p.y,left:t.left,seconds:t.left/(pace(p,false)*(t.phase==='back'?TOW.speed:1))};};
+  const towText=t=>(t.phase==='out'?'La dépanneuse rejoint le véhicule : ':'Véhicule attelé, à D-17 dans ')+duration(t.seconds);
 
   /* ---------- Nuit dehors ---------- */
   const fires=()=>(g.nightGear?.snapshot?.().devices||[]).filter(d=>d.kind==='campfire'&&d.on&&d.left>0&&d.location==='placed'&&d.domain==='region');
@@ -317,7 +477,8 @@
   function tick(dt){
    if(!active()||!(dt>0))return;
    const out=outside();
-   if(!out){trace=null;clocks.survey=clocks.trace=0;stepNight(dt);clocks.refresh+=dt;if(clocks.refresh>=REFRESH){clocks.refresh=0;facts=null;warnWear();}return;}
+   if(state.trips?.length||state.tow){clocks.haul+=dt;if(clocks.haul>=REFRESH){const n=clocks.haul;clocks.haul=0;if(state.trips?.length)haul(n);if(state.tow)pull(n);}}
+   if(!out){trace=null;slow=false;clocks.survey=clocks.trace=0;stepNight(dt);clocks.refresh+=dt;if(clocks.refresh>=REFRESH){clocks.refresh=0;facts=null;warnWear();}return;}
    clocks.refresh+=dt;if(clocks.refresh>=REFRESH||!facts){clocks.refresh=0;read();warnWear();}
    clocks.survey+=dt;if(clocks.survey>=SURVEY){clocks.survey=0;survey(position());}
    if(trace){clocks.trace+=dt;if(clocks.trace>=RETRACE){clocks.trace=0;follow();}}
@@ -330,7 +491,7 @@
 
   /* ---------- Fiche d'opérations : lecture seule ---------- */
   function overview(){
-   const summary='« Les routes » sont la deuxième échelle d’exploration, entre les abords et la région. Un tronçon se reconnaît en le parcourant, se dégage en démontant ses épaves, se garde par un avant-poste ravitaillé : il devient plus rapide et use moins. Une route gardée guide aussi les migrations vers D-17.';
+   const summary='« Les routes » sont la deuxième échelle d’exploration, entre les abords et la région. Un tronçon se reconnaît en le parcourant, se dégage en démontant ses épaves, se garde par un avant-poste ravitaillé : il devient plus rapide et use moins. Une route gardée guide aussi les migrations vers D-17. Un convoi y roule plus vite et y perd moins ; le Commandant rappelé aussi y gagne du temps. Au volant, C réduit l’allure et le bruit.';
    if(!state.active)return{summary:'Réservé aux nouvelles campagnes.',rows:[]};
    const rows=[],n=needs();
    if(g.frontier.active()||g.frontier.worldReady()){
@@ -345,6 +506,10 @@
     }
    }else rows.push({label:'Tronçons',value:'La carte des routes s’ouvre à la première sortie.'});
    if(n)rows.push({label:'Véhicule',value:n.name+' · usure '+Math.round(n.share*100)+' %'+(n.factor<1?' · vitesse −'+Math.round((1-n.factor)*100)+' %':'')});
+   const haulage=towing();
+   for(const c of cuts())rows.push({label:c.state==='harried'?'Route menacée':'Route coupée',value:c.name+' : '+c.section+'. '+c.effect+' '+c.remedy});
+   for(const t of trips())rows.push({label:'Convoi · '+t.name,value:lot(t.cargo)+' · '+tripText(t)});
+   if(haulage)rows.push({label:'Remorquage',value:towText(haulage)});
    if(trace)rows.push({label:'Retour',value:traceText(trace)});
    if(state.halt)rows.push({label:'Halte de nuit',value:({camp:'Bivouac',fire:'Feu de camp',outpost:'Avant-poste',relay:'Relais'})[state.halt.kind]+(state.halt.slept>0?' · repos '+Math.floor(state.halt.slept/NIGHT.sleep*100)+' %':'')});
    return{summary,rows};
@@ -354,6 +519,7 @@
    const q=maintainQuote(),out=outside(),dark=night(),list=[];
    list.push({id:'maintain',label:'Entretenir le véhicule'+(q.cost&&Object.keys(q.cost).length?' · '+bagText(q.cost):''),description:'Remet l’usure à zéro. Payé au dépôt à D-17, dans le sac en région.',disabled:!q.ok,reason:q.reason||'',run:maintain});
    list.push(trace?{id:'recall-off',label:'Effacer le retour tracé',run:clearRecall}:{id:'recall',label:'Tracer le retour à D-17',description:'Le chemin le plus rapide selon l’état des routes. Le Commandant doit le faire lui-même.',disabled:!out,reason:out?'':'Le Commandant est à D-17.',run:recall,close:true});
+   if(g.frontier.position().car&&!g.frontier.position().car.driving){const t=towQuote();list.push({id:'tow',label:'Envoyer une dépanneuse'+(t.cost?' · '+bagText(t.cost):''),description:'Un fourgon de D-17 va chercher le véhicule laissé en région et le dépose devant l’accès le plus proche, coffre intact.',disabled:!t.ok,reason:t.reason||'',run:tow});}
    for(const h of halts())list.push({id:'halt-'+h.kind+'-'+h.id,label:'Dormir ici : '+h.name+' · '+metres(h.metres),description:'Restez-y '+NIGHT.sleep+' s de nuit pour être reposé au matin. La cité continue sans vous.',disabled:dark||h.chosen,reason:h.chosen?'Halte déjà choisie.':dark?'À choisir avant la nuit.':'',run:()=>chooseHalt(h.kind,h.id)});
    return list;
   }
@@ -361,8 +527,18 @@
   /* ---------- Dessin : lecture seule ---------- */
   function line(c,path,point){c.beginPath();path.forEach((p,i)=>{const q=point(p);if(i)c.lineTo(q.x,q.y);else c.moveTo(q.x,q.y);});c.stroke();}
   function moon(c,x,y){c.fillStyle='rgba(12,24,18,.86)';c.beginPath();c.arc(x,y,9,0,Math.PI*2);c.fill();c.strokeStyle=TRACE;c.lineWidth=2;c.beginPath();c.arc(x,y,5,Math.PI*.35,Math.PI*1.65);c.stroke();}
+  // Fourgons en route : convois d'avant-poste, dépanneuse, et fourgons des quartiers dans le cadre de D-17.
+  function marks(){
+   const t=towing();
+   return[...trips().map(o=>({x:o.x,y:o.y,text:o.stopped?'arrêté':o.left>0?duration(o.seconds):'au dépôt'})),...(t?[{x:t.x,y:t.y,text:duration(t.seconds)}]:[]),
+    ...(g.territories?.truckEntities?.()||[]).map(o=>{const s=g.territories.truckSeconds?.(o);return{...P.toRegion(o.x,o.y,g),text:s>0?duration(s):''};})];
+  }
+  function lorry(c,x,y,text){
+   c.fillStyle='rgba(12,24,18,.9)';c.fillRect(x-8,y-5,16,10);c.fillStyle='#e2c987';c.fillRect(x-6,y-3,8,6);c.fillRect(x+3,y-3,3,6);
+   if(text&&c.fillText){c.font='bold 11px system-ui, sans-serif';c.textAlign='center';const w=(c.measureText?.(text)?.width||text.length*7)+8;c.fillStyle='rgba(12,24,18,.86)';c.fillRect(x-w/2,y-21,w,14);c.fillStyle='#e2c987';c.fillText(text,x,y-10);}
+  }
   function drawAtlas(c,cam,layers){
-   if(!active()||!c||!cam?.screen||layers?.roads===false||g.frontier.world().unbounded&&!trace&&!state.halt)return;
+   if(!active()||!c||!cam?.screen||layers?.roads===false||g.frontier.world().unbounded&&!trace&&!state.halt&&!state.trips?.length&&!state.tow)return;
    const point=p=>cam.screen(p.x,p.y);c.save();c.lineCap='round';
    for(const s of book().sections){
     if(share(s)===0&&!s.roads.some(r=>seenFacts().guarded.has(r.id)))continue;
@@ -372,26 +548,30 @@
    }
    c.setLineDash?.([8,6]);if(trace){c.strokeStyle=TRACE;c.lineWidth=2.5;line(c,trace.path,point);}c.setLineDash?.([]);
    if(state.halt){const q=point(state.halt);moon(c,q.x,q.y);}
+   for(const m of marks()){const q=point(m);if(q.x>-20&&q.y>-20&&q.x<cam.width+20&&q.y<cam.height+20)lorry(c,q.x,q.y,m.text);}
    c.restore();
   }
   function drawRegion(){
-   if(!outside()||g.state!=='playing'||!g.ctx||!trace&&!state.halt)return;
+   if(!outside()||g.state!=='playing'||!g.ctx||!trace&&!state.halt&&!state.trips?.length&&!state.tow)return;
    const f=position(),s=g.frontier.scale(),c=g.ctx,W=g.width,H=g.height,point=p=>({x:W/2+(p.x-f.x)*s,y:H/2+(p.y-f.y)*s});
    c.save();c.setTransform?.(g.dpr||1,0,0,g.dpr||1,0,0);
    if(trace&&f.z===0){c.strokeStyle=TRACE;c.globalAlpha=.55;c.lineWidth=3;c.setLineDash?.([12,10]);line(c,trace.path,point);c.setLineDash?.([]);c.globalAlpha=1;}
    if(state.halt){const q=point(state.halt);if(q.x>0&&q.y>0&&q.x<W&&q.y<H)moon(c,q.x,q.y);}
+   if(f.z===0)for(const m of marks()){const q=point(m);if(q.x>0&&q.y>0&&q.x<W&&q.y<H)lorry(c,q.x,q.y,m.text);}
    c.restore();
   }
   if(doc||root.document){
    const safe=fn=>{try{fn();}catch(error){/* le dessin ne doit jamais arrêter le jeu */}};
    const render=g.render;if(typeof render==='function')g.render=function(...args){const result=render.apply(g,args);safe(drawRegion);return result;};
+   // Plan réduit de D-17 : les fourgons des quartiers, de même échelle que le véhicule du Commandant.
+   const mini=g.renderMinimap;if(typeof mini==='function')g.renderMinimap=function(...args){const result=mini.apply(g,args);if(active()&&!outside()&&g.mctx)safe(()=>{const c=g.mctx,size=(g.local||C.LOCAL_MAP217).size;c.fillStyle='#e2c987';for(const t of g.territories?.truckEntities?.()||[])c.fillRect(t.x*g.minimap.width/size-2,t.y*g.minimap.height/size-2,5,4);});return result;};
    const A=root.DeadwallAtlasRender;
    if(A&&typeof A.render==='function'&&!A.__roads219){const base=A.render;A.__roads219=true;A.render=function(c,game,v,cam,layers,...rest){const result=base.call(this,c,game,v,cam,layers,...rest);if(game?.roads219)safe(()=>game.roads219.drawAtlas(c,cam,layers));return result;};}
   }
 
   const api=Object.freeze({active:()=>state.active,stateAt:(x,y)=>active()?stateAt(x,y):'off',sections:()=>active()?book().sections.map(describe):[],counts:()=>active()?counts():null,
    guarded:()=>active()?seenFacts().lines.map(l=>({id:l.id,name:l.name,metres:l.metres,path:l.path.map(p=>({x:p.x,y:p.y}))})):[],guide,
-   driveFactor,needs,maintainQuote,maintain,roll,recall,recallInfo,clearRecall,halts,chooseHalt,halt:()=>state.halt?{...state.halt}:null,shelter,night,tick,overview,actions,drawAtlas,drawRegion,snapshot:()=>validate(state)});
+   driveFactor,needs,maintainQuote,maintain,roll,recall,recallInfo,recallFactor,clearRecall,engineNoise,togglePace,barred,depart,trips,cuts,truckRisk,towQuote,tow,towing,hitched,halts,chooseHalt,halt:()=>state.halt?{...state.halt}:null,shelter,night,tick,overview,actions,drawAtlas,drawRegion,snapshot:()=>validate(state)});
   g.roads219=api;
   g.expansions.register({id:'roads219',title:'Routes et véhicules',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;

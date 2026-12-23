@@ -331,7 +331,7 @@
    // O9 (b) : sur un terrain, origine, boîtes, lumières et cibles passent dans le repère du relief (mêmes décalages que le peintre).
    const L=terrain217(boxes),lifted=L?{...origin,z:origin.z+(floor217??L.floorAt(origin))}:null;if(L)boxes=L.boxes;
    const blackout=g.nightwatch?.isBlackout?.(),day=blackout?0:clamp(g.daylight?.()??1,0,1),lights=[];
-   const clear=(from,to,ignoredOwner=null,ignoredModule=ignoreModule)=>{const a=S.lookAt(from,to),direction=S.direction(a.yaw,a.pitch),distance=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z);return boxes.every(box=>box.owner===ignoredOwner||box.module===ignoredModule||S.rayBox(from,direction,box,Math.max(0,distance-.02))===null);};
+   const clear=(from,to,ignoredOwner=null,ignoredModule=ignoreModule,over=null)=>{const a=S.lookAt(from,to),direction=S.direction(a.yaw,a.pitch),distance=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z);return boxes.every(box=>box.owner===ignoredOwner||over!==null&&box.owner===over||box.module===ignoredModule||S.rayBox(from,direction,box,Math.max(0,distance-.02))===null);};
    if(day<1){
     for(const l of g.nightwatch?.sources?.(false)||[])if(l.r>0)lights.push({x:l.x/R.tile,y:l.y/R.tile,z:L?R.eyeHeight+L.F.elevation(L.W,l.x,l.y):R.eyeHeight,range:l.r/R.tile,owner:l.id??null,angle:l.angle||0,half:l.half??Math.PI});
     for(const s of state.sites){const b=building(s.id);if(!online(b))continue;for(let level=0;level<s.decks.length;level++)for(const m of s.decks[level].modules)if(R.modules[m.kind].light>0&&m.progress===1){const p=S.slots(b)[m.slot];lights.push({x:p.x,y:p.y,z:L?S.height(s,level,base(b))+R.muzzleHeight+L.F.siteFloor(L.W,b):S.height(s,level,base(b))+R.muzzleHeight,range:R.modules[m.kind].light/R.tile,owner:null,module:m.id,half:Math.PI});}}
@@ -339,13 +339,15 @@
    if(L)origin=lifted;
    // O6c (D-O1, G12 hors jeu) : depuis le palier de la bouche, une falaise montante cache la cible, comme dans la vue.
    const terrain=g.world?.terrain217?g.world:null,from217=terrain&&{x:origin.x*R.tile,y:origin.y*R.tile};
-   return e=>{if(!live(e))return false;const to=aimPoint(e);if(L)to.z+=L.actor(e);const distance=Math.hypot(to.x-origin.x,to.y-origin.y,to.z-origin.z);if(distance>range||!clear(origin,to))return false;
+   const test=(e,lift=0,over=null)=>{if(!live(e))return false;const to=aimPoint(e);if(L)to.z+=L.actor(e);to.z+=lift;const distance=Math.hypot(to.x-origin.x,to.y-origin.y,to.z-origin.z);if(distance>range||!clear(origin,to,null,ignoreModule,over))return false;
     if(terrain&&!terrain.sightClear217(from217,e))return false;
     // O9 : d'en haut, un contrebas « mort » (masqué par le rebord du plateau de la bouche) n'est pas vu : même sol que le tir.
     if(L&&to.z<origin.z){const a=S.lookAt(origin,to),d=L.ground(origin,S.direction(a.yaw,a.pitch),distance);if(d!==null&&d<distance-.05)return false;}
     if(distance<=Math.max(R.nightSight,range*day))return true;
-    return lights.some(l=>Math.hypot(to.x-l.x,to.y-l.y,to.z-l.z)<=l.range&&Math.abs(angle(Math.atan2(to.y-l.y,to.x-l.x)-(l.angle||0)))<=l.half&&clear(l,to,l.owner,l.module??null));
+    return lights.some(l=>Math.hypot(to.x-l.x,to.y-l.y,to.z-l.z)<=l.range&&Math.abs(angle(Math.atan2(to.y-l.y,to.x-l.x)-(l.angle||0)))<=l.half&&clear(l,to,l.owner,l.module??null,over));
    };
+   // `raised` (K27, peintres seulement) : même vue pour un infecté dessiné plus haut, sur le mur `over` qu'il enjambe.
+   const query=e=>test(e);query.raised=test;return query;
   }
   function raycast(origin,yaw,pitch,range,ignoreModule=null,boxes=geometry(),level217,floor217){
    const dir=S.direction(yaw,pitch);let best={distance:range,type:'miss',entity:null};
@@ -373,6 +375,8 @@
     const start={...result.point,z:result.point.z+.06},a=S.lookAt(start,to),r=raycast(start,a.yaw,a.pitch,d+.05,q.m.id,undefined,undefined,result.floor217);if(r.entity===e)hit(r,q.def.damage*(1-d/q.def.splash));
    }
    if(q.def.splash&&result.type!=='miss'&&result.point.z<=q.def.splash)g.hordeMass219?.blast(result.point.x*R.tile,result.point.y*R.tile,q.def.splash*R.tile,q.def.damage);
+   // Tir au sol ou souffle : ce qui frappe le pied d'un amas le fait glisser (src/corpse-chain217.js).
+   if(result.type==='ground'||q.def.splash&&result.type!=='miss'&&result.point.z<=q.def.splash)g.corpseChain217?.struck?.(result.point.x*R.tile,result.point.y*R.tile,q.def.damage,(q.def.splash||0)*R.tile);
    traces.push({from:origin,to:result.point,life:R.traceLife});if(traces.length>R.maxTraces)traces.shift();g.audio?.shoot?.('rifle');return true;
   }
   function fire(){const q=moduleRef(controlled);return !!q&&can()&&!g.paused&&!g.activeOverlay&&nearModule(q)&&shoot(q);}

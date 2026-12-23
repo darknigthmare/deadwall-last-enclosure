@@ -99,7 +99,7 @@
  float sunlight(vec3 p,vec3 n){float z=${f(F.shadowDepth)};
   if(shadowSize.x>0.){vec3 v=p+n*.05-nearCentre;vec2 u=vec2(dot(v,axisX),dot(v,axisY))/${f(F.nearShadow)};vec2 a=abs(u);if(max(a.x,a.y)<.96)return soft(nearMap,u*.5+.5,.5-dot(v,axisZ)/(2.*z)-.0003,shadowSize.x);}
   vec3 v=p+n*.22-farCentre;vec2 u=vec2(dot(v,axisX),dot(v,axisY))/${f(F.farShadow)};vec2 a=abs(u);if(max(a.x,a.y)>=.98)return 1.;return soft(farMap,u*.5+.5,.5-dot(v,axisZ)/(2.*z)-.0009,shadowSize.y);}\n`;
- const SCENE='#extension GL_OES_standard_derivatives : enable\n'+HEAD+CODE+DOME+FIELD+LAMPS+SHADE+TONE+`varying vec3 tint,world;uniform vec3 eye;uniform sampler2D noise;uniform float baked,wet,fog,exposure,flash,time,rain;
+ const SCENE='#extension GL_OES_standard_derivatives : enable\n#define GLOW '+f(C.SiegeView219Rules.fps.glow)+'\n'+HEAD+CODE+DOME+FIELD+LAMPS+SHADE+TONE+`varying vec3 tint,world;uniform vec3 eye;uniform sampler2D noise;uniform float baked,wet,fog,exposure,flash,time,rain;
  void main(){vec3 e=world-eye;float dist=length(e);vec3 view=e/max(dist,.001),n=normalize(cross(dFdx(world),dFdy(world)));if(dot(n,view)>0.)n=-n;
   // Les maillages portent une ombre peinte par orientation : elle est retirée, la vraie lumière la remplace.
   float side=abs(n.z)>.6?(n.z>0.?1.:.5):abs(n.y)>abs(n.x)?(n.y>0.?.83:.68):(n.x>0.?.75:.6);vec3 al=pow(clamp(tint/mix(.78,side,baked),0.,1.),vec3(2.2));
@@ -112,7 +112,9 @@
    mirror+=direct*sun*pow(max(dot(rf,lightDir),0.),mix(40.,500.,pool))*mix(.4,5.,pool);c=mix(c,mirror,clamp(fr*gloss,0.,.92));}
   // Perspective aérienne : la brume prend la couleur du ciel regardé, plafonnée pour que la horde reste lisible à contre-jour.
   float low=exp(-max(world.z-zBox.x,0.)*.02),h=1.-exp(-dist*fog*(.55+.45*low));vec3 far=domeRaw(vec3(view.xy,.09),4.5).rgb+flash*vec3(.5,.55,.7);far/=1.+max(dot(far,vec3(.3,.5,.2))*exposure-.55,0.)*1.2;c=mix(c,far,clamp(h,0.,.94));
-  gl_FragColor=vec4(tone(c*exposure),1.);}`;
+  // Flamme peinte (teinte au-delà de 1, src/siege-view219.js) : elle éclaire d'elle-même.
+  // Elle ne reçoit pas le soleil : sinon le vert sature avec le rouge et la flamme vire au jaune.
+  vec3 hot=tint/mix(.78,side,baked);c=mix(c,pow(max(hot,0.),vec3(2.2))*GLOW/max(exposure,.05),smoothstep(1.,1.5,hot.r));gl_FragColor=vec4(tone(c*exposure),1.);}`;
  // Eau du relief : mêmes vagues que les vues de dessus, reflets cherchés dans le champ de hauteur puis dans le dôme du ciel.
  const WATER_VS='attribute vec3 position;attribute vec3 color;uniform vec3 eye,tones[4];uniform vec2 angles;uniform float aspect;varying vec3 world;varying float water;'+
   'void main(){float hit=0.;for(int i=0;i<4;i++){vec3 q=abs(color-tones[i]);if(max(q.x,max(q.y,q.z))<.0005)hit=1.;}water=hit;float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.,v=position-eye;float z=dot(v,forward);world=position;gl_Position=hit>.5?vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005-.002,z):vec4(0.,0.,2.,1.);}';

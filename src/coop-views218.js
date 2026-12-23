@@ -104,14 +104,24 @@
   return w?Object.assign(w,own):{seed:Number(scene.cur.seed)>>>0,...own};
  }
 
+ // Siège lu dans l'image : amas en feu, vivants entassés, talus et brèches, sous la forme que lisent les peintres de l'hôte.
+ function siegeOf(scene){
+  const cur=scene.cur,cells=new Map(),proto=root.DeadwallSiegeView219,ramps=cur.ramps,banks=cur.banks;
+  for(const b of scene.buildings.values())for(let x=0;x<b.w;x++)for(let y=0;y<b.h;y++)cells.set((b.gx+x)+':'+(b.gy+y),b);
+  const ramp=b=>ramps?.get?.(b?.id)||0,bank=b=>banks?.get?.(b?.id)||0,lit=new Set((cur.fires||[]).map(f=>f.id));
+  const fires=(cur.fires||[]).flatMap(f=>{const b=scene.buildings.get(f.id);return b&&cur.core&&proto?[proto.hearth(cur.core,b,f.load)]:[];});
+  return{atCell:(x,y)=>cells.get(x+':'+y)||null,own:{core:()=>cur.core||null,earthworks217:{rampBonus:bank},hordeMass219:{ramp,masses:()=>[]},corpseChain217:{fires:()=>fires,alight:id=>lit.has(id)},fallbackOrder:{breachList:()=>cur.breaches||[]},
+   // Même question qu'au jeu : corps et vivants, moins ce qu'exige le talus ; un rempart de citadelle ne se franchit pas au sol.
+   zombieCanClimb:(e,b)=>Boolean(b?.def?.wall&&!VR?.bases?.[b.type]&&(e.kind==='runner'||e.kind==='crawler')&&b.corpseLoad+ramp(b)-bank(b)>C.LINECARE_RULES.rampMin+e.id%(C.LINECARE_RULES.rampMax-C.LINECARE_RULES.rampMin+1))}};
+ }
+
  // ---- Vue de cité 2,5D : les méthodes de dessin de `Game` (prototype, sans enveloppes de simulation) sur la façade.
  function painterOf(game){
   const proto=game&&Object.getPrototypeOf(game);
   return proto&&['drawBuilding','drawZombie','drawUnit','drawPlayer','drawGround','depthEntries','viewBounds','visible'].every(k=>typeof proto[k]==='function')?proto:null;
  }
  function facade(proto,scene,options){
-  const f=Object.create(proto),cur=scene.cur,size=Number(cur.size)||C?.LOCAL_MAP217?.size||4096,cells=new Map();
-  for(const b of scene.buildings.values())for(let x=0;x<b.w;x++)for(let y=0;y<b.h;y++)cells.set((b.gx+x)+':'+(b.gy+y),b);
+  const f=Object.create(proto),cur=scene.cur,size=Number(cur.size)||C?.LOCAL_MAP217?.size||4096,siege=siegeOf(scene);
   const zoom=options.zoom||RULES?.iso?.zoom||1;
   // Propriétés propres (le prototype de `Game` porte des accesseurs comme `local`) : la façade ne touche jamais la partie.
   const own=values=>{for(const [k,value] of Object.entries(values))Object.defineProperty(f,k,{value,writable:true,configurable:true,enumerable:true});};
@@ -119,9 +129,9 @@
    ctx:options.ctx,dpr:options.dpr||1,width:options.width,height:options.height,state:'coop218',
    settings:{reducedMotion:Boolean(options.settings?.reducedMotion)},camera:{x:scene.self.x,y:scene.self.y,zoom,shake:0},
    elapsed:scene.elapsed,weather:clamp(Number(cur.w)||0,0,1),art:options.art||null,
-   world:worldOf(scene,options,{atCell:(x,y)=>cells.get(x+':'+y)||null,definition:type=>C.CityGeometry202?.definition(type,0)}),
+   world:worldOf(scene,options,{atCell:siege.atCell,definition:type=>C.CityGeometry202?.definition(type,0)}),
    local:{size,tiles:Math.round(size/TILE)},zombies:scene.zombies,units:[...scene.units,...scene.mates.filter(m=>!m.dead),scene.self].filter(u=>!u.dead),
-   player:scene.host,corpses:cur.corpses||[],core:()=>cur.core||null,earthworks217:{rampBonus:b=>cur.banks?.get?.(b.id)||0},particles:[],projectiles:[],floaters:[],depthQueue:[],crowdDetail:options.width>720&&scene.zombies.length<320,
+   player:scene.host,corpses:cur.corpses||[],...siege.own,particles:[],projectiles:[],floaters:[],depthQueue:[],crowdDetail:options.width>720&&scene.zombies.length<320,
    daylight:()=>clamp(1-(Number(cur.night)||0),0,1),exploration125:{layoutRevision:cur.plan||1},
   });
   return f;
@@ -177,7 +187,9 @@
   if(Decor&&quarters.length)tries(()=>Decor.drawGround(ctx,{quarters},f,view));
   for(const q of cur.corpses||[])tries(()=>{if(f.visible(q.x,q.y,25,view))f.drawCorpse(ctx,q);});
   tries(()=>{paintHeaps(ctx,f,options.heaps);const crests=root.DeadwallCorpseHeaps217?.heaps?.(f,view)||[];for(const h of crests)if(h.state==='imminent'||h.state==='franchi')heaped.add(h.id);});
+  const Siege=root.DeadwallSiegeView219;if(Siege)tries(()=>Siege.drawBreachGround(ctx,f));
   let entries=[];tries(()=>{entries=[...f.depthEntries(view)];});
+  if(Siege)tries(()=>{for(const q of entries)if(q.kind===3&&q.entity)q.depth=Siege.depth(f,q.entity)??q.depth;entries.push(...Siege.airEntries(f,view));});
   const push=(depth,draw)=>entries.push({kind:9,id:0,depth,draw});
   if(Decor)for(const q of quarters)for(const p of q.pieces)push((p.y+p.h)*TILE,()=>Decor.drawPiece(ctx,p));
   if(abords){for(const {b,lived} of abords.houses)if(f.visible(b.x,b.y,Math.max(b.w,b.h),view))push(b.y+b.h/2,()=>E.drawBuildingShell134(ctx,b,lived));
@@ -191,7 +203,7 @@
    // Les anciennes marques de charge de l'art s'effacent : l'amas est déjà peint, sa crête repasse sur le mur.
    else if(entry.kind===1)tries(()=>{const b=entry.entity,load=b.corpseLoad;b.corpseLoad=0;try{f.drawBuilding(ctx,b);}finally{b.corpseLoad=load;}drawDecks(ctx,b,scene.decks.get(b.id));if(heaped.has(b.id))paintHeaps(ctx,f,options.heaps,b);});
    else if(entry.kind===2)tries(()=>{f.drawUnit(ctx,entry.entity);const u=entry.entity;if(u.self218)label(ctx,u.x,u.y-30,'VOUS','#c9ef9f');else if(u.mate218)label(ctx,u.x,u.y-30,u.name,'#bfe3ee');});
-   else if(entry.kind===3)tries(()=>f.drawZombie(ctx,entry.entity));
+   else if(entry.kind===3)tries(()=>{const draw=()=>f.drawZombie(ctx,entry.entity);if(Siege)Siege.drawActor(ctx,f,entry.entity,draw);else draw();});
    else if(entry.kind===4)tries(()=>{f.drawPlayer(ctx);label(ctx,scene.host.x,scene.host.y-40,'COMMANDANT','#e8cd84');});
    else if(entry.draw)tries(()=>entry.draw(ctx));
   }
@@ -206,6 +218,8 @@
   // Pluie et nuit de l'hôte ; la lumière portée suit l'invité.
   tries(()=>f.drawRain?.(ctx));
   tries(()=>{const lit=Object.create(f);lit.player=scene.self;f.drawNight?.call(lit,ctx);});
+  // Amas en feu : au-dessus du voile de nuit, comme chez l'hôte.
+  if(cur.fires?.length)tries(()=>{const z=f.camera.zoom;ctx.save();try{ctx.translate(W/2,H/2);ctx.scale(z,z);ctx.translate(-f.camera.x,-f.camera.y);root.DeadwallCorpseHeaps217?.drawFires?.(ctx,f);}finally{ctx.restore();}});
   return true;
  }
 
@@ -223,7 +237,7 @@
   }
   for(const list of scene.decks.values())for(const q of list)boxes.push({x:q.x,y:q.y,z:q.z,w:q.w,h:q.h,d:q.d,owner:q.owner,type:q.module?'module':'deck'});
   // Relief (suite 219) : l'œil suit le sol sous l'avatar, rampes comprises ; le peintre lève lui-même le reste.
-  const world=worldOf(scene,options),floor=world.terrain217?root.DeadwallTerrainFPS217?.elevation(world,scene.self.x,scene.self.y)||0:0;
+  const siege=siegeOf(scene),world=worldOf(scene,options,{atCell:siege.atCell}),floor=world.terrain217?root.DeadwallTerrainFPS217?.elevation(world,scene.self.x,scene.self.y)||0:0;
   const eye=(VR?.eyeHeight)||1.7,camera={x:scene.self.x/TILE,y:scene.self.y/TILE,z:eye+floor};
   const q={m:{id:GUEST_MODULE,yaw:finite(options.aim)?options.aim:scene.self.facing,pitch:clamp(Number(options.pitch)||0,-1.2,1.2)},def:{range},b:null,s:null,level:0};
   const presentation=Object.freeze({controlled:GUEST_MODULE,view:'fps',sites:[],giants:scene.giants,traces:[]}),flat=Object.freeze({z:0});
@@ -232,7 +246,7 @@
    enemyPose:()=>flat,population:Object.freeze({pose:()=>flat}),network:Object.freeze({presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]})});
   const night=clamp(Number(cur.night)||0,0,1);
   const quarters=cur.quarters||[],plan=world.terrain217&&quarters.length?(PLANS.get(quarters)||PLANS.set(quarters,{quarters}).get(quarters)):null;
-  return{vertical175:V,world,quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
+  return{...siege.own,vertical175:V,world,quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
    zombies:scene.zombies,units:[scene.host,...scene.mates].filter(u=>!u.dead).map(u=>u),elapsed:scene.elapsed,
    settings:{reducedMotion:Boolean(options.settings?.reducedMotion)},daylight:()=>1-night};
  }

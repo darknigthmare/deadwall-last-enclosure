@@ -104,7 +104,7 @@
     }
     function detached(id) {
       const t = g.territories?.snapshot();
-      return !!(g.expeditions?.isAssigned(id) || g.salvage?.isAssigned(id) || g.infrastructure?.isAssigned(id) || g.siege?.isAssigned(id) || g.citadel?.isEscort(id) || t?.withdrawing?.includes(id) || Object.values(t?.sectors || {}).some(s => s.workerId === id));
+      return !!(g.expeditions?.isAssigned(id) || g.salvage?.isAssigned(id) || g.infrastructure?.isAssigned(id) || g.siege?.isAssigned(id) || g.corpseChain217?.isAssigned?.(id) || g.citadel?.isEscort(id) || t?.withdrawing?.includes(id) || Object.values(t?.sectors || {}).some(s => s.workerId === id));
     }
     function assign(id, siteId, level = 0) {
       const u = unit(id), home = { site: siteId, level };

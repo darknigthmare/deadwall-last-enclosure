@@ -748,3 +748,25 @@ That "other Claude session" is an agent working inside this same session — a s
 
 ### Nouveautés des campagnes anciennes (219)
 Aucune valeur nouvelle. Départ : saison comptée depuis la vague d'ouverture ; pas de Meneuse à la vague en cours ; premier sabotage des Éteints après `eteints.everyWaves` vagues ; gisements inchangés. Grands ouvrages : âge exigé inchangé. L'attirance sans plafond et la hausse au-delà de 720 contacts s'appliquent dès la prochaine alerte.
+
+**Amas et corps** (valeurs jamais jouées)
+
+`CorpseChain217Rules.heapFire` : 8 carburant, 8 corps au moins, à 160 unités du mur au plus ; 0,6 corps/s + 2 % de l'amas (pluie et saison appliquées), 120 s au plus ; voisins menacés après 12 s ; signature +40 par amas ; 8 feux au plus.
+`slip` : 270 dégâts dans une bande de 44 unités = 3 corps (ou 4 % de l'amas) ; souffle ×4 ; dès 6 corps.
+`crew` : 6 porteurs ; 6 corps d'amas ou 1 dépouille par trajet ; 4 s pour lever une dépouille.
+`HordeMass219Rules.ramp` : un vivant arrêté pèse 0,35 fois sa charge de corps ; relevé toutes les 0,3 s ; portée 16 unités ; masse jusqu'à 3 cases.
+
+Rampe vivante mesurée en simulation, enceinte complète sans défenseur, 150 s par vague : charge due aux seuls vivants 0,7 (vague 4), 1,4 (8), 3,5 (14), 3,2 (20 et 30). Le mur devient franchissable au-dessus de 15. Avec des murs indestructibles : 8,7 à la vague 14, 17,1 à la vague 20.
+
+**Territoires et routes** (`C.Roads219Rules`)
+
+- Convoi : 15 m/s (fourgon logistique) × état de route × saison. Horde à 80 m : perte de 15 % si la route est gardée, 50 % sinon, une fois par horde.
+- Fourgon de quartier du côté d'un avant-poste ravitaillé : dégâts × 0,5.
+- Remorquage : retour à 60 % de la vitesse, dépose à 8 m. Carburant = distance × 0,0052 × (2 + emprise du véhicule / emprise du fourgon), arrondi au-dessus.
+- Rappel sur route gardée : × 1,2.
+- Bruit à pleine vitesse (m) : vélo 5, skate 6, compacte 30, break 36 (inchangé), moto 42, buggy 44, fourgon 46, bus 56, camion 62. Il en reste 30 % à l'arrêt. Allure réduite : vitesse × 0,5.
+- Réserve : valeurs non éprouvées en partie longue.
+
+**Siège visible** (`SiegeView219Rules`, présentation seule)
+
+Relevé du siège toutes les 0,25 s ; chute 0,62 s, redressement 0,4 s ; brèche lue à 104 px, flux plein à 26 infectés ; FPS 1 300 boîtes (420 en qualité basse), portée 90 m ; image d'invité : 12 feux, 48 rampes, 12 brèches, 48 combattants, 12 visées et 12 tirs, 24 corps. Aucun effet sur dégâts, stocks ou hordes. Coût GPU réel non mesuré.

@@ -367,7 +367,7 @@ Blessures, marques, convalescence et mort (`src/companion-wounds219.js`, `C.Comp
 - **Épreuve** : pour un compagnon en poste, elle s'ouvre quand son propre district ou secteur subit une brèche ou une perte.
 - Un compagnon en poste ne part pas en sortie. Il peut tomber dans la cité et, s'il meurt, y laisser une dépouille.
 
-Textes validés le 22 décembre 2026 ([RECIT_219.md](RECIT_219.md)). Reste à faire : chapitre VII après une reconquête (dernier carré, §7.15).
+Textes validés le 22 décembre 2026 ([RECIT_219.md](RECIT_219.md)). Le chapitre VII s'ouvre aussi après une reconquête (dernier carré, §7.15).
 
 ### 2.8 Vocabulaire canonique **[PROPOSITION]**
 
@@ -1331,7 +1331,7 @@ Le carnet affiche, en tête des dossiers « Sur le terrain » :
   pour cette tranche.
 
 Restent à faire : une seule carte à trois niveaux de zoom ; la position fixe
-des six quartiers ; le besoin « route coupée » ; le lien entre un besoin et
+des six quartiers ; le lien entre un besoin et
 un lieu précis encore approvisionné ; la révélation par âge des fiches
 d'opérations ; un vocabulaire unifié, car « secteurs » désigne encore
 l'onglet des vestiges **et** la deuxième échelle.
@@ -1369,7 +1369,7 @@ d'expédition ne sont plus proposées avant.
 
 « Les routes » ont leur fiche, « Routes et véhicules », ouverte depuis la carte de la deuxième échelle.
 
-Restent à faire : le besoin « route coupée », une durée de trajet.
+Le besoin « route coupée » et la durée de trajet sont livrés (« Territoires et routes »).
 
 ### 7.10 Météo, élevage, cueillette **[LIVRÉ]**
 
@@ -2276,10 +2276,10 @@ prenable est surtout de la ferraille (44 à 99 unités par lieu), les
 ressources rares étant souvent sous clé. 16 unités pour 2 carburant et 2
 nourriture restent sans doute généreux.
 
-Restent à faire : rangs Relais → Poste → Avant-poste et chantier sur place,
-chute et réinfestation, signature locale, états de route, « une bonne route
-sert aussi l'ennemi », rappel du Commandant par les routes gardées,
-fourgons des territoires, entretien des véhicules.
+Livrés depuis : rangs et chantier sur place, chute et réinfestation, états de
+route, routes suivies par l'ennemi, rappel par les routes gardées, fourgons des
+territoires, entretien des véhicules (ci-dessous et chapitre des avant-postes).
+La signature locale aussi : le bruit d'un avant-poste porte selon son rang.
 
 #### Troisième tranche livrée **[LIVRÉ]** : rangs, chute, signature, retour
 
@@ -2317,7 +2317,9 @@ Nouvelles campagnes seulement (`src/roads219.js`, valeurs dans `C.Roads219Rules`
 
 Réserves : jamais joué en partie réelle. L'usure ne ralentit pas dans D-17.
 
-Restent à faire : fourgons des territoires sur les routes gardées, remorquage, bruit selon le moteur, garage de cité.
+**Territoires et routes [LIVRÉ]** (`src/roads219.js`, `src/outposts217.js`). Un territoire vaut ce que vaut sa route. Le lot d'un avant-poste quitte le lieu et roule vers D-17 pendant un temps qui suit la distance, l'état de la route et la saison ; ce qui part est ce qui arrive ou ce qui est perdu. Une horde proche en prend une part, moindre si la route est gardée ; une Traîne-épave l'arrête. Une route coupée se dit : le carnet nomme le tronçon et ce qui le rouvre. Un véhicule en panne se fait remorquer depuis D-17, plus cher et plus lentement qu'un retour au volant. Le moteur attire selon le véhicule et l'allure. Le Commandant rappelé gagne du temps sur les routes gardées, sans jamais être déplacé. Campagnes neuves seulement.
+
+Reste à faire : garage de cité.
 
 ### 7.15 La cité autonome **[DÉCISION]**
 
@@ -2423,7 +2425,7 @@ Conséquences à connaître :
 
 Livrés depuis, dans ce chapitre : radio et portée, consignes d'absence,
 estimation au départ, bandes errantes sous condition d'équité, dernier carré.
-Reste à faire : rappel par les routes gardées.
+Le rappel par les routes gardées aussi (« Territoires et routes »).
 
 **Radio et consignes, première tranche [LIVRÉ]**
 (`src/city-radio217.js`, valeur dans `C.CityRadio217Rules`, test
@@ -3019,8 +3021,11 @@ montée pendant un vrai combat n'a pas été observée ; dans un cas extrême de
 180 murs chargés visibles, le dessin coûte 8 à 14 ms par image en rendu
 logiciel.
 
-Restent à faire : faire monter l'amas par les vivants ; l'affaisser en
-tirant dans sa base ; l'incendier ; animer le franchissement.
+**Amas et corps [LIVRÉ]** (`corpse-chain217.js`, `horde-mass219.js`). Un amas se brûle sur place contre du carburant : il éclaire, fume, attire et menace ce qui est inflammable à côté. Des tirs visés à son pied, ou une explosion, le font glisser : la rampe baisse, les grimpeurs retombent, les corps restent à traiter. Au sol comme à la citadelle, l'amas monte aussi par les vivants arrêtés contre le mur, masses comprises. Des porteurs affectés emportent dépouilles et corps d'amas vers la fosse, le bûcher, la nécropole ou le dépôt ; ils ne vont chercher aucun corps pendant l'alerte ni l'assaut. La minicarte signale les amas imminents, franchis ou en feu.
+
+**Ce que l'on voit du siège [LIVRÉ]** (`src/siege-view219.js`). Un infecté qui franchit un mur le fait sous les yeux du joueur : il monte l'amas, passe la crête, bascule et retombe. Une brèche montre la presse réelle : sans entrant, pas de poussière. La vue de citadelle montre les mêmes amas, feux, fissures et dépouilles que la vue 2,5D. L'invité voit le siège de l'hôte et, chef de sortie, l'affrontement de région, sans rien y décider. Ces images lisent la simulation et ne la modifient jamais.
+
+Restent à faire : poussière et fumée en vue FPS ; grimpeurs des murs de citadelle chez l'invité ; l'engouffrement encore visible après une reprise de sauvegarde.
 
 #### Les murs colossaux
 
@@ -3094,9 +3099,9 @@ le nombre d'ouvrages emportés.
 - **Abomination en approche** : géant qui vise un ouvrage du pan ou se tient à moins de 13 m, Comble-fossé, Traîne-épave ou Meneuse dérangée à cette distance.
 - Carte « SIGNES DE BRÈCHE » dans le dossier de situation ; chaque signe est annoncé une fois par pan, jamais au chargement. Une campagne d'avant la règle des pans n'a aucun signe.
 
-Réserves : non joué. Les fissures sont peu lisibles sous un amas dessiné, et la vue FPS ne les montre pas. Le seuil de 8 est arbitraire.
+Réserves : non joué. Les fissures sont peu lisibles sous un amas dessiné. Le seuil de 8 est arbitraire.
 
-Restent à faire : fissures en vue FPS ; l'engouffrement montré ; la décision tenir, évacuer ou sacrifier avec les districts ; une seule brèche nommée par rupture dans l'état des secteurs.
+Restent à faire : la décision tenir, évacuer ou sacrifier avec les districts ; une seule brèche nommée par rupture dans l'état des secteurs.
 
 ### 8.7 La filière des corps **[DÉCISION]**
 
@@ -3200,11 +3205,9 @@ murs, chaleur, rôle propre de la Nécropole dans la filière.
   `C.UnitRemains218Rules` (`src/core.js`), module `src/unit-remains218.js`,
   test `tests/unit-remains218.test.cjs`.
 
-Restent à faire : ouvriers chargés d'emporter les corps ; corps des unités
-tuées en hauteur ; corps en région et aux avant-postes ; repère sur la
-minicarte ; vue à la première personne et image de l'invité en coopération ;
-compagnons ; lois qui s'appuient sur ce système (§8.5). Ces valeurs n'ont
-été éprouvées par aucune campagne humaine.
+Restent à faire : corps des unités
+tuées en hauteur ; corps en région et aux avant-postes. Ces valeurs n'ont été éprouvées par aucune
+campagne humaine.
 
 ### 8.8 Ce que la fin de jeu ne doit pas devenir
 

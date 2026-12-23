@@ -6,11 +6,14 @@
      file sont déjà sur la carte ; il ne s'y ajoute jamais. La vague ne finit donc que file, masses et infectés vidés.
    - Tirer dans une masse touche l'infecté du premier rang (profil pris dans la file, vie de son profil). Abattu, il entre par
      `spawnZombie` et tombe par `killZombie` : corps, butin, statistiques et échelons sont ceux du jeu.
+   - Au sol, l'amas monte aussi par les vivants : infectés arrêtés contre la face extérieure d'un mur et masses à son contact pèsent
+     sur sa rampe tant qu'ils y sont (`ramp`), sans rien ajouter à la charge de corps. Le relevé n'est pas sauvegardé : il se refait.
    Aucun tirage nouveau : profils et places du premier rang viennent d'un hachage. Valeurs dans C.HordeMass219Rules. */
 (function(root){'use strict';
  const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
  const C=need('DeadwallCore','./core.js'),A=need('DeadwallAbominations217','./abominations217.js'),T=need('DeadwallTactics','./tactics.js');
- const R=C.HordeMass219Rules,TILE=C.TILE,LIMIT=C.PERFORMANCE_LIMITS.zombies;
+ const B=need('DeadwallBattlefield','./battlefield.js');
+ const R=C.HordeMass219Rules,G=R.ramp,TILE=C.TILE,LIMIT=C.PERFORMANCE_LIMITS.zombies;
  // Même ordre que les faces d'un rempart de citadelle (src/vertical-siege176.js).
  const SIDES=Object.freeze(['north','east','south','west']),WHERE=Object.freeze({north:'au nord',east:'à l’est',south:'au sud',west:'à l’ouest'});
  const KEYS=['version','active','serial','spill','beat','masses'],MASS_KEYS=['front','count','at','body'],BODY_KEYS=['kind','health'];
@@ -166,6 +169,68 @@
    const lap=flat?Math.min(work.right,b.left+b.w)-Math.max(work.left,b.left):Math.min(work.bottom,b.top+b.h)-Math.max(work.top,b.top);
    return m.count*clamp(lap/(flat?b.w:b.h),0,1);
   }
+  // ——— Rampe vivante au sol ———
+  let claims=new Map(),last=new Map(),pressed=new Map(),clock=0,cold=true;
+  const forget=()=>{claims=new Map();last=new Map();pressed=new Map();clock=0;cold=true;};
+  const climber=z=>z.kind==='runner'||z.kind==='crawler';
+  const gap=(b,z)=>Math.hypot(Math.max(0,b.left-z.x,z.x-b.right),Math.max(0,b.top-z.y,z.y-b.bottom));
+  // Un rempart de citadelle garde sa propre pyramide (src/vertical-siege176.js).
+  const rampart=b=>T.operational(b)&&b.def?.wall&&!T.openGate(b)&&!C.VerticalCitadel175.bases[b.type];
+  // Hauteur au-dessus de la face extérieure, celle qui tourne le dos au dépôt ; négative vers l'intérieur.
+  function beyond(core,b,z){const side=B.direction(core,b);return side==='north'?b.top-z.y:side==='south'?z.y-b.bottom:side==='west'?b.left-z.x:z.x-b.right;}
+  function wallOf(core,z){
+   const r=z.radius+G.reach;let best=null,near=r;
+   for(let y=z.y-r;y<=z.y+r+TILE-1;y+=TILE)for(let x=z.x-r;x<=z.x+r+TILE-1;x+=TILE){
+    const b=g.world.at(Math.min(x,z.x+r),Math.min(y,z.y+r));if(!b||!rampart(b))continue;
+    const d=gap(b,z);if(d<near&&(d===0||beyond(core,b,z)>=0)){near=d;best=b;}
+   }
+   return best;
+  }
+  function scan(){
+   const core=g.core?.(),next=new Map(),seen=new Map();pressed=new Map();
+   if(core)for(const z of g.zombies){
+    if(!alive(z)||g.vertical175?.enemyPose?.(z)?.z>0)continue;
+    const b=wallOf(core,z);if(!b)continue;
+    const old=last.get(z.id);seen.set(z.id,{x:z.x,y:z.y});
+    // Compté dès qu'il s'arrête, puis tant qu'il reste contre le mur ou dessus. Au premier relevé, tous ceux qui y sont.
+    if(cold||claims.get(z.id)===b.id||gap(b,z)===0||old&&Math.hypot(z.x-old.x,z.y-old.y)<G.still){next.set(z.id,b.id);pressed.set(b.id,(pressed.get(b.id)||0)+(C.ENEMIES[z.kind]?.corpseLoad||1)*G.weight);}
+   }
+   claims=next;last=seen;cold=false;
+   if(core&&state.masses.length)for(const b of g.world.buildings.values()){
+    if(!rampart(b))continue;const n=weight(b,SIDES.indexOf(B.direction(core,b)),G.apron*TILE);if(n>0)pressed.set(b.id,(pressed.get(b.id)||0)+n*G.weight);
+   }
+   tumble();
+  }
+  // La rampe ne porte plus : qui était sur le mur retombe du côté dont il est le plus près.
+  function tumble(){
+   const core=g.core?.();let fallen=0;if(!core)return fallen;
+   for(const z of g.zombies){
+    if(!climber(z)||!alive(z)||g.vertical175?.enemyPose?.(z)?.z>0)continue;
+    const b=g.hostileBuildingAt(z,z.x,z.y);if(!b||!rampart(b))continue;
+    const side=B.direction(core,b),flat=side==='north'||side==='south',mid=flat?b.y:b.x,low=flat?b.top:b.left,high=flat?b.bottom:b.right,at=flat?z.y:z.x,r=z.radius+1;
+    const spots=[low-r,high+r];if(at>mid||at===mid&&(side==='south'||side==='east'))spots.reverse();
+    const p=spots.map(v=>flat?{x:z.x,y:v}:{x:v,y:z.y}).find(p=>g.hostilePositionClear(z,p.x,p.y));if(!p)continue;
+    Object.assign(z,{x:p.x,y:p.y,lastX:p.x,lastY:p.y,stuck:0,stagger:Math.max(z.stagger||0,G.stagger)});fallen++;
+   }
+   return fallen;
+  }
+  // Amas qui s'affaisse : ceux qui s'y pressaient sont secoués, ne pèsent plus et devront s'y arrêter à nouveau.
+  function shake(id){
+   for(const z of g.zombies)if(claims.get(z.id)===id){claims.delete(z.id);last.delete(z.id);z.stagger=Math.max(z.stagger||0,G.stagger);}
+   pressed.delete(id);clock=Math.max(clock,G.scan);return tumble();
+  }
+  const ramp=b=>state.active&&b?pressed.get(b.id)||0:0;
+  const climb=g.zombieCanClimb;
+  if(typeof climb==='function')g.zombieCanClimb=function(entity,wall,...rest){
+   if(climb.call(this,entity,wall,...rest))return true;
+   const living=climber(entity)?ramp(wall):0;
+   return living>0&&climb.call(this,entity,Object.create(wall,{corpseLoad:{value:wall.corpseLoad+living}}),...rest);
+  };
+  const horde=g.updateZombies;
+  if(typeof horde==='function')g.updateZombies=function(dt,...rest){
+   if(state.active&&dt>0&&(clock-=dt)<=0){clock=G.scan;if(this.zombies.length||state.masses.length||pressed.size)scan();else cold=false;}
+   return horde.call(this,dt,...rest);
+  };
   const kill=g.killZombie;
   g.killZombie=function(z,...rest){
    const m=z?.mass219;if(!m)return kill.call(this,z,...rest);
@@ -189,12 +254,13 @@
    return{summary:'Au-delà de '+LIMIT+' infectés présents, la suite de la vague forme des masses. Elles marchent, pèsent sur les ouvrages et comblent les premiers rangs à mesure qu’ils tombent. Tirer dedans tue réellement.',rows:[
     ...(state.masses.length?state.masses.map(m=>({label:'Masse '+WHERE[m.front],value:count(m.count)+'.'})):[{label:'Masses',value:'Aucune sur la carte.'}]),
     {label:'Contre une masse',value:'Chaque balle touche un infecté du premier rang. Une explosion ou un canon en touche plusieurs. Restez hors de son emprise : elle frappe tout ce qu’elle atteint.'},
+    {label:'Au pied des murs',value:'Les infectés arrêtés contre un mur s’entassent : chacun compte pour '+String(G.weight).replace('.',',')+' corps dans la rampe, masses comprises, tant qu’il y reste. Dispersez-les et la rampe redescend.'},
     {label:'Remparts',value:'Une masse use les ouvrages qu’elle touche et charge la pyramide au pied des remparts de citadelle : seule une très grande horde déborde 48 m.'}]};
   }
-  const api=Object.freeze({active:()=>state.active,step,masses,massed:()=>sum(state.masses),near,at:(front,x,y)=>{const m=state.masses.find(o=>o.front===front);return m?new Rank(m,x,y):null;},
+  const api=Object.freeze({active:()=>state.active,step,masses,massed:()=>sum(state.masses),near,ramp,shake,at:(front,x,y)=>{const m=state.masses.find(o=>o.front===front);return m?new Rank(m,x,y):null;},
    landing:()=>point,blast,weight,wavePlan,overview,actions:()=>[],snapshot:()=>validate(g.phase==='assault'?state:{...state,spill:0,beat:0,masses:[]})});g.hordeMass219=api;
   g.expansions.register({id:'hordeMass219',title:'Masses de la horde',overview,actions:api.actions,validate,snapshot:api.snapshot,
-   restore:raw=>{state=validate(raw);told={wave:g.wave,fronts:state.masses.map(m=>m.front)};},reset:()=>{state=fresh();told={wave:0,fronts:[]};}});
+   restore:raw=>{state=validate(raw);told={wave:g.wave,fronts:state.masses.map(m=>m.front)};forget();},reset:()=>{state=fresh();told={wave:0,fronts:[]};forget();}});
   return api;
  }
  const api=Object.freeze({SIDES,initial,fresh,validate,boxOf,install});root.DeadwallHordeMass219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;

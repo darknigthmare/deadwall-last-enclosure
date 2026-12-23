@@ -1,5 +1,12 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- **Siège visible** : franchissement des murs animé, flux aux brèches proportionné aux entrants, amas, feux, fissures et dépouilles en vue de citadelle. Coopération : l'invité voit feux, brèches et combats de factions. Révision d'image 220 : hôte et invités doivent avoir la même version.
+- Convois d'avant-poste en transit, visibles sur la carte, avec temps restant, pertes et arrêt sur route barrée.
+- Besoin « route coupée » pour les avant-postes et les quartiers : tronçon et remède nommés, portes fermées comprises.
+- Dépanneuse pour le véhicule laissé sans carburant en région.
+- Bruit du moteur selon le véhicule et la vitesse ; C au volant réduit l'allure.
+- Rappel à D-17 plus rapide sur route gardée. Anciennes campagnes inchangées.
+- **Amas et corps** : Un amas se brûle sur place contre du carburant : il éclaire, fume, attire et menace ce qui est inflammable à côté. Des tirs visés à son pied, ou une explosion, le font glisser : la rampe baisse, les grimpeurs retombent, les corps restent à traiter. Au sol comme à la citadelle, l'amas monte aussi par les vivants arrêtés contre le mur, masses comprises. Des porteurs affectés emportent dépouilles et corps d'amas vers la fosse, le bûcher, la nécropole ou le dépôt ; ils ne vont chercher aucun corps pendant l'alerte ni l'assaut. La minicarte signale les amas imminents, franchis ou en feu.
 - Anciennes campagnes : la fiche « Nouveautés de la campagne » du carnet ouvre, par lots et sur décision au dépôt, les systèmes arrivés depuis. Sans décision, rien ne change.
 - Cinq grands ouvrages de plus : château d'eau, grandes douves, grande centrale, émetteur régional et rempart colossal, chacun avec son bénéfice et son prix.
 - Les onze grands ouvrages se voient depuis la citadelle à la première personne, étage par étage, chantier compris.

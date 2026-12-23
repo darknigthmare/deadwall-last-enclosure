@@ -147,13 +147,18 @@
    const piles=attempt(()=>(V?.pressure?.()||[]).filter(p=>shownB.has(p.site)&&p.height>=.3).slice(0,Q.maxPiles).map(p=>[p.site,p.side,+p.height.toFixed(2)]),[]);
    // Talus : le seuil de franchissement relevé du mur, pour que l'amas de l'invité change d'état au même moment.
    const banks=attempt(()=>{const out=[];for(const id of shownB){const b=g.world.buildings.get(id),bonus=b?.corpseLoad>0?Number(g.earthworks217?.rampBonus?.(b))||0:0;if(bonus>0&&out.length<Q.maxBanks)out.push([id,bonus]);}return out;},[]);
+   // Siège vu (src/siege-view219.js) : amas en feu, part vivante des amas, brèches ouvertes ; le reste se lit dans les murs et les corps.
+   const SF=C.SiegeView219Rules.frame,wallsBy=fn=>[...shownB].map(id=>fn(g.world.buildings.get(id))).filter(Boolean);
+   const fires=attempt(()=>nearest(g.corpseChain217?.fires?.(),av,SF.maxFires).filter(f=>shownB.has(f.id)).map(f=>[f.id,round(f.load)]),[]);
+   const ramps=attempt(()=>wallsBy(b=>{const n=b?.def?.wall?Number(g.hordeMass219?.ramp?.(b))||0:0;return n>0?[b.id,Math.round(n*10)/10]:null;}).slice(0,SF.maxRamps),[]);
+   const breaches=attempt(()=>nearest((g.fallbackOrder?.breachList?.()||[]).map(o=>({o,x:(o.cells.x+o.cells.width/2)*TILE,y:(o.cells.y+o.cells.height/2)*TILE})),av,SF.maxBreaches).map(({o})=>[o.id,['north','east','south','west'].indexOf(o.side),o.cells.x,o.cells.y,o.cells.width,o.cells.height]),[]);
    const cars=[];
    attempt(()=>{const v=g.expeditions?.car?.();if(!v||v.regionAway||Math.hypot(v.x-av.x,v.y-av.y)>F.radius)return;const p=root.DeadwallExpeditionArt?.localVehicle?.(g,v);if(p)cars.push([round(v.x),round(v.y),+p.angle.toFixed(2),p.type,p.profile.w,p.profile.h,+p.scale.toFixed(3),v.driving?1:0,round(v.health),p.profile.health]);});
    const trucks=attempt(()=>nearest(g.territories?.truckEntities?.(),av,Q.maxTrucks).map(t=>[round(t.x),round(t.y),+(t.angle||0).toFixed(2),t.phase==='outbound'?1:0,round(t.health)]),[]);
    // Plan des abords (routes, hameaux, stations) d'une carte plate : sa seule révision ; l'invité le refait depuis la graine.
    const X=g.exploration125,plan=!g.world.terrain217&&X?.generation===4&&X.plan?.seed===Number(g.world.seed)?X.plan.layoutRevision:0;
    const c=core(),relief=g.world.terrain217?.digest;
-   return{gk,giants,piles,banks,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
+   return{gk,giants,piles,banks,fires,ramps,breaches,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
   }
   // Décor lent (gisements, cadavres, pièces de quartier) : une image sur `staticEvery` ; l'invité garde le précédent.
   function decor(av,code){

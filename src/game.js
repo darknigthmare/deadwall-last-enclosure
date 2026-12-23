@@ -1765,6 +1765,7 @@
         if(this.citadel?.updateEscort(u,dt))continue;
         if(this.siege?.updateAssignedUnit(u,dt))continue;
         if(this.territories?.updateAssignedUnit(u,dt))continue;
+        if(this.corpseChain217?.isAssigned?.(u.id)&&this.corpseChain217.updateAssignedUnit(u,dt,this.nearestZombie(u.x,u.y,C.NPC_RULES.dangerRange)))continue;
         if(this.earthworks217?.updateAssignedUnit(u,dt))continue;
         if(this.groundworks219?.updateAssignedUnit(u,dt))continue;
         // Lois de cité (src/city-laws219.js) : isolés, veilleurs, secouristes qui refusent, ouvriers armés.
@@ -1778,7 +1779,7 @@
             u.think=.7+this.random.range(0,.5);
             const currentNode=this.world.nodes.find(n=>n.id===u.targetNode),currentBuilding=this.world.buildings.get(u.targetBuilding);
             const buildWaiting=order==='build'&&this.world.incomplete().some(b=>this.workerJobAvailable(u,`build:${b.id}`));
-            const continuing=(u.state==='gather'&&order!=='clear'&&!buildWaiting&&currentNode&&!currentNode.depleted&&this.resources[currentNode.type]<this.storage-.01)||(u.state==='build'&&order==='auto'&&currentBuilding&&!currentBuilding.completed&&!currentBuilding.dead)||(u.state==='clear'&&order==='clear'&&currentBuilding&&currentBuilding.completed&&!currentBuilding.dead&&currentBuilding.corpseLoad>0);
+            const continuing=(u.state==='gather'&&order!=='clear'&&!buildWaiting&&currentNode&&!currentNode.depleted&&this.resources[currentNode.type]<this.storage-.01)||(u.state==='build'&&order==='auto'&&currentBuilding&&!currentBuilding.completed&&!currentBuilding.dead)||(u.state==='clear'&&order==='clear'&&currentBuilding&&currentBuilding.completed&&!currentBuilding.dead&&currentBuilding.corpseLoad>0&&!this.corpseChain217?.alight?.(currentBuilding.id));
             if(!continuing){
               if(u.carry>0){u.state='return';}
               else{
@@ -1800,7 +1801,7 @@
             else{const before=b.progress,completed=b.work(dt*(this.hasResearch('logistics')?1.22:1.05)*(this.balance217?.effort()??1));if(b.progress>before)this.recordActorAction159(u,'build',1.2,{continuous:true,facing:Math.atan2(b.y-u.y,b.x-u.x)});if(completed)this.completeBuilding(b);}
           }
           else if(u.state==='gather'){const node=this.world.nodes.find(n=>n.id===u.targetNode);if(!node||node.depleted){u.state=u.carry>0?'return':'idle';u.think=0;}else if(!this.workerCanWorkAt(u,node,node.radius+12))this.moveWorkerToJob(u,node,dt,`gather:${node.id}`);else{const room=Math.max(0,u.maxCarry-u.carry),amount=node.harvest(Math.min(room,dt*3.4*this.difficulty.resourceYield*(this.hasResearch('logistics')?1.18:1)*(this.balance217?.effort()??1)*(this.biome217?.factor(node.type)??1)));u.carry+=amount;u.carryType=node.type;if(u.carry>=u.maxCarry-.1||node.depleted)u.state='return';}}
-          else if(u.state==='clear'){const b=this.world.buildings.get(u.targetBuilding);if(!b||b.dead||!b.completed||!b.def.wall||b.corpseLoad<=0){u.state='idle';u.think=0;}else{const point=this.workerCleanupPoint(u,b);if(this.workerCanWorkAt(u,point,C.WORKER_RULES.cleanupRange)){const before=b.corpseLoad;this.clearCorpsesWithWorker(u,b,dt*(this.balance217?.effort()??1)*(this.corpseChain217?.calmPace?.()??1));if(b.corpseLoad<before)this.recordActorAction159(u,'clear',1.2,{continuous:true,facing:Math.atan2(b.y-u.y,b.x-u.x)});}else this.moveWorkerToJob(u,point,dt,`clear:${b.id}`);}}
+          else if(u.state==='clear'){const b=this.world.buildings.get(u.targetBuilding);if(!b||b.dead||!b.completed||!b.def.wall||b.corpseLoad<=0||this.corpseChain217?.alight?.(b.id)){u.state='idle';u.think=0;}else{const point=this.workerCleanupPoint(u,b);if(this.workerCanWorkAt(u,point,C.WORKER_RULES.cleanupRange)){const before=b.corpseLoad;this.clearCorpsesWithWorker(u,b,dt*(this.balance217?.effort()??1)*(this.corpseChain217?.calmPace?.()??1));if(b.corpseLoad<before)this.recordActorAction159(u,'clear',1.2,{continuous:true,facing:Math.atan2(b.y-u.y,b.x-u.x)});}else this.moveWorkerToJob(u,point,dt,`clear:${b.id}`);}}
           else if(u.state==='return'){const storage=[...this.world.buildings.values()].filter(b=>!b.dead&&b.completed&&(b.type==='core'||b.type==='warehouse'||b.def.storageDepot)&&this.workerJobAvailable(u,`return:${b.id}`)).sort((a,b)=>distSq(u,a)-distSq(u,b))[0];if(storage)this.depositWorker(u,storage,dt);}
           else{const target={x:core.x+u.offset.x,y:core.y+u.offset.y};if(dist(u,target)>35)this.moveUnitToward(u,target,dt,u.speed*.6);}
         } else if(C.SURVIVORS[u.kind]?.specialist){
@@ -1974,7 +1975,7 @@
     workerCleanupTarget(unit) {
       let result=null,best=Infinity;
       for(const wall of this.world.buildings.values()){
-        if(wall.dead||!wall.completed||!wall.def.wall||wall.corpseLoad<=0||!this.workerJobAvailable(unit,`clear:${wall.id}`))continue;
+        if(wall.dead||!wall.completed||!wall.def.wall||wall.corpseLoad<=0||this.corpseChain217?.alight?.(wall.id)||!this.workerJobAvailable(unit,`clear:${wall.id}`))continue;
         const point=this.workerCleanupPoint(unit,wall);if(!this.friendlyPositionClear(unit,point.x,point.y))continue;
         // Terrain G12 (O6b) : la face de nettoyage reste sur le palier du mur (pas de point en contrebas d'une falaise).
         if(this.world.terrain217&&!this.world.stepClear217(wall.x,wall.y,point.x,point.y))continue;
@@ -1987,7 +1988,12 @@
       if(!unit||!wall||!Number.isFinite(dt)||!(dt>0))return 0;
       const point=this.workerCleanupPoint(unit,wall);
       if(unit.dead||wall.dead||!wall.completed||!wall.def.wall||!this.workerCanWorkAt(unit,point,C.WORKER_RULES.cleanupRange))return 0;
-      const before=wall.corpseLoad,amount=Math.min(before,dt*C.WORKER_RULES.cleanupPerSecond);wall.corpseLoad=Math.max(0,before-amount);
+      return this.shedCorpses219(wall,dt*C.WORKER_RULES.cleanupPerSecond);
+    }
+    // Seule sortie de la charge d'un mur : déblaiement, amas incendié ou affaissé (src/corpse-chain217.js). Rend ce qui est retiré.
+    shedCorpses219(wall,quantity){
+      if(!wall||!(quantity>0))return 0;
+      const before=wall.corpseLoad,amount=Math.min(before,quantity);wall.corpseLoad=Math.max(0,before-amount);
       let removed=Math.ceil(before)-Math.ceil(wall.corpseLoad);
       for(let i=this.corpses.length-1;i>=0&&removed>0;i--)if(!(this.corpses[i].altitude>0)&&distanceToBuildingSquared(this.corpses[i],wall)<=52*52){this.corpses.splice(i,1);removed--;}
       return amount;
@@ -3346,6 +3352,31 @@
    const before=repathBudget;repathBudget=1;const route=routeFor(fake,target,true);routes.delete(-1);repathBudget=before;
    return route?.cells!==null&&Boolean(route);
  }
+ // Route coupée d'un quartier : ce qui empêche un fourgon de l'atteindre, et ce qui la rouvre. Lecture seule, gardée par version de navigation.
+ let cuts=new Map();
+ function roadCut(id){
+   ensure();const s=engine.sector(id),b=post(id),core=g.core();if(!s?.everHeld||!core)return null;
+   if(['lost','evacuated'].includes(s.status))return{state:'lost',section:'quartier perdu',remedy:'Reprenez son poste : 6 rations dans le sac, sur place.'};
+   if(s.status==='contested')return{state:'cut',section:'abords du poste infestés',remedy:'Chassez les infectés : aucun fourgon n’y part avant.'};
+   if(!b)return null;
+   const key=(g.world.navigationVersion||0)+':'+b.id,known=cuts.get(id);if(known?.world===g.world&&known.key===key)return known.value;
+   let value=null;
+   if(!canRoute(b)){
+     const gates=[...g.world.buildings.values()].filter(q=>live(q)&&q.completed&&q.def?.gate&&q.gateMode==='closed'),pad=R.truckRadius,shut=(x,y)=>gates.find(q=>x>q.left-pad&&x<q.right+pad&&y>q.top-pad&&y<q.bottom+pad);
+     const cell=p=>({x:Math.floor(p.x/32),y:Math.floor(p.y/32)}),service=(p,t)=>g.fieldcraft?g.fieldcraft.service({...p,radius:R.truckRadius},t):t,start=service({x:core.x+170,y:core.y},core),goal=start&&service(start,b);
+     const cells=gates.length&&goal?C.findFriendlyPath(cell(start),cell(goal),(x,y)=>!g.friendlyPositionClear({radius:R.truckRadius},x*32+16,y*32+16)&&!shut(x*32+16,y*32+16),g.local.tiles,g.local.tiles,R.maxPathExpanded):null;
+     const gate=cells?.map(p=>shut(p.x*32+16,p.y*32+16)).find(Boolean);
+     const side=gate&&(Math.abs(gate.x-core.x)>=Math.abs(gate.y-core.y)?gate.x>core.x?'à l’est':'à l’ouest':gate.y>core.y?'au sud':'au nord');
+     value=gate?{state:'cut',gate:gate.id,section:gate.def.name+' fermée '+side+' du centre',remedy:'Passez cette porte en mode automatique.'}:{state:'cut',section:'aucun passage entre le dépôt et le poste',remedy:'Ouvrez un passage assez large pour un fourgon.'};
+   }
+   cuts.set(id,{world:g.world,key,value});return value;
+ }
+ // Temps restant d'un fourgon sur son itinéraire, au sol qu'il a sous les roues ; `null` tant qu'il n'en a pas.
+ function truckSeconds(truck){
+   const route=routes.get(truck.id);if(!route?.cells)return null;
+   let from=truck,left=0;for(const p of [...route.cells.slice(route.index),route.endpoint]){left+=distance(from,p);from=p;}
+   const road=g.infrastructure?.speed(truck.x,truck.y,'truck')||1;return left/(R.truckSpeed*road*(g.seasons219?.ground(road>1)??1));
+ }
  function garage(){return [...g.world.buildings.values()].some(b=>live(b)&&b.completed&&b.type==='logisticsGarage'&&b.powered);}
  function dispatch(id,automatic=false){
    reconcile();const b=post(id),ctx=context(id);
@@ -3365,7 +3396,7 @@
        if(typeof g.hostileLineClear==='function'&&!g.hostileLineClear(z,truck))continue;
        if(++contacts>=R.truckMaxContacts)break;
      }
-     const destruction=contacts?engine.damage(truck.id,contacts*R.truckDamagePerContactSecond*dt):null;
+     const destruction=contacts?engine.damage(truck.id,contacts*R.truckDamagePerContactSecond*dt*(g.roads219?.truckRisk?.(truck)??1)):null;
      if(destruction){notify(destruction);routes.delete(truck.id);reports.delete(truck.id);continue;}
      if(truck.phase==='outbound'&&!['held','contested'].includes(engine.sector(truck.theme).status)){engine.recall(truck.id);routes.delete(truck.id);}
      const target=truck.phase==='outbound'?post(truck.theme):g.core();
@@ -3418,7 +3449,7 @@
  function assign(id){
    if(g.workerOrder==='retreat')return notify({ok:false,reason:'Le repli général est actif. Rétablissez un ordre de travail avant de détacher une équipe.'});
    reconcile();const b=post(id),used=new Set([...Object.values(engine.state.sectors).map(s=>s.workerId),...engine.state.withdrawing]);
-   const worker=g.units.filter(u=>live(u)&&u.kind==='worker'&&!used.has(u.id)&&!g.siege?.isAssigned(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,c)=>distance(a,b||g.player)-distance(c,b||g.player)||a.id-c.id)[0];
+   const worker=g.units.filter(u=>live(u)&&u.kind==='worker'&&!used.has(u.id)&&!g.siege?.isAssigned(u.id)&&!g.corpseChain217?.isAssigned?.(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,c)=>distance(a,b||g.player)-distance(c,b||g.player)||a.id-c.id)[0];
    const r=engine.assign(id,worker?.id,{canCommand:g.canIssueCommand(),workerAvailable:Boolean(worker)});notify(r);if(r.ok){worker.navigation=null;g.save(false);}refresh();return r;
  }
  function evacuate(id,confirmed=false){
@@ -3507,6 +3538,7 @@
    recall:id=>{if(!g.canIssueCommand())return{ok:false};const r=notify(engine.recall(id));if(r.ok)g.save(false);refresh();return r;},
    repair:id=>{const t=engine.state.trucks.find(t=>t.id===id);if(!t)return{ok:false};const r=engine.repair(id,{canCommand:g.canIssueCommand(),atTruck:accessible(g.player,t,R.repairRadius),secure:!g.zombies.some(z=>live(z)&&distance(z,t)<R.hostileRadius),resources:g.resources});notify(r);if(r.ok)g.save(false);refresh();return r;},
    automatic:(id,value)=>{const s=engine.sector(id);if(!s||!g.canIssueCommand()||s.status!=='held'||typeof value!=='boolean')return false;s.automatic=value;g.save(false);refresh();return true;},
+   garage,truckSeconds,roadCuts:()=>T.SECTORS.map(d=>{const c=roadCut(d.id);return c&&{id:d.id,name:d.name,...c};}).filter(Boolean),
    drawTruck,drawDistricts,truckEntities:()=>engine.state.trucks,truckReport:id=>reports.get(id)||{reason:'Itinéraire recalculé à la reprise'},offline:id=>Boolean(g.world.buildings.get(id)?.territoryOffline)});
  // Rendering hooks are installed below. The common depth queue gets truck entries through a small source patch.
  wrap('drawGround',(original,ctx,view)=>{const r=original(ctx,view);drawDistricts(ctx,view);return r;});
@@ -3585,7 +3617,7 @@
      let card=ui.trucks.get(truck.id);
      if(!card){const root=ui.element('article',undefined,'territory-truck'),title=ui.element('h4'),detail=ui.element('p'),status=ui.element('p'),recall=ui.button('RAPPELER',()=>g.territories.recall(truck.id)),repair=ui.button('RÉPARER · 8 FERRAILLES',()=>g.territories.repair(truck.id));root.append(title,detail,status,recall,repair);ui.truckList.appendChild(root);card={root,title,detail,status,recall,repair};ui.trucks.set(truck.id,card);}
      text(card.title,'FOURGON '+truck.id+' · '+T.BY_ID[truck.theme].short);text(card.detail,(truck.phase==='outbound'?'ALLER':'RETOUR')+' · Intégrité '+Math.ceil(truck.health)+' / '+R.truckHealth+' · '+truck.food.toFixed(1)+' rations · '+truck.cargo.toFixed(1)+' '+C.RESOURCE_META[T.BY_ID[truck.theme].resource].label.toLowerCase());
-     text(card.status,reports.get(truck.id)?.reason||'Trajet à reprendre');card.recall.disabled=!g.canIssueCommand()||truck.phase!=='outbound';card.repair.disabled=!g.canIssueCommand()||truck.health>=R.truckHealth||!accessible(g.player,truck,R.repairRadius)||g.resources.scrap<8;
+     const seconds=g.roads219?.active?.()?truckSeconds(truck):null;text(card.status,(reports.get(truck.id)?.reason||'Trajet à reprendre')+(seconds>0&&!reports.get(truck.id)?.blocked?' · arrivée dans environ '+Math.ceil(seconds)+' s':''));card.recall.disabled=!g.canIssueCommand()||truck.phase!=='outbound';card.repair.disabled=!g.canIssueCommand()||truck.health>=R.truckHealth||!accessible(g.player,truck,R.repairRadius)||g.resources.scrap<8;
    }
  }
  function mount(){
@@ -3689,7 +3721,7 @@
   }
   function assign(){
     reconcile();if(!g.canIssueCommand()||g.workerOrder==='retreat')return{ok:false,reason:announce('Reprenez le travail des équipes avant une affectation.')};
-    const u=g.units.filter(u=>live(u)&&u.kind==='worker'&&!engine.member(u.id)&&!isDetached(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,b)=>a.id-b.id)[0];
+    const u=g.units.filter(u=>live(u)&&u.kind==='worker'&&!engine.member(u.id)&&!g.corpseChain217?.isAssigned?.(u.id)&&!isDetached(u.id)&&!g.citadel?.isEscort(u.id)&&!g.infrastructure?.isAssigned(u.id)&&!g.salvage?.isAssigned(u.id)&&!g.expeditions?.isAssigned(u.id)&&!g.vertical175?.population?.isAssigned(u.id)).sort((a,b)=>a.id-b.id)[0];
     const ok=engine.assign(u?.id,{canCommand:true,available:Boolean(u),slots:freeSlots()});
     if(ok){u.navigation=null;g.save(false);g.audio?.ui();}
     return {ok,reason:announce(ok?'Ouvrier affecté : la collecte ordinaire cède la place aux secours.':'Ouvrier libre et poste de secours alimenté requis (deux places par poste).')};
@@ -3770,7 +3802,7 @@
   }
   function overview(){reconcile();const bs=buildings(),list=engine.state.fires.map(f=>{const b=g.world.buildings.get(f.id);return{...f,name:b?.def.name||'Structure',health:b?.health||0};});
     return{fires:list,water:engine.state.tanks.reduce((n,t)=>n+t.water,0),tanks:engine.state.tanks.map(t=>({...t,name:g.world.buildings.get(t.id)?.def.name||'Citerne'})),crew:engine.state.crew.map(c=>({...c,job:jobs.get(c.id)?.state||'Prise de poste'})),slots:freeSlots(),tool,playerWater:engine.state.playerWater,lastWave:engine.state.lastWave,history:engine.state.history,stats:{...engine.state.stats},notice,
-      vulnerable:bs.filter(b=>operational(b)&&b.def.wall&&(b.health/b.maxHealth<.35||b.corpseLoad>15+(g.earthworks217?.rampBonus?.(b)||0))).length};}
+      vulnerable:bs.filter(b=>operational(b)&&b.def.wall&&(b.health/b.maxHealth<.35||b.corpseLoad+(g.hordeMass219?.ramp?.(b)||0)>15+(g.earthworks217?.rampBonus?.(b)||0))).length};}
   function assaultPattern(){ensure();const profile=engine.state.lastWave;return profile?.wave===g.wave?F.PROFILE_BY_ID[profile.id]?.frontPattern:undefined;}
   g.siege=Object.freeze({version:'1.3.0-candidate.1',playerDown:()=>{ensure();engine.playerDown();tool=false;},snapshot:()=>{reconcile();return engine.snapshot();},overview,assaultPattern,assign,release,toggleTool,selectBuilding,updateAssignedUnit,
     carriedWater199:()=>ensure().state.playerWater,
@@ -3788,6 +3820,8 @@
         accessible:!!p?.active&&p.z===0&&!p.car?.driving,secure:!g.gameOver});
     },
     presentationWaterRatio:b=>b?.type==='fireCistern'?(engine.tank(b.id)?.water||0)/R.waterCapacity:0,
+    // Un foyer qui n'est pas un bâtiment (amas incendié) menace ses voisins par la propagation ordinaire.
+    radiate219:source=>{reconcile();const b=engine.radiate(source,buildings(),g.elapsed);if(b){mark();g.refreshMetrics(true);}return b;},
     isAssigned:id=>Boolean(engine.member(id)),toolActive:()=>tool,pumpFuelPerMinute,drawFire,markOffline:mark,service,
     open:()=>{g.showCommand?.(true,'field');g.siegeUI?.open();}});
   ensure();reconcile();mark();
@@ -4335,7 +4369,7 @@
   function isAssigned(id){ensure();return engine.state.crew.some(u=>u.id===id);}
   function unavailable(id){
     const t=g.territories?.snapshot();
-    return isAssigned(id)||g.vertical175?.population?.isAssigned(id)||Boolean(t?.withdrawing?.includes(id)||Object.values(t?.sectors||{}).some(s=>s.workerId===id)||g.siege?.isAssigned(id)||g.citadel?.isEscort(id)||g.salvage?.isAssigned(id)||g.expeditions?.isAssigned(id));
+    return isAssigned(id)||g.vertical175?.population?.isAssigned(id)||Boolean(t?.withdrawing?.includes(id)||Object.values(t?.sectors||{}).some(s=>s.workerId===id)||g.siege?.isAssigned(id)||g.corpseChain217?.isAssigned?.(id)||g.citadel?.isEscort(id)||g.salvage?.isAssigned(id)||g.expeditions?.isAssigned(id));
   }
   function reconcile(){ensure();engine.state.crew=engine.state.crew.filter(c=>live(g.units.find(u=>u.id===c.id)));
     let active=0;const cap=slots();for(const c of engine.state.crew)if(!c.returning&&(g.phase!=='calm'||g.workerOrder==='retreat'||++active>cap))c.returning=true;

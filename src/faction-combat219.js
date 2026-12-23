@@ -264,7 +264,7 @@
     {label:'Sous le feu',value:'Un tireur vise, puis tire droit. Courez de côté, passez derrière un mur, contournez les angles. À '+R.leave+' m, le contact est rompu.'}]};
   }
   const forget=()=>{fight=null;warned=new Map();walkers=new Map();clock=0;};
-  const view=()=>fight?{id:fight.k.id,men:fight.men,people:fight.people.map(e=>({id:e.id,side:e.side,x:e.x,y:e.y,hp:e.hp,aiming:e.aim>0})),clock:fight.clock}:null;
+  const view=()=>fight?{id:fight.k.id,men:fight.men,people:fight.people.map(e=>({id:e.id,side:e.side,x:e.x,y:e.y,a:e.a||0,hp:e.hp,max:HP,aiming:e.aim>0,...(e.aim>0&&e.target?{at:{x:(e.shot||e.target).x,y:(e.shot||e.target).y,fixed:Boolean(e.shot)}}:{})})),lines:fight.lines.map(l=>({x:l.x,y:l.y,tx:l.tx,ty:l.ty})),clock:fight.clock}:null;
   const api=Object.freeze({active,activate:()=>{if(active())return false;state=fresh();forget();return true;},onSite,assaultQuote,assault,takeQuote,take,update,contacts,hit,entries,view,men:()=>state.men,bodies:()=>state.bodies.map(b=>({...b})),overview,actions:()=>[],snapshot:()=>validate(state)});g.factionCombat219=api;
   g.expansions.register({id:'factionCombat219',title:'Affrontements',overview,actions:api.actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;

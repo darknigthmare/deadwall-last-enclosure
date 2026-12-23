@@ -178,13 +178,19 @@
     .map(p=>{let free=0;if(seen.has(p.id)){const s=F.siteStock(p.id);if(s)free=Math.round(C.bagTotal(s.free));}return[p.id,round1(p.x),round1(p.y),round1(p.w),round1(p.h),+(p.a||0).toFixed(3),String(p.name||p.id).slice(0,32),String(p.type||'').slice(0,16),free,seen.has(p.id)?1:0];});
    const list=[...enemies.values()].filter(e=>Math.hypot(e.x-av.x,e.y-av.y)<=Fr.radius).sort((a,b)=>Math.hypot(a.x-av.x,a.y-av.y)-Math.hypot(b.x-av.x,b.y-av.y)).slice(0,Fr.maxEnemies)
     .map(e=>[String(e.id),round1(e.x),round1(e.y),Math.round((e.a||0)*100),e.maxHealth>0?Math.round(clamp(e.hp/e.maxHealth,0,1)*100):Math.round(clamp(e.hp/65,0,1)*100),e.mode==='chase'?2:e.mode==='investigate'?1:0]);
+   // Combat des factions (src/faction-combat219.js) dans la bulle de l'hôte : vu d'ici, jamais joué d'ici. Un ennemi hors de vue reste caché.
+   const SF=C.SiegeView219Rules.frame,close=e=>Math.hypot(e.x-av.x,e.y-av.y),pick=(l,max)=>l.filter(e=>close(e)<=Fr.radius).sort((a,b)=>close(a)-close(b)).slice(0,max);
+   let fight=null,fallen=[];try{fight=g.factionCombat219?.view?.()||null;fallen=pick(g.factionCombat219?.bodies?.()||[],SF.maxFallen).map(b=>[b.id,round1(b.x),round1(b.y),b.hp>0?1:0]);}catch(error){}
+   const sees=e=>w.line(av,e,0,av.inside,null,.015),people=fight?pick(fight.people.filter(e=>e.hp>0&&(e.side==='nous'||sees(e))),SF.maxFighters):[];
+   const fighters=people.map(e=>[e.id,e.side==='nous'?1:0,round1(e.x),round1(e.y),Math.round((e.a||0)*100),Math.round(clamp(e.hp/(e.max||1),0,1)*100)]),aims=people.filter(e=>e.at).slice(0,SF.maxLines).map(e=>[round1(e.x),round1(e.y),round1(e.at.x),round1(e.at.y),e.at.fixed?1:0]);
+   const volley=fight?pick(fight.lines,SF.maxLines).map(l=>[round1(l.x),round1(l.y),round1(l.tx),round1(l.ty)]):[];
    let hostPose=null,hostCar=null;try{const q=F.position(),v=q.car;if(v&&Math.hypot(v.x-av.x,v.y-av.y)<=Fr.radius*CAR_REACH){const p=g.worldEvolution?.vehicleProfile?.()||{w:4.6,h:1.85};hostCar=[round1(v.x),round1(v.y),+(v.a||0).toFixed(2),p.w,p.h];}if(q.active&&Math.hypot(q.x-av.x,q.y-av.y)<=Fr.radius*1.5)hostPose=[round1(q.x),round1(q.y),q.z||0];}catch(error){}
    const bag={};for(const k of C.RESOURCE_KEYS)if(av.bag[k]>.05)bag[k]=round1(av.bag[k]);
    return{v:2,region:1,scale:Fr.scale,radius:Fr.radius,
     self:{x:round1(av.x),y:round1(av.y),a:+av.a.toFixed(2),hp:Math.round(av.health),max:av.maxHealth,dead:av.dead?1:0,respawn:+av.respawn.toFixed(1),mag:av.mag,reload:+av.reload.toFixed(1),speed:A.walk,inside:av.inside},
     bag,load:round1(C.bagTotal(av.bag)),cap:A.carry,search:searching?[searching.id,searching.name,searching.resource]:null,note,kills,
     home:h?[round1(h.minX),round1(h.minY),round1(h.maxX),round1(h.maxY)]:null,atHome:lastHome?1:0,
-    sites,enemies:list,shots:shots.map(s=>[round1(s.x),round1(s.y),round1(s.x2),round1(s.y2)]),regionHost:hostPose,...(hostCar?{hostCar}:{})};
+    sites,enemies:list,shots:shots.map(s=>[round1(s.x),round1(s.y),round1(s.x2),round1(s.y2)]),regionHost:hostPose,...(hostCar?{hostCar}:{}),...(fighters.length?{fighters}:{}),...(aims.length?{aims}:{}),...(volley.length?{volley}:{}),...(fallen.length?{fallen}:{})};
   }
   function dispose(){if(disposed)return 0;disposed=true;const bag=carried();av.mag=0;for(const k of C.RESOURCE_KEYS)av.bag[k]=0;enemies.clear();shots.length=0;return pour(bag);}
   if(!place())return null;
@@ -221,6 +227,17 @@
    if(!Array.isArray(e))continue;const p=before.get(e[0]),x=p?lerp(+p[1],+e[1],t):+e[1],y=p?lerp(+p[2],+e[2],t):+e[2],a=(+e[3]||0)/100;
    ctx.fillStyle=e[5]===2?'#9a4a3c':e[5]===1?'#7d6a48':'#596052';ctx.strokeStyle='#0b0d0b';ctx.lineWidth=1.5*lw;ctx.beginPath();ctx.arc(x,y,.45,0,TAU);ctx.fill();ctx.stroke();
    ctx.strokeStyle='rgba(230,200,180,.6)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*.8,y+Math.sin(a)*.8);ctx.stroke();
+  }
+  // Affrontement : morts, visées (claires quand elles sont figées), traits de tir, section de l'hôte et vivants hostiles.
+  const SF=C?.SiegeView219Rules?.frame||{},rows=(l,max,n,from=0)=>(Array.isArray(l)?l:[]).filter(r=>Array.isArray(r)&&r.length===n&&r.slice(from).every(Number.isFinite)).slice(0,max);
+  for(const [id,x,y,up] of rows(cur.fallen,SF.maxFallen,4)){ctx.save();ctx.translate(x,y);if(up){ctx.fillStyle='#9a4a3c';ctx.strokeStyle='#0b0d0b';ctx.lineWidth=1.5*lw;ctx.beginPath();ctx.arc(0,0,.45,0,TAU);ctx.fill();ctx.stroke();}else{ctx.rotate(id*2.4);ctx.fillStyle='rgba(78,27,23,.55)';ctx.beginPath();ctx.ellipse(0,0,.85,.5,0,0,TAU);ctx.fill();ctx.fillStyle='#5b5a48';ctx.fillRect(-.6,-.2,.9,.4);ctx.fillStyle='#9c8468';ctx.beginPath();ctx.arc(.48,0,.2,0,TAU);ctx.fill();}ctx.restore();}
+  for(const [x,y,tx,ty,fixed] of rows(cur.aims,SF.maxLines,5)){ctx.strokeStyle=fixed?'rgba(246,206,160,.95)':'rgba(224,154,110,.5)';ctx.lineWidth=(fixed?2:1.2)*lw;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();}
+  ctx.strokeStyle='#f4d798';ctx.lineWidth=2*lw;ctx.beginPath();for(const [x,y,tx,ty] of rows(cur.volley,SF.maxLines,4)){ctx.moveTo(x,y);ctx.lineTo(tx,ty);}ctx.stroke();
+  const past=new Map(rows(state.prev?.fighters,SF.maxFighters,6,1).map(e=>[e[0],e]));
+  for(const e of rows(cur.fighters,SF.maxFighters,6,1)){
+   const p=past.get(e[0]),x=p?lerp(p[2],e[2],t):e[2],y=p?lerp(p[3],e[3],t):e[3],a=e[4]/100,ours=e[1]===1;
+   ctx.fillStyle=ours?'#8fb39a':'#b98a5e';ctx.strokeStyle='#0b0d0b';ctx.lineWidth=1.5*lw;ctx.beginPath();ctx.arc(x,y,.5,0,TAU);ctx.fill();ctx.stroke();
+   ctx.strokeStyle=ours?'#afe1cf':'#e09a6e';ctx.lineWidth=1.5*lw;ctx.beginPath();ctx.arc(x,y,.72,0,TAU*clamp(e[5],0,100)/100);ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*1.25,y+Math.sin(a)*1.25);ctx.stroke();
   }
   ctx.strokeStyle='rgba(255,226,160,.85)';ctx.lineWidth=2*lw;ctx.beginPath();for(const s of Array.isArray(cur.shots)?cur.shots:[]){if(Array.isArray(s)){ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);}}ctx.stroke();
   const actor=(x,y,a,fill,label,dead)=>{ctx.globalAlpha=dead?.35:1;ctx.fillStyle=fill;ctx.strokeStyle='#0d1a1e';ctx.lineWidth=2*lw;ctx.beginPath();ctx.arc(x,y,.6,0,TAU);ctx.fill();ctx.stroke();ctx.strokeStyle='#f3f6ef';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*1.4,y+Math.sin(a)*1.4);ctx.stroke();

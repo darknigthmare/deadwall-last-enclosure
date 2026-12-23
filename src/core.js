@@ -1154,6 +1154,8 @@
       if(origin==='machinery'&&(!(SOURCES.includes(b.type)||b.def?.generatorFuel||['ammo','fuel'].includes(b.def?.urbanKind))||b.health/(b.maxHealth||b.def.health)>RULES.ignitionRatio))return false;
       this.state.fires.push({id:b.id,heat:RULES.initialHeat,age:0,spread:0,origin});this.addStat('ignitions',1);this.log('ignited',b.id,at);return true;
     }
+    // Structure inflammable la plus proche d'un foyer, prise par la propagation ordinaire. Le foyer peut être un amas de corps.
+    radiate(source,buildings,at=0){const target=buildings.filter(c=>operational(c)&&c.id!==source.id&&susceptibility(c)&&!this.fire(c.id)&&!this.state.wet.some(w=>w.id===c.id)&&edgeDistance(source,c)<=RULES.spreadGap&&heatClear(source,c,buildings)).sort((a,c)=>edgeDistance(source,a)-edgeDistance(source,c)||a.id-c.id)[0];return target&&this.ignite(target,'spread',at)?target:null;}
     explosion(source,buildings,at=0){let count=0;for(const b of buildings.slice().sort((a,b)=>a.id-b.id))if(b.id!==source.id&&edgeDistance(source,b)<=Math.min(70,source.def?.explosive||0)&&heatClear(source,b,buildings))count+=Number(this.ignite(b,'blast',at));return count;}
     step(dt,{buildings,resources,weather=0,running=false,damage,units=[],at=0,rainFactor=1,fireFactor=1}){
       if(!running||!finite(dt,Number.MIN_VALUE,RULES.maxStep)||!Array.isArray(buildings)||!object(resources)||!finite(resources.fuel))return false;
@@ -1170,7 +1172,7 @@
       if(typeof damage==='function'&&damage(b,(RULES.damageBase+RULES.damageHeat*f.heat)*susceptibility(b)*dt)===false)return true;
         if(!live(b))continue;
         if(f.age>=RULES.burnSeconds){this.state.fires.splice(this.state.fires.indexOf(f),1);this.addStat('burnedOut',1);this.log('burnedOut',f.id,at);continue;}
-        if(f.spread>=RULES.spreadSeconds){f.spread=0;if(f.heat>=RULES.spreadHeat){const target=buildings.filter(c=>operational(c)&&c.id!==b.id&&susceptibility(c)&&!this.fire(c.id)&&!this.state.wet.some(w=>w.id===c.id)&&edgeDistance(b,c)<=RULES.spreadGap&&heatClear(b,c,buildings)).sort((a,c)=>edgeDistance(b,a)-edgeDistance(b,c)||a.id-c.id)[0];if(target)this.ignite(target,'spread',at);}}
+        if(f.spread>=RULES.spreadSeconds){f.spread=0;if(f.heat>=RULES.spreadHeat)this.radiate(b,buildings,at);}
       }
       this.reconcile(buildings,units);return true;
     }
@@ -3627,7 +3629,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   pit:Object.freeze({cost:Object.freeze({wood:20}),digSeconds:45,perSecond:.25,capacity:120}),
   sickness:Object.freeze({base:40,perPerson:4,clearRatio:.6,graceSeconds:120,moraleDrain:.2,sickWarnSeconds:300,sickSeconds:420,sickInterval:90,sickDamage:.35,
    deathWarnSeconds:780,deathSeconds:960,deathInterval:180,medicine:Object.freeze({plain:4,clinic:2}),siegeWalls:.25}),
-  weather:Object.freeze({wetAbove:.62,wet:1.5,dryBelow:.1,dry:.75})});
+  weather:Object.freeze({wetAbove:.62,wet:1.5,dryBelow:.1,dry:.75}),
+  // Amas incendié : allumé contre `fuel`, à `reach` unités du mur au plus et dès `min` corps ; brûle `perSecond` corps par
+  // seconde plus `share` de l'amas, `maxSeconds` au plus. Au bout de `heatSeconds`, il embrase ce qui brûle à côté.
+  heapFire:Object.freeze({fuel:8,min:8,reach:160,holdSeconds:3,perSecond:.6,share:.02,maxSeconds:120,heatSeconds:12,signature:40,light:120,max:8,depth:28}),
+  // Amas affaissé : `damage` points de dégâts reçus au pied (bande de `depth` unités) font glisser `bodies` corps, ou `share`
+  // de l'amas s'il est très haut. Un souffle, qui prend toute la largeur, compte `blast` fois.
+  slip:Object.freeze({min:6,depth:44,damage:270,bodies:3,share:.04,blast:4,noticeSeconds:30}),
+  // Porteurs : ouvriers affectés, `max` au plus ; une dépouille ou `carry` corps d'amas par trajet.
+  crew:Object.freeze({max:6,carry:6,liftSeconds:4,range:40,drop:70})});
  // Vagues menées (GAME_BIBLE §3.5, la Meneuse), nouvelles campagnes seulement. À partir de `firstWave`, une vague sur
  // `every` est menée (décalage tiré de la graine, jamais une vague de géants). La Meneuse est une Errante ordinaire,
  // postée à `standoff` unités du bord de carte, entre `spanMin` et `spanMax` de sa longueur. Vivante à l'assaut : le
@@ -3898,7 +3908,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Coopération, suite (réserves de C6.2 à C8) : révision de l'image exigée à l'entrée (un invité d'une autre révision est refusé,
   // jamais servi d'un état qu'il lirait mal) ; plafonds des éléments ajoutés à l'image (géants, gisements, cadavres, camions,
   // piles et talus, pièces de quartier) ; décor lent envoyé une image sur `staticEvery` ; écart entre deux signaux du chef de sortie.
-  C.CoopSuite219Rules=Object.freeze({version:1,revision:219,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
+  C.CoopSuite219Rules=Object.freeze({version:1,revision:220,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
    frame:Object.freeze({maxNodes:160,maxCorpses:120,maxGiants:6,maxTrucks:8,maxPiles:64,maxBanks:120,maxPieces:120})});
   // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte au sol
   // dans la cité laisse un corps. Chance et délai sont ceux de la réanimation ordinaire (SuccessionRules), lus ici et
@@ -4107,7 +4117,16 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Nuit dehors : `notice` secondes avant l'alerte, annonce des haltes ; `cold` : endurance perdue par seconde sans feu ni abri ;
   // un feu posé porte à `glow` mètres (nuit noire : `glowBlack`) toutes les `every` secondes ; une halte choisie de jour et
   // tenue `sleep` secondes de nuit, à `halt` mètres, rend `health` points de vie au Commandant au matin.
-  C.Roads219Rules=Object.freeze({version:1,section:5,known:.6,margin:3,wrecks:2,wreckReach:120,barred:60,
+  // Trajets (K26) : un fourgon d'avant-poste ou une dépanneuse roule à la vitesse du fourgon logistique × `speed` × la saison.
+  // Une horde à `reach` mètres prend une part du lot, une fois par horde et par convoi : `loss.guarded` sur une route gardée,
+  // sinon `loss.open`. `cityRisk` : part des dégâts reçue par un fourgon de quartier du côté d'un avant-poste ravitaillé.
+  // Remorquage : `tow.speed`, part de la vitesse du fourgon une fois attelé ; dépose à `stop` mètres de l'accès.
+  // Rappel : `recall`, vitesse du Commandant qui suit le retour tracé sur une route gardée, à pied comme au volant.
+  // Bruit : `radius` en mètres à pleine vitesse, selon le véhicule ; à l'arrêt il en reste `floor` ; `slow` : allure réduite.
+  C.Roads219Rules=Object.freeze({version:1,recall:1.2,
+   trip:Object.freeze({reach:80,loss:Object.freeze({guarded:.15,open:.5}),cityRisk:.5}),tow:Object.freeze({speed:.6,stop:8}),
+   noise:Object.freeze({radius:Object.freeze({skate:6,bike:5,motorcycle:42,compact:30,break:36,buggy:44,van:46,bus:56,truck:62}),floor:.3,slow:.5}),
+   section:5,known:.6,margin:3,wrecks:2,wreckReach:120,barred:60,
    speed:Object.freeze({unknown:1,known:1,cleared:1.08,guarded:1.15}),mudRelief:.5,
    wear:Object.freeze({life:12000,from:.4,slow:.3,warn:Object.freeze([.4,.7,1]),rate:Object.freeze({off:1.5,unknown:1,known:1,cleared:.75,guarded:.5,home:.5}),
     cost:Object.freeze({scrap:12,wood:4}),danger:20}),
@@ -4236,7 +4255,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // d'Errant. `blast` : corps touchés au plus par une explosion. `surge` : au-delà de `over` contacts, plafond des infectés
   // détaillés, la vague gagne `share` de ce qui dépasse, `most` au plus ; en deçà, effectif inchangé.
   C.HordeMass219Rules=Object.freeze({version:1,area:.4,aspect:2.5,width:40,speed:1,standoff:1,core:12,spill:.05,push:6,ranks:20,grip:3,blast:24,
-   surge:Object.freeze({over:720,share:.5,most:1500})});
+   surge:Object.freeze({over:720,share:.5,most:1500}),
+   // Rampe vivante au sol : un infecté arrêté à `reach` unités d'un mur y pèse `weight` fois son corps tant qu'il y est ; une
+   // masse, à `apron` cases au plus. `still` : déplacement sous lequel il est arrêté, entre deux relevés de `scan` secondes.
+   ramp:Object.freeze({scan:.3,reach:16,still:4,weight:.35,apron:3,stagger:1})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),
@@ -4466,5 +4488,24 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Vue FPS : pas de la recherche de reflet dans le champ de hauteur.
   fps:{steps:18,start:.5,growth:1.24},
   resolutions:[.5,1]
+ });
+})(globalThis);
+
+/* Ce que l'on voit du siège (src/siege-view219.js) : franchissement, engouffrement, vue de citadelle, image de l'invité.
+   Réglages de présentation : aucune de ces valeurs n'entre dans la simulation ni dans la sauvegarde. */
+(function(root){
+ 'use strict';
+ const freeze=value=>{for(const child of Object.values(value))if(child&&typeof child==='object')freeze(child);return Object.freeze(value);};
+ root.DeadwallCore.SiegeView219Rules=freeze({
+  version:1,refresh:.25,
+  // Franchissement. `apron` : pente de l'amas, en multiple de l'emprise peinte ; `drop` : chute depuis le haut du mur
+  // (secondes de jeu) ; `rise` : temps pour se redresser ; `lean` : inclinaisons du corps (radians).
+  climb:{apron:1.6,minRatio:.25,drop:.62,rise:.4,forget:1,lean:{ramp:.3,crest:.85,fall:1.35}},
+  // Brèche ouverte. `reach` : distance (px) où un infecté compte comme entrant ; `full` : nombre qui donne le flux plein.
+  breach:{reach:104,full:26,dust:14,dustLow:6,grit:18,gritLow:7,rubble:7,lean:.3,max:12},
+  // Vue de citadelle, distances en mètres. `boxes` : plafond par image, partagé du plus proche au plus lointain.
+  fps:{boxes:1300,boxesLow:420,share:.45,range:90,near:28,mid:52,walls:18,wallsLow:6,heaps:40,heapsLow:14,bodies:11,crest:3,flames:9,remains:24,remainsLow:8,glow:.3},
+  // Image de l'invité : amas en feu, part vivante des amas, brèches ouvertes ; en région, combattants, tirs et corps.
+  frame:{maxFires:12,maxRamps:48,maxBreaches:12,maxFighters:48,maxLines:12,maxFallen:24}
  });
 })(globalThis);

@@ -336,3 +336,56 @@ test('amas 217 : source en lecture seule, sans hasard ni horloge propre',()=>{
   assert.ok(art.includes('if (b.corpseLoad > 4 && !globalThis.DEADWALL?.corpseHeaps217?.covers?.(b)) {'));
   assert.ok(art.includes('for (let i = 0; i < Math.min(8, b.corpseLoad / 3); i++) {'),'les huit marques existent toujours');
 });
+
+test('K25 : la lecture compte les vivants entassés ; le déblaiement ne compte que les corps',()=>{
+  const g=stub([wall(2,9,3,FIRST*.6)],{hordeMass219:{ramp:()=>FIRST*.3}}),[h]=Heaps.heaps(g);
+  assert.ok(Math.abs(h.load-FIRST*.9)<1e-9);assert.equal(h.state,'imminent');assert.equal(h.bodies,FIRST*.6);
+  assert.equal(Heaps.clearing(h).seconds,Math.ceil(FIRST*.6/C.WORKER_RULES.cleanupPerSecond));
+  assert.equal(Heaps.heaps(stub([wall(2,9,3,0)],{hordeMass219:{ramp:()=>4}})).length,1,'des vivants sans corps se voient');
+});
+test('K25 : minicarte — repère des amas dangereux et des amas en feu, rien pour les autres, regroupés',()=>{
+  const draw=(walls,extra={})=>{const canvas=createCanvas(160,160),ctx=canvas.getContext('2d'),g=stub(walls,{local:{size:640},minimap:{width:160,height:160},...extra});return{n:Heaps.markMinimap(ctx,g),data:ctx.getImageData(0,0,160,160).data};};
+  assert.equal(draw([wall(2,9,3,FIRST*.7)]).n,0,'haut : pas encore dangereux');
+  const one=draw([wall(2,9,3,FIRST*.9)]);assert.equal(one.n,1);assert.ok(one.data.some(v=>v>0));
+  assert.equal(draw([wall(2,9,3,FIRST*2),wall(3,10,3,FIRST*2)],{local:{size:1280}}).n,1,'deux murs voisins, un repère');assert.equal(draw([wall(2,9,3,FIRST*2),wall(3,17,6,FIRST*.9)]).n,2);
+  assert.equal(draw([],{corpseChain217:{fires:()=>[{x:300,y:80,side:'north'}]}}).n,1);
+  const {g}=campaign(),{north}=enclose(g);north.corpseLoad=FIRST*2;const read=()=>JSON.stringify({...g.serialize(),timestamp:0}),before=read();g.renderMinimap();assert.ok(read()===before,'aucun effet');
+});
+
+// ---- K27 : ce que l'on voit du siège (src/siege-view219.js).
+const View=require('../src/siege-view219.js'),VK=C.SiegeView219Rules;
+test('K27 franchissement : l’infecté monte l’amas, passe la crête, bascule et retombe dedans ; sur chaque côté',()=>{
+  const {g}=campaign(),walls=enclose(g);View.install(g);const saved=()=>{const d={...g.serialize()};delete d.timestamp;return JSON.stringify(d);};
+  for(const side of ['north','south','west','east']){
+    const b=walls[side];b.corpseLoad=30;const out={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]}[side],flat=out[0]===0,z={id:0,kind:'runner',health:1,radius:10,facing:0,x:b.x,y:b.y};
+    const at=d=>{if(flat)z.y=(out[1]<0?b.top:b.bottom)-out[1]*d;else z.x=(out[0]<0?b.left:b.right)-out[0]*d;};
+    const phases=[],heights=[];g.elapsed+=10;for(let d=-70;d<=120;d+=2){at(d);const before=JSON.stringify(z),p=g.siegeView219.pose(z);assert.equal(JSON.stringify(z),before);heights.push(p?p.z:0);if(p&&phases.at(-1)!==p.phase)phases.push(p.phase);if(p){assert.ok(p.dx===-out[0]||p.dx+out[0]===0);assert.ok(p.dy+out[1]===0);}g.elapsed+=2/72;}
+    assert.deepEqual(phases,['rampe','crete','chute','releve'],side);
+    const H=C.CityGeometry202.structureHeight(b.def,0);assert.ok(Math.abs(Math.max(...heights)-H)<.01);assert.equal(heights[0],0);assert.equal(heights.at(-1),0);
+    for(let i=1;i<heights.length;i++)assert.ok(Math.abs(heights[i]-heights[i-1])<H*.3,side+' : pas de saut ('+i+')');
+    // Arrêté juste derrière le mur, il touche le sol : jamais suspendu.
+    at(16);g.siegeView219.pose(z);at(40);g.elapsed+=.03;assert.ok(g.siegeView219.pose(z).z>1);g.elapsed+=VK.climb.drop+VK.climb.rise+.1;assert.equal(g.siegeView219.pose(z),null);
+    // Celui qui longe le mur par l'intérieur, ou un marcheur, n'est jamais soulevé par lui.
+    const w={...z,id:9};assert.equal(g.siegeView219.pose(w),null);assert.equal(g.siegeView219.pose({...z,kind:'walker',x:b.x,y:b.y}),null);b.corpseLoad=0;g.elapsed+=1;
+  }
+  const before=saved();g.siegeView219.boxes({x:20,y:20,z:8,yaw:0});g.siegeView219.breaches();assert.equal(saved(),before);
+});
+test('K27 engouffrement : proportionné aux infectés réels, voisins réunis, plafonné, figé en animations réduites',()=>{
+  const {g}=campaign();View.install(g);const c=g.core(),cells=[0,1,2].map(i=>({id:50+i,side:'north',name:'m',cells:{x:c.gx+i,y:c.gy-9,width:1,height:1}}));
+  g.fallbackOrder={breachList:()=>cells};const X=(c.gx+1.5)*TILE,Y=(c.gy-8.5)*TILE,crowd=n=>{g.zombies.length=0;for(let i=0;i<n;i++)g.zombies.push({id:i,kind:'walker',x:X+i%9,y:Y,health:1,facing:1});g.elapsed+=1;return g.siegeView219.breaches();};
+  const draw=()=>{const calls=[],ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{calls.push([String(k),...a]);return{addColorStop(){}};},set:(t,k,v)=>{t[k]=v;return true;}});for(const e of View.airEntries(g))e.draw(ctx);return calls;};
+  assert.equal(crowd(0).length,1);assert.equal(crowd(0)[0].w,96);assert.equal(draw().length,0,'aucune poussière sans entrant');
+  const few=(crowd(4),draw().length),many=(crowd(30),draw().length),huge=(crowd(400),draw().length);assert.ok(few>0&&many>few*2);assert.equal(huge,many,'flux plafonné');assert.equal(crowd(400)[0].count,400);
+  g.settings.reducedMotion=true;const still=JSON.stringify(draw());g.elapsed+=3;assert.equal(JSON.stringify(draw()),still);g.settings.reducedMotion=false;
+  cells.length=0;assert.equal(crowd(4).length,0);
+});
+test('K27 vue de citadelle : boîtes bornées, plus légères en qualité basse, rien sans siège, source sans tirage ni horloge',()=>{
+  const {g}=campaign(),walls=enclose(g),b=walls.north,cam={x:b.x/TILE,y:b.top/TILE-12,z:9,yaw:Math.PI/2};
+  for(const w of walls.placed)w.corpseLoad=0;g.elapsed+=1;const bare=View.fpsBoxes(g,null,cam);assert.equal(bare.length,0);
+  for(const w of walls.placed)w.corpseLoad=60;g.elapsed+=1;g.breachSigns219={signs:()=>[{ids:walls.placed.map(w=>w.id)}]};
+  const full=View.fpsBoxes(g,null,cam);assert.ok(full.length>300&&full.length<=VK.fps.boxes,String(full.length));assert.deepEqual(View.fpsBoxes(g,null,cam),full,'même image, mêmes boîtes');
+  for(const o of full){assert.ok(Object.values(o.box).every(Number.isFinite));assert.ok(o.box.w>0&&o.box.h>0&&o.box.d>0);}
+  g.settings.quality='low';const light=View.fpsBoxes(g,null,cam);assert.ok(light.length>0&&light.length<=VK.fps.boxesLow);
+  assert.equal(View.fpsBoxes(g,null,{...cam,yaw:-Math.PI/2,y:cam.y-20}).length,0,'rien derrière l’œil');
+  assert.doesNotMatch(fs.readFileSync(path.join(root,'src/siege-view219.js'),'utf8'),/Math\.random|Date\.now|performance\.now|setInterval|g\.random|\.save\(true|corpseLoad\s*[-+]?=[^=]/);
+});

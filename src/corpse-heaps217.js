@@ -19,7 +19,7 @@
  // Bornes de lecture, en part du seuil. Ce sont des paliers d'affichage, pas des règles.
  const HIGH=.5,IMMINENT=.85;
  // Plafonds de dessin : le coût reste borné quel que soit le nombre de murs chargés.
- const CAP=600,CAP_LOW=240,SLOTS=24,CREST=8,REFRESH_SECONDS=.5,MARGIN=44;
+ const CAP=600,CAP_LOW=240,SLOTS=24,CREST=8,REFRESH_SECONDS=.5,MARGIN=44,MARK_GAP=7;
  // Réserve d'images : nombre d'amas gardés en mémoire et de redessins accordés par image.
  const limits=Object.freeze({cap:CAP,capLow:CAP_LOW,high:HIGH,imminent:IMMINENT,slots:SLOTS,crest:CREST,sprites:420,redraws:28});
  // Infecté de référence : le premier à franchir (identifiant 0, Infecté récent). La question est posée au jeu.
@@ -51,7 +51,8 @@
   if(!core||!T||!B)return [];
   const list=[];
   for(const wall of world.values()){
-   const load=Number(wall?.corpseLoad);
+   // Corps et vivants entassés (src/horde-mass219.js) : la même somme que lit le franchissement.
+   const bodies=Number(wall?.corpseLoad)||0,living=bodies>=0&&Number(g.hordeMass219?.ramp?.(wall))||0,load=bodies+living;
    if(!(load>0)||!wall.def?.wall||!T.operational(wall))continue;
    if(view&&(wall.right+MARGIN<view.left||wall.left-MARGIN>view.right||wall.bottom+MARGIN<view.top||wall.top-MARGIN>view.bottom))continue;
    if(!groundWall(g,wall))continue;
@@ -61,7 +62,7 @@
    const ratio=load/first,crossed=crossable(g,wall,load,limit);
    // Part des Infectés récents et Rampants qui passent déjà : leur seuil s'étale de `first` à `all`.
    const span=all-first+1,share=crossed?clamp(Math.ceil(load-first)/span,1/span,1):0;
-   list.push(Object.freeze({id:wall.id,type:wall.type,gate:!!wall.def.gate,load,threshold:first,fullThreshold:all,ratio,share,
+   list.push(Object.freeze({id:wall.id,type:wall.type,gate:!!wall.def.gate,load,bodies,living,burning:!!g.corpseChain217?.alight?.(wall.id),threshold:first,fullThreshold:all,ratio,share,
     side:B.direction(core,wall),state:stateOf(ratio,crossed),left:wall.left,top:wall.top,right:wall.right,bottom:wall.bottom}));
   }
   return list.sort((a,b)=>b.ratio-a.ratio||a.id-b.id);
@@ -77,7 +78,7 @@
  // Ce que fait un ouvrier en déblaiement, à la cadence des règles du jeu.
  function clearing(heap){
   const rate=Number(lib('DeadwallCore','./core.js')?.WORKER_RULES?.cleanupPerSecond);if(!(rate>0))return null;
-  return Object.freeze({rate,seconds:heap?Math.ceil(heap.load/rate):0,safeSeconds:heap?Math.max(0,Math.ceil((heap.load-heap.threshold*IMMINENT)/rate)):0});
+  return Object.freeze({rate,seconds:heap?Math.ceil((heap.bodies??heap.load)/rate):0,safeSeconds:heap?Math.max(0,Math.ceil((heap.load-heap.threshold*IMMINENT)/rate)):0});
  }
  function sentence(heap){
   if(!heap||(heap.state!=='imminent'&&heap.state!=='franchi'))return '';
@@ -299,6 +300,39 @@
   }finally{ctx.restore();}
   return drawn;
  }
+ // Amas incendiés (src/corpse-chain217.js) : flammes au pied du mur et fumée au-dessus, à l'heure du jeu.
+ function drawFires(ctx,g){
+  const list=g.corpseChain217?.fires?.()||[];if(!list.length)return 0;
+  const time=g.settings?.reducedMotion?0:Number(g.elapsed)||0,low=g.settings?.quality==='low',view=viewOf(g);let drawn=0;
+  for(const f of list){
+   if(f.right+80<view.left||f.left-80>view.right||f.bottom+20<view.top||f.top-220>view.bottom)continue;drawn++;
+   const w=f.right-f.left,h=f.bottom-f.top,n=Math.max(6,Math.round(Math.max(w,h)/3.5)),strong=clamp(f.load/16,.45,1.5);
+   ctx.fillStyle='rgba(224,117,47,.28)';ctx.beginPath();ctx.ellipse(f.x,f.y,w*.62,h*.62,0,0,Math.PI*2);ctx.fill();
+   for(let i=0;i<n;i++){
+    const x=f.left+w*hash(f.id,i,21),y=f.top+h*hash(f.id,i,22)+4,tall=(11+hash(f.id,i,23)*9)*strong+Math.sin(time*7+i*1.9)*2.5;
+    ctx.fillStyle=i%2?'rgba(224,117,47,.88)':'rgba(245,172,76,.85)';ctx.beginPath();ctx.moveTo(x-5,y);ctx.quadraticCurveTo(x-7,y-tall*.5,x+Math.sin(time*3+i)*3,y-tall);ctx.quadraticCurveTo(x+6,y-tall*.4,x+5,y);ctx.fill();
+   }
+   for(let i=0,m=low?4:8;i<m;i++){
+    const t=((time*.14+i/m+hash(f.id,i,24)*.1)%1+1)%1;
+    ctx.fillStyle='rgba(74,70,66,'+(.5*Math.sqrt(1-t)).toFixed(3)+')';ctx.beginPath();ctx.arc(f.x+Math.sin(i*2.3+t*3)*(4+t*12)+t*30,f.y-14-t*150,6+t*20,0,Math.PI*2);ctx.fill();
+   }
+  }
+  return drawn;
+ }
+ // Repères de minicarte : chevron plein tourné vers le mur, ambre (imminent) ou rouge (franchi) ; rond orangé, amas en feu.
+ function markMinimap(ctx,g){
+  const size=Number(g.local?.size)||Number(lib('DeadwallCore','./core.js')?.LOCAL_MAP217?.size),w=g.minimap?.width,h=g.minimap?.height;if(!(size>0)||!(w>0)||!(h>0))return 0;
+  const list=[],put=(x,y,side,state)=>{x*=w/size;y*=h/size;if(!list.some(m=>Math.hypot(m.x-x,m.y-y)<MARK_GAP))list.push({x,y,side,state});};
+  for(const f of g.corpseChain217?.fires?.()||[])put(f.x,f.y,f.side,'feu');
+  for(const heap of heaps(g))if(heap.state==='franchi'||heap.state==='imminent')put((heap.left+heap.right)/2,(heap.top+heap.bottom)/2,heap.side,heap.state);
+  for(const m of list){
+   ctx.beginPath();
+   if(m.state==='feu')ctx.arc(m.x,m.y,3,0,Math.PI*2);
+   else{const nx=m.side==='east'?1:m.side==='west'?-1:0,ny=m.side==='south'?1:m.side==='north'?-1:0,bx=m.x+nx*8,by=m.y+ny*8;ctx.moveTo(m.x+nx*2,m.y+ny*2);ctx.lineTo(bx-ny*4,by+nx*4);ctx.lineTo(bx+ny*4,by-nx*4);ctx.closePath();}
+   ctx.lineWidth=1.5;ctx.strokeStyle='rgba(10,8,7,.9)';ctx.stroke();ctx.fillStyle=m.state==='feu'?'#f0913c':'rgb('+ALERT[m.state]+')';ctx.fill();
+  }
+  return list.length;
+ }
  function viewOf(g){
   const zoom=Number(g.camera?.zoom)||1,hw=g.width/zoom/2+24,hh=g.height/zoom/2+24;
   return {left:g.camera.x-hw,right:g.camera.x+hw,top:g.camera.y-hh,bottom:g.camera.y+hh};
@@ -368,7 +402,7 @@
    const sides={};for(const side of SIDES)sides[side]=best[side]?percent(best[side].ratio)+' % du seuil · '+best[side].state:'—';
    const head=top?'Le plus haut : '+LABELS[top.side]+', '+percent(top.ratio)+' % du seuil ('+top.state+')':'Aucun amas contre les murs.';
    let foot=limit?'Au-delà d’une charge de '+decimal(limit.first)+', les premiers Infectés récents et Rampants franchissent le mur ; à '+decimal(limit.all)+', tous.':'';
-   if(work)foot+=' Un ouvrier en déblaiement retire '+decimal(work.rate)+' corps par seconde'+(top?' : l’amas le plus haut (charge '+decimal(top.load)+') se dégage en '+work.seconds+' s.':'.');
+   if(work)foot+=' Un ouvrier en déblaiement retire '+decimal(work.rate)+' corps par seconde'+(top?' : l’amas le plus haut (charge '+decimal(top.load)+(top.living>=.05?', dont '+decimal(top.living)+' de vivants entassés':'')+') se dégage en '+work.seconds+' s.':'.');
    return {head,sides,foot};
   }
   function render(){
@@ -405,7 +439,14 @@
   const night=g.drawNight;
   if(typeof night==='function')g.drawNight=function(...args){
    const result=night.apply(this,args);
+   if(args[0]&&typeof args[0].save==='function'&&shown(g)&&g.corpseChain217?.fires?.().length){const ctx=args[0];ctx.save();try{toWorld(ctx,g);drawFires(ctx,g);}catch(error){/* affichage facultatif */}finally{ctx.restore();}}
    if(frame&&byWall.size&&args[0]&&typeof args[0].save==='function'&&shown(g)){const ctx=args[0];ctx.save();try{toWorld(ctx,g);drawSignals(ctx,frame,g);}catch(error){/* affichage facultatif */}finally{ctx.restore();}}
+   return result;
+  };
+  const minimap=g.renderMinimap;
+  if(typeof minimap==='function')g.renderMinimap=function(...args){
+   const result=minimap.apply(this,args),ctx=g.mctx;
+   if(ctx&&typeof ctx.arc==='function'&&shown(g)){ctx.save?.();try{markMinimap(ctx,g);}catch(error){/* affichage facultatif */}finally{ctx.restore?.();}}
    return result;
   };
   const updateUI=g.updateUI;
@@ -416,5 +457,5 @@
   g.corpseHeaps217=Object.freeze({render,covers:wall=>!!wall&&drawn.has(wall.id),heaps:view=>heaps(g,view),summary:()=>summary(g),plan:options=>plan(g,options),paint:ctx=>paint(ctx,g,{store}),clearing:()=>clearing(heaps(g)[0]||null)});
   render();return true;
  }
- return Object.freeze({install,heaps,summary,clearing,sentence,plan,paint,createStore,thresholds,states:STATES,limits});
+ return Object.freeze({install,heaps,summary,clearing,sentence,plan,paint,drawFires,reach,markMinimap,createStore,thresholds,states:STATES,limits});
 });
