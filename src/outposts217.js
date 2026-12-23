@@ -397,11 +397,13 @@
    g.notify?.(title(site(id))+' : le prochain convoi portera '+(p.water?'de l’eau aux citernes':'le butin du lieu')+'.');g.audio?.ui?.();g.save?.(false);return{ok:true};
   }
   // L'eau part comme un lot : même carburant, même route, mêmes pertes. Rien ne part sans place aux citernes.
+  // Seul débit de carburant : un convoi qui part, de butin ou d'eau.
+  const burn=()=>{g.resources.fuel-=CONVOY.fuel;};
   function sendWater(p,name){
    const r=g.siege?.cityReserve215?.()||{water:0,capacity:0},n=Math.min(waterLoad(p),r.capacity-r.water);
    if(!(g.resources.fuel>=CONVOY.fuel)){p.note='nofuel';g.notify?.('Convoi de '+name+' resté sur place : il faut '+CONVOY.fuel+' carburant au dépôt pour le faire rouler.','danger');return true;}
    if(!(n>1e-9)){p.note='full';g.notify?.('Convoi d’eau de '+name+' resté sur place : '+(r.capacity>0?'citernes pleines.':'aucune citerne à D-17.'));return true;}
-   g.resources.fuel-=CONVOY.fuel;p.note='water';
+   burn();p.note='water';
    if(g.roads219?.active?.()===true){const away=g.roads219.depart(p.id,{},n);g.notify?.('Convoi d’eau de '+name+' parti avec '+amount(n)+' d’eau, '+CONVOY.fuel+' carburant brûlé : à D-17 dans environ '+seconds(away)+'.','good');}
    else g.notify?.('Convoi d’eau de '+name+' arrivé : '+amount(g.siege?.supplyCityWater219?.(n)||0)+' d’eau aux citernes, '+CONVOY.fuel+' carburant brûlé.','good');
    return true;
@@ -424,7 +426,7 @@
    if(!(g.resources.fuel>=CONVOY.fuel)){p.note='nofuel';g.notify?.('Convoi de '+name+' resté sur place : il faut '+CONVOY.fuel+' carburant au dépôt pour le faire rouler.','danger');return true;}
    const cap=RANKS[p.rank].lot*(g.greatWorks219?.convoyLot?.()??1),load=lot(left,k=>Math.max(0,g.storage-g.resources[k]),cap);
    if(!(load.total>1e-9)){p.note='full';g.notify?.('Convoi de '+name+' resté sur place : le dépôt n’a pas la place.');return true;}
-   g.resources.fuel-=CONVOY.fuel;
+   burn();
    // Prélèvement chez le propriétaire du registre régional : seul ce qui a réellement quitté le lieu entre au dépôt.
    // Trajets (src/roads219.js) : le lot prend la route et n'est au dépôt qu'à l'arrivée ; sans cette règle, il arrive aussitôt.
    const got=C.makeBag(),travels=g.roads219?.active?.()===true;let sent=0;
