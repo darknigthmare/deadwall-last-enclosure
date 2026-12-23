@@ -153,6 +153,18 @@
    float x=abs(fract(q.x)-.5),y=fract(q.y+o*7.);a+=on*smoothstep(.16,.0,x)*smoothstep(0.,.35,y)*smoothstep(1.,.75,y)*(.34-k*.08);}
   gl_FragColor=vec4(vec3(bright)*vec3(.86,.93,1.),clamp(a,0.,.5)*(1.-smoothstep(.8,.99,abs(d.z))));}`;
 
+ // Fumée et poussière (src/siege-view219.js) : volumes doux face à l'œil. Leur relief vient d'une sphère érodée par le bruit ;
+ // leur lumière est celle de la scène (ciel et rebonds, brume ; soleil occulté et lampes calculés une fois par volume).
+ const SMOKE=HEAD+CODE+DOME+FIELD+TONE+`varying vec3 middle,world,tint,right,up,forward;varying vec2 q;varying float radius;varying vec4 matter,received;uniform vec3 eye;uniform sampler2D noise;uniform float fog,exposure,flash,time;
+ void main(){float r2=dot(q,q);if(r2>=1.)discard;vec2 s=vec2(matter.z*7.3,matter.z*3.1);float grain=texture2D(noise,q*.035+s+time*.0011).r*.62+texture2D(noise,q*.09-s+time*.0017).r*.38,a=matter.x*smoothstep(.12,.95,(1.-r2)*1.35-grain*.72);
+  vec3 e=world-eye;float dist=length(e);vec3 view=e/max(dist,.001);a*=smoothstep(0.,radius*.6,world.z-matter.w)*smoothstep(.6,3.5,dist);if(a<.004)discard;
+  vec3 n=normalize(right*q.x+up*q.y-forward*sqrt(1.-r2)+vec3(grain-.5)*.9);float mu=dot(view,lightDir),wrap=clamp(dot(n,lightDir)*.5+.5,0.,1.);
+  vec4 gi=irradiance(middle+n*radius*.5);vec3 c=tint*(direct*received.x*(wrap*.62+.9*pow(max(mu,0.),6.))+gi.rgb*(1.5+.6*n.z)+received.yzw*(.8-.2*n.z)+flash*vec3(1.,1.15,1.4));
+  // Lueur du foyer : le bas de la colonne, vu par en dessous, rougeoie ; plus présente de nuit car l'exposition s'ouvre.
+  c+=vec3(1.,.34,.06)*matter.y*matter.y*(.6-.4*n.z)*smoothstep(.2,.8,grain)*.36/max(exposure,.35);
+  float low=exp(-max(world.z-zBox.x,0.)*.02),h=1.-exp(-dist*fog*(.55+.45*low));vec3 far=domeRaw(vec3(view.xy,.09),4.5).rgb+flash*vec3(.5,.55,.7);far/=1.+max(dot(far,vec3(.3,.5,.2))*exposure-.55,0.)*1.2;c=mix(c,far,clamp(h,0.,.94));
+  gl_FragColor=vec4(tone(c*exposure),a);}`;
+
  // --- Données pures, vérifiables sans carte graphique ------------------------------------------------
  // Champ de hauteur coloré (RVBA, hauteur dans A) d'une fenêtre carrée de `F.window` mètres.
  function buildField(boxes,relief,origin){
@@ -208,6 +220,13 @@
    return{pos:[x,y,floorAt(l.x,l.y)+(l.fire?1.2:3.4),l.r/TILE*1.25],color:c.map(v=>v*power),cone:l.half<Math.PI?[Math.cos(l.angle),Math.sin(l.angle),Math.cos(l.half)]:[1,0,-2]};
   });
  }
+ // Soleil au cœur d'un volume : même marche que `fieldSun`, dans le champ de hauteur gardé en mémoire, puis ombre des nuages.
+ function sunAt(info,a,p){
+  const N=F.window,z0=p.z+p.r*.3;let t=1.4;
+  for(let i=0;i<10;i++,t*=1.45){const x=Math.floor(p.x+a.light[0]*t-info.origin[0]),y=Math.floor(p.y+a.light[1]*t-info.origin[1]);if(x<0||y<0||x>=N||y>=N)break;if(z0+a.light[2]*t<info.data[(y*N+x)*4+3]/255*info.span+info.min)return 0;}
+  return 1-.86*A.shadowAt(a,p.x,p.y);
+ }
+ function lampAt(list,p){const sum=[0,0,0];for(const {pos,color,cone} of list){const dx=pos[0]-p.x,dy=pos[1]-p.y,r=Math.hypot(dx,dy,pos[2]-p.z);if(r>=pos[3])continue;const flat=Math.hypot(dx,dy)||1,c=clamp(((-dx*cone[0]-dy*cone[1])/flat-cone[2]+.08)/.12,0,1),k=(1-r/pos[3])**2*c*.7;for(let i=0;i<3;i++)sum[i]+=color[i]*k;}return sum;}
  const exposureOf=a=>{const key=Math.max(0,a.light[2])*(a.direct[1])*(1-.7*Math.max(0,a.cover-.5)*2*.8)*.32+a.ambient[1]*.9;return clamp(.74*(.17+.83*a.day)/(key+.16),.12,1.05);};
 
  // --- Chaîne de rendu ----------------------------------------------------------------------------------
@@ -251,7 +270,7 @@
    surface=target(F.window,F.window);volume=target(F.volume*F.slices,F.volume);domes=[0,1,2].map(()=>target(dome,dome,{mips:true}));
   }catch(error){dispose();if(settings.strict)throw error;return null;}
   const ceiling=settings.quality==='high'?2:1,maker=root.DeadwallDisplayQuality153,governor=settings.quality==='high'||!maker?null:maker.create(2);
-  let tier=ceiling,frame=0,strip=0,ready=0,generation=0,phase=0,cloudSeed=null,fieldKey=0,fieldAt=null,fieldInfo=null,relief=null,uploaded=0,staticCount=0,staticCapacity=0,dynamicCapacity=0,farState=null,lastMs=null,drawnChunks=0,slow=0,late=0,shore=null,shoreOf=null,shoreSize=null,waves=null,waterChunks=0;
+  let tier=ceiling,frame=0,strip=0,ready=0,generation=0,phase=0,cloudSeed=null,fieldKey=0,fieldAt=null,fieldInfo=null,relief=null,uploaded=0,staticCount=0,staticCapacity=0,dynamicCapacity=0,farState=null,lastMs=null,drawnChunks=0,slow=0,late=0,puffs=0,smokeBuffer=null,shore=null,shoreOf=null,shoreSize=null,waves=null,waterChunks=0;
   const blend=(on)=>{on?gl.enable(gl.BLEND):gl.disable(gl.BLEND);};
   function fill(pr){gl.bindBuffer(gl.ARRAY_BUFFER,quad);const a=pr.attr('corner');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);}
   function bind(pr,buffer,withColor){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);const p=pr.attr('position');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);if(withColor){const c=pr.attr('color');gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);}}
@@ -323,6 +342,12 @@
     bind(p,terrainBuffer,true);waterChunks=terrainRanges(c=>c.water&&Math.hypot(c.x-view.x,c.y-view.y)-c.radius<F.terrainRange&&inView(c,view,scene.yaw,scene.pitch,aspect));
    }else waterChunks=0;
    {const p=P.back;gl.depthMask(false);p.use();domeFor(p,0);p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);p.f3('sun',a.sun);p.f3('moon',a.moon);p.f3('direct',a.direct);p.f1('isSun',a.isSun?1:0);p.f1('exposure',ex);p.f1('stars',a.stars);p.f1('flash',a.flash);p.f1('fog',a.fog);fill(p);}
+   // Fumée et poussière, après le ciel : aucun nuanceur ni tracé tant qu'il n'y en a pas.
+   puffs=scene.smoke?.length||0;if(puffs&&P.smoke!==null)try{
+    const SV=root.DeadwallSiegeView219;P.smoke||=program(SV.SMOKE_VS,SMOKE);smokeBuffer||=keep('Buffer',gl.createBuffer());const p=P.smoke;p.use();domeFor(p,0);fieldForScene(p,a);p.tex('noise',noise,5);p.f3('eye',eye);p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);p.f1('fog',a.fog);p.f1('exposure',ex);p.f1('flash',a.flash);p.f1('time',time);
+    for(const q of scene.smoke){q.sun=sunAt(fieldInfo,a,q);q.lamp=lampAt(lamps,q);}
+    SV.drawSmoke(gl,p.p,smokeBuffer,SV.smokeMesh(scene.smoke));
+   }catch(error){if(settings.strict)throw error;P.smoke=null;}
    if(a.rain>.02){const p=P.rain;gl.disable(gl.DEPTH_TEST);blend(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);p.use();p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);p.f1('rain',a.rain);p.f1('time',time);p.f1('wind',clamp(a.wind/140,-1,1));p.f1('bright',.25+.5*a.day);fill(p);blend(false);}
    gl.depthMask(true);frame++;return true;
   }
@@ -332,7 +357,7 @@
   function fieldForVolume(p,a){p.tex('field',field,2);p.tex('surface',surface.t,3);common(p,a);}
   function fieldForScene(p,a){p.tex('field',field,2);p.tex('volume',volume.t,3);p.tex('cloud',cloud,4);common(p,a);}
   return{render,dispose,nodeBoxes,get scale(){return F.tiers[tier].scale;},actorDetail:F.detail.actor,
-   diagnostics:()=>({tier,frame,terrainChunks:relief?.chunks.length||0,drawnChunks,terrainUploaded:uploaded,terrainVertices:relief?.vertices||0,waterChunks,window:F.window})};
+   diagnostics:()=>({tier,frame,terrainChunks:relief?.chunks.length||0,drawnChunks,terrainUploaded:uploaded,terrainVertices:relief?.vertices||0,waterChunks,puffs,window:F.window})};
  }
- return Object.freeze({create,buildField,chunkRelief,inView,nodeBoxes,lampList,exposureOf,rules:F});
+ return Object.freeze({create,buildField,chunkRelief,inView,nodeBoxes,lampList,sunAt,lampAt,exposureOf,rules:F});
 });

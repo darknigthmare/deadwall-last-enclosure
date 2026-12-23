@@ -69,7 +69,7 @@ function town(tank,age=W215.startAge){
 
 test('suite de l’eau : une nouvelle campagne la suit ; avant la Ville, ni usage, ni puits, ni effet',()=>{
   const g=campaign();
-  assert.equal(g.cityWater219.active(),true);assert.equal(g.cityWater219.needed(),false);assert.deepEqual(state(g),{...none,active:true});
+  assert.equal(g.cityWater219.active(),true);assert.equal(g.cityWater219.needed(),false);assert.deepEqual(state(g),{...none,active:true,network:true});
   build(g,'fireCistern',8,0);const farm=build(g,'farm',8,6);build(g,'clinic',-9,6);setWater(g,80);powerOn(g);
   step(g,30);assert.equal(water(g),80,'aucun puisage au Refuge');
   assert.equal(g.cityWater219.yieldFactor(farms(g)[0]||farm,'food'),1);assert.equal(g.cityWater219.careFactor(),1);
@@ -215,7 +215,7 @@ test('suite de l’eau : une ancienne campagne reste inchangée et garde sa form
   setWater(g,0);powerOn(g);step(g,30);assert.equal(g.cityWater219.yieldFactor(farms(g)[0],'food'),1,'pénurie sans effet sur les fermes d’une ancienne campagne');
   assert.match(g.cityWater219.overview().rows[0].value,/Non suivie/);
   // Une nouvelle campagne lancée ensuite la suit de nouveau.
-  g.startNew('standard','17117');g.campaignIntro132?.skip?.();assert.equal(g.cityWater219.active(),true);assert.deepEqual(state(g),{...none,active:true});
+  g.startNew('standard','17117');g.campaignIntro132?.skip?.();assert.equal(g.cityWater219.active(),true);assert.deepEqual(state(g),{...none,active:true,network:true});
 });
 
 test('suite de l’eau : un facteur saisonnier borne l’apport des puits et les besoins, sans être sauvegardé',()=>{
@@ -277,4 +277,124 @@ test('suite de l’eau : un producteur de nourriture arrêté ne boit pas et ne 
   const before=water(g),morale=g.morale=60;step(g,20);
   near(g.morale,morale+20*(.08-L.waterRation.moraleDrain),'prix en moral : aucun rendement n’est payé');
   near(before-water(g),20*(g.population*W215.perPersonSecond*L.waterRation.waterFactor+g.cityWater219.needs().care),'la cuisine arrêtée ne boit rien');
+});
+
+// ——— Puits du monde, réseau, bidons et niveaux visibles (K28) ———
+const copy=v=>JSON.parse(JSON.stringify(v));
+const editWater=(g,fn)=>{const data=copy(g.serialize());fn(data.expansions127.modules.cityWater219,data);assert.equal(g.restoreSave(data),true);g.resources.food=300;powerOn(g);};
+const rich=g=>{for(const k of['stone','scrap','wood'])g.resources[k]=1000;};
+const site=(gx,gy,stage='up',hits=0)=>({gx,gy,stage,hits});
+// Places libres d'un puits, du plus près au plus loin du dépôt.
+function places(g,count,from=5){
+  const c=g.core(),cx=C.grid(c.x),cy=C.grid(c.y),out=[];
+  for(let r=from;r<R.well.reach&&out.length<count;r+=3)for(let y=-r;y<=r;y+=3)for(let x=-r;x<=r;x+=3)if(out.length<count&&Math.max(Math.abs(x),Math.abs(y))===r&&g.cityWater219.siteQuote(cx+x,cy+y).ok)out.push({gx:cx+x,gy:cy+y});
+  assert.equal(out.length,count);return out;
+}
+
+test('puits du monde : places, réseau et bidons validés strictement, absents des sauvegardes antérieures',()=>{
+  assert.ok(Object.isFrozen(R.network)&&Object.isFrozen(R.haul)&&R.network.share>0&&R.network.share<1&&R.well.health>0);
+  const old={version:1,active:true,wells:2,dig:0,supplied:5};assert.deepEqual(Object.keys(W.validate(old)),Object.keys(old),'rien n’est ajouté à une sauvegarde antérieure');
+  const max=Math.max(...R.well.caps),ok={...old,network:true,sites:[site(40,40),site(50,50,'down'),site(60,60,'dig',12)],dig:4,tank:{vehicle:9,water:3}};
+  assert.deepEqual(W.validate(ok),ok);const kept=W.validate(ok);kept.sites[0].hits=9;assert.equal(ok.sites[0].hits,0,'copie');
+  for(const bad of [{...ok,network:false},{...ok,sites:[]},{...ok,sites:{}},{...ok,dig:0},{...ok,sites:[site(40,40),site(41,41)]},{...ok,sites:[site(40.5,40)]},{...ok,sites:[site(0,40)]},{...ok,sites:[site(C.LOCAL_MAP217.tiles-1,40)]},
+    {...ok,sites:[site(40,40,'neuf')]},{...ok,sites:[site(40,40,'up',R.well.health)]},{...ok,sites:[site(40,40,'down',3)]},{...ok,sites:[{...site(40,40),extra:1}]},{...ok,sites:[site(40,40),site(44,40),site(48,40)]},
+    {...ok,dig:4,sites:[site(40,40,'dig'),site(44,40,'dig')]},{...ok,dig:0,wells:max,sites:[site(40,40,'down')]},{...ok,tank:{vehicle:9,water:0}},{...ok,tank:{vehicle:9,water:R.haul.capacity+1}},{...ok,tank:{vehicle:0,water:1}},{...ok,tank:null},
+    {...none,network:true},{...none,sites:[site(40,40,'down')]},{...none,tank:{vehicle:1,water:1}}])assert.throws(()=>W.validate(bad),/Suite de l’eau/,JSON.stringify(bad));
+});
+
+test('puits du monde : posé à la case choisie par le geste du catalogue, sa place est réservée',()=>{
+  const g=town(50),A=g.cityWater219,[p]=places(g,1,9);rich(g);
+  const dig=A.actions().find(a=>a.id==='dig');assert.equal(dig.disabled,false);assert.equal(dig.close,true);
+  assert.equal(dig.run().ok,true);assert.equal(g.selectedBuild,'cityWater219:dig');assert.equal(g.resources.stone,1000,'rien n’est payé avant la pose');
+  assert.equal(g.isLineWall(C.BUILDINGS[g.selectedBuild]),false);
+  // Case occupée par le dépôt : refus, geste gardé, rien de payé.
+  assert.equal(g.placeOne(g.selectedBuild,C.grid(g.core().x),C.grid(g.core().y),0),false);assert.equal(g.selectedBuild,'cityWater219:dig');assert.equal(g.resources.stone,1000);
+  const far=A.siteQuote(C.grid(g.core().x)+R.well.reach+2,C.grid(g.core().y));assert.equal(far.ok,false);assert.match(far.reason,/emprise de la cité/);
+  assert.equal(g.placeOne(g.selectedBuild,p.gx+1,p.gy+1,0),true);assert.equal(g.selectedBuild,null);assert.equal(g.resources.stone,1000-R.well.cost.stone);
+  assert.deepEqual(A.sites(),[{...p,stage:'dig',hits:0}]);
+  for(const [x,y]of[[0,0],[1,1]]){const r=g.world.placement(C.BUILDINGS.perimeterLight,p.gx+x,p.gy+y,0);assert.equal(r.valid,false);assert.match(r.reason,/Emprise d’un puits/);}
+  assert.equal(A.siteQuote(p.gx+1,p.gy).ok,false,'deux puits ne se chevauchent pas');
+  step(g,R.well.digSeconds,1);assert.equal(A.wells(),1);assert.equal(A.sites()[0].stage,'up');
+  const saved=copy(g.serialize());assert.equal(g.restoreSave(copy(saved)),true);assert.deepEqual(state(g),saved.expansions127.modules.cityWater219);
+  assert.equal(g.world.placement(C.BUILDINGS.perimeterLight,p.gx,p.gy,0).valid,false,'réservée après la reprise');
+  // Renoncer rend la main sans rien coûter.
+  toAge(g,W215.startAge+2);rich(g);assert.equal(A.actions().find(a=>a.id==='dig').run().ok,true);g.cancelPlacement();assert.equal(g.selectedBuild,null);assert.equal(g.resources.stone,1000);
+});
+
+test('puits du monde : la horde l’abat pendant l’assaut, il cesse de verser et se relève au dépôt',()=>{
+  const g=town(0),A=g.cityWater219,[p]=places(g,1,9),notes=watch(g);
+  editWater(g,s=>{s.wells=1;s.sites=[site(p.gx,p.gy)];});near(A.wellFlow(),R.well.perSecond);
+  g.zombies=[];g.units=[];const calm=g.phase,x=(p.gx+1)*C.TILE,y=(p.gy+2)*C.TILE+8;
+  assert.equal(g.spawnZombie('walker'),true);const z=g.zombies.at(-1);Object.assign(z,{x,y,lastX:x,lastY:y});g.rebuildBuckets();
+  const bite=n=>{for(let i=0;i<n&&A.wells();i++){z.x=x;z.y=y;z.attackCooldown=0;g.updateZombies(.001);}};
+  assert.notEqual(calm,'assault');bite(30);assert.equal(A.sites()[0].hits,0,'hors assaut, aucun coup');
+  g.phase='assault';g.phaseTime=1e6;bite(3);const hits=A.sites()[0].hits;assert.ok(hits>0,'coups reçus');assert.equal(count(notes,'Puits attaqué'),1);
+  assert.equal(copy(state(g)).sites[0].hits,hits,'les coups sont sauvegardés');
+  bite(4000);assert.equal(A.wells(),0);assert.deepEqual(A.sites(),[{...p,stage:'down',hits:0}]);assert.equal(A.wellFlow(),0);assert.equal(count(notes,'Puits détruit'),1);assert.deepEqual(A.targets(),[],'des ruines ne sont plus attaquées');
+  // Le calme revenu, l'emplacement perdu compte dans le plafond : on le relève au prix du premier puits.
+  g.phase=calm;g.zombies=[];g.player.x=g.core().x;g.player.y=g.core().bottom+20;rich(g);assert.match(A.digQuote().reason,/Relevez d’abord/);
+  const act=A.actions().find(a=>a.id==='rebuild');assert.equal(act.disabled,false,act.reason);assert.deepEqual(act.run(),{ok:true});
+  assert.equal(g.resources.stone,1000-R.well.cost.stone);assert.equal(A.sites()[0].stage,'dig');step(g,R.well.digSeconds,1);assert.equal(A.wells(),1);near(A.wellFlow(),R.well.perSecond);
+});
+
+test('puits du monde : une sauvegarde à puits sans place garde son débit et ne perd aucun puits',()=>{
+  const g=town(0,C.CITY_TIERS.length-1),A=g.cityWater219;wells(g,3);
+  assert.deepEqual(Object.keys(state(g)),['version','active','wells','dig','supplied']);near(A.wellFlow(),3*R.well.perSecond);
+  assert.deepEqual(A.targets(),[],'sans place, aucun puits n’est attaquable');assert.deepEqual(A.remote(),[],'sans règle de réseau');
+  const supplied=state(g).supplied;step(g,10);near(state(g).supplied-supplied,3*R.well.perSecond*10,'débit inchangé');
+  // Situer un puits est gratuit, facultatif et ne change ni le nombre ni le débit.
+  rich(g);assert.equal(A.actions().find(a=>a.id==='settle').run().ok,true);const [p]=places(g,1,9);assert.equal(g.placeOne(g.selectedBuild,p.gx+1,p.gy+1,0),true);
+  assert.equal(g.resources.stone,1000);assert.equal(A.wells(),3);near(A.wellFlow(),3*R.well.perSecond);assert.deepEqual(A.sites(),[{...p,stage:'up',hits:0}]);assert.equal(A.targets().length,1);
+  assert.match(row(g,'Puits d’avant'),/2 sans place/);
+});
+
+test('réseau : loin de tout point d’eau, une ferme ne reçoit que la moitié de son eau ; un puits proche la sert',()=>{
+  const g=town(100),A=g.cityWater219,tank=[...g.world.buildings.values()].find(b=>b.type==='fireCistern'),near20=farms(g)[0];
+  const far=build(g,'farm',8,44);powerOn(g);step(g,1);assert.deepEqual(A.remote().map(b=>b.id),[far.id]);assert.match(row(g,'Réseau'),/1 bâtiment trop loin : Ferme/);
+  const one=far.def.production.food*R.crops.perFood;near(A.needs().crops,one*(1+R.network.share),'demande réduite');
+  const people=g.population*W215.perPersonSecond,before=water(g);step(g,10);near(before-water(g),10*(people+A.needs().care+A.needs().crops),'l’eau non livrée reste aux citernes');
+  near(A.yieldFactor(near20,'food'),1);near(A.yieldFactor(far,'food'),W.served(R.network.share,R.crops.dryYield));
+  // Un puits debout près d'elle la sert pleinement ; détruit, il ne sert plus.
+  const at={gx:C.grid(far.x)+8,gy:C.grid(far.y)};editWater(g,s=>{s.wells=1;s.sites=[site(at.gx,at.gy)];});step(g,1);assert.deepEqual(A.remote(),[]);
+  editWater(g,s=>{s.wells=0;s.sites[0].stage='down';});step(g,1);assert.equal(A.remote().length,1);
+  // Une clinique éloignée soigne moins vite ; sans règle de réseau, rien ne change.
+  const clinic=build(g,'clinic',-9,44);clinic.powered=true;step(g,1);near(A.careFactor(clinic),W.served(R.network.share,R.care.dryFactor));near(A.careFactor(),1);
+  editWater(g,s=>{delete s.network;});step(g,1);assert.deepEqual(A.remote(),[]);assert.ok(tank);
+});
+
+test('élevage : les bidons du véhicule portent l’eau des citernes, exactement, et se perdent avec lui',()=>{
+  const g=town(50),A=g.cityWater219,notes=watch(g);assert.equal(A.loadQuote().ok,false);assert.equal(A.haul(),null);
+  const c=g.core(),park=extra=>editWater(g,(s,d)=>{d.expeditions.vehicle={id:d.nextId++,x:c.x+150,y:c.y+100,health:300,fuel:10,angle:0,driving:false,cargo:C.makeBag()};d.expeditions.stats.built++;d.player.x=c.x+75;d.player.y=c.y+60;extra?.(s,d);});
+  park();const v=g.expeditions.car(),q=A.loadQuote();assert.equal(q.ok,true,q.reason);
+  const before=water(g),load=A.load();assert.equal(load.ok,true);near(load.amount,Math.min(R.haul.capacity,g.worldEvolution.vehicleProfile().cargo*R.haul.trunk,before));near(water(g),before-load.amount,'ce qui part des citernes');
+  assert.deepEqual(state(g).tank,{vehicle:v.id,water:load.amount});near(A.account().cans.water,load.amount);assert.match(A.loadQuote().reason,/pleins/);
+  near(A.unload(3),3);near(A.haul().water,load.amount-3);near(A.unload(1e6),load.amount-3);assert.equal(A.unload(5),0);assert.equal(Object.hasOwn(state(g),'tank'),false);assert.equal(Object.hasOwn(A.account(),'cans'),false);
+  assert.equal(A.load().ok,true);const kept=water(g);
+  // Véhicule détruit : l'eau est perdue, annoncée, et ne revient nulle part.
+  Object.assign(g.expeditions.car(),{health:0,fuel:0,cargo:C.makeBag()});step(g,.01,.01);assert.equal(Object.hasOwn(state(g),'tank'),false);assert.ok(water(g)<=kept,'rien ne revient aux citernes');assert.equal(count(notes,'Véhicule perdu'),1);
+});
+
+test('élevage : les bidons se vident dans l’abreuvoir d’un enclos, véhicule garé à côté',()=>{
+  const H=require('./helpers/husbandry191.cjs'),{g,pen}=H.build(),HR=C.Husbandry191Rules;
+  const put=(dx,dy,amount)=>{const d=copy(g.serialize());d.expeditions.vehicle={id:d.nextId++,x:d.player.x,y:d.player.y,health:300,fuel:10,angle:0,driving:false,cargo:C.makeBag()};d.expeditions.stats.built++;
+    d.frontier.car={id:d.expeditions.vehicle.id,x:g.frontier.position().x+dx,y:g.frontier.position().y+dy,a:0,driving:false};d.expansions127.modules.cityWater219={...W.fresh(),tank:{vehicle:d.expeditions.vehicle.id,water:amount}};assert.equal(g.restoreSave(d),true);g.paused=false;g.activeOverlay=null;};
+  put(0,R.haul.reach+30,30);assert.match(g.husbandry191.quote('water-vehicle',pen.id).reason,/Garez le véhicule/);
+  put(0,4,HR.stockCapacity);const before=g.husbandry191.view().pens[0].water,q=g.husbandry191.quote('water-vehicle',pen.id);assert.equal(q.ok,true,q.reason);
+  assert.equal(g.husbandry191.begin('water-vehicle',pen.id).ok,true);H.finish(g);
+  const after=g.husbandry191.view().pens[0].water,left=g.cityWater219.haul().water;assert.ok(after>before);assert.ok(Math.abs(after-before-(HR.stockCapacity-left))<.05,after+' / '+left);
+});
+
+test('eau visible : niveaux réels, lecture seule, même eau que les cours d’eau',()=>{
+  const g=town([90,0]),A=g.cityWater219,[p,q,r]=places(g,3,9),S=globalThis.DeadwallWaterSurface219||require('../src/water-surface219.js');
+  toAge(g,C.CITY_TIERS.length-1);editWater(g,s=>{s.wells=1;s.dig=30;s.sites=[site(p.gx,p.gy,'up',50),site(q.gx,q.gy,'dig'),site(r.gx,r.gy,'down')];});
+  globalThis.DeadwallWaterSurface219=S;const before=JSON.stringify({...g.serialize(),timestamp:0});
+  const view={left:0,top:0,right:1e6,bottom:1e6},own=g.depthEntries(view).filter(e=>e.kind==='cityWater219');assert.deepEqual(own.map(e=>e.id).sort(),['water219:well0','water219:well1','water219:well2']);
+  // Contexte qui relève chaque appel : un tracé sans appel serait une panne avalée.
+  let calls=0;const c=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{calls++;for(const v of a)if(typeof v==='number')assert.ok(Number.isFinite(v));return k==='createLinearGradient'?{addColorStop(){}}:undefined;},set:(t,k,v)=>{t[k]=v;return true;}});
+  for(const e of own){calls=0;e.draw(c);assert.ok(calls>40,e.id+' '+calls);}
+  const boxes=W.fpsBoxes(g,null),tank=[...g.world.buildings.values()].find(b=>b.type==='fireCistern'),V=A.waterView();assert.ok(boxes.length>20);assert.ok(boxes.every(b=>Object.values(b.box).every(Number.isFinite)));
+  near(V.tanks[0].level,g.siege.presentationWaterRatio(tank));assert.equal(V.wells[0].stage,'up');
+  A.seasonal(()=>({source:.5,need:1}));assert.ok(A.waterView().wells[0].level<V.wells[0].level,'nappe plus basse quand le puits verse moins');
+  assert.equal(JSON.stringify({...g.serialize(),timestamp:0}),before,'aucune écriture');
+  g.settings.quality='low';g.elapsed+=1;const low=A.sky();assert.equal(low.still,true);assert.equal(low.rain,0);
 });

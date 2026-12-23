@@ -26,7 +26,7 @@ function atSerial(g,serial){return withModules(g,{unitRemains218:{...fresh(),ser
 
 test('dépouilles 218 : règles gelées, réanimation ordinaire lue et non recopiée, sort pur',()=>{
   assert.ok(Object.isFrozen(R));
-  assert.deepEqual({...R},{chance:S.reanimationChance,minSeconds:S.reanimationMin,maxSeconds:S.reanimationMax,risenHealth:S.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45});
+  assert.deepEqual({...R},{chance:S.reanimationChance,minSeconds:S.reanimationMin,maxSeconds:S.reanimationMax,risenHealth:S.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45,footSearch:6});
   assert.equal(R.chance,.30);assert.equal(R.minSeconds,75);assert.equal(R.maxSeconds,150);
   const core=fs.readFileSync(path.join(root,'src/core.js'),'utf8');
   assert.ok(core.indexOf('C.Breach217Rules=')<core.indexOf('C.UnitRemains218Rules=')&&core.indexOf('C.UnitRemains218Rules=')<core.indexOf('C.Weather193Rules='));
@@ -231,4 +231,39 @@ test('dépouilles 218 : un corps levé par un porteur quitte le sol sans passer 
   const g=campaign(),core=g.core();g.unitRemains218.lay({kind:'worker',x:core.x,y:core.y+90});const [r]=g.unitRemains218.remains(),pending=g.corpseChain217.pending();
   assert.equal(g.unitRemains218.lift(r.id),true);assert.equal(g.unitRemains218.lift(r.id),false);assert.equal(g.unitRemains218.count(),0);
   assert.equal(state(g).carried,1);assert.equal(g.corpseChain217.pending(),pending);assert.doesNotThrow(()=>U.validate(state(g)));
+});
+
+// ---- K29 : unités tuées en hauteur.
+// Cité d'âge 4 avec un rempart de 12 m achevé ; `posted` envoie une unité dessus par le trajet ordinaire.
+function tall(){
+  const g=toAge(campaign(),4),type='rampart12',def=g.world.definition?.(type)||C.BUILDINGS[type];for(const n of g.world.nodes)n.harvest(n.amount);for(const [k,n] of Object.entries(def.cost||{}))g.resources[k]=Math.max(g.resources[k],n+500);
+  let b=null;for(let x=38;x<85&&!b;x+=2)for(let y=38;y<85&&!b;y+=2)if(g.world.placement(def,x,y,0).valid&&g.placeOne(type,x,y))b=g.world.atCell(x,y);
+  assert.ok(b,'rempart posé');b.progress=1;b.health=b.maxHealth;g.refreshMetrics(true);g.player.x=g.core().x;g.player.y=g.core().y;return{g,id:b.id,type,top:C.VerticalCitadel175.bases[type].height};
+}
+function posted(g,site,ready,kind='worker'){
+  const V=g.vertical175.population,u=g.createProtectedSurvivor(kind,g.core().x+90,g.core().y+15);assert.ok(u);assert.equal(V.assign(u.id,site,0).ok,true);
+  for(let t=0;t<200&&!ready(V.pose(u).z);t+=.1){g.updateUnits(.1);g.vertical175.step(.1);g.elapsed+=.1;}assert.ok(ready(V.pose(u).z),'en hauteur');return u;
+}
+test('K29 hauteur : tuée à l’étage ou sur l’escalier, l’unité laisse un seul corps au pied de son support',()=>{
+  const {g,id,top}=tall(),b=g.world.buildings.get(id),entry=g.vertical175.entrance(b),post=ready=>posted(g,id,ready);
+  const near=r=>{assert.ok(Math.hypot(r.x-entry.x,r.y-entry.y)<=C.UnitRemains218Rules.footSearch*C.TILE+1e-6);assert.ok(g.friendlyPositionClear({id:-1,radius:10},r.x,r.y),'sol libre');assert.notEqual(g.world.atCell(Math.floor(r.x/32),Math.floor(r.y/32))?.id,id);};
+  const seen=[];for(const step of [z=>z>=top,z=>z>1&&z<top-1]){
+    const u=post(step),n=state(g).remains.length,at={x:u.x,y:u.y};kill(g,u);assert.equal(u.dead,true);assert.equal(g.vertical175.population.isAssigned(u.id),false);
+    const s=state(g);assert.equal(s.remains.length,n+1,'un corps, un seul');near(s.remains.at(-1));assert.deepEqual({x:u.x,y:u.y},at,'l’unité n’est pas déplacée');kill(g,u);assert.equal(state(g).remains.length,n+1);seen.push(s.remains.at(-1).id);}
+  assert.equal(new Set(seen).size,2);
+  // Accès encombré : le point libre le plus proche, jamais dans l’obstacle.
+  const real=g.friendlyPositionClear;const u=post(z=>z>=top);g.friendlyPositionClear=(e,x,y)=>Math.hypot(x-entry.x,y-entry.y)>40&&real.call(g,e,x,y);kill(g,u);const moved=state(g).remains.at(-1);g.friendlyPositionClear=real;assert.ok(Math.hypot(moved.x-entry.x,moved.y-entry.y)>40);near(moved);
+  // Un porteur et le Commandant l’atteignent à pied.
+  assert.ok(g.workerCanWorkAt({...g.player,id:-1,x:moved.x+20,y:moved.y},moved,R.reach)||g.workerCanWorkAt({...g.player,id:-1,x:moved.x-20,y:moved.y},moved,R.reach));
+  // Sauvegarde et reprise : mêmes corps, même format, même sort ; rien de perdu ni doublé.
+  const before=state(g);assert.equal(before.laid,3);assert.ok(before.remains.every(r=>Object.keys(r).join()==='id,x,y,kind,age'));assert.equal(g.restoreSave(JSON.parse(JSON.stringify(g.serialize()))),true);assert.deepEqual(state(g),before);
+});
+test('K29 hauteur : la chute mortelle ne double pas le corps, la réanimation suit la filière du sol, les anciennes campagnes ne changent pas',()=>{
+  const make=()=>{const q=tall(),u=posted(q.g,q.id,z=>z>=q.top,'soldier');return{...q,u,b:q.g.world.buildings.get(q.id)};};
+  // Support détruit : l’unité tombe et meurt de sa chute ; un corps, là où elle s’est écrasée.
+  {const {g,u,b}=make();u.health=1;g.destroyBuilding(b);g.vertical175.population.reconcile();assert.equal(u.dead,true);const s=state(g);assert.equal(s.remains.length,1);assert.equal(s.laid,1);assert.deepEqual([s.remains[0].x,s.remains[0].y],[u.x,u.y]);}
+  // Un corps voué à se relever le fait au sol, une fois, en marcheur ordinaire, même après une reprise en route.
+  {const {g,u}=make(),id=firstId(g,true);withModules(g,{unitRemains218:{...fresh(),serial:id,laid:id-1,collected:id-1}});const v=g.units.find(q=>q.id===u.id);assert.ok(g.vertical175.population.pose(v).z>=12);kill(g,v);const r=state(g).remains[0];assert.equal(r.id,id);g.zombies.length=0;
+    run(g,R.minSeconds/2);assert.equal(g.restoreSave(JSON.parse(JSON.stringify(g.serialize()))),true);run(g,R.maxSeconds+1);const up=walkers(g);assert.equal(up.length,1);assert.deepEqual([up[0].x,up[0].y],[r.x,r.y]);assert.equal(g.vertical175.enemyPose(up[0]).z,0);assert.equal(state(g).remains.length,0);assert.equal(state(g).risen,1);}
+  {const {g,u}=make();old(g);const v=g.units.find(q=>q.id===u.id);assert.ok(g.vertical175.population.pose(v).z>=12);kill(g,v);assert.equal(v.dead,true);assert.equal(state(g).remains.length,0);}
 });

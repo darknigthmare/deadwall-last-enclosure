@@ -136,10 +136,20 @@
   const vs=`attribute vec3 position; attribute vec3 color; uniform vec3 eye; uniform vec2 angles; uniform float aspect; varying vec3 tint; varying float distance;
   void main(){float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.);vec3 forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p));vec3 up=cross(right,forward)*-1.;vec3 v=position-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);tint=color;distance=length(v);}`;
   const fs=`precision mediump float; varying vec3 tint; varying float distance; uniform float light; void main(){vec3 fog=mix(vec3(.065,.08,.067),vec3(.31,.36,.31),light);gl_FragColor=vec4(mix(tint*(.28+light*.72),fog,clamp(distance/190.,0.,.9)),1.);}`;
+  // Fumée et poussière (src/siege-view219.js), version simple : programme et tampon créés au premier volume à peindre.
+  const smokeFs=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  varying vec3 middle,world,tint,right,up,forward;varying vec2 q;varying float radius;varying vec4 matter,received;uniform vec3 eye;uniform float light;
+  void main(){float r2=dot(q,q);if(r2>=1.)discard;float s=matter.z*40.,cs=cos(s),sn=sin(s);vec2 t=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs);float lobe=.5+.24*sin(t.x*4.3+s)*sin(t.y*3.9-s*1.3)+.16*sin(t.x*7.1-s)*sin(t.y*7.7+s*.6)+.1*sin(t.x*13.+t.y*9.),dist=length(world-eye),a=matter.x*smoothstep(.05,.95,(1.-r2)*1.3-lobe*.55)*smoothstep(0.,radius*.6,world.z-matter.w)*smoothstep(.6,3.5,dist);if(a<.004)discard;
+  vec3 fog=mix(vec3(.065,.08,.067),vec3(.31,.36,.31),light);float top=.78+.34*q.y+.2*(lobe-.5);vec3 c=pow(tint,vec3(.7))*(.24+light*.76)*top+vec3(.95,.36,.08)*matter.y*matter.y*(.6-.35*q.y)*(.3+.7*lobe)*(1.-.45*light);gl_FragColor=vec4(mix(c,fog,clamp(dist/190.,0.,.9)),a);}`;
+  let smoke=null;
   let program=null,buffer=null,staticBuffer=null,terrainBuffer=null,terrainUploaded=null,position,color,eye,angles,aspect,light,lost=false,disposed=false;
   const shaders=[];
   const remove=(method,object)=>{if(object)try{gl[method](object);}catch{/* Context teardown must not interrupt the classic fallback. */}};
-  function free(){remove('deleteBuffer',buffer);remove('deleteBuffer',staticBuffer);remove('deleteBuffer',terrainBuffer);remove('deleteProgram',program);buffer=staticBuffer=terrainBuffer=program=null;terrainUploaded=null;}
+  function free(){remove('deleteBuffer',buffer);remove('deleteBuffer',staticBuffer);remove('deleteBuffer',terrainBuffer);remove('deleteProgram',program);if(smoke){remove('deleteBuffer',smoke.buffer);remove('deleteProgram',smoke.program);smoke=null;}buffer=staticBuffer=terrainBuffer=program=null;terrainUploaded=null;}
   function shader(type,source){
    const value=gl.createShader(type);if(!value)throw Error('Allocation shader refusée.');shaders.push(value);
    gl.shaderSource(value,source);gl.compileShader(value);
@@ -159,6 +169,11 @@
   }catch{free();return null;}finally{for(const value of shaders)remove('deleteShader',value);}
   const dynamic=new VertexBuffer(),staticMesh=createStaticMesh(),motion=createMotionSampler();let dynamicCapacity=0,staticCapacity=0,staticUploads=0,pipe=null;try{pipe=advanced?.(gl)||null;}catch{pipe=null;}
   const dropPipe=()=>{try{pipe?.dispose();}catch{/* contexte perdu */}pipe=null;staticCapacity=dynamicCapacity=0;};
+  function smokeProgram(SV){
+   if(smoke)return smoke;const made=[],p=gl.createProgram(),b=gl.createBuffer();smoke={program:p,buffer:b,at:{},ok:false};
+   try{for(const [type,source]of [[gl.VERTEX_SHADER,SV.SMOKE_VS],[gl.FRAGMENT_SHADER,smokeFs]]){const s=gl.createShader(type);made.push(s);gl.shaderSource(s,source);gl.compileShader(s);gl.attachShader(p,s);}gl.linkProgram(p);smoke.ok=Boolean(p&&b&&gl.getProgramParameter(p,gl.LINK_STATUS));if(smoke.ok)for(const n of ['eye','angles','aspect','light'])smoke.at[n]=gl.getUniformLocation(p,n);}finally{for(const s of made)remove('deleteShader',s);}
+   return smoke;
+  }
   const onLost=e=>{e.preventDefault();lost=true;};canvas.addEventListener('webglcontextlost',onLost);
   function resetState(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(const k of ['BLEND','SCISSOR_TEST'])gl.disable(gl[k]);gl.depthMask(true);}
   function draw(g){if(disposed||lost)return false;if(gl.isContextLost()){lost=true;return false;}const V=g.vertical175,state=V.presentation(),q=V.moduleRef(state.controlled);if(!q)return false;
@@ -200,13 +215,16 @@
    for(const d of root.DeadwallGroundworks219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
    // Grands ouvrages (src/great-works219.js) : silhouettes des emprises posées, étage par étage ; rien sans emprise.
    for(const d of root.DeadwallGreatWorks219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
+   // Puits, niveau des citernes et du château d'eau (src/city-water219.js).
+   for(const d of root.DeadwallCityWater219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
    // Marée à l'horizon (src/horde-horizon217.js) : la masse des fronts attendus, au bord de la carte ; rien au calme.
    for(const d of root.DeadwallHordeHorizon217?.fpsBoxes?.(g,T)||[])cube(out,d.box,d.tint);
    // Amas, feux, brèches, fissures et dépouilles (src/siege-view219.js), sous un plafond de boîtes.
    for(const d of SV?.fpsBoxes?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw})||[])cube(out,d.box,d.tint,d.pose||null);
+   const puffs=SV?.fpsSmoke?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw,pitch:q.m.pitch})||[];
    const changed=staticMesh.update(staticBoxes);
    if(pipe){
-    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,dynamic:out,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
+    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,dynamic:out,smoke:puffs,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
     // Un rendu avancé en échec est retiré une fois pour toutes ; l'image suivante est tracée par la séquence d'origine.
     catch(error){dropPipe();if(gl.isContextLost()){lost=true;return false;}resetState();root.console?.warn?.('Rendu avancé retiré : '+(error?.message||error));staticMesh.update([]);return draw(g);}
    }
@@ -223,7 +241,9 @@
    // O8b : maillage du relief, statique, alloué au premier tableau d'un monde de terrain et envoyé une fois par terrain.
    const relief=T?T.mesh(W):null;if(relief&&!terrainBuffer)terrainBuffer=gl.createBuffer();
    if(relief&&terrainBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);if(terrainUploaded!==relief){gl.bufferData(gl.ARRAY_BUFFER,relief.data,gl.STATIC_DRAW??gl.DYNAMIC_DRAW);terrainUploaded=relief;}paint(terrainBuffer,relief);}
-   dynamicCapacity=upload(buffer,out,dynamicCapacity);paint(staticBuffer,staticMesh.mesh);paint(buffer,out);return !gl.isContextLost();
+   dynamicCapacity=upload(buffer,out,dynamicCapacity);paint(staticBuffer,staticMesh.mesh);paint(buffer,out);
+   if(puffs.length){const s=smokeProgram(SV);if(s.ok){gl.useProgram(s.program);gl.uniform3f(s.at.eye,view.x,view.y,view.z);gl.uniform2f(s.at.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.at.aspect,w/h);gl.uniform1f(s.at.light,day);SV.drawSmoke(gl,s.program,s.buffer,SV.smokeMesh(puffs));}}
+   return !gl.isContextLost();
   }
   return{draw,diagnostics:()=>({staticUploads,staticVertices:staticMesh.mesh.length/6,dynamicVertices:dynamic.length/6,staticCapacity,dynamicCapacity,...(terrainUploaded?{terrainVertices:terrainUploaded.vertices}:{}),...(pipe?{advanced:pipe.diagnostics()}:{})}),dispose(){if(disposed)return;disposed=true;canvas.removeEventListener('webglcontextlost',onLost);if(!lost&&!gl.isContextLost()){dropPipe();free();}},get lost(){return lost||gl.isContextLost();}};
  }

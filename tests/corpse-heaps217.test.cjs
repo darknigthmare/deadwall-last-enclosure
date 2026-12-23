@@ -372,11 +372,11 @@ test('K27 franchissement : l’infecté monte l’amas, passe la crête, bascule
 });
 test('K27 engouffrement : proportionné aux infectés réels, voisins réunis, plafonné, figé en animations réduites',()=>{
   const {g}=campaign();View.install(g);const c=g.core(),cells=[0,1,2].map(i=>({id:50+i,side:'north',name:'m',cells:{x:c.gx+i,y:c.gy-9,width:1,height:1}}));
-  g.fallbackOrder={breachList:()=>cells};const X=(c.gx+1.5)*TILE,Y=(c.gy-8.5)*TILE,crowd=n=>{g.zombies.length=0;for(let i=0;i<n;i++)g.zombies.push({id:i,kind:'walker',x:X+i%9,y:Y,health:1,facing:1});g.elapsed+=1;return g.siegeView219.breaches();};
+  g.fallbackOrder={breachList:()=>cells};const X=(c.gx+1.5)*TILE,Y=(c.gy-8.5)*TILE,crowd=n=>{g.zombies.length=0;for(let i=0;i<n;i++)g.zombies.push({id:i,kind:'walker',x:X+i%9,y:Y,health:1,facing:1});/* K29 : un entrant se reconnaît à son pas, pas à sa présence. */g.elapsed+=1;g.siegeView219.breaches();for(const z of g.zombies)z.y+=12;g.elapsed+=.5;return g.siegeView219.breaches();};
   const draw=()=>{const calls=[],ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{calls.push([String(k),...a]);return{addColorStop(){}};},set:(t,k,v)=>{t[k]=v;return true;}});for(const e of View.airEntries(g))e.draw(ctx);return calls;};
   assert.equal(crowd(0).length,1);assert.equal(crowd(0)[0].w,96);assert.equal(draw().length,0,'aucune poussière sans entrant');
   const few=(crowd(4),draw().length),many=(crowd(30),draw().length),huge=(crowd(400),draw().length);assert.ok(few>0&&many>few*2);assert.equal(huge,many,'flux plafonné');assert.equal(crowd(400)[0].count,400);
-  g.settings.reducedMotion=true;const still=JSON.stringify(draw());g.elapsed+=3;assert.equal(JSON.stringify(draw()),still);g.settings.reducedMotion=false;
+  g.settings.reducedMotion=true;const still=JSON.stringify(draw());g.elapsed+=2;for(const z of g.zombies)z.y+=30;g.siegeView219.breaches();g.elapsed+=1;assert.equal(JSON.stringify(draw()),still);g.settings.reducedMotion=false;
   cells.length=0;assert.equal(crowd(4).length,0);
 });
 test('K27 vue de citadelle : boîtes bornées, plus légères en qualité basse, rien sans siège, source sans tirage ni horloge',()=>{
@@ -388,4 +388,54 @@ test('K27 vue de citadelle : boîtes bornées, plus légères en qualité basse,
   g.settings.quality='low';const light=View.fpsBoxes(g,null,cam);assert.ok(light.length>0&&light.length<=VK.fps.boxesLow);
   assert.equal(View.fpsBoxes(g,null,{...cam,yaw:-Math.PI/2,y:cam.y-20}).length,0,'rien derrière l’œil');
   assert.doesNotMatch(fs.readFileSync(path.join(root,'src/siege-view219.js'),'utf8'),/Math\.random|Date\.now|performance\.now|setInterval|g\.random|\.save\(true|corpseLoad\s*[-+]?=[^=]/);
+});
+
+// ---- K29 : finitions du siège visible.
+test('K29 engouffrement : un infecté arrêté, sortant, longeant le mur ou relu d’une sauvegarde n’est pas un entrant',()=>{
+  const {g,doc}=require('../scripts/qa-startup134.cjs').bootDocument134();require('../src/fallback-order.js').install(g,doc);g.startNew('standard','17117');g.campaignIntro132?.skip?.();View.install(g);
+  const c=g.core(),B=c.constructor,row=[];for(let i=-1;i<=1;i++){const b=new B(g.nextId++,'concreteWall',c.gx+i,c.gy-9,0,1);g.world.add(b);row.push(b);}
+  g.phase='assault';g.phaseTime=600;g.zombies.length=0;g.fallbackOrder.tick();g.elapsed+=1;const breach=row[1];for(const b of row)g.destroyBuilding(b);g.fallbackOrder.tick();assert.ok(g.fallbackOrder.breachList().length>0);
+  const see=()=>{const o=g.siegeView219.breaches();return{n:o.reduce((n,q)=>n+q.count,0),air:View.airEntries(g).length,lean:g.zombies.filter(z=>View.look(g,z)?.phase==='flux').length};},none={n:0,air:0,lean:0};
+  const place=(x,y)=>{g.zombies.length=0;for(let i=0;i<8;i++){g.spawnZombie('walker');const z=g.zombies.at(-1);z.x=x+i;z.y=y;}g.elapsed+=1;see();},move=(x,y)=>{for(const z of g.zombies){z.x+=x;z.y+=y;}g.elapsed+=.5;return see();};
+  place(breach.x,breach.y-40);assert.deepEqual(move(0,0),none,'arrêtés');assert.deepEqual(move(0,-15),none,'sortants');assert.deepEqual(move(18,0),none,'qui longent');
+  assert.deepEqual(move(0,15),{n:8,air:1,lean:8},'entrants');
+  place(breach.x+110,breach.y-20);assert.deepEqual(move(0,10),none,'au mur voisin, hors du couloir');
+  place(breach.x,breach.y-40);assert.equal(move(0,15).n,8);
+  // Reprise en plein flux : brèche et infectés rendus, aucun entrant tant qu’aucun n’avance ; jeu en pause compris.
+  const saved=JSON.parse(JSON.stringify(g.serialize()));assert.equal(g.restoreSave(saved),true);assert.equal(g.zombies.length,8);assert.ok(g.fallbackOrder.breachList().length>0);
+  for(let i=0;i<3;i++){assert.deepEqual(see(),none,'reprise');g.elapsed+=i?.6:0;}
+  assert.equal(move(0,12).n,8,'le flux revient avec le premier pas');g.elapsed+=VK.breach.hold+.1;assert.deepEqual(see(),none,'et s’éteint avec lui');
+  assert.ok(!JSON.stringify(g.serialize()).includes('siegeView'));
+});
+test('K29 fumée et poussière en vue de citadelle : sources réelles, bornées, triées, portées par le vent, figées et allégées',()=>{
+  const {g}=campaign(),walls=enclose(g),b=walls.north,cam={x:b.x/TILE,y:b.top/TILE-14,z:9,yaw:Math.PI/2,pitch:-.2},Q=VK.smoke,see=()=>View.fpsSmoke(g,null,cam),depth=p=>(p.y-cam.y)*Math.cos(cam.pitch)+(p.z-cam.z)*Math.sin(cam.pitch);
+  View.install(g);for(const w of walls.placed)w.corpseLoad=0;g.elapsed+=20;const save=()=>JSON.stringify({...g.serialize(),timestamp:0});assert.deepEqual(see(),[],'rien au calme');
+  // Amas en feu : une colonne qui part de l’amas, monte, s’élargit et s’efface.
+  b.corpseLoad=30;g.elapsed+=1;const fire={...View.hearth(g.core(),b,30),age:99};g.corpseChain217=Object.freeze({...g.corpseChain217,fires:()=>[fire],alight:id=>id===b.id});
+  const before=save(),random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};const smoke=see();Math.random=random;assert.equal(draws,0);assert.equal(save(),before);
+  assert.ok(smoke.length>6&&smoke.length<=Q.fire.count);assert.deepEqual(see(),smoke,'même instant, même fumée');assert.ok(smoke.every(p=>Object.values(p).flat().every(Number.isFinite)&&p.a>0&&p.a<=1&&p.r>0));
+  for(let i=1;i<smoke.length;i++)assert.ok(depth(smoke[i-1])>=depth(smoke[i])-1e-9,'du plus lointain au plus proche');
+  const top=smoke.reduce((a,p)=>p.z>a.z?p:a),low=smoke.reduce((a,p)=>p.z<a.z?p:a);assert.ok(top.z>low.z+4&&top.r>low.r&&low.glow>0&&top.glow===0);
+  g.elapsed+=.4;assert.notDeepEqual(see(),smoke);assert.equal(View.fpsSmoke(g,null,{...cam,yaw:-Math.PI/2,y:cam.y-40}).length,0,'rien derrière l’œil');
+  fire.age=1;assert.ok(see().length<smoke.length&&see().every(p=>p.z<low.z+4),'un feu tout juste allumé n’a pas encore sa colonne');fire.age=99;
+  // Le vent réel penche la colonne.
+  const A=globalThis.DeadwallAtmosphere219,lean=wind=>{globalThis.DeadwallAtmosphere219={...A,read:()=>({wind})};try{return Math.max(...see().map(p=>p.x))-b.x/TILE;}finally{globalThis.DeadwallAtmosphere219=A;}};assert.ok(lean(140)>lean(20)+4);
+  // Bâtiment en feu, mur frappé, brèche : la source éteinte, plus rien.
+  g.corpseChain217=Object.freeze({...g.corpseChain217,fires:()=>[],alight:()=>false});assert.equal(see().length,0);
+  g.siege=Object.freeze({...g.siege,snapshot:()=>({fires:[{id:walls.placed[0].id,heat:60,age:60}]})});assert.ok(see().length>0);assert.ok(View.fpsBoxes(g,null,cam).some(o=>o.tint[0]>1),'flammes en toiture');g.siege=Object.freeze({...g.siege,snapshot:()=>({fires:[]})});
+  b.underAttack=.5;const hit=see();assert.ok(hit.length>0&&hit.length<=Q.impact.count&&hit.every(p=>p.y<b.top/TILE+.6),'face extérieure');b.underAttack=0;assert.equal(see().length,0);
+  g.fallbackOrder={breachList:()=>[{id:900,side:'north',name:'m',cells:{x:b.gx,y:b.gy,width:1,height:1}}]};g.zombies.length=0;for(let i=0;i<30;i++)g.zombies.push({id:i,kind:'walker',x:b.x+i%5,y:b.top-30,health:1,radius:10,facing:1});
+  g.elapsed+=1;assert.equal(see().length,0,'arrêtés devant la brèche : pas de poussière');for(const z of g.zombies)z.y+=14;g.elapsed+=.5;assert.ok(see().length>0);g.elapsed+=VK.breach.hold+.1;assert.equal(see().length,0);
+  // Tout brûle et tout est frappé : plafonds, qualité légère, animations réduites.
+  g.corpseChain217=Object.freeze({...g.corpseChain217,fires:()=>walls.placed.map(w=>({...View.hearth(g.core(),w,30),age:99}))});for(const w of walls.placed)w.underAttack=.5;
+  assert.ok(see().length>60&&see().length<=Q.max);g.settings.quality='low';assert.ok(see().length>0&&see().length<=Q.maxLow);g.settings.quality='auto';
+  g.settings.reducedMotion=true;const still=see();assert.ok(still.length>0&&still.length<=Q.maxStill);g.elapsed+=2;assert.deepEqual(see(),still);g.settings.reducedMotion=false;
+});
+test('K29 fumée : maillage commun et état graphique rendu après le tracé ; lumière prise une fois par volume',()=>{
+  const p={x:1,y:2,z:3,r:2,a:.5,tint:[.1,.2,.3],glow:.4,seed:.6,floor:0},d=View.smokeMesh([p,{...p,sun:.25,lamp:[1,2,3]}]);assert.equal(d.length,2*6*17);assert.deepEqual([...d.slice(13,17)],[1,0,0,0]);assert.deepEqual([...d.slice(6*17+13,6*17+17)],[.25,1,2,3]);
+  const calls=[],gl=new Proxy({},{get:(t,k)=>k===k.toUpperCase()?k:(...a)=>{calls.push([k,...a]);return k==='getAttribLocation'?['centre','disc','color','trait','lit'].indexOf(a[1]):undefined;}});View.drawSmoke(gl,{},{},d);
+  const at=(...w)=>calls.findIndex(c=>w.every((v,i)=>c[i]===v)),draw=at('drawArrays','TRIANGLES',0,12);assert.ok(at('depthMask',false)<draw&&at('enable','BLEND')<draw&&draw<at('disable','BLEND')&&draw<at('depthMask',true));assert.equal(calls.filter(c=>c[0]==='enableVertexAttribArray').length,5);assert.equal(calls.filter(c=>c[0]==='disableVertexAttribArray').length,5);
+  const L=require('../src/lumen-fps219.js'),A=globalThis.DeadwallAtmosphere219,noon=A.sample({seed:1,dayClock:.5}),open=L.buildField([],null,[-64,-64]),wall=L.buildField([{box:{x:-60,y:-60,z:0,w:120,h:120,d:40},tint:[.5,.5,.5]}],null,[-64,-64]),q={x:0,y:0,z:2,r:1};
+  assert.ok(L.sunAt(open,noon,q)>.1);assert.equal(L.sunAt(wall,noon,q),0,'sous l’ouvrage : pas de soleil');
+  const lamp={pos:[4,0,2,10],color:[1,.5,.2],cone:[1,0,-2]};assert.ok(L.lampAt([lamp],q)[0]>L.lampAt([lamp],q)[2]);assert.deepEqual(L.lampAt([lamp],{...q,x:30}),[0,0,0]);assert.deepEqual(L.lampAt([{...lamp,cone:[1,0,.9]}],q),[0,0,0],'derrière le projecteur');
 });

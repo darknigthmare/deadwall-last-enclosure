@@ -60,23 +60,25 @@
    c.strokeStyle='#363e37';c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(angle)*35,y+Math.sin(angle)*35);c.stroke();
   }
  }
- function drawWater(c,b,waterRatio,frame){
+ // `look` : ciel et gel du moment (src/water-surface219.js) ; sans lui, jauge d'origine.
+ function drawWater(c,b,waterRatio,frame,look=null){
   if(b.type!=='fireCistern')return;
   const ratio=Number.isFinite(waterRatio)?Math.max(0,Math.min(1,waterRatio)):0;
-  const gauge=frame?.sprite?.waterGauge;
+  const gauge=frame?.sprite?.waterGauge,Water=look&&root.DeadwallWaterSurface219;
+  if(Water){const d=frame?.destination;Water.gauge(c,...(gauge?[d[0]+d[2]*gauge[0],d[1]+d[3]*gauge[1],d[2]*gauge[2],d[3]*gauge[3]]:[b.x+22,b.y-22,10,44]),ratio,look);return;}
   if(gauge){const[dX,dY,dW,dH]=frame.destination,x=dX+dW*gauge[0],y=dY+dH*gauge[1],w=dW*gauge[2],h=dH*gauge[3],inset=Math.min(1,w/4,h/4);
    c.fillStyle='#799fb0';c.fillRect(x,y,w,h);c.fillStyle='#c5e2d9';c.fillRect(x+inset,y+h-inset-ratio*(h-2*inset),w-2*inset,ratio*(h-2*inset));return;}
   c.fillStyle='#799fb0';c.fillRect(b.x+22,b.y-22,10,44);
   c.fillStyle='#c5e2d9';c.fillRect(b.x+23,b.y+21-ratio*42,8,ratio*42);
  }
- function drawBuilding(c,art,b,{charge=0,sectorState=null,waterRatio=0,seed=0}={}){
+ function drawBuilding(c,art,b,{charge=0,sectorState=null,waterRatio=0,seed=0,look=null}={}){
   if(!operational(b))return false;const frame=measure(b,{seed,art});
   if(!frame||!c?.drawImage||(b.geometryVersion202!==1&&!art?.images?.[frame.atlas]))return false;
   c.save();
   if(b.def?.powerUse&&offline(b)&&'filter' in c)c.filter='brightness(.50) saturate(.55)';
   const painted=b.geometryVersion202===1?Geometry202.drawMetricBuilding202(c,art,b,{seed,frame}):art.blit?art.blit(c,frame.atlas,frame.source,...frame.destination):(c.drawImage(art.images[frame.atlas],...frame.source,...frame.destination),true);
   c.restore();if(!painted)return false;
-  c.save();drawCharge(c,b,charge);drawLightState(c,b,frame);drawTerritoryState(c,b,sectorState,frame);drawWater(c,b,waterRatio,frame);c.restore();return true;
+  c.save();drawCharge(c,b,charge);drawLightState(c,b,frame);drawTerritoryState(c,b,sectorState,frame);drawWater(c,b,waterRatio,frame,look);c.restore();return true;
  }
  function install(g){
   if(!g?.art||g.d17Art152)return g?.d17Art152||null;
@@ -87,7 +89,8 @@
    const charge=ready&&b.def?.battery?g.powerGrid?.charge?.(b.id)||0:0;
    const sectorState=ready&&b.type==='sectorPost'?g.territories?.presentationStatus?.(b)||null:null;
    const waterRatio=ready&&b.type==='fireCistern'?g.siege?.presentationWaterRatio?.(b)||0:0;
-   return drawBuilding(c,g.art,b,{charge,sectorState,waterRatio,seed})||previous(c,b,...args);
+   const look=ready&&b.type==='fireCistern'?g.cityWater219?.sky?.()||null:null;
+   return drawBuilding(c,g.art,b,{charge,sectorState,waterRatio,seed,look})||previous(c,b,...args);
   };
   g.d17Art152=Object.freeze({spriteFor,measure});return g.d17Art152;
  }

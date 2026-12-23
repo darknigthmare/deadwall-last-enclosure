@@ -27,6 +27,14 @@ function prepare(g,type){
  const p=freeCell(g,type),b=new(g.core().constructor)(g.nextId++,type,p.gx,p.gy,0,1);
  g.world.add(b);g.refreshMetrics(true);return b;
 }
+// Une citerne pleine à portée du réseau d'eau (city-water219) : le bâtiment testé reçoit toute son eau.
+function serve(g,b){
+ const C=globalThis.DeadwallCore,d=C.BUILDINGS.fireCistern,reach=C.CityWater219Rules.network.reach-4,cx=Math.floor(b.x/C.TILE),cy=Math.floor(b.y/C.TILE);
+ for(let r=2;r<reach;r++)for(let y=-r;y<=r;y++)for(const x of Math.abs(y)===r?Array.from({length:2*r+1},(_,i)=>i-r):[-r,r])if(g.world.placement(d,cx+x,cy+y,0).valid){
+  g.world.add(new(g.core().constructor)(g.nextId++,'fireCistern',cx+x,cy+y,0,1));g.refreshMetrics(true);assert.ok(g.siege.supplyCityWater219(C.Siege.RULES.waterCapacity)>0,'citerne remplie');g.cityWater219.tick(.1);return b;
+ }
+ throw Error('Fixture sans place pour une citerne près de '+b.type);
+}
 function advanced(g,type){
  const C=globalThis.DeadwallCore;
  legacyAge(g,1850);prepare(g,'megaReserve');
@@ -64,4 +72,4 @@ function planPosition(g,id){
  }
  throw Error('Fixture sans terrain libre pour le plan '+id);
 }
-module.exports={fresh,freeCell,prepare,advanced,stable,continueExactly,build,planPosition,standAt};
+module.exports={fresh,freeCell,prepare,advanced,stable,continueExactly,build,serve,planPosition,standAt};

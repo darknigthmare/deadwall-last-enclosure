@@ -47,7 +47,7 @@ function furnish(g){
 }
 
 test('Suite 219 règles : objet gelé, révision distincte du protocole, plafonds positifs',()=>{
- assert.ok(Object.isFrozen(SU)&&Object.isFrozen(SU.frame));assert.equal(SU.revision,220,'image du siège (K27)');assert.equal(C.CoopSession217Rules.protocol,217);
+ assert.ok(Object.isFrozen(SU)&&Object.isFrozen(SU.frame));assert.equal(SU.revision,221,'grimpeurs et entrants (K29)');assert.equal(C.CoopSession217Rules.protocol,217);
  for(const [k,v] of Object.entries(SU.frame))assert.ok(Number.isSafeInteger(v)&&v>0&&v<=200,k);
  assert.ok(SU.staticEvery>=1&&SU.staticEvery/R.frame.hz<=1,'décor lent rafraîchi au moins une fois par seconde');
 });
@@ -227,6 +227,27 @@ test('K27 décodage : lignes du siège mal formées ou trop nombreuses ignorées
  const d=UI.decode({v:2,self:{x:0,y:0},fires:[[1,5],[2],['x',1],[3,1e9]],ramps:[[1,NaN],[2,3]],breaches:[[1,9,0,0,1,1],[2,0,5,5,0,1],[3,1,5,5,900,1],...Array.from({length:99},(_,i)=>[i+10,0,i,0,1,1])]});
  assert.deepEqual(d.fires,[{id:1,load:5},{id:3,load:400}]);assert.deepEqual([...d.ramps],[[2,3]]);assert.ok(d.breaches.length<=SV.frame.maxBreaches);assert.equal(d.breaches[0].cells.width,64);
  const old=UI.decode({v:2,self:{x:0,y:0}});assert.deepEqual(old.fires,[]);assert.equal(old.ramps.size,0);assert.deepEqual(old.breaches,[]);
+});
+test('K29 grimpeurs : hauteur, étape et ouvrage de l’hôte, plafonnés, interpolés et peints à la même hauteur chez l’invité',()=>{
+ const {g}=campaign();seat(g);const {wall}=furnish(g),stages=SV.stages,V=g.vertical175,ids=[];
+ for(let i=0;i<40;i++){g.spawnZombie(i%2?'crawler':'runner');const z=g.zombies.at(-1);z.x=wall.x+i;z.y=wall.y+4;ids.push(z.id);}
+ g.spawnZombie('walker');const low=g.zombies.at(-1);low.x=wall.x+30;low.y=wall.y+30;
+ const height=new Map(ids.map((id,i)=>[id,2+i*.25])),flat={z:0,site:null,level:-1,stage:'ground',bridge:null};
+ g.vertical175=Object.freeze({...V,enemyPose:e=>height.has(e?.id)?{z:height.get(e.id),site:wall.id,level:-1,stage:stages[ids.indexOf(e.id)%4],bridge:null}:flat});
+ g.siegeView219=Object.freeze({...g.siegeView219,breaches:()=>[{id:7000,count:9},{id:1,count:3}]});g.fallbackOrder=Object.freeze({...g.fallbackOrder,breachList:()=>[{id:7000,side:'east',name:'Mur',cells:{x:wall.gx,y:wall.gy+2,width:1,height:1}}]});
+ const saved=stamp(g.serialize()),view=g.coopHost217.view(1);assert.equal(stamp(g.serialize()),saved);
+ assert.equal(view.climbers.length,SV.frame.maxClimbers);assert.ok(view.climbers.every(r=>r.length===4&&r.every(Number.isFinite)&&view.z.some(z=>z[0]===r[0])));assert.deepEqual(view.flows,[[7000,9]]);
+ const cur=UI.decode(view),[id]=[...cur.climbers.keys()],p=cur.climbers.get(id);assert.ok(Math.abs(p.z-height.get(id))<=.051);assert.equal(p.stage,stages[ids.indexOf(id)%4]);assert.equal(p.site,wall.id);assert.equal(cur.breaches[0].count,9);
+ // Entre deux images, la hauteur suit ; un infecté déjà vu au sol part du sol.
+ const before={...cur,climbers:new Map([[id,{...p,z:0.5}]])},read=(prev,t)=>VW.createScene().read({prev,cur,t,self:cur.self});assert.ok(Math.abs(read(before,.5).poses.get(id).z-(p.z+.5)/2)<1e-9);assert.equal(read({...cur,climbers:new Map()},.5).poses.get(id).z,p.z/2);assert.equal(read(null,.5).poses.get(id).z,p.z);
+ const scene=read(null,1),f=VW.fpsFacade(scene,{}),e=scene.zombies.find(z=>z.id===id);assert.equal(f.vertical175.enemyPose(e).z,p.z);assert.equal(f.vertical175.enemyPose(scene.zombies.find(z=>z.id===low.id)).z,0);
+ assert.equal(View.look(f,e).phase,{climb:'escalade',fall:'chute',roof:'palier',stairs:'palier'}[p.stage]);
+ // 2,5D : chaque grimpeur est peint relevé de sa hauteur, sans panne ni écriture.
+ const {ctx,calls}=context(),faults=[],copy=JSON.stringify(view);assert.equal(VW.createViews({game:g}).iso(ctx,{prev:null,cur,t:1,self:cur.self},{width:1280,height:720,faults}),true);assert.deepEqual(faults,[]);
+ for(const q of cur.climbers.values())assert.ok(calls.translate.some(a=>a[0]===0&&Math.abs(a[1]+q.z*C.VerticalCitadel175.projectedHeight)<1e-9),'levé de '+q.z);assert.equal(JSON.stringify(view),copy);
+ const bad=UI.decode({v:2,self:{x:0,y:0},z:[],climbers:[[1,20,0,5],[2,20,9,5],[3,-4,0,5],[4,NaN,0,5],[5,1e9,1,5],'x',...Array.from({length:99},(_,i)=>[i+10,5,0,1])],flows:[[1,'x'],[2,3]]});
+ assert.equal(bad.climbers.get(1).z,2);assert.equal(bad.climbers.get(5).z,C.VerticalCitadel175.maxHeight);for(const k of [2,3,4])assert.ok(!bad.climbers.has(k));assert.ok(bad.climbers.size<=SV.frame.maxClimbers);assert.equal(UI.decode({v:2,self:{x:0,y:0}}).climbers.size,0);
+ g.coopHost217.close();
 });
 test('K27 région : section, vivants hostiles en vue, visées, tirs et morts dans l’image du chef de sortie ; rien à jouer',()=>{
  const {g}=campaign(),a=seat(g,'sortie');assert.equal(a.guest.overview().status,'seated');steps(g,4);

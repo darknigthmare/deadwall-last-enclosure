@@ -3607,7 +3607,8 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   ranks:Object.freeze([Object.freeze({name:'Relais',lot:16,radio:3000,hold:1,signature:300}),
    Object.freeze({name:'Poste',cost:Object.freeze({wood:40,scrap:30,stone:20}),seconds:90,lot:24,radio:4000,hold:2,signature:450}),
    Object.freeze({name:'Avant-poste',cost:Object.freeze({wood:60,scrap:50,stone:30,ammo:20}),seconds:150,lot:32,radio:5000,hold:3,signature:600})]),
-  works:Object.freeze({reach:80}),fall:Object.freeze({range:250,unseen:400,perRifle:60,unfed:.5,reinfest:Object.freeze({min:3,max:6})})});
+  // rebuild : prix, au dépôt, d'un avant-poste ruiné par une abomination ; il repart au rang Relais.
+  rebuild:Object.freeze({wood:20,scrap:15,food:10}),works:Object.freeze({reach:80}),fall:Object.freeze({range:250,unseen:400,perRifle:60,unfed:.5,reinfest:Object.freeze({min:3,max:6})})});
  // Filière des corps et maladie (docs/GAME_BIBLE.md §8.7), première tranche, nouvelles campagnes seulement. Valeurs non éprouvées en partie réelle.
  // startAge : indice de C.CITY_TIERS (2 = « Avant-poste ») ; avant, un corps déblayé disparaît comme toujours. reach : portée du dépôt.
  // pyre : `perSecond` corps consumés par seconde ; `cost` combustible par corps (bois ou carburant, au choix à l'allumage) ;
@@ -3908,14 +3909,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Coopération, suite (réserves de C6.2 à C8) : révision de l'image exigée à l'entrée (un invité d'une autre révision est refusé,
   // jamais servi d'un état qu'il lirait mal) ; plafonds des éléments ajoutés à l'image (géants, gisements, cadavres, camions,
   // piles et talus, pièces de quartier) ; décor lent envoyé une image sur `staticEvery` ; écart entre deux signaux du chef de sortie.
-  C.CoopSuite219Rules=Object.freeze({version:1,revision:220,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
+  C.CoopSuite219Rules=Object.freeze({version:1,revision:221,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
    frame:Object.freeze({maxNodes:160,maxCorpses:120,maxGiants:6,maxTrucks:8,maxPiles:64,maxBanks:120,maxPieces:120})});
-  // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte au sol
+  // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte
   // dans la cité laisse un corps. Chance et délai sont ceux de la réanimation ordinaire (SuccessionRules), lus ici et
   // jamais recopiés. Un corps relevé est un marcheur de `risenHealth` points de vie au plus : la pression vient du
   // nombre de morts, pas de sa robustesse. `carrySeconds` et `reach` (pixels) : le Commandant emporte un corps frais.
+  // `footSearch` (cases) : recherche d'un point libre au pied de l'accès, pour le corps d'une unité tuée en hauteur.
   C.UnitRemains218Rules=Object.freeze({chance:root.DeadwallCore.SuccessionRules.reanimationChance,minSeconds:root.DeadwallCore.SuccessionRules.reanimationMin,maxSeconds:root.DeadwallCore.SuccessionRules.reanimationMax,
-   risenHealth:root.DeadwallCore.SuccessionRules.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45});
+   risenHealth:root.DeadwallCore.SuccessionRules.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45,footSearch:6});
   // Habitants visibles et figures nommées (docs/GAME_BIBLE.md §7.4, src/citizens218.js), nouvelles campagnes seulement.
   // `figures` : habitants nommés à la fois, pris parmi les unités réelles de la cité ; `registerMax` : pertes gardées au
   // registre (le total reste compté au-delà). `drawn` : silhouettes de rue, simple dessin de la population réelle —
@@ -3945,10 +3947,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // permis à l'âge de départ de l'eau (C.CityWater215Rules.startAge), puis aux âges suivants (le dernier vaut au-delà) ;
   // le n-ième puits coûte n fois `cost` et demande `digSeconds`. `factorRange` : bornes d'un facteur saisonnier fourni
   // par un autre module. `pourReach` (pixels) : portée du dépôt ou d'une citerne pour y verser le seau.
+  // Puits du monde : `size` cases de côté, à `reach` cases du dépôt au plus, `health` points avant de tomber ; il se relève au
+  // prix du premier puits. `network` : à plus de `reach` cases d'un puits debout, d'une citerne ou du château d'eau, des soins ou
+  // une culture ne reçoivent que `share` de leur eau. `haul` : bidons du véhicule, `capacity` au plus et `trunk` de la contenance
+  // de son coffre ; chargés à `near` pixels de lui, vidés dans un abreuvoir à `reach` mètres en `seconds` secondes.
   C.CityWater219Rules=Object.freeze({version:1,
    care:Object.freeze({perSecond:.01,dryFactor:.5}),
    crops:Object.freeze({perFood:.05,dryYield:.5,rationYield:.8}),
-   well:Object.freeze({perSecond:.06,caps:Object.freeze([1,1,2,2,3,3,4]),cost:Object.freeze({stone:60,scrap:30,wood:20}),digSeconds:120}),
+   well:Object.freeze({perSecond:.06,caps:Object.freeze([1,1,2,2,3,3,4]),cost:Object.freeze({stone:60,scrap:30,wood:20}),digSeconds:120,size:2,reach:40,health:800}),
+   network:Object.freeze({reach:20,share:.5}),haul:Object.freeze({capacity:40,trunk:.5,near:70,reach:8,seconds:6}),
    factorRange:Object.freeze([.25,2]),pourReach:100});
   // Blessures des compagnons (GAME_BIBLE §2.7 ; src/companion-wounds219.js), nouvelles campagnes seulement.
   // `marks` : blessures graves survécues ; la suivante est mortelle. `woundAssaults` : assauts d'indisponibilité après une
@@ -3990,7 +3997,11 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Traîne-épave : `firstWave`, puis une nouvelle au plus `every` vagues après le dégagement de la précédente ; `block`
   // (mètres) : rayon barré autour d'elle, `wreck` : rayon barré par l'épave au sol ; véhicule léger (santé ≤ `lightHealth`)
   // renversé : arrêté net et `overturn` de dégâts une fois ; véhicule lourd ralenti à `heavyFactor` ; `reach` : dégagement à pied.
-  C.RegionAbominations219Rules=Object.freeze({version:1,minDistance:6000,hear:600,
+  // `gather` (mètres) : en marche, la migration de la Meneuse agrège les hordes à cette distance, dans la limite d'une horde.
+  // `ruin` : une Traîne-épave à `range` mètres d'un avant-poste non ravitaillé marche sur lui à `speed` m/s ; à `reach` mètres elle
+  // le ruine en `warn` secondes, sauf si le Commandant est à moins de `guard` mètres ou si la garnison est ravitaillée.
+  C.RegionAbominations219Rules=Object.freeze({version:1,minDistance:6000,hear:600,gather:2000,
+   ruin:Object.freeze({range:2000,speed:1,reach:120,warn:120,guard:400}),
    wreck:Object.freeze({firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8})});
   // Milieu et nature (GAME_BIBLE §7.13, « des graines qui comptent », suite), nouvelles campagnes seulement.
   // `production` : bâtiments de production automatisée qui reprennent le facteur de récolte de leur famille de milieu
@@ -4192,10 +4203,12 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // l'équipe, par avant-poste ravitaillé que la radio relaie (`posts` au plus), migration repérée ; `cap` borne la somme.
   // Migration : horde régionale tenue pour le noyau de la vague, à `minDistance` mètres au moins de D-17 ; repérée par le Commandant à
   // `sight` mètres ou par un avant-poste à `watch` mètres. `road` : part de la route dans son cap, le reste vise D-17.
-  // `cull` : part de la vague que l'on peut abattre en région avant l'alerte, sans descendre sous `floor` contacts.
+  // `speed` : son pas, en mètres par seconde (celui d'un homme), en sortie comme hors sortie ; elle attend à `halt` mètres de D-17.
+  // `cull` : part de la vague que l'on peut abattre en région avant l'assaut, sans descendre sous `floor` contacts. La vague perd la
+  // même part que la migration, `cull` au plus.
   C.Tide219Rules=Object.freeze({version:1,cap:20,
    guard:Object.freeze({types:Object.freeze(['watchtower','concreteWatch150']),seconds:2,posts:3}),lea:4,outpost:Object.freeze({seconds:3,posts:2}),spotted:5,
-   migration:Object.freeze({minDistance:900,sight:550,watch:900,road:.5,cull:.15,floor:8})});
+   migration:Object.freeze({minDistance:900,sight:550,watch:900,road:.5,speed:1.4,halt:400,cull:.15,floor:8})});
   // Ouvrages de cité (GAME_BIBLE §8.4, src/great-works219.js) : neuf grands ouvrages de plus, bâtis comme ceux de
   // C.GreatWorks217Rules (mêmes sens de `site`, `steps`, `signature`), et la règle de l'ouvrage du monde pour ceux de `health`.
   // `target` : pendant l'assaut, les infectés à `reach` cases d'un ouvrage debout s'en détournent, `attackers` au plus à la fois.
@@ -4498,14 +4511,27 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
  const freeze=value=>{for(const child of Object.values(value))if(child&&typeof child==='object')freeze(child);return Object.freeze(value);};
  root.DeadwallCore.SiegeView219Rules=freeze({
   version:1,refresh:.25,
+  // Étapes d’un grimpeur de citadelle (src/vertical-siege176.js), dans l’ordre des codes de l’image de l’invité.
+  stages:['climb','roof','stairs','fall'],
   // Franchissement. `apron` : pente de l'amas, en multiple de l'emprise peinte ; `drop` : chute depuis le haut du mur
   // (secondes de jeu) ; `rise` : temps pour se redresser ; `lean` : inclinaisons du corps (radians).
   climb:{apron:1.6,minRatio:.25,drop:.62,rise:.4,forget:1,lean:{ramp:.3,crest:.85,fall:1.35}},
-  // Brèche ouverte. `reach` : distance (px) où un infecté compte comme entrant ; `full` : nombre qui donne le flux plein.
-  breach:{reach:104,full:26,dust:14,dustLow:6,grit:18,gritLow:7,rubble:7,lean:.3,max:12},
+  // Brèche ouverte. `reach` : portée (px) du couloir d'entrée, `lane` : sa marge (px) au droit de l'ouverture ; `pace` : vitesse
+  // vers l'intérieur (px/s) qui fait un entrant réel, retenue `hold` secondes de jeu ; `forget` : écart au-delà duquel une
+  // ancienne position ne prouve plus rien ; `full` : nombre d'entrants qui donne le flux plein.
+  breach:{reach:104,lane:20,pace:8,hold:1.2,forget:3,full:26,dust:14,dustLow:6,grit:18,gritLow:7,rubble:7,lean:.3,max:12},
   // Vue de citadelle, distances en mètres. `boxes` : plafond par image, partagé du plus proche au plus lointain.
   fps:{boxes:1300,boxesLow:420,share:.45,range:90,near:28,mid:52,walls:18,wallsLow:6,heaps:40,heapsLow:14,bodies:11,crest:3,flames:9,remains:24,remainsLow:8,glow:.3},
-  // Image de l'invité : amas en feu, part vivante des amas, brèches ouvertes ; en région, combattants, tirs et corps.
-  frame:{maxFires:12,maxRamps:48,maxBreaches:12,maxFighters:48,maxLines:12,maxFallen:24}
+  // Fumée et poussière de la vue de citadelle : `max` volumes par image (les plus proches gardés), `maxLow` en qualité légère,
+  // `maxStill` en animations réduites ; `sources` au plus par image. Chaque sorte : `count` volumes par foyer, brèche ou
+  // ouvrage, `life` durée (s de jeu), `rise` montée (m/s), `from`/`to` rayons (m), `alpha` opacité, `tint` couleur propre.
+  // `wind` : part du vent réel (`atmosphere219`), en m/s par unité ; `heat` : chaleur d'un incendie qui donne la fumée pleine.
+  smoke:{max:110,maxLow:34,maxStill:40,sources:14,sourcesLow:6,wind:.022,heat:60,
+   fire:{count:15,life:9,rise:1.7,from:.65,to:3.4,alpha:.84,tint:[.085,.08,.076]},
+   building:{count:16,life:9.5,rise:1.9,from:1.1,to:4.2,alpha:.9,tint:[.055,.053,.052]},
+   breach:{count:16,life:2.8,rise:.6,from:.6,to:2.1,alpha:.55,tint:[.44,.375,.28]},
+   impact:{count:4,life:.9,rise:.35,from:.2,to:.85,alpha:.55,tint:[.50,.45,.37]}},
+  // Image de l'invité : amas en feu, part vivante des amas, brèches ouvertes et leur flux, grimpeurs de citadelle ; en région, combattants, tirs et corps.
+  frame:{maxFires:12,maxRamps:48,maxBreaches:12,maxClimbers:24,maxFighters:48,maxLines:12,maxFallen:24}
  });
 })(globalThis);

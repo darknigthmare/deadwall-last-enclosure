@@ -58,6 +58,7 @@
  const gap=(a,b)=>Math.hypot(Math.max(0,a.left-b.right,b.left-a.right),Math.max(0,a.top-b.bottom,b.top-a.bottom))/TILE;
  function paint(ctx,v){
   if(v.id==='colossalRampart')return paintRampart(ctx,v);
+  if(v.id==='waterTower'&&v.height>0)return paintTower(ctx,v);
   const {left,top,right,bottom,height:H}=v,w=right-left,d=bottom-top,cx=left+w/2;
   W.paintVolume(ctx,v,'#857d70','#9c9383');
   if(!(H>0))return true;
@@ -66,12 +67,60 @@
   if(v.id==='rampartWalk')for(let x=left+6;x<right-10;x+=22)ctx.fillRect(x,bottom-H,11,9);
   else if(v.id==='greatDepot')for(let k=0;k<3;k++){const x=left+w*(k+.5)/3-14;ctx.fillRect(x,bottom-Math.min(H-6,34),28,Math.min(H-6,34));}
   else if(v.id==='drawbridge'){ctx.fillStyle='#5a4631';ctx.fillRect(cx-w*.28,bottom-Math.min(H-6,54),w*.56,Math.min(H-6,54));ctx.beginPath();ctx.moveTo(cx-w*.28,bottom-H);ctx.lineTo(cx-w*.28,bottom-6);ctx.moveTo(cx+w*.28,bottom-H);ctx.lineTo(cx+w*.28,bottom-6);ctx.stroke();}
-  else if(v.id==='waterTower'){ctx.fillStyle='#4f6f7c';ctx.fillRect(left-4,bottom-H,w+8,Math.min(H,76));ctx.strokeRect(left-4,bottom-H,w+8,Math.min(H,76));}
   else if(v.id==='greatMoat')for(let k=0;k<3;k++){const x=left+w*(k+.5)/3-16,h=Math.min(H-6,42);ctx.fillRect(x,bottom-h,32,h);ctx.fillStyle='#4f6f7c';ctx.fillRect(x+3,bottom-12,26,12);ctx.fillStyle='rgba(28,24,19,.85)';}
   else if(v.id==='greatPower')for(const x of [left+w*.2,left+w*.42]){ctx.fillStyle='#6d5a4c';ctx.fillRect(x,top-H-54,26,54+d*.4);ctx.strokeRect(x,top-H-54,26,54+d*.4);}
   else if(v.id==='transmitter'){ctx.beginPath();for(let y=bottom-H;y<bottom-8;y+=36){const e=Math.min(y+36,bottom);ctx.moveTo(left+8,y);ctx.lineTo(right-8,e);ctx.moveTo(right-8,y);ctx.lineTo(left+8,e);}ctx.stroke();ctx.fillStyle='#b9b2a2';ctx.fillRect(cx-2,top-H-60,4,60+d/2);}
   else{ctx.fillRect(cx-34,bottom-Math.min(H-6,46),68,Math.min(H-6,46));ctx.beginPath();for(const x of [-18,18]){ctx.moveTo(cx+x,top-H+4);ctx.lineTo(cx+x,top-H+d-4);}ctx.stroke();}
   if(v.done){ctx.fillStyle='#d2a84a';ctx.fillRect(left,bottom-H-3,w,4);}
+  return true;
+ }
+ // Château d'eau : six pieds de béton contreventés autour de la conduite, une cuve d'acier rivetée à la dernière tranche.
+ // Lumière en haut à gauche, comme les planches peintes. Le niveau (src/city-water219.js) se lit au milieu de la cuve.
+ function paintTower(c,v){
+  const TAU=Math.PI*2,H=v.height,w=v.right-v.left,cx=(v.left+v.right)/2,gy=(v.top+v.bottom)/2,R0=w*.44,FLAT=.42,full=v.levels.length>2,shaft=full?v.levels[1]:H;
+  const mix=(a,b,t)=>'rgb('+a.map((n,i)=>Math.round(n+(b[i]-n)*t)).join()+')',rough=i=>{const n=Math.sin(i*127.1+(v.left+v.top)*.37)*43758.5453;return n-Math.floor(n);};
+  const disc=(r,z,color)=>{c.fillStyle=color;c.beginPath();c.ellipse(cx,gy-z,r,r*FLAT,0,0,TAU);c.fill();};
+  const quad=(ax,ay,bx,by,dx,dy,ex,ey)=>{c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.lineTo(dx,dy);c.lineTo(ex,ey);c.closePath();c.fill();};
+  // Paroi tournante entre deux cercles : la moitié visible, par pans ombrés de gauche à droite.
+  const shell=(r1,z1,r2,z2,light,dark,n=18)=>{for(let i=0;i<n;i++){const a=Math.PI*(1-i/n),b=Math.PI*(1-(i+1)/n)-.012,t=(i+.5)/n;c.fillStyle=mix(light,dark,Math.min(1,Math.abs(t-.28)*1.35));
+   quad(cx+Math.cos(a)*r1,gy-z1+Math.sin(a)*r1*FLAT,cx+Math.cos(b)*r1,gy-z1+Math.sin(b)*r1*FLAT,cx+Math.cos(b)*r2,gy-z2+Math.sin(b)*r2*FLAT,cx+Math.cos(a)*r2,gy-z2+Math.sin(a)*r2*FLAT);}};
+  const ring=(r,z,d,light,dark)=>{shell(r,z,r,z+d,light,dark);disc(r,z+d,mix(light,dark,.12));};
+  const lean=z=>R0*(1-.3*z/Math.max(shaft,v.levels[1]||shaft*2)),LEGS=[-.5,-.18,-.82,.12,.88,.5].map(k=>k*Math.PI);
+  const foot=(a,z)=>[cx+Math.cos(a)*lean(z),gy-z+Math.sin(a)*lean(z)*FLAT];
+  const leg=a=>{const [x,y]=foot(a,0),[X,Y]=foot(a,shaft),front=Math.sin(a)>0,k=front?0:.45;for(const [o,p,t]of[[-5,-1.5,.05],[-1.5,2,.4],[2,5,.85]]){c.fillStyle=mix([176,168,150],[64,59,51],Math.min(1,t*.8+k));quad(x+o,y,x+p,y,X+p*.8,Y,X+o*.8,Y);}};
+  const brace=(a,b,front)=>{c.strokeStyle=front?'#4b463d':'#37332c';c.lineWidth=front?2.4:1.8;c.beginPath();for(let z=8;z<shaft-20;z+=64){const e=Math.min(z+64,shaft-6),p=foot(a,z),q=foot(b,e),m=foot(b,z),n=foot(a,e);c.moveTo(...p);c.lineTo(...q);c.moveTo(...m);c.lineTo(...n);}c.stroke();};
+  c.lineCap='round';c.setLineDash?.([]);
+  // Ombre au sol, dalle ronde.
+  c.fillStyle='rgba(12,11,8,.38)';c.beginPath();c.ellipse(cx+16,gy+8,w*.62,w*.3,0,0,TAU);c.fill();ring(w*.52,-6,7,[128,120,104],[62,57,48]);
+  // Arrière, conduite, avant.
+  for(const a of LEGS.slice(0,3))leg(a);brace(LEGS[2],LEGS[1],false);
+  for(const [r,l,d]of[[9,[122,138,142],[38,46,50]]])shell(r,0,r,shaft,l,d,8);
+  c.fillStyle='#2b3437';for(let z=40;z<shaft;z+=48)c.fillRect(cx-10.5,gy-z,21,4);
+  for(const a of LEGS.slice(3))leg(a);brace(LEGS[4],LEGS[5],true);brace(LEGS[5],LEGS[3],true);
+  for(const z of full?[v.levels[0]]:v.levels.slice(0,-1)){shell(lean(z)+4,z-6,lean(z)+4,z+3,[168,160,142],[70,64,55]);}
+  // Échelle à crinoline sur le pied de droite.
+  c.strokeStyle='#23201b';c.lineWidth=1;c.beginPath();for(let z=4;z<shaft;z+=7){const [x,y]=foot(LEGS[3],z);c.moveTo(x+5,y);c.lineTo(x+11,y);}const l0=foot(LEGS[3],0),l1=foot(LEGS[3],shaft);for(const o of[5,11]){c.moveTo(l0[0]+o,l0[1]);c.lineTo(l1[0]+o,l1[1]);}c.stroke();
+  if(!full)ring(lean(shaft)+7,shaft-7,8,[170,162,144],[74,68,58]);
+  else{
+   const z0=shaft-4,z1=H-86,z2=H-6,R1=w*.56,S=[170,178,172],D=[58,68,70];
+   shell(16,z0,R1,z1,[132,140,136],[36,43,45]);shell(R1,z1,R1,z2,S,D,24);
+   // Bande peinte passée, viroles, coutures et coulures de rouille.
+   shell(R1+.4,z2-22,R1+.4,z2-8,[158,92,70],[72,38,32],24);
+   c.lineWidth=1;c.strokeStyle='rgba(24,28,28,.5)';for(const z of[z1,z1+28,z1+54]){c.beginPath();c.ellipse(cx,gy-z,R1,R1*FLAT,0,0,Math.PI);c.stroke();}
+   for(let i=1;i<12;i++){const a=Math.PI*i/12,x=cx+Math.cos(a)*R1,y=gy+Math.sin(a)*R1*FLAT;c.beginPath();c.moveTo(x,y-z1);c.lineTo(x,y-z2);c.stroke();const k=rough(i),len=14+34*k;c.fillStyle='rgba(116,62,34,'+(.16+.26*k).toFixed(2)+')';c.fillRect(x-1.5-2*k,y-z2+22,3+3*k,len);}
+   // Passerelle et garde-corps au pied de la cuve.
+   shell(R1+7,z1-3,R1+7,z1+1,[120,112,98],[48,44,38],24);c.strokeStyle='#2a2721';c.lineWidth=1.2;for(const h of[9,16]){c.beginPath();c.ellipse(cx,gy-z1-h,R1+7,(R1+7)*FLAT,0,0,Math.PI);c.stroke();}
+   c.beginPath();for(let i=0;i<=16;i++){const a=Math.PI*i/16,x=cx+Math.cos(a)*(R1+7),y=gy-z1+Math.sin(a)*(R1+7)*FLAT;c.moveTo(x,y);c.lineTo(x,y-16);}c.stroke();
+   // Dôme et paratonnerre.
+   disc(R1+3,z2,'#59625f');for(let k=0;k<6;k++)disc((R1+1)*Math.cos(k/6*Math.PI/2),z2+3+15*Math.sin(k/6*Math.PI/2),mix([104,113,110],[186,194,188],k/6));
+   c.fillStyle='rgba(255,246,222,.18)';c.beginPath();c.ellipse(cx-R1*.32,gy-z2-10,R1*.42,R1*.15,-.18,0,TAU);c.fill();
+   c.strokeStyle='#2a2f2e';c.lineWidth=2;c.beginPath();c.moveTo(cx,gy-z2-18);c.lineTo(cx,gy-z2-50);c.stroke();
+  }
+  if(v.next!==null){
+   // Chantier suivant : échafaudage pointillé jusqu'à la hauteur visée, rempli à mesure.
+   const y=gy-H,Y=gy-v.next,e=w/2+4;c.strokeStyle=v.scarred?'rgba(214,96,70,.9)':'rgba(232,203,126,.85)';c.lineWidth=1.5;c.setLineDash?.([5,4]);c.strokeRect(cx-e,Y,2*e,y-Y);c.beginPath();for(let q=y;q>Y+8;q-=42){const n=Math.max(Y,q-42);c.moveTo(cx-e,q);c.lineTo(cx+e,n);c.moveTo(cx+e,q);c.lineTo(cx-e,n);}c.stroke();c.setLineDash?.([]);
+   if(v.building&&v.share>0){c.fillStyle='rgba(143,135,122,.35)';c.fillRect(cx-e,y-(y-Y)*v.share,2*e,(y-Y)*v.share);}
+  }
   return true;
  }
  // Rempart colossal : pied plein à hauteur de mur, puis un voile translucide jusqu'au faîte pour ne pas cacher la horde.
@@ -113,6 +162,11 @@
     const i=INSET[v.id]?.[k]||0,shade=wall.map(c=>c*(1-.06*(k%2)));
     // Une porte du pan garde son passage : la maçonnerie commence au-dessus d'elle.
     if(pan)for(let c=0;c<w*h;c++){const cx=x+(long?c:0),cy=y+(long?0:c),z=k?low:W.atCell?.(cx,cy)?.def?.gate?6:0;add(cx,cy,base+z,1,1,top-z,shade);}
+    else if(v.id==='waterTower'){
+     // Même forme qu'en vue de dessus : pieds et conduite, puis une cuve à pans.
+     if(k<2){for(const a of [.3,w-.75])for(const b of [.3,h-.75])add(x+a,y+b,base+low,.45,.45,top-low,shade);add(x+w/2-.35,y+h/2-.35,base+low,.7,.7,top-low,trim);}
+     else{add(x+.75,y+.75,base+low,w-1.5,h-1.5,.8,trim);add(x-.25,y+.45,base+low+.8,w+.5,h-.9,top-low-.8,shade);add(x+.45,y-.25,base+low+.8,w-.9,h+.5,top-low-.8,shade);add(x+.08,y+.08,base+low+.8,w-.16,h-.16,top-low-.8,shade);}
+    }
     else add(x+i,y+i,base+low,w-2*i,h-2*i,top-low,shade);
     // Bandeau d'étage.
     if(!pan)add(x+i-.12,y+i-.12,base+top-.3,w-2*i+.24,h-2*i+.24,.3,roof);else add(x-.12,y-.12,base+top-.5,w+.24,h+.24,.5,roof);
@@ -159,6 +213,8 @@
   const wear=id=>active()&&R.health[id]?state().hits[id]/R.health[id]:0;
   const reachOf=id=>id==='convoyStation'?S.reach:A.reach;
   function strike(t,damage){
+   // Puits de la cité (src/city-water219.js) : même attaque, points tenus par leur propriétaire.
+   if(t.hit){if(damage>0)t.standing=t.hit(damage);return;}
    const hits=state().hits;if(!(damage>0))return;
    if(!(hits[t.id]>0))g.notify?.(nameOf(t.id)+' : la horde frappe l’ouvrage. À zéro, sa tranche la plus haute est détruite et se repaie.','danger');
    hits[t.id]+=damage;if(hits[t.id]>=R.health[t.id])fell(t);
@@ -227,7 +283,10 @@
   };
   const zombies=g.updateZombies;
   g.updateZombies=function(...args){
-   targets=active()&&this.phase==='assault'?placed().filter(t=>R.health[t.id]&&t.owner.steps(t.id)>0).map(t=>({...t,standing:true,busy:0})):[];
+   const wells=this.phase==='assault'?this.cityWater219?.targets?.()||[]:[];
+   targets=active()&&this.phase==='assault'?placed().filter(t=>R.health[t.id]&&t.owner.steps(t.id)>0)
+    .map(t=>({...t,standing:true,busy:0})):[];
+   for(const w of wells)targets.push({...w,standing:true,busy:0});
    try{return zombies.apply(this,args);}finally{targets=[];}
   };
 
@@ -391,6 +450,6 @@
   g.expansions.register({id:'greatWorks219',title:'Ouvrages de cité',overview,actions,validate,snapshot:api.snapshot,restore:raw=>restart(validate(raw)),reset:()=>restart(fresh())});
   return api;
  }
- const api=Object.freeze({IDS:Object.freeze(IDS),NAMES:Object.freeze(NAMES),initial,fresh,validate,fpsBoxes,install});root.DeadwallGreatWorks219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({IDS:Object.freeze(IDS),NAMES:Object.freeze(NAMES),initial,fresh,validate,paint,fpsBoxes,install});root.DeadwallGreatWorks219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

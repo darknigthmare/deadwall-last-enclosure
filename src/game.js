@@ -1723,7 +1723,7 @@
         if(b.type==='clinic'&&b.powered&&b.health>0&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!b.gridOffline&&Number.isFinite(dt)&&dt>0){
           const r=C.NPC_RULES;
           for(const u of [...this.units,this.player])if(!u.dead&&u.health>0&&!u.regionAbsent&&distSq(u,b)<r.clinicRange*r.clinicRange&&this.workerCanWorkAt(u,b,r.clinicRange)){
-            const rate=(u===this.player?r.clinicPlayerHealPerSecond:r.clinicUnitHealPerSecond)*(this.cityWater219?.careFactor()??1);
+            const rate=(u===this.player?r.clinicPlayerHealPerSecond:r.clinicUnitHealPerSecond)*(this.cityWater219?.careFactor(b)??1);
             const healed=Math.max(0,Math.min(u.maxHealth-u.health,dt*rate,this.resources.medicine/r.clinicMedicinePerHealth));
             if(healed>0){u.health+=healed;this.resources.medicine=Math.max(0,this.resources.medicine-healed*r.clinicMedicinePerHealth);}
           }

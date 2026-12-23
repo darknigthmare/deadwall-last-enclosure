@@ -486,7 +486,7 @@ test('avant-postes 217 : aucun tirage, aucune horloge, monde intact, module réf
   const source=fs.readFileSync(path.join(root,'src/outposts217.js'),'utf8');
   for(const forbidden of ['Math.random','.random.','.random(','rng','localStorage','Date.now','performance.now','setTimeout','setInterval','nextId','.health=','.health-=','damage','zombies'])assert.equal(source.includes(forbidden),false,forbidden);
   assert.equal((source.match(/g\.resources\[k\]\+=/g)||[]).length,1,'un seul point de crédit : la livraison d’un convoi');
-  assert.equal((source.match(/C\.spend\(/g)||[]).length,3,'trois débits : l’établissement, l’entretien et le chantier de rang');
+  assert.equal((source.match(/C\.spend\(/g)||[]).length,4,'quatre débits : l’établissement, l’entretien, le chantier de rang et le relèvement d’un poste ruiné');
   for(const gone of ['holding','R.hold','R.caps','frontier.taken','state.taken','.taken['])assert.equal(source.includes(gone),false,gone+' : le module n’écrit pas le registre régional lui-même');
   assert.equal((source.match(/takeFromSite\(/g)||[]).length,1,'un seul point de prélèvement : le convoi, chez le propriétaire');assert.equal((source.match(/g\.resources\.fuel-=/g)||[]).length,1,'un débit : le carburant du convoi');
   for(const file of ['index.html','sw.js','src/expansion-kit.js','src/expansion-ui.js'])assert.ok(fs.readFileSync(path.join(root,file),'utf8').includes('outposts217'),file);
@@ -775,4 +775,19 @@ test('route coupée K26 : rien ne part, le besoin nomme le tronçon et ce qui le
   // Garnison non ravitaillée : route perdue ; horde sur la route : livraison réduite, pas coupée.
   g.wave++;g.resources.food=0;go();g.roads219.tick(1);assert.match(needs()[0].detail,/plus gardée.*prochaine accalmie/);
   g.resources.food=100;g.wave++;go();hordes(g,[{id:'W0001',kind:'resting',alive:25,x:at.x,y:at.y}]);g.roads219.tick(1);assert.equal(needs()[0].label,'Route menacée');
+});
+
+test('avant-postes 217 : ruiné par une abomination, il ne sert plus, sa garnison vit, et il se relève au dépôt',()=>{
+  const {g,p}=ready(),O=g.outposts217,notes=watch(g);g.resources.fuel=100;assert.equal(O.found(p.id).ok,true);
+  assert.deepEqual(O.exposed(),[]);assert.equal(O.ruin(p.id),false,'ravitaillé : jamais ruiné');
+  setRank(g,1,{note:'unfed'});const s=site(g,p);assert.deepEqual(O.exposed().map(q=>[q.id,q.x,q.y]),[[p.id,s.x,s.y]]);
+  const lost=g.stats.unitsLost;assert.equal(O.ruin(p.id),true);assert.equal(count(notes,'Avant-poste ruiné'),1);assert.equal(O.ruin(p.id),false);
+  const q=O.posts()[0];assert.deepEqual([q.note,q.rank,q.garrison,q.work,q.sent],['ruined',0,R.garrison,null,0]);assert.equal(g.stats.unitsLost,lost);assert.equal(O.roads()[0].guarded,false);assert.deepEqual(O.exposed(),[]);
+  assert.match(O.rankQuote(p.id).reason,/ruiné/);assert.match(row(g,q.name),/à relever au dépôt/);assert.equal(g.restoreSave(copy(g.serialize())),true);
+  // Une vague passe : ni entretien, ni convoi, ni retour tout seul.
+  let held={...g.resources};g.wave++;g.phase='calm';O.tick(.25);assert.deepEqual({...g.resources},held);assert.equal(O.posts()[0].note,'ruined');
+  g.resources.wood=0;assert.match(O.rebuildQuote(p.id).reason,/insuffisant/);assert.equal(O.rebuild(p.id).ok,false);
+  for(const k of Object.keys(R.rebuild))g.resources[k]=R.rebuild[k]+5;held={...g.resources};
+  const act=O.actions().find(a=>a.id==='rebuild-'+p.id);assert.equal(act.disabled,false);assert.equal(act.run().ok,true);
+  for(const k of Object.keys(R.rebuild))assert.equal(g.resources[k],held[k]-R.rebuild[k]);assert.equal(O.posts()[0].note,'held');assert.equal(O.roads()[0].guarded,true);assert.ok(!O.actions().some(a=>a.id.startsWith('rebuild-')));
 });

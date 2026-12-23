@@ -620,9 +620,11 @@ Réserves : équilibrage non joué. Une Porte-charniers au pied d'une porte doub
 
 Décision du 5 décembre 2026 : tuer la Meneuse en région rend la vague ordinaire ; cela n'applique pas la réduction de 12 % réservée à la Meneuse abattue au bord de la carte.
 
-Réserves : jamais joué en vraie sortie. Les hordes sauvages n'avancent que pendant une sortie : la migration de la Meneuse ne « traverse » pas la région vers D-17, son arrivée est constatée au numéro de vague. La Meneuse n'agrège pas les groupes voisins. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun poste ni convoi, et son épave n'est pas un objet de décor. Pas de marque sur la carte régionale ni l'atlas. Pas de silhouette propre.
+Réserves : jamais joué en vraie sortie. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun convoi, et son épave n'est pas un objet de décor. Pas de marque sur la carte régionale ni l'atlas. Pas de silhouette propre.
 
-Restent à faire : silhouettes propres (planches), Meneuse qui agrège les groupes et dont la migration marche réellement sur D-17, abomination qui ruine un poste, épave comme objet de décor, repères sur la carte régionale.
+**Suite livrée [LIVRÉ] : elles pèsent sur la carte.** La migration de la Meneuse marche vers D-17, en sortie comme hors sortie, et agrège les hordes à moins de 2 km, hors de vue, effectif conservé, 360 au plus ; sa vague reste ordinaire. Une Traîne-épave à moins de 2 km d'un avant-poste sans ravitaillement marche sur lui : annoncée au départ, puis à l'arrivée, elle le ruine en 120 s, sauf ravitaillement ou Commandant à moins de 400 m. La garnison survit et le poste se relève au dépôt. Un raid arrêté par l'eau peut ne jamais arriver.
+
+Restent à faire : silhouettes propres (planches), épave comme objet de décor, repères sur la carte régionale.
 
 ---
 
@@ -1063,7 +1065,7 @@ Restent à faire :
 - les débouchés cultures, élevage et clinique ;
 - l'unité commune avec les abreuvoirs et les tonneaux, qui restent des
   réserves séparées, reliées par le seau ;
-- puits, château d'eau et réseau ;
+- puits, château d'eau et réseau (livrés depuis) ;
 - le lien avec les saisons.
 
 Ces valeurs n'ont été éprouvées par aucune campagne humaine.
@@ -1117,7 +1119,7 @@ Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
 **Dépouilles [LIVRÉ]** : dans les nouvelles campagnes, les morts de soif
 laissent un corps dans les murs, avec le risque de réanimation ordinaire
-(§2.4). Le système vaut pour toute unité qui meurt au sol dans la cité
+(§2.4). Le système vaut pour toute unité qui meurt dans la cité
 (§8.7).
 
 Le moral tombe à zéro vers 7 à 8 min de pénurie, bien avant les premiers
@@ -1158,17 +1160,23 @@ usages de l'eau », révélée à l'âge Ville.
 Écarts et réserves :
 
 - **L'élevage n'est pas un débouché automatique** : les enclos sont en région
-  et leur abreuvoir se remplit toujours au seau. Il est compté, pas alimenté.
-- **Le puits n'est pas un objet du monde** : ni dessiné, ni destructible, ni
-  cible de la horde.
+  (voir la quatrième tranche pour le transport de l'eau).
 - **Aucune migration de contenu** : les réserves s'échangeaient déjà à 1 pour
   1 ; seuls le compte commun et le retour du seau aux citernes sont nouveaux.
-- Château d'eau et réseau : non livrés ici. Lien avec les saisons : §7.10.
+- Lien avec les saisons : §7.10.
 - Campagnes existantes : inchangées, sauf décision au dépôt (§11.3, « Nouveautés »).
 - Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
-Restent à faire : élevage alimenté par les citernes ; puits comme objet du
-monde ; château d'eau et réseau.
+#### Quatrième tranche livrée **[LIVRÉ]** : l'eau a des lieux
+
+- **Puits posés sur la carte.** La place se choisit au clic depuis le dépôt et se paie à la pose. La horde abat un puits comme un grand ouvrage ; il cesse de verser, garde sa place et se relève. Les puits d'une ancienne sauvegarde gardent leur débit ; leur donner une place est gratuit et facultatif.
+- **Réseau, une seule règle** (campagnes neuves, ou suite de l'eau ouverte par « Nouveautés ») : à plus de 20 cases d'un puits debout, d'une citerne ou du château d'eau, une culture ou un bâtiment de soins ne reçoit que la moitié de son eau. L'eau non livrée reste aux citernes. Une goutte barrée marque le bâtiment.
+- **Élevage.** Rien ne se transporte à distance : au dépôt, le véhicule charge des bidons aux citernes et les vide dans l'abreuvoir, garé près de l'enclos. Véhicule détruit, eau perdue.
+- **L'eau se voit.** Citernes et château d'eau montrent leur niveau réel, les puits leur débit de saison, avec le ciel, la pluie et le gel, vus de dessus comme de la citadelle. Le château d'eau a sa silhouette propre : pieds de béton, conduite, cuve rivetée et dôme.
+
+Réserves : trajet complet vers un enclos non joué ; équilibrage jamais éprouvé en partie longue ; un puits réserve sa place mais n'arrête personne, comme les grands ouvrages.
+
+Restent à faire : transport de l'eau par un fourgon ou un avant-poste ; rupture visible d'un point du réseau.
 
 ### 7.4 Économie urbaine, énergie et signature **[LIVRÉ]**
 
@@ -2942,11 +2950,12 @@ Réserves, constatées dans un navigateur :
 
 Réserves, constatées dans un navigateur :
 
-- La horde désignée n'est qu'un **noyau visible** : son effectif n'est pas celui de la vague, elle reste en région quand la vague frappe et n'avance que pendant une sortie, à moins d'un mètre par seconde.
-- Non repérée, elle ne change rien. Sur cité de terrain (génération 12) et pendant une vague menée, le côté n'est pas aligné.
+- Non repérée, elle ne change ni le préavis ni le premier front. Pendant une vague menée, le côté n'est pas aligné.
 - Depuis un affût à 7,5 m, la masse est une bande irrégulière à 70 m et un simple liseré au-delà de 110 m.
 
-Restent à faire : que la migration quitte réellement la région et porte l'effectif de la vague ; l'alignement du front sur terrain.
+**Deuxième tranche livrée [LIVRÉ] : la migration est la vague.** Même effectif annoncé, même part perdue. Elle marche au pas d'un homme (1,4 m/s), par la route, que le Commandant soit dehors ou non, et attend à 400 m. À l'assaut elle quitte la région ; sa place revient plus tard à une autre migration, à la cadence ordinaire. Sur cité de terrain, elle oriente le premier front si ce côté est ouvert.
+
+Réserves de cette tranche : si le Commandant l'a sous les yeux à l'assaut, elle reste devant lui comme arrière-garde alors que la vague frappe entière ; c'est le seul cas où le même effectif existe à deux endroits, et l'abattre alors ne retire rien. Le nombre de corps en région n'est pas celui de la vague : seule la part abattue compte des deux côtés. Équilibrage non joué.
 
 #### Les pyramides de corps
 
@@ -3025,7 +3034,9 @@ logiciel.
 
 **Ce que l'on voit du siège [LIVRÉ]** (`src/siege-view219.js`). Un infecté qui franchit un mur le fait sous les yeux du joueur : il monte l'amas, passe la crête, bascule et retombe. Une brèche montre la presse réelle : sans entrant, pas de poussière. La vue de citadelle montre les mêmes amas, feux, fissures et dépouilles que la vue 2,5D. L'invité voit le siège de l'hôte et, chef de sortie, l'affrontement de région, sans rien y décider. Ces images lisent la simulation et ne la modifient jamais.
 
-Restent à faire : poussière et fumée en vue FPS ; grimpeurs des murs de citadelle chez l'invité ; l'engouffrement encore visible après une reprise de sauvegarde.
+La vue de citadelle montre aussi la fumée des amas et des bâtiments en feu, la poussière des brèches franchies et celle des murs frappés, éclairées par l'heure et penchées par le vent. Un entrant se reconnaît à son pas vers l'intérieur, jamais à sa seule présence : une brèche devant laquelle la horde est arrêtée ne poudroie pas, et une reprise de sauvegarde n'invente aucun flux. L'invité voit les grimpeurs des remparts à la hauteur où l'hôte les voit.
+
+Restent à faire : poussière des murs frappés et bâtiments en feu chez l'invité.
 
 #### Les murs colossaux
 
@@ -3186,7 +3197,7 @@ murs, chaleur, rôle propre de la Nécropole dans la filière.
 
 #### Dépouilles des unités **[LIVRÉ]**, nouvelles campagnes seulement
 
-- Toute unité qui meurt au sol dans la cité (combat, chute, soif, fièvre des
+- Toute unité qui meurt dans la cité (combat, chute, soif, fièvre des
   charniers) laisse une **dépouille** au point de chute. Un départ n'est pas
   une mort et ne laisse rien.
 - **Réanimation ordinaire** (§2.4) : 30 % des corps se relèvent, 75 à 150 s
@@ -3205,8 +3216,9 @@ murs, chaleur, rôle propre de la Nécropole dans la filière.
   `C.UnitRemains218Rules` (`src/core.js`), module `src/unit-remains218.js`,
   test `tests/unit-remains218.test.cjs`.
 
-Restent à faire : corps des unités
-tuées en hauteur ; corps en région et aux avant-postes. Ces valeurs n'ont été éprouvées par aucune
+- Une unité **tuée en hauteur** (étage ou escalier de citadelle) est descendue au pied de son support, à l'accès par où elle montait. Porteurs, Commandant et corps relevés n'agissent qu'au sol. Celle qui meurt de sa chute reste où elle s'est écrasée. Un mort laisse un corps, jamais deux.
+
+Restent à faire : corps en région et aux avant-postes. Ces valeurs n'ont été éprouvées par aucune
 campagne humaine.
 
 ### 8.8 Ce que la fin de jeu ne doit pas devenir

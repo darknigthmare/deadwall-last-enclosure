@@ -198,7 +198,9 @@ test('T5.4 : migrations sur les routes des cantons — cap tenu le long de la ro
   steps(300); const after = g.serialize().worldEvolution.groups, rule = C.WorldEvolution.RULES;
   let followed = 0;
   for (const q of after) {
-    const o = before.find(b => b.id === q.id); if (!o) continue; const moved = Math.hypot(q.x - o.x, q.y - o.y), speed = rule.behaviours[q.kind].speed;
+    const o = before.find(b => b.id === q.id); if (!o) continue; const moved = Math.hypot(q.x - o.x, q.y - o.y),
+      // K30 : la migration de la vague marche à son propre pas, réglé dans C.Tide219Rules ; toutes les autres gardent celui de leur espèce.
+      speed = g.tide219.horde()?.group === q.id ? C.Tide219Rules.migration.speed : rule.behaviours[q.kind].speed;
     assert.ok(moved <= speed * 10.2 + 1e-6, q.id + ' ' + moved); assert.ok(Math.hypot(q.x - w.home.x, q.y - w.home.y) >= rule.homeExclusion - speed * 10.2);
     if (q.kind !== 'migrating') continue; const r = w.nearestRoad(q); if (!r) continue;
     const road = Math.atan2(r.road.b.y - r.road.a.y, r.road.b.x - r.road.a.x), d = Math.abs(Math.sin(q.a - road));

@@ -342,5 +342,42 @@
   for(let y=0;y<n;y++){data.set(e.a.subarray(y*n*4,(y+1)*n*4),y*n*8);data.set(e.b.subarray(y*n*4,(y+1)*n*4),y*n*8+n*4);}
   return{data,width:n*2,height:n,fine:e.fine,coarse:e.coarse,wet:e.wet};
  }
- return Object.freeze({install,waves,vectorField,gridPrepare,gridField,gridFlow,cantonField,cityTexture,encode,stepFor,motion,feed,palette,frozenNow,CORE,FLOW,rules:R});
+ // --- Petites réserves de la cité ------------------------------------------------------------------------
+ // Puits, citernes et château d'eau (src/city-water219.js) : même ciel, même gel et même pluie que les cours d'eau, tracés en
+ // Canvas ordinaire. Quelques formes par réserve ; en qualité économie, ni ride ni impact. `level` : part pleine, 0 à 1.
+ const css=(v,alpha=1)=>'rgba('+v.map(n=>Math.round(clamp(n,0,1)*255)).join(',')+','+alpha+')',blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ function look(g){
+  const a=g.skyScene219?.current?.()||A.read(g),sky=palette(a),frozen=frozenNow(g),low=g.settings?.quality==='low',still=low||!!g.settings?.reducedMotion;
+  return{high:sky.high,low:sky.low,glow:sky.glow,rain:still||frozen?0:a.rain,frozen,still,time:still?0:Math.max(0,Number(g.elapsed)||0),wind:clamp(Math.abs(a.wind)/R.windFull,0,1)};
+ }
+ const DEEP=[.035,.105,.115],CLEAR=[.20,.42,.47],ICE=[.74,.83,.87];
+ // Teinte moyenne d'une nappe : ce que la vue FPS donne à une boîte d'eau.
+ const tone=L=>L.frozen?ICE:blend(CLEAR,L.high,.45);
+ function basin(c,x,y,rx,ry,L,seed=0){
+  c.save();c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.clip();
+  const fill=c.createLinearGradient?.(0,y-ry,0,y+ry),top=L.frozen?blend(ICE,L.high,.25):blend(DEEP,L.low,.28),bottom=L.frozen?ICE:blend(CLEAR,L.high,.62);
+  if(fill){fill.addColorStop(0,css(top));fill.addColorStop(1,css(bottom));}
+  c.fillStyle=fill||css(bottom);c.fillRect(x-rx,y-ry,rx*2,ry*2);
+  if(L.frozen){
+   // Glace : fêlures et givre du bord, immobiles.
+   c.strokeStyle='rgba(248,252,253,.85)';c.lineWidth=.8;c.beginPath();for(let i=0;i<3;i++){const p=A.hash(i,seed,41)*TAU,q=p+2+A.hash(i,seed,43)*2;c.moveTo(x+Math.cos(p)*rx,y+Math.sin(p)*ry);c.lineTo(x+(A.hash(i,seed,47)-.5)*rx*.6,y+(A.hash(i,seed,53)-.5)*ry*.6);c.lineTo(x+Math.cos(q)*rx,y+Math.sin(q)*ry);}c.stroke();
+   c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2.4;c.beginPath();c.ellipse(x,y,rx-.6,ry-.6,0,0,TAU);c.stroke();
+  }else{
+   // Reflet du ciel, puis rides lentes et impacts de pluie.
+   c.fillStyle=css(blend(L.high,[1,1,1],.35),.28+.34*L.glow);c.beginPath();c.ellipse(x-rx*.22,y+ry*.3,rx*.42,ry*.2,-.12,0,TAU);c.fill();
+   if(!L.still){
+    c.lineWidth=.8;for(let i=0;i<2;i++){const t=mod(L.time*(.16+.2*L.wind)+i*.5+A.hash(seed,i,59),1);c.strokeStyle=css(blend(L.high,[1,1,1],.5),.34*(1-t));c.beginPath();c.ellipse(x+rx*.12,y,rx*(.2+.8*t),ry*(.2+.8*t),0,0,TAU);c.stroke();}
+    if(L.rain>.02)for(let i=0;i<5;i++){const t=L.time*1.5+A.hash(seed,i,61),n=Math.floor(t),age=t-n;if(A.hash(n,i,67)>.25+L.rain)continue;const a=A.hash(n,i,71)*TAU,d=Math.sqrt(A.hash(n,i,73))*.7;c.strokeStyle='rgba(226,238,240,'+(.75*(1-age)).toFixed(2)+')';c.beginPath();c.ellipse(x+Math.cos(a)*d*rx,y+Math.sin(a)*d*ry,1+rx*.28*age,.5+ry*.28*age,0,0,TAU);c.stroke();}
+   }
+  }
+  c.restore();
+ }
+ // Tube de niveau : verre sombre, eau, ligne de surface claire ; bouchon de glace par gel.
+ function gauge(c,x,y,w,h,level,L){
+  const n=clamp(Number(level)||0,0,1),top=y+h*(1-n);
+  c.fillStyle='#16211f';c.fillRect(x-1.5,y-1.5,w+3,h+3);c.fillStyle='#33423f';c.fillRect(x,y,w,h);
+  if(n>0){c.fillStyle=css(L.frozen?blend(CLEAR,ICE,.45):blend(CLEAR,[.25,.62,.78],.55));c.fillRect(x,top,w,y+h-top);c.fillStyle=L.frozen?'#f4f9fa':css(blend([.72,.9,.95],L.high,.2));c.fillRect(x,top,w,Math.min(L.frozen?4:2,y+h-top));}
+  c.fillStyle='rgba(255,255,255,.22)';c.fillRect(x+w*.14,y,Math.max(1,w*.16),h);
+ }
+ return Object.freeze({install,look,tone,basin,gauge,waves,vectorField,gridPrepare,gridField,gridFlow,cantonField,cityTexture,encode,stepFor,motion,feed,palette,frozenNow,CORE,FLOW,rules:R});
 });

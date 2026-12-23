@@ -23,6 +23,8 @@
      lieu se réinfeste — un lieu remarquable par son propre repeuplement (remarkable217, qui ne repeuple pas un lieu
      tenu), un lieu ordinaire par de nouveaux occupants du registre régional, à la suite des siens (frontier, frontier-state).
      Annoncé, et relayé par la radio de cité (city-radio217) quand le Commandant est à portée.
+   - Ruine (K30) : une Traîne-épave de région ruine un avant-poste non ravitaillé (src/region-abominations219.js décide et annonce).
+     Il ne garde plus rien, n'envoie ni ne relaie rien et retombe au rang Relais ; sa garnison vit. Il se relève au dépôt.
    - État v3. Un état v2 est converti (rang Relais, aucun chantier, aucune chute) ; un état v1 passe par la conversion v2 :
      l'avant-poste garde son lieu et repart sur le butin réel restant.
    - Radio : hors de portée de D-17 et de tout avant-poste, la radio de cité se tait (crochet lu par city-radio217).
@@ -35,7 +37,7 @@
  const R=C.Outposts217Rules,CONVOY=R.convoy,UPKEEP=R.upkeep,RANKS=R.ranks,TOP=RANKS.length-1,FALL=R.fall;
  const ID=/^P\d{4}$/,GROUP=/^W\d{4}$/,KEYS=['version','active','posts','fallen','reinfested'],KEYS_V2=['version','active','posts'];
  const POST_V2=['id','garrison','founded','convoy','hauled','note','sent'],POST=[...POST_V2,'rank','work'],WORK=['rank','left'],FALLEN=['id','wave','by','rank'];
- const NOTES=['held','delivered','nofuel','full','empty','unfed','cut'],MAX_WAVE=1e6,MAX_POSTS=R.limits.posts,MAX_HAULED=R.limits.hauled,OFFERS=6;
+ const NOTES=['held','delivered','nofuel','full','empty','unfed','cut','ruined'],MAX_WAVE=1e6,MAX_POSTS=R.limits.posts,MAX_HAULED=R.limits.hauled,OFFERS=6;
  // Réglages techniques, sans effet sur l'équilibrage : cadence du relevé des hordes, borne des lieux réinfestés.
  const CHECK_SECONDS=.25,MAX_SITES=4096;
  // Bornes de l'état v1, gardées pour valider puis convertir une sauvegarde de la première tranche.
@@ -135,7 +137,7 @@
    b.routes.set(id,r);return r;
   }
   const post=id=>state.posts.find(p=>p.id===id)||null;
-  const fed=p=>p.note!=='unfed';
+  const fed=p=>p.note!=='unfed'&&p.note!=='ruined';
   const defence=p=>holds(p.garrison,p.rank,fed(p));
   // Butin réel du lieu, lu chez son propriétaire : `free` est prenable, `locked` attend une clé, un scellé ou un arrêt de groupe.
   const NO_STOCK=()=>({free:C.makeBag(),locked:C.makeBag()});
@@ -223,6 +225,7 @@
    const p=post(id);if(!p)return{ok:false,reason:'Aucun avant-poste sur ce lieu.'};
    if(p.rank>=TOP)return{ok:false,reason:'Rang le plus haut atteint : '+RANKS[TOP].name+'.'};
    if(p.work)return{ok:false,reason:'Chantier en cours : rang '+RANKS[p.work.rank].name+' dans '+seconds(p.work.left)+'.'};
+   if(p.note==='ruined')return{ok:false,reason:'Avant-poste ruiné : relevez-le d’abord au dépôt.'};
    if(!fed(p))return{ok:false,reason:'Garnison non ravitaillée : rien ne monte par une route qui n’est plus gardée.'};
    const s=site(id);if(!onSite(id))return{ok:false,reason:'Le chantier se décide sur place, en sortie, à '+metres(reachOf(s))+' au plus de '+title(s)+'.'};
    const next=RANKS[p.rank+1];
@@ -245,6 +248,25 @@
     g.notify?.(title(site(p.id))+' passe au rang '+RANKS[p.rank].name+' : '+effects(p.rank)+'.','good');
    }
    return changed;
+  }
+  // --- Ruine par une abomination de région, et relèvement. ---
+  const exposed=()=>active()?state.posts.filter(p=>p.note==='unfed'&&site(p.id)).map(p=>{const s=site(p.id);return{id:p.id,name:title(s),x:s.x,y:s.y};}):[];
+  function ruin(id){
+   const p=active()?post(id):null;if(!p||p.note!=='unfed')return false;
+   Object.assign(p,{note:'ruined',rank:0,work:null,sent:0});
+   g.notify?.('Avant-poste ruiné : '+title(site(id))+'. Une Traîne-épave a tout renversé ; la garnison est vivante. Plus de radio ni de convoi tant que vous ne le relevez pas au dépôt ('+bagText(R.rebuild)+').','danger');
+   g.save?.(false);return true;
+  }
+  function rebuildQuote(id){
+   const p=active()?post(id):null;if(p?.note!=='ruined')return{ok:false,reason:'Cet avant-poste n’est pas ruiné.'};
+   if(!atDepot())return{ok:false,reason:DEPOT};
+   return C.canAfford(g.resources,R.rebuild)?{ok:true}:{ok:false,reason:'Stock insuffisant : '+bagText(R.rebuild)+' requis.'};
+  }
+  function rebuild(id){
+   const q=rebuildQuote(id);if(!q.ok)return q;
+   C.spend(g.resources,R.rebuild);Object.assign(post(id),{note:'held',convoy:wave()});
+   g.notify?.('Avant-poste relevé : '+title(site(id))+', au rang '+RANKS[0].name+'. Sa route est de nouveau gardée.','good');
+   g.audio?.ui?.();g.save?.(false);return{ok:true};
   }
   // --- Chute : une migration à portée, hors de vue du Commandant, contre ce que tient la garnison. ---
   function groups(){
@@ -297,7 +319,7 @@
   function tickPost(p,w){
    if(w<p.convoy+CONVOY.everyWaves)return false;
    const name=title(site(p.id)),was=p.note;
-   p.convoy=w;p.sent=0;
+   p.convoy=w;p.sent=0;if(was==='ruined')return false;
    // Entretien de la garnison : payé d'abord. Impayé, la route n'est plus gardée et aucun convoi ne part.
    if(!C.canAfford(g.resources,UPKEEP)){p.note='unfed';if(was!=='unfed')g.notify?.('Avant-poste de '+name+' non ravitaillé : il faut '+bagText(UPKEEP)+' au dépôt à chaque vague. Sa route n’est plus gardée et son convoi ne part pas.','danger');return true;}
    C.spend(g.resources,UPKEEP);
@@ -355,7 +377,7 @@
    const f=g.frontier.position();if(!f?.active)return true;
    const w=world(),near=(q,range)=>Math.hypot(q.x-f.x,q.y-f.y)<=range;
    if(!w.home||near(w.home,homeRadio()))return true;
-   return state.posts.some(p=>{const s=site(p.id);return s&&near(s,RANKS[p.rank].radio);});
+   return state.posts.some(p=>{const s=p.note!=='ruined'&&site(p.id);return s&&near(s,RANKS[p.rank].radio);});
   }
   // Faits lus par la radio de cité pendant une sortie : chutes et passages tenus de la vague en cours.
   function radioFacts(){
@@ -367,10 +389,10 @@
   }
   const NOTE_TEXT={held:()=>'premier convoi à la prochaine accalmie',delivered:p=>'dernier convoi : '+amount(p.sent)+' unités'+(g.greatWorks219?.convoyLot?.()>1&&p.sent>=RANKS[p.rank].lot?' ou plus (gare de convois)':'')+(g.roads219?.active?.()?' parties':' livrées')+' (vague '+p.convoy+')',
    nofuel:p=>'convoi resté sur place faute de carburant (vague '+p.convoy+')',full:p=>'convoi resté sur place, dépôt plein (vague '+p.convoy+')',empty:()=>'plus rien à prendre, plus de convoi',
-   cut:p=>'convoi resté sur place, route coupée (vague '+p.convoy+')',unfed:p=>'garnison non ravitaillée (vague '+p.convoy+'), pas de convoi'};
+   cut:p=>'convoi resté sur place, route coupée (vague '+p.convoy+')',unfed:p=>'garnison non ravitaillée (vague '+p.convoy+'), pas de convoi',ruined:()=>'ruiné : à relever au dépôt, ni radio ni convoi'};
   function line(p){
    const r=routeOf(p.id),stock=stockOf(p.id),left=stock.free,locked=C.bagTotal(stock.locked)>1e-9?' (sous clé : '+bagText(stock.locked)+')':'';
-   return RANKS[p.rank].name+' · '+p.garrison+' fusiliers en garnison · route '+(r?(p.note==='unfed'?'non gardée':'gardée')+' côté '+SIDE[r.side]+', '+metres(r.metres):'coupée')+' · reste sur place : '+(C.bagTotal(left)>1e-9?bagText(left):'rien')+locked+' · '+NOTE_TEXT[p.note](p)+'.'
+   return RANKS[p.rank].name+' · '+p.garrison+' fusiliers en garnison · route '+(r?(fed(p)?'gardée':'non gardée')+' côté '+SIDE[r.side]+', '+metres(r.metres):'coupée')+' · reste sur place : '+(C.bagTotal(left)>1e-9?bagText(left):'rien')+locked+' · '+NOTE_TEXT[p.note](p)+'.'
     +' Tient contre une migration de '+defence(p)+' infectés'+(fed(p)?'':' (moitié, faute de ravitaillement)')+'.'+(p.work?' Chantier : rang '+RANKS[p.work.rank].name+' dans '+seconds(p.work.left)+(fed(p)?'':', suspendu')+'.':'');
   }
   function candidates(){
@@ -397,7 +419,8 @@
   function actions(){
    if(!active())return[];
    const out=[];
-   for(const p of state.posts){const q=abandonQuote(p.id);out.push({id:'abandon-'+p.id,label:'Abandonner l’avant-poste : '+title(site(p.id)),description:p.garrison+' fusiliers rentrent à D-17. La route n’est plus gardée, les convois cessent, le coût d’établissement est perdu.',disabled:!q.ok,reason:q.reason||'Les hommes sont rendus à la cité.',run:()=>abandon(p.id)});
+   for(const p of state.posts){if(p.note==='ruined'){const q=rebuildQuote(p.id);out.push({id:'rebuild-'+p.id,label:'Relever l’avant-poste : '+title(site(p.id)),description:bagText(R.rebuild)+' pris au dépôt. Il repart au rang '+RANKS[0].name+' : route gardée, radio et convoi reprennent.',disabled:!q.ok,reason:q.reason||'L’avant-poste est relevé.',run:()=>rebuild(p.id)});}
+    const q=abandonQuote(p.id);out.push({id:'abandon-'+p.id,label:'Abandonner l’avant-poste : '+title(site(p.id)),description:p.garrison+' fusiliers rentrent à D-17. La route n’est plus gardée, les convois cessent, le coût d’établissement est perdu.',disabled:!q.ok,reason:q.reason||'Les hommes sont rendus à la cité.',run:()=>abandon(p.id)});
     if(p.rank<TOP){const r=rankQuote(p.id),next=RANKS[p.rank+1];out.push({id:'rank-'+p.id,label:'Monter au rang '+next.name+' : '+title(site(p.id)),description:'Sur place : '+bagText(next.cost)+' du dépôt, '+seconds(next.seconds)+' de chantier. Ensuite : '+effects(p.rank+1)+'.',disabled:!r.ok,reason:r.reason||'La garnison bâtit tant qu’elle est ravitaillée.',run:()=>rankUp(p.id)});}}
    if(open(age())&&state.posts.length<MAX_POSTS)for(const p of candidates()){const q=foundQuote(p.id);
     out.push({id:'found-'+p.id,label:'Établir un avant-poste : '+title(p),description:'Coût : '+R.garrison+' fusiliers et '+bagText(R.cost)+', puis '+bagText(UPKEEP)+' par vague. Butin du lieu : '+stockText(stockOf(p.id))+'.'+(q.route?' Route de '+metres(q.route.metres)+', côté '+SIDE[q.route.side]+' de D-17.':''),disabled:!q.ok,reason:q.reason||'La route devient gardée ; un convoi rentre à chaque accalmie.',run:()=>found(p.id)});}
@@ -445,7 +468,7 @@
    }
   }
   const api=Object.freeze({active:()=>state.active,open:()=>open(age()),posts:()=>state.posts.map(p=>({...p,hauled:{...p.hauled},work:p.work?{...p.work}:null,name:title(site(p.id)),left:leftOf(p),holds:defence(p)})),candidates:()=>active()?candidates().map(p=>p.id):[],
-   stock:id=>active()&&site(id)?stockOf(id):null,foundQuote,found,abandonQuote,abandon,rankQuote,rankUp,tick,watch,signal,loud:()=>[...loud],guards,guardsGate,roads,roadTo,radioInRange,radioFacts,
+   stock:id=>active()&&site(id)?stockOf(id):null,foundQuote,found,abandonQuote,abandon,exposed,ruin,rebuildQuote,rebuild,rankQuote,rankUp,tick,watch,signal,loud:()=>[...loud],guards,guardsGate,roads,roadTo,radioInRange,radioFacts,
    siteExtra:(w,p)=>p&&typeof p.id==='string'?extraOf(p.id):0,fallen:()=>state.fallen.map(f=>({...f})),overview,actions,drawAtlas,drawRegion,snapshot:()=>validate(state)});g.outposts217=api;
   g.expansions.register({id:'outposts217',title:'Avant-postes',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
