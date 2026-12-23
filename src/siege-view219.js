@@ -27,19 +27,34 @@
  // ---- Relevé des amas et des brèches, refait au plus toutes les `refresh` secondes de jeu.
  const surveys=new WeakMap();
  const heightOf=b=>attempt(()=>C.CityGeometry202.structureHeight(b.def,b.geometryVersion202??0),VR.structureHeight);
- // Une masse agrégée (src/horde-mass219.js) compte pour la part de sa bande qui touche l'ouverture.
- function crowd(g,x,y,w,h){
-  const R=K.breach.reach;let n=0;
-  for(const e of g.zombies||[])if(!e.dead&&!(e.health<=0)&&e.x>x-R&&e.x<x+w+R&&e.y>y-R&&e.y<y+h+R)n++;
-  for(const m of attempt(()=>g.hordeMass219?.masses?.(),[])){const ox=Math.min(m.left+m.w,x+w+R)-Math.max(m.left,x-R),oy=Math.min(m.top+m.h,y+h+R)-Math.max(m.top,y-R);if(ox>0&&oy>0&&m.w>0&&m.h>0)n+=Math.round(m.count*Math.min(1,ox*oy/(m.w*m.h)));}
+ // Entrant réel : un infecté que l'on a vu avancer vers l'intérieur, dans l'axe de l'ouverture, entre deux relevés. Sa seule
+ // présence ne prouve rien : une reprise de sauvegarde rend les brèches encore ouvertes et les infectés arrêtés autour.
+ // Le souvenir (position, heure de jeu) suit l'entité vivante : après un chargement, il est vide et tout se revoit à zéro.
+ const marks=new WeakMap();
+ function advance(e,now){
+  const m=marks.get(e),dt=m?now-m.at:0;if(m&&dt===0)return m;
+  const q={x:e.x,y:e.y,at:now,vx:0,vy:0,until:-1,side:null};if(m&&dt>0&&dt<=K.breach.forget){q.vx=(e.x-m.x)/dt;q.vy=(e.y-m.y)/dt;if(m.until>now){q.until=m.until;q.side=m.side;}}
+  marks.set(e,q);return q;
+ }
+ // Couloir d'entrée : à portée de l'ouverture, et d'autant plus près de son axe qu'on en est proche.
+ function lane(o,e){
+  const R=K.breach.reach;if(!(e.x>o.x-R&&e.x<o.x+o.w+R&&e.y>o.y-R&&e.y<o.y+o.h+R))return false;
+  const across=o.side==='west'||o.side==='east',dx=Math.max(o.x-e.x,0,e.x-o.x-o.w),dy=Math.max(o.y-e.y,0,e.y-o.y-o.h);return(across?dy<=dx+K.breach.lane:dx<=dy+K.breach.lane);
+ }
+ // Une masse agrégée (src/horde-mass219.js) compte pour la part de sa bande qui touche l'ouverture, si l'on y entre vraiment.
+ function crowd(g,o,now){
+  const R=K.breach.reach,[nx,ny]=OUT[o.side]||[0,-1];let n=0;
+  for(const e of g.zombies||[])if(!e.dead&&!(e.health<=0)&&lane(o,e)){const m=advance(e,now);if(-(m.vx*nx+m.vy*ny)>=K.breach.pace){m.until=now+K.breach.hold;m.side=o.side;}if(m.until>now&&m.side===o.side)n++;}
+  if(n)for(const m of attempt(()=>g.hordeMass219?.masses?.(),[])){const ox=Math.min(m.left+m.w,o.x+o.w+R)-Math.max(m.left,o.x-R),oy=Math.min(m.top+m.h,o.y+o.h+R)-Math.max(m.top,o.y-R);if(ox>0&&oy>0&&m.w>0&&m.h>0)n+=Math.round(m.count*Math.min(1,ox*oy/(m.w*m.h)));}
   return n;
  }
  // Ouvrages voisins tombés un à un : une seule ouverture à l'œil, donc un seul flux.
  function openings(list){
   const out=[];
-  for(const {id,side,cells:c} of [...list].sort((a,b)=>a.cells.x-b.cells.x||a.cells.y-b.cells.y)){
-   const q={id,side,x:c.x*TILE,y:c.y*TILE,w:c.width*TILE,h:c.height*TILE},near=out.find(o=>o.side===side&&(o.y===q.y&&o.h===q.h&&o.x+o.w===q.x||o.x===q.x&&o.w===q.w&&o.y+o.h===q.y));
-   if(!near)out.push(q);else if(near.y===q.y&&near.h===q.h)near.w+=q.w;else near.h+=q.h;
+  for(const {id,side,cells:c,count} of [...list].sort((a,b)=>a.cells.x-b.cells.x||a.cells.y-b.cells.y)){
+   const q={id,side,x:c.x*TILE,y:c.y*TILE,w:c.width*TILE,h:c.height*TILE,count},near=out.find(o=>o.side===side&&(o.y===q.y&&o.h===q.h&&o.x+o.w===q.x||o.x===q.x&&o.w===q.w&&o.y+o.h===q.y));
+   if(!near){out.push(q);continue;}if(count!==undefined)near.count=Math.max(near.count||0,count);
+   if(near.y===q.y&&near.h===q.h)near.w+=q.w;else near.h+=q.h;
   }
   return out;
  }
@@ -52,7 +67,7 @@
    const x0=heap.left+Math.min(0,nx*reach),x1=heap.right+Math.max(0,nx*reach),y0=heap.top+Math.min(0,ny*reach),y1=heap.bottom+Math.max(0,ny*reach);
    for(let y=Math.floor(y0/TILE);y*TILE<y1;y++)for(let x=Math.floor(x0/TILE);x*TILE<x1;x++){const k=x+':'+y,q=cells.get(k);if(q)q.push(item);else cells.set(k,[item]);}
   }
-  const breaches=openings(attempt(()=>g.fallbackOrder.breachList(),[])).slice(0,K.breach.max).map(o=>{const count=crowd(g,o.x,o.y,o.w,o.h);return{...o,count,flow:Math.min(1,count/K.breach.full)};});
+  const breaches=openings(attempt(()=>g.fallbackOrder.breachList(),[])).slice(0,K.breach.max).map(o=>{const told=Number.isFinite(o.count),count=told?o.count:crowd(g,o,now);return{...o,told,count,flow:Math.min(1,count/K.breach.full)};});
   const next={world:g.world,at:now,core,cells,heaps,breaches};surveys.set(g,next);return next;
  }
 
@@ -100,8 +115,9 @@
  }
  // Infecté pris dans le flux d'une brèche : penché dans son sens de marche, d'autant plus que la presse est forte.
  function press(g,e){
-  const S=survey(g),R=K.breach.reach;
-  for(const o of S.breaches)if(o.count>2&&e.x>o.x-R&&e.x<o.x+o.w+R&&e.y>o.y-R&&e.y<o.y+o.h+R)
+  const S=survey(g),m=marks.get(e);
+  // Chez l'invité (`told`), le compte vient de l'hôte et seul le couloir désigne ceux qui entrent.
+  for(const o of S.breaches)if(o.count>2&&lane(o,e)&&(o.told||m&&m.until>S.at&&m.side===o.side))
    return{phase:'flux',z:0,lean:K.breach.lean*(.35+.65*o.flow)*(still(g)?1:.8+.2*Math.sin(time(g)*6+e.id)),dx:Math.cos(e.facing||0),dy:Math.sin(e.facing||0),wall:null,squash:0};
   return null;
  }
@@ -268,7 +284,7 @@
    }catch(error){/* affichage facultatif */}
    return list;
   };
-  g.siegeView219=Object.freeze({pose:e=>pose(g,e),breaches:()=>survey(g).breaches.map(o=>({...o})),boxes:cam=>fpsBoxes(g,g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,cam)});
+  g.siegeView219=Object.freeze({pose:e=>pose(g,e),breaches:()=>survey(g).breaches.map(({told,...o})=>o),boxes:cam=>fpsBoxes(g,g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,cam)});
   return true;
  }
  return Object.freeze({install,pose,look,depth,drawActor,drawBreachGround,airEntries,fpsBoxes,tilt,survey,hearth,hash});

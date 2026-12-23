@@ -3908,14 +3908,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Coopération, suite (réserves de C6.2 à C8) : révision de l'image exigée à l'entrée (un invité d'une autre révision est refusé,
   // jamais servi d'un état qu'il lirait mal) ; plafonds des éléments ajoutés à l'image (géants, gisements, cadavres, camions,
   // piles et talus, pièces de quartier) ; décor lent envoyé une image sur `staticEvery` ; écart entre deux signaux du chef de sortie.
-  C.CoopSuite219Rules=Object.freeze({version:1,revision:220,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
+  C.CoopSuite219Rules=Object.freeze({version:1,revision:221,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
    frame:Object.freeze({maxNodes:160,maxCorpses:120,maxGiants:6,maxTrucks:8,maxPiles:64,maxBanks:120,maxPieces:120})});
-  // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte au sol
+  // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte
   // dans la cité laisse un corps. Chance et délai sont ceux de la réanimation ordinaire (SuccessionRules), lus ici et
   // jamais recopiés. Un corps relevé est un marcheur de `risenHealth` points de vie au plus : la pression vient du
   // nombre de morts, pas de sa robustesse. `carrySeconds` et `reach` (pixels) : le Commandant emporte un corps frais.
+  // `footSearch` (cases) : recherche d'un point libre au pied de l'accès, pour le corps d'une unité tuée en hauteur.
   C.UnitRemains218Rules=Object.freeze({chance:root.DeadwallCore.SuccessionRules.reanimationChance,minSeconds:root.DeadwallCore.SuccessionRules.reanimationMin,maxSeconds:root.DeadwallCore.SuccessionRules.reanimationMax,
-   risenHealth:root.DeadwallCore.SuccessionRules.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45});
+   risenHealth:root.DeadwallCore.SuccessionRules.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45,footSearch:6});
   // Habitants visibles et figures nommées (docs/GAME_BIBLE.md §7.4, src/citizens218.js), nouvelles campagnes seulement.
   // `figures` : habitants nommés à la fois, pris parmi les unités réelles de la cité ; `registerMax` : pertes gardées au
   // registre (le total reste compté au-delà). `drawn` : silhouettes de rue, simple dessin de la population réelle —
@@ -4498,14 +4499,18 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
  const freeze=value=>{for(const child of Object.values(value))if(child&&typeof child==='object')freeze(child);return Object.freeze(value);};
  root.DeadwallCore.SiegeView219Rules=freeze({
   version:1,refresh:.25,
+  // Étapes d’un grimpeur de citadelle (src/vertical-siege176.js), dans l’ordre des codes de l’image de l’invité.
+  stages:['climb','roof','stairs','fall'],
   // Franchissement. `apron` : pente de l'amas, en multiple de l'emprise peinte ; `drop` : chute depuis le haut du mur
   // (secondes de jeu) ; `rise` : temps pour se redresser ; `lean` : inclinaisons du corps (radians).
   climb:{apron:1.6,minRatio:.25,drop:.62,rise:.4,forget:1,lean:{ramp:.3,crest:.85,fall:1.35}},
-  // Brèche ouverte. `reach` : distance (px) où un infecté compte comme entrant ; `full` : nombre qui donne le flux plein.
-  breach:{reach:104,full:26,dust:14,dustLow:6,grit:18,gritLow:7,rubble:7,lean:.3,max:12},
+  // Brèche ouverte. `reach` : portée (px) du couloir d'entrée, `lane` : sa marge (px) au droit de l'ouverture ; `pace` : vitesse
+  // vers l'intérieur (px/s) qui fait un entrant réel, retenue `hold` secondes de jeu ; `forget` : écart au-delà duquel une
+  // ancienne position ne prouve plus rien ; `full` : nombre d'entrants qui donne le flux plein.
+  breach:{reach:104,lane:20,pace:8,hold:1.2,forget:3,full:26,dust:14,dustLow:6,grit:18,gritLow:7,rubble:7,lean:.3,max:12},
   // Vue de citadelle, distances en mètres. `boxes` : plafond par image, partagé du plus proche au plus lointain.
   fps:{boxes:1300,boxesLow:420,share:.45,range:90,near:28,mid:52,walls:18,wallsLow:6,heaps:40,heapsLow:14,bodies:11,crest:3,flames:9,remains:24,remainsLow:8,glow:.3},
-  // Image de l'invité : amas en feu, part vivante des amas, brèches ouvertes ; en région, combattants, tirs et corps.
-  frame:{maxFires:12,maxRamps:48,maxBreaches:12,maxFighters:48,maxLines:12,maxFallen:24}
+  // Image de l'invité : amas en feu, part vivante des amas, brèches ouvertes et leur flux, grimpeurs de citadelle ; en région, combattants, tirs et corps.
+  frame:{maxFires:12,maxRamps:48,maxBreaches:12,maxClimbers:24,maxFighters:48,maxLines:12,maxFallen:24}
  });
 })(globalThis);

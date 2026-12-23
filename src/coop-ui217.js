@@ -34,13 +34,16 @@
  }
  // Suite 219 : lignes de nombres d'une image, plafonnées comme chez l'hôte ; une ligne mal formée est ignorée.
  const SQ=C?.CoopSuite219Rules?.frame||{},SF=C?.SiegeView219Rules?.frame||{},SIDES=Object.freeze(['north','east','south','west']),KIND=C?.VerticalCitadel175?.siege?.kinds||{};
+ const STAGES=C?.SiegeView219Rules?.stages||[],MAX_CLIMB=C?.VerticalCitadel175?.maxHeight||60;
  const rows=(list,max,size)=>(Array.isArray(list)?list:[]).filter(r=>Array.isArray(r)&&r.length===size&&r.every(Number.isFinite)).slice(0,max);
  const word=(list,i)=>String((Array.isArray(list)?list[i]:'')??'').slice(0,32);
  function extras(view,before){
   const giants=rows(view.giants,SQ.maxGiants,7).map(e=>({id:e[0],kind:word(view.gk,e[1]),x:e[2],y:e[3],hp:clamp(e[4],0,100),yaw:e[5]/100,windup:e[6]?1:0})).filter(e=>Object.hasOwn(KIND,e.kind));
   const piles=rows(view.piles,SQ.maxPiles,3).filter(p=>p[1]>=0&&p[1]<=3).map(p=>({site:p[0],side:p[1],height:clamp(p[2],0,30)})),banks=new Map(rows(view.banks,SQ.maxBanks,2));
   const fires=rows(view.fires,SF.maxFires,2).map(f=>({id:f[0],load:clamp(f[1],0,400)})),ramps=new Map(rows(view.ramps,SF.maxRamps,2).map(r=>[r[0],clamp(r[1],0,400)]));
-  const breaches=rows(view.breaches,SF.maxBreaches,6).filter(o=>SIDES[o[1]]&&o[4]>=1&&o[5]>=1).map(o=>({id:o[0],side:SIDES[o[1]],cells:{x:o[2],y:o[3],width:Math.min(64,o[4]),height:Math.min(64,o[5])}}));
+  const flows=new Map(rows(view.flows,SF.maxBreaches,2).map(o=>[o[0],clamp(Math.round(o[1]),0,1e4)]));
+  const climbers=new Map(rows(view.climbers,SF.maxClimbers,4).filter(p=>p[1]>0&&STAGES[p[2]]).map(p=>[p[0],{z:Math.min(p[1]/10,MAX_CLIMB),stage:STAGES[p[2]],site:p[3]}]));
+  const breaches=rows(view.breaches,SF.maxBreaches,6).filter(o=>SIDES[o[1]]&&o[4]>=1&&o[5]>=1).map(o=>({id:o[0],side:SIDES[o[1]],cells:{x:o[2],y:o[3],width:Math.min(64,o[4]),height:Math.min(64,o[5])},count:flows.get(o[0])||0}));
   const cars=(Array.isArray(view.cars)?view.cars:[]).slice(0,1).filter(v=>Array.isArray(v)&&v.length===10&&v.every((n,i)=>i===3?typeof n==='string':Number.isFinite(n))).map(v=>({x:v[0],y:v[1],a:v[2],type:v[3].slice(0,24),w:clamp(v[4],.1,30),h:clamp(v[5],.1,30),scale:clamp(v[6],.1,64),driving:Boolean(v[7]),hp:v[8],max:Math.max(1,v[9])}));
   const trucks=rows(view.trucks,SQ.maxTrucks,5).map(t=>({x:t[0],y:t[1],angle:t[2],phase:t[3]?'outbound':'returning',health:Math.max(0,t[4])}));
   const core=Array.isArray(view.c)&&view.c.length===2&&view.c.every(Number.isFinite)?{x:view.c[0],y:view.c[1]}:null,relief=typeof view.relief==='string'&&/^[0-9a-f]{8}$/.test(view.relief)?view.relief:null;
@@ -50,7 +53,7 @@
    corpses:rows(view.corpses,SQ.maxCorpses,6).map(q=>({x:q[0],y:q[1],kind:word(view.ck,q[2]),rotation:q[3],scale:clamp(q[4],.2,4),age:Math.max(0,q[5])})),
    quarters:(Array.isArray(view.quarters)?view.quarters:[]).slice(0,8).filter(q=>Array.isArray(q)&&q.length===4&&Number.isFinite(q[0])&&Number.isFinite(q[1])).map(q=>({x:q[0],y:q[1],name:String(q[2]).slice(0,32),alleys:[],parcels:[],pieces:rows(q[3],SQ.maxPieces,6).map(p=>({kind:word(view.pk,p[0]),x:p[1],y:p[2],w:clamp(p[3],.5,60),h:clamp(p[4],.5,60),height:clamp(p[5],.5,60)}))})),
   }:{nodes:before?.nodes||[],corpses:before?.corpses||[],quarters:before?.quarters||[]};
-  return{giants,piles,banks,fires,ramps,breaches,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+  return{giants,piles,banks,fires,ramps,breaches,climbers,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
  }
  // Lecture d'une image compacte (src/coop-host217.js) en objets d'affichage. Ne modifie pas l'image. `before` : la précédente.
  function decode(view,before=null){

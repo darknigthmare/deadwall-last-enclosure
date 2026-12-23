@@ -142,7 +142,8 @@
   const Q=SU.frame,pct=(v,max)=>max>0?round(clamp(v/max,0,1)*100):100;
   const nearest=(list,av,max)=>{const out=[];for(const q of list||[]){const d=Math.hypot(q.x-av.x,q.y-av.y);if(d<=F.radius)out.push([d,q]);}return out.sort((a,b)=>a[0]-b[0]).slice(0,max).map(o=>o[1]);};
   const attempt=(fn,fallback)=>{try{return fn()??fallback;}catch(error){return fallback;}};
-  function extras(av,shownB,code){
+  const STAGES=C.SiegeView219Rules.stages;
+  function extras(av,shownB,code,shownZ=[]){
    const V=g.vertical175,gk=[],giants=attempt(()=>nearest((V?.presentation?.().giants||[]).filter(e=>e.health>0),av,Q.maxGiants).map(e=>[e.id,code(gk,e.kind),round(e.x),round(e.y),pct(e.health,C.VerticalCitadel175.siege.kinds[e.kind]?.health),round((e.yaw||0)*100),e.windup>0?1:0]),[]);
    const piles=attempt(()=>(V?.pressure?.()||[]).filter(p=>shownB.has(p.site)&&p.height>=.3).slice(0,Q.maxPiles).map(p=>[p.site,p.side,+p.height.toFixed(2)]),[]);
    // Talus : le seuil de franchissement relevé du mur, pour que l'amas de l'invité change d'état au même moment.
@@ -152,13 +153,17 @@
    const fires=attempt(()=>nearest(g.corpseChain217?.fires?.(),av,SF.maxFires).filter(f=>shownB.has(f.id)).map(f=>[f.id,round(f.load)]),[]);
    const ramps=attempt(()=>wallsBy(b=>{const n=b?.def?.wall?Number(g.hordeMass219?.ramp?.(b))||0:0;return n>0?[b.id,Math.round(n*10)/10]:null;}).slice(0,SF.maxRamps),[]);
    const breaches=attempt(()=>nearest((g.fallbackOrder?.breachList?.()||[]).map(o=>({o,x:(o.cells.x+o.cells.width/2)*TILE,y:(o.cells.y+o.cells.height/2)*TILE})),av,SF.maxBreaches).map(({o})=>[o.id,['north','east','south','west'].indexOf(o.side),o.cells.x,o.cells.y,o.cells.width,o.cells.height]),[]);
+   // Entrants réels de chaque ouverture, tels que l'hôte les compte (K29) : l'invité ne les redevine pas de la présence.
+   const flows=attempt(()=>{const ids=new Set(breaches.map(r=>r[0]));return g.siegeView219.breaches().filter(o=>o.count>0&&ids.has(o.id)).map(o=>[o.id,o.count]);},[]);
+   // Grimpeurs des murs de citadelle, parmi les infectés déjà dans l'image : hauteur (dm), étape et ouvrage porteur.
+   const climbers=[];attempt(()=>{for(const e of shownZ){if(climbers.length>=SF.maxClimbers)break;const p=V.enemyPose(e);if(p?.z>0)climbers.push([e.id,round(p.z*10),STAGES.indexOf(p.stage),p.site]);}});
    const cars=[];
    attempt(()=>{const v=g.expeditions?.car?.();if(!v||v.regionAway||Math.hypot(v.x-av.x,v.y-av.y)>F.radius)return;const p=root.DeadwallExpeditionArt?.localVehicle?.(g,v);if(p)cars.push([round(v.x),round(v.y),+p.angle.toFixed(2),p.type,p.profile.w,p.profile.h,+p.scale.toFixed(3),v.driving?1:0,round(v.health),p.profile.health]);});
    const trucks=attempt(()=>nearest(g.territories?.truckEntities?.(),av,Q.maxTrucks).map(t=>[round(t.x),round(t.y),+(t.angle||0).toFixed(2),t.phase==='outbound'?1:0,round(t.health)]),[]);
    // Plan des abords (routes, hameaux, stations) d'une carte plate : sa seule révision ; l'invité le refait depuis la graine.
    const X=g.exploration125,plan=!g.world.terrain217&&X?.generation===4&&X.plan?.seed===Number(g.world.seed)?X.plan.layoutRevision:0;
    const c=core(),relief=g.world.terrain217?.digest;
-   return{gk,giants,piles,banks,fires,ramps,breaches,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
+   return{gk,giants,piles,banks,fires,ramps,breaches,flows,climbers,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
   }
   // Décor lent (gisements, cadavres, pièces de quartier) : une image sur `staticEvery` ; l'invité garde le précédent.
   function decor(av,code){
@@ -201,7 +206,7 @@
     self:{x:+av.x.toFixed(1),y:+av.y.toFixed(1),a:+av.facing.toFixed(2),hp:round(av.health),max:av.maxHealth,dead:av.dead?1:0,respawn:+av.respawn.toFixed(1),mag:av.carry.ammo,reload:+av.reload.toFixed(1),district:av.district,speed:A.speed},
     pings:pings.filter(q=>g.elapsed-q.at<F.pingSeconds).map(q=>[q.seat,round(q.x),round(q.y),+(g.elapsed-q.at).toFixed(1)]),districts};
    if(V2)Object.assign(view,{seed:Number(g.world.seed)>>>0,e:+(Number(g.elapsed)||0).toFixed(2),w:+(Number(g.weather)||0).toFixed(2),ukinds,u,decks});
-   Object.assign(view,extras(av,new Set(b.map(x=>x[0])),code));if(full)Object.assign(view,decor(av,code));
+   Object.assign(view,extras(av,new Set(b.map(x=>x[0])),code,z.map(x=>realZ.get(x[0])).filter(Boolean)));if(full)Object.assign(view,decor(av,code));
    // Budget du relais (octets) : le décor ajouté cède le premier (cadavres, gisements, quartiers), puis on retire d'abord les bâtiments, puis les corps les plus lointains.
    let text=JSON.stringify(view);
    for(const key of full?['corpses','n','quarters']:[])while(view[key].length&&bytes(text)>R.relay.hostChars-400){view[key]=view[key].slice(0,Math.floor(view[key].length/2));text=JSON.stringify(view);}

@@ -1,5 +1,5 @@
 /* Dépouilles des unités (docs/GAME_BIBLE.md §2.4, §7.3, §8.7), pour les NOUVELLES campagnes seulement.
-   Toute unité qui meurt au sol dans la cité, quelle que soit la cause (combat, chute, soif, fièvre des charniers),
+   Toute unité qui meurt dans la cité, quelle que soit la cause (combat, chute, soif, fièvre des charniers),
    laisse une dépouille au point de chute : ce module écoute `g.damageUnit`, le chemin de mort ordinaire.
    Règle de réanimation ordinaire (`C.SuccessionRules`, lue par `C.UnitRemains218Rules`) : une part des corps se relève
    après un délai ; le corps relevé est un marcheur ordinaire, dans les murs s'il y est mort.
@@ -8,7 +8,10 @@
    - Le Commandant peut emporter un corps frais (ACTION / E maintenue à côté) : il rejoint la filière des corps.
    - Des porteurs affectés (fiche « Corps et salubrité ») les emportent à pied, hors des assauts.
    - Passé le délai le plus long, un corps ne se relèvera plus : la cité le ramasse et le remet à la filière.
-   Un départ (eau, moral) n'est pas une mort et ne laisse rien. Une unité tuée en hauteur ou hors de la cité non plus.
+   - Une unité tuée en hauteur (étage, escalier ou passerelle de citadelle) est descendue au pied de son support, à l'accès
+     par où elle montait (K29) : porteurs, Commandant et corps relevés vivent au sol, aucun ne va chercher un mort à l'étage.
+     Celle qui tombe et meurt de sa chute reste où elle s'est écrasée. Un mort laisse toujours un corps, jamais deux.
+   Un départ (eau, moral) n'est pas une mort et ne laisse rien. Une unité tuée hors de la cité non plus.
    Ce module ne crée aucune ressource. Le dessin ne fait que lire l'état. */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.UnitRemains218Rules;
@@ -65,8 +68,17 @@
   let state=initial(),progress=0,carrying=null,noticed=-Infinity;
   const active=()=>state.active,seed=()=>g.world?.seed??0;
   const title=kind=>(C.SURVIVORS[kind]?.name||'survivant').toLowerCase();
-  // Une unité postée en hauteur (citadelle verticale) ne laisse pas de corps au sol.
-  const aloft=u=>{try{const p=g.vertical175?.population;return Boolean(p?.isAssigned?.(u.id)&&p.pose?.(u)?.z>0);}catch(error){return false;}};
+  // Pied du support d'une unité postée en hauteur (citadelle verticale) : l'accès au sol, ou le point libre le plus proche
+  // s'il est encombré. `null` pour une unité au sol. Lu avant la mort, qui efface l'affectation.
+  function foot(u){
+   try{
+    const V=g.vertical175,p=V?.population;if(!p?.isAssigned?.(u.id))return null;
+    const at=p.pose(u),b=at?.z>0&&g.world.buildings.get(at.site);if(!b)return null;
+    const e=V.entrance(b),clear=(x,y)=>typeof g.friendlyPositionClear!=='function'||g.friendlyPositionClear({id:-1,radius:u.radius||10},x,y);
+    for(let ring=0;ring<=R.footSearch;ring++)for(let i=0;i<(ring?8:1);i++){const x=e.x+Math.cos(i*Math.PI/4)*ring*C.TILE,y=e.y+Math.sin(i*Math.PI/4)*ring*C.TILE;if(clear(x,y))return{x,y};}
+    return{x:e.x,y:e.y};
+   }catch(error){return null;}
+  }
   const size=()=>g.local?.size||C.LOCAL_MAP217?.size||MAX_XY;
   // Repère parlé d'un point de la cité, par rapport au dépôt.
   function place(p){
@@ -151,7 +163,7 @@
     {label:'Règle',value:'Sans objet : seule la dépouille du Commandant peut se relever.'},{label:'Dépouilles dans la cité',value:'Sans objet.'}]};
    const list=state.remains,oldest=list.reduce((m,r)=>Math.max(m,r.age),0);
    return{summary:list.length?plural(list.length,'dépouille attend','dépouilles attendent')+' dans la cité. Une partie des morts se relève : emportez-les ou gardez-les à vue.':'Aucune dépouille dans la cité. Toute unité qui meurt ici laisse un corps, et une partie des morts se relève.',rows:[
-    {label:'Règle',value:'Une unité qui meurt au sol dans la cité, quelle qu’en soit la cause, laisse une dépouille. '+percent+' des corps se relèvent, '+window+' après la mort, là où ils sont tombés.'},
+    {label:'Règle',value:'Une unité qui meurt dans la cité, quelle qu’en soit la cause, laisse une dépouille ; tuée à l’étage, elle est descendue au pied de l’accès. '+percent+' des corps se relèvent, '+window+' après la mort, là où ils reposent.'},
     {label:'Dépouilles dans la cité',value:list.length?list.map(r=>title(r.kind)+' '+place(r)+', depuis '+C.formatTime(r.age)+(r.settled?', veillé':'')).join(' · '):'Aucune.'},
     {label:'Échéance',value:list.length?'La plus ancienne a '+C.formatTime(oldest)+'. Passé '+R.maxSeconds+' s, un corps ne se relèvera plus : la cité le ramasse.':'Sans objet.'},
     {label:'Que faire',value:'Tenez-vous à côté et maintenez ACTION / E pendant '+R.carrySeconds+' s pour emporter le corps, affectez des porteurs, ou postez une arme à portée. Un corps relevé est un infecté ordinaire, déjà à l’intérieur.'},
@@ -161,9 +173,9 @@
   }
   const damage=g.damageUnit;
   if(typeof damage==='function')g.damageUnit=function(unit,...args){
-   const was=live(unit)&&!unit.guest217,high=was&&active()&&aloft(unit);
+   const was=live(unit)&&!unit.guest217,down=was&&active()?foot(unit):null;
    const result=damage.call(this,unit,...args);
-   if(was&&unit.dead&&!high)try{lay(unit);}catch(error){/* un corps non posé ne bloque jamais le chemin de mort */}
+   if(was&&unit.dead)try{lay(down?{kind:unit.kind,regionAbsent:unit.regionAbsent,...down}:unit);}catch(error){/* un corps non posé ne bloque jamais le chemin de mort */}
    return result;
   };
   const economy=g.economyTick;
