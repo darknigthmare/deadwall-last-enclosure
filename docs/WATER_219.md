@@ -50,6 +50,31 @@ La limite entre mer et océan n'est pas un rivage : la profondeur y descend en c
 Le peintre d'origine tient la vue tant qu'une tuile manque, sans carte graphique, ou si un nuanceur est refusé. Les
 animations réduites figent l'eau et coupent les impacts et les sillages. Le masque de nuit noire reste au-dessus.
 
+## Eau de la cité
+
+`src/city-water219.js` dessine puits, citernes et château d'eau avec le ciel, le gel et la pluie de ce module (`look`, `basin`,
+`gauge`). C'est une lecture seule.
+
+| Réserve | Niveau montré |
+|---|---|
+| Puits | débit réel de la saison : la nappe baisse l'été et l'hiver |
+| Citerne | son eau, dans le tube de la cuve |
+| Château d'eau | remplissage de l'ensemble des citernes : il n'a pas de réserve à lui |
+
+En vue FPS, les niveaux et les teintes changent par vingt-quatrièmes : le décor fixe n'est renvoyé à la carte graphique qu'à un
+changement de cran. En qualité économie, ni ride ni impact.
+
+Règles, toutes dans `C.CityWater219Rules` :
+
+- **Puits** : deux cases sur deux, à 40 cases du dépôt au plus. La horde l'abat pendant l'assaut avec la règle des grands
+  ouvrages. Détruit, il ne verse plus et garde sa place ; il se relève au dépôt au prix du premier puits.
+- **Réseau** (campagnes neuves) : à plus de 20 cases d'un puits debout, d'une citerne ou du château d'eau, une culture ou un
+  bâtiment de soins ne reçoit que la moitié de son eau. L'eau non livrée reste aux citernes.
+- **Élevage** : des bidons remplis aux citernes partent dans le véhicule et se vident dans l'abreuvoir d'un enclos. L'eau est
+  perdue avec le véhicule.
+- **Sauvegardes** : `network`, `sites` et `tank` sont facultatifs. Des puits sans place versent comme avant, sans risque ; leur
+  donner une place est gratuit et facultatif.
+
 ## Limites
 
 - La fréquence d'image n'a pas été mesurée sur une vraie carte graphique : l'environnement de contrôle n'a qu'un rendu logiciel.
@@ -60,4 +85,5 @@ animations réduites figent l'eau et coupent les impacts et les sillages. Le mas
 ## Contrôle
 
 `tests/water-surface219.test.cjs`. Captures : `node scripts/capture-water219.mjs <port> <dossier> [scènes…]`.
+Eau de la cité : `tests/city-water219.test.cjs`, `node scripts/capture-city-water219.mjs <port> <dossier> [scènes…]`.
 Parcours : nouvelle campagne standard, sortir par une porte, marcher 430 m vers le nord jusqu'au pont de la rivière (graine 17117).

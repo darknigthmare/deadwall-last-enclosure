@@ -55,7 +55,9 @@ if(!only.length||only.some(n=>n.startsWith('fps'))){
   return JSON.stringify({boxes:DeadwallCityWater219.fpsBoxes(g,DeadwallTerrainFPS217).length,sites:g.cityWater219.sites()});}));
  for(const [name,[clock,rain,elapsed,season]]of Object.entries({jour:scenes.jour,gel:scenes.gel,nuit:scenes.nuit})){
   if(only.length&&!only.includes('fps')&&!only.includes('fps-'+name))continue;
-  console.log(name,await page.evaluate(([clock,rain,elapsed,season])=>{const g=DEADWALL;g.wave=assaults*(season-1)+1;g.dayClock=clock;g.weather=rain;g.elapsed=elapsed;let ok,v=scene();const t=performance.now();for(let i=0;i<8;i++)ok=fps.draw(v);return JSON.stringify({ok,ms:((performance.now()-t)/8).toFixed(0)});},[clock,rain,elapsed,season]));
+  console.log(name,await page.evaluate(([clock,rain,elapsed,season])=>{const g=DEADWALL;g.wave=assaults*(season-1)+1;g.dayClock=clock;g.weather=rain;g.elapsed=elapsed;const v=scene(),own=globalThis.DeadwallCityWater219,gl=document.getElementById('cv').getContext('webgl'),px=new Uint8Array(4),ok=fps.draw(v);
+   const time=()=>{fps.draw(v);const t=performance.now();for(let i=0;i<6;i++){fps.draw(v);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);}return(performance.now()-t)/6;},mid=a=>+a.sort((x,y)=>x-y)[a.length>>1].toFixed(1),all=[],bare=[];
+   for(let k=0;k<5;k++){all.push(time());globalThis.DeadwallCityWater219={};bare.push(time());globalThis.DeadwallCityWater219=own;}return JSON.stringify({ok,avec:mid(all),sans:mid(bare)});},[clock,rain,elapsed,season]));
   await save('fps-'+name,await page.evaluate(()=>{fps.draw(scene());return document.getElementById('cv').toDataURL();}));
   await save('fps-citernes-'+name,await page.evaluate(()=>{fps.draw(tanks());return document.getElementById('cv').toDataURL();}));}
 }

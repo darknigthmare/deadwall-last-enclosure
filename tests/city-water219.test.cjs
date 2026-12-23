@@ -371,7 +371,7 @@ test('élevage : les bidons du véhicule portent l’eau des citernes, exactemen
   near(A.unload(3),3);near(A.haul().water,load.amount-3);near(A.unload(1e6),load.amount-3);assert.equal(A.unload(5),0);assert.equal(Object.hasOwn(state(g),'tank'),false);assert.equal(Object.hasOwn(A.account(),'cans'),false);
   assert.equal(A.load().ok,true);const kept=water(g);
   // Véhicule détruit : l'eau est perdue, annoncée, et ne revient nulle part.
-  g.expeditions.car().health=0;step(g,.01,.01);assert.equal(Object.hasOwn(state(g),'tank'),false);assert.ok(water(g)<=kept,'rien ne revient aux citernes');assert.equal(count(notes,'Véhicule perdu'),1);
+  Object.assign(g.expeditions.car(),{health:0,fuel:0,cargo:C.makeBag()});step(g,.01,.01);assert.equal(Object.hasOwn(state(g),'tank'),false);assert.ok(water(g)<=kept,'rien ne revient aux citernes');assert.equal(count(notes,'Véhicule perdu'),1);
 });
 
 test('élevage : les bidons se vident dans l’abreuvoir d’un enclos, véhicule garé à côté',()=>{
