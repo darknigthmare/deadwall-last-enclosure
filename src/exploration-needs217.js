@@ -76,8 +76,10 @@
  function sources(g,options={}){
   const C=core(),out=[];if(!g?.world||!C)return freeze(out);
   const U=C.AtlasRules?.unitsPerMetre||32,mid=centre(g,C);
-  const local=(x,y)=>({distance:Math.hypot(x-mid.x,y-mid.y)/U,cap:bearing(x-mid.x,y-mid.y)});
-  const push=(kind,id,name,remaining,place,extra)=>{const bag={};for(const key of C.RESOURCE_KEYS)if(whole(remaining[key])>=1)bag[key]=whole(remaining[key]);if(Object.keys(bag).length)out.push({id:kind+':'+id,kind,term:TERMS[kind].label,scale:TERMS[kind].scale,name,remaining:bag,distance:place.distance,cap:place.cap,entry:TERMS[kind].entry,...extra});};
+  // `x`, `y` : position régionale du lieu, pour la carte (src/one-map219.js).
+  const at=(x,y)=>read(()=>{const p=projection().toRegion(x,y,g);return{x:p.x,y:p.y};},{});
+  const local=(x,y)=>({distance:Math.hypot(x-mid.x,y-mid.y)/U,cap:bearing(x-mid.x,y-mid.y),...at(x,y)});
+  const push=(kind,id,name,remaining,place,extra)=>{const bag={};for(const key of C.RESOURCE_KEYS)if(whole(remaining[key])>=1)bag[key]=whole(remaining[key]);if(Object.keys(bag).length)out.push({id:kind+':'+id,kind,term:TERMS[kind].label,scale:TERMS[kind].scale,name,remaining:bag,distance:place.distance,cap:place.cap,x:place.x,y:place.y,entry:TERMS[kind].entry,...extra});};
   // Abords — gisements à pied autour de D-17 : un seul lieu par ressource, le point le plus proche en repère.
   const fields=new Map();
   for(const node of g.world.nodes||[]){
@@ -90,7 +92,7 @@
   for(const s of read(()=>g.dayworks.snapshot().sites,[])){const def=C.Dayworks?.BY_ID?.[s?.id];if(def&&s.seen&&finite(s.x,s.y))push('vestige',s.id,def.name,{[def.resource]:s.remaining},local(s.x,s.y));}
   // Abords — cueillette en vue (seulement dehors : le module propriétaire ne montre rien depuis la cité).
   const region=options.regionWorld===undefined?regionWorld(g):options.regionWorld,P=projection(),home=P?read(()=>P.home(g),null):null;
-  const far=(x,y)=>home?{distance:Math.hypot(x-home.x,y-home.y),cap:bearing(x-home.x,y-home.y)}:{distance:0,cap:''};
+  const far=(x,y)=>home?{distance:Math.hypot(x-home.x,y-home.y),cap:bearing(x-home.x,y-home.y),x,y}:{distance:0,cap:'',x,y};
   for(const q of read(()=>g.forage193.visible(),[]))if(q&&finite(q.x,q.y)&&typeof q.id==='string')push('cueillette',q.id,q.name,{[q.resource]:q.amount},far(q.x,q.y));
   // Abords — chasse et pêche (seulement dehors) : gibier et poissons réellement présents autour du Commandant, comptés
   // à ce que l'espèce donne encore. Lecture des registres de la faune et des récoltes ; rien n'est réservé ni tiré.
@@ -150,7 +152,7 @@
    const places=[];
    for(const scale of SCALE_ORDER){
     const found=open.filter(s=>s.scale===scale&&s.remaining[need.resource]>=1).sort((a,b)=>a.distance-b.distance||(a.id<b.id?-1:a.id>b.id?1:0)).slice(0,PER_SCALE);
-    for(const s of found)places.push({id:s.id,kind:s.kind,scale:s.scale,name:s.name,amount:s.remaining[need.resource],distance:s.distance,text:placeText(C,s,need.resource),entry:s.entry,button:'OUVRIR'});
+    for(const s of found)places.push({id:s.id,kind:s.kind,scale:s.scale,name:s.name,amount:s.remaining[need.resource],distance:s.distance,cap:s.cap,x:s.x,y:s.y,text:placeText(C,s,need.resource),entry:s.entry,button:'OUVRIR'});
    }
    const hint=unread>0&&offered(TERMS.site.entry)?unread+(unread>1?' sites régionaux repérés':' site régional repéré')+' non relu'+(unread>1?'s':'')+' ici : ouvrez la carte régionale pour lire leurs réserves.':null;
    out.push({need:need.id,places,none:places.length?null:NONE,hint});

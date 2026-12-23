@@ -1697,7 +1697,7 @@
       ctx.save();ctx.fillStyle='#cfcab1';ctx.font='9px sans-serif';ctx.textAlign='left';ctx.fillText('CARTE '+this.world.seed,5,h-5);ctx.restore();
     };
     const wrap = document.getElementById('minimapWrap');
-    if (wrap) { wrap.tabIndex = 0; wrap.setAttribute('role', 'button'); wrap.setAttribute('aria-label', 'Ouvrir la carte du secteur actuel'); }
+    if (wrap) { wrap.tabIndex = 0; wrap.setAttribute('role', 'button'); wrap.setAttribute('aria-label', 'Ouvrir la carte'); }
   }
 
   function createOverlay(document, id, title, className) {
@@ -1770,7 +1770,7 @@
     if (document.body.querySelectorAll('#deadwall125-map').length) return;
     const map = createOverlay(document, 'deadwall125-map', 'CARTE ROUTIÈRE D-17', 'deadwall125-map-overlay');
     const mapMeta = document.createElement('div'); mapMeta.className = 'deadwall125-map-meta';
-    const mapCanvas = document.createElement('canvas'); mapCanvas.width = 960; mapCanvas.height = 620; mapCanvas.className = 'deadwall125-roadmap'; mapCanvas.setAttribute('aria-label', 'Carte routière du secteur D-17');
+    const mapCanvas = document.createElement('canvas'); mapCanvas.width = 960; mapCanvas.height = 620; mapCanvas.className = 'deadwall125-roadmap'; mapCanvas.setAttribute('aria-label', 'Carte routière de D-17');
     const legend = document.createElement('div'); legend.className = 'deadwall125-legend'; legend.innerHTML = '<span><b class="legend-road"></b>routes et dessertes</span><span><b class="legend-station"></b>station-service</span><span><b class="legend-site"></b>village/secteur</span><span><b class="legend-wreck"></b>épave</span><span><kbd>M</kbd> fermer</span>';
     map.card.append(mapMeta, mapCanvas, legend);
 
@@ -1992,7 +1992,7 @@
 
   function updateHelp(document) {
     const grid = document.querySelector('#helpModal .help-grid'); if (!grid || grid.querySelector('.deadwall125-help')) return;
-    const section = document.createElement('section'); section.className = 'deadwall125-help'; section.innerHTML = '<h3>Exploration</h3><p><kbd>M</kbd> : carte du secteur actuel<br><kbd>I</kbd> : équipement et ressources portées<br><kbd>C</kbd> : posture prudente · <kbd>X</kbd> : allongé<br>La vitesse dépend du sol. Dans les nouvelles campagnes, quittez D-17 par une route ou une lisière pour explorer la région.</p>'; grid.appendChild(section);
+    const section = document.createElement('section'); section.className = 'deadwall125-help'; section.innerHTML = '<h3>Exploration</h3><p><kbd>M</kbd> : carte, à dézoomer vers les routes et la région<br><kbd>I</kbd> : équipement et ressources portées<br><kbd>C</kbd> : posture prudente · <kbd>X</kbd> : allongé<br>La vitesse dépend du sol. Dans les nouvelles campagnes, quittez D-17 par une route ou une lisière pour explorer la région.</p>'; grid.appendChild(section);
   }
 
   function install(game, document) {
