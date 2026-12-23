@@ -3234,8 +3234,14 @@ la maladie.
 L'ouverture de la filière à l'âge Avant-poste est annoncée une fois ; la
 radio relaie les paliers de maladie pendant une sortie.
 
-Restent à faire : effet par secteur, fosse comme emprise réelle hors des
-murs, chaleur, rôle propre de la Nécropole dans la filière.
+**La filière a des lieux [LIVRÉ], nouvelles campagnes.** Les limites ci-dessus ne valent plus que pour les campagnes commencées avant : elles gardent leur fosse sous le dépôt et leur maladie de cité.
+
+- **La fosse (4 × 3 cases) et le bûcher (3 × 3) se posent sur la carte.** On décide au dépôt, puis on marche jusqu'à la place. La fosse se creuse hors des murs, à 8 cases au moins d'un logement et 48 au plus du dépôt ; loin, le trajet la ralentit. Elle s'arrête quand la horde rôde à côté, et la horde peut l'éventrer : la moitié de ses corps est de nouveau à traiter. Refermée, elle garde son sol six assauts. Le bûcher se place librement, éclaire et finit par embraser le bois voisin ; allumé, il attire les coups.
+- **La maladie frappe un secteur d'abord.** Chaque secteur a son seuil et ses habitants touchés, et le moral baisse à leur mesure. Au palier « fièvre », le mal gagne lentement les secteurs voisins habités : des malades, jamais des morts. L'état des secteurs, les alertes et la radio nomment le lieu.
+- **Chaleur** : par temps sec d'été, les corps se dégradent plus vite au lieu de moins vite.
+- **La Nécropole** garde 240 corps au froid sans rendre malade et en met 6 par minute au tombeau, même pendant l'assaut, sans combustible ni terrain.
+
+Réserves : aucune partie longue jouée. Sur trois graines du banc, 11 vagues malades passent à 7 et 7 malades à 0. Dans un modèle à deux enceintes, une cité de 100 habitants qui néglige ses corps est malade 35 % du temps, contre 11 % avant ; bien tenue, elle ne l'est plus. L'invité ne voit ni la fosse ni le bûcher.
 
 #### Dépouilles des unités **[LIVRÉ]**, nouvelles campagnes seulement
 

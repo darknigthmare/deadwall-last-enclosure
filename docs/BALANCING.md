@@ -577,6 +577,10 @@ Deuxième tranche : repérage à 600 m (`spot`), en sortie seulement ; repeuplem
 | Âge d'ouverture | 2 (Avant-poste) |
 | Bûcher | 1,5 corps/s ; 0,4 bois ou 0,1 carburant par corps ; signature +60 tant qu'il brûle |
 | Fosse | 20 bois ; 45 s de chantier ; 0,25 corps/s ; 120 corps |
+| Lieux (`places`), nouvelles campagnes | Fosse : 900 PV, plein rythme jusqu'à 20 cases, ×0,5 à 48, arrêt si la horde est à 10 cases, 50 % des corps rendus si détruite, sol pris 6 assauts, 12 fosses refermées au plus. Bûcher : 500 PV, embrase après 30 s |
+| Secteurs (`sector`) | Seuil 40 + 4 par habitant + 0,75 par élément d'enceinte ; corps des murs de 25 % à 100 % en 180 s de calme ; contagion ×0,25 dès le palier 4, plafond 779 s |
+| Chaleur (`heat`) | Temps sec d'été ×1,2 au lieu de ×0,75, soit ×1,8 avec l'été |
+| Nécropole (`necropolis`) | 240 corps au froid, 0,1 corps/s au tombeau |
 | Seuil de corps laissés | 40 + 4 × population ; sortie sous 60 % du seuil |
 | Grâce | 120 s d'exposition continue |
 | Moral | −0,2 point/s à partir de 120 s |

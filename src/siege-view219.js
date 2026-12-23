@@ -210,7 +210,8 @@
  }
  // Bâtiment en feu, vue de cité. `f` : foyer du moteur (chaleur 0 à 100), `at` : heure lue. Fumée derrière, lueur au sol, langues de
  // feu montantes qui s'affinent et rougissent, braises. Sans page (tests), rend faux : l'appelant garde son dessin.
- function drawBlaze(ctx,g,b,f,at){
+ // `label` faux : amas ou bûcher en feu, sans chiffre de chaleur.
+ function drawBlaze(ctx,g,b,f,at,label=true){
   const Q=K.blaze,light=low(g),t=still(g)?.4:Number(at)||0,w=Math.min(Q.maxWidth,b.right-b.left),h=Math.min(Q.maxWidth,b.bottom-b.top),power=clamp(f.heat/100,.15,1),cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;
   const wind=attempt(()=>lib('DeadwallAtmosphere219','./atmosphere219.js').read(g).wind,35)*Q.wind,frac=v=>(v%1+1)%1;
   const M=sprites();if(!M||!ctx.drawImage)return false;
@@ -237,7 +238,7 @@
   ctx.globalCompositeOperation='source-over';
   smoke(light?1:3,111,.3);ctx.globalAlpha=1;
   // Chaleur du foyer, sous le bâtiment : lisible sans couvrir les flammes.
-  ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(16,14,12,.85)';ctx.fillStyle='#ffd9a0';const label='FEU · '+Math.ceil(f.heat);ctx.strokeText?.(label,cx,b.bottom+11);ctx.fillText(label,cx,b.bottom+11);
+  if(label){ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(16,14,12,.85)';ctx.fillStyle='#ffd9a0';const text='FEU · '+Math.ceil(f.heat);ctx.strokeText?.(text,cx,b.bottom+11);ctx.fillText(text,cx,b.bottom+11);}
   ctx.restore();return true;
  }
  function airEntries(g,v){
