@@ -9,8 +9,8 @@ const print=g=>crypto.createHash('sha256').update(JSON.stringify(g.world.nodes.m
 const mobile=g=>g.world.nodes.filter(n=>!n.sceneryKind&&!n.__exploration125Loot),live=g=>mobile(g).filter(n=>!n.depleted);
 const places=g=>g.world.nodes.map(n=>[n.id,n.x,n.y]),stock=g=>g.world.nodes.map(n=>[n.id,n.type,n.amount,n.maxAmount,n.depleted]);
 const start=(g,seed,landscape,recipe)=>{assert.notEqual(g.startNew('standard',seed,'classic',landscape,true,recipe),false);g.campaignIntro132.skip();};
-// Part des gisements d'un type dont le plus proche voisin du même type est à moins de 5 m.
-const packed=(g,type)=>{const own=live(g).filter(n=>n.type===type);return own.filter(n=>own.some(o=>o!==n&&Math.hypot(o.x-n.x,o.y-n.y)<160)).length/own.length;};
+// Part des gisements d'un type tenue par ses cinq plus gros amas (voisins à moins de 7 m).
+const packed=(g,type)=>{const left=new Set(live(g).filter(n=>n.type===type)),all=left.size,sizes=[];while(left.size){const q=[left.values().next().value];left.delete(q[0]);for(let i=0;i<q.length;i++)for(const o of [...left])if(Math.hypot(o.x-q[i].x,o.y-q[i].y)<224){left.delete(o);q.push(o);}sizes.push(q.length);}return sizes.sort((a,b)=>b-a).slice(0,5).reduce((a,b)=>a+b,0)/all;};
 
 test('219 gisements : la table est gelée, bornée, et couvre chaque famille',()=>{
  assert.ok(Object.isFrozen(L)&&Object.isFrozen(L.families));assert.equal(L.version,1);assert.deepEqual(Object.keys(L.families).sort(),Object.keys(F).sort());
