@@ -1,5 +1,5 @@
 // État du ciel partagé par toutes les vues (docs/ATMOSPHERE_219.md). Présentation seule : position du soleil et de la lune,
-// couverture nuageuse, dérive des nuages, brume, sol mouillé et éclairs sont DÉRIVÉS de ce que la partie possède déjà
+// couverture nuageuse, dérive des nuages, brume, sol mouillé, neige et éclairs sont DÉRIVÉS de ce que la partie possède déjà
 // (graine, heure, temps actif, front météo, intensité de pluie). Aucune écriture, aucun tirage du jeu, aucune horloge :
 // le même instant d'une même partie redonne le même ciel, en pause comme après un chargement.
 // Repère : x vers l'est, y vers le sud, z vers le haut, en mètres (32 unités de la carte = 1 m).
@@ -57,12 +57,15 @@
  }
  function sample(input){
   const {seed=0,elapsed=0,dayClock=.5,rain=0,fronts=false,blackout=false,reducedMotion=false,season=null}=input,s=seed>>>0,time=clamp(Number(elapsed)||0,0,1e12),wetNow=clamp(Number(rain)||0,0,1);
-  let cover=R.historicCover+(hash(Math.floor(time/600),17,s)-.5)*.2,wind=W.fronts.dry.wind,travel=time*wind,recent=0,front=null;
+  const winter=season===R.snow.season,pack=rain=>smooth(R.snow.from,R.snow.full,rain);
+  let cover=R.historicCover+(hash(Math.floor(time/600),17,s)-.5)*.2,wind=W.fronts.dry.wind,travel=time*wind,recent=0,front=null,white=winter?pack(wetNow):0;
   if(fronts&&Weather()){
    const X=Weather(),index=Math.floor(time/W.frontSeconds),into=time-index*W.frontSeconds,now=X.front(s,index),before=index>0?X.front(s,index-1):now;
    const t=smooth(0,R.blendSeconds,into);front=now.id;cover=mix(frontCover(before),frontCover(now),t);wind=mix(before.wind,now.wind,t);travel=windTravel(s,index,into);
    // Le sol sèche après la pluie : trace du front précédent, sans état.
    recent=before.rain*clamp(1-into/R.wet.drySeconds,0,1);
+   // Neige tombée par les fronts précédents et pas encore fondue, relue de même.
+   if(winter)for(let i=1;i<=index&&(i-1)*W.frontSeconds+into<R.snow.meltSeconds;i++)white=Math.max(white,pack(X.front(s,index-i).rain)*(1-((i-1)*W.frontSeconds+into)/R.snow.meltSeconds));
   }
   // Il ne pleut jamais d'un ciel clair, quelle que soit l'origine de la pluie.
   if(wetNow>.02)cover=Math.max(cover,mix(.5,.97,smooth(.02,.8,wetNow)));
@@ -76,13 +79,13 @@
   const ambientDay=[.62,.84,1.18].map((v,i)=>mix(v,[.8,.86,.92][i],smooth(.4,.95,cover))*mix(3.1,2.1,smooth(.6,1,cover))*day);
   const night=blackout?.035:.12,ambient=ambientDay.map((v,i)=>v+[.6,.82,1.25][i]*night);
   const dawn=smooth(R.fog.mistStart,.26,dayClock)*(1-smooth(.29,R.fog.mistEnd,dayClock));
-  const wet=clamp(Math.max(smooth(R.wet.from,R.wet.full,wetNow),recent*.9),0,1);
+  const wet=winter?0:clamp(Math.max(smooth(R.wet.from,R.wet.full,wetNow),recent*.9),0,1);
   let flash=0;
-  if(!reducedMotion&&wetNow>=R.lightning.rain){const slot=Math.floor(time/R.lightning.window),into=time-slot*R.lightning.window,start=1+hash(slot,5,s)*(R.lightning.window-2);
+  if(!reducedMotion&&!winter&&wetNow>=R.lightning.rain){const slot=Math.floor(time/R.lightning.window),into=time-slot*R.lightning.window,start=1+hash(slot,5,s)*(R.lightning.window-2);
    if(hash(slot,3,s)<R.lightning.chance&&into>=start&&into<start+R.lightning.seconds)flash=R.lightning.strength*(1-(into-start)/R.lightning.seconds)**2;}
   const hue=R.seasons[season]||[1,1,1],tinted=rgb=>rgb.map((v,i)=>v*hue[i]);
   const drift=[travel*R.driftScale,travel*R.driftScale*.28];
-  return{seed:s,front,sun,moon,light,isSun,day,direct:tinted(direct),ambient:tinted(ambient),cover,wind,drift,rain:wetNow,wet,flash,blackout:!!blackout,
+  return{seed:s,front,sun,moon,light,isSun,day,direct:tinted(direct),ambient:tinted(ambient),cover,wind,drift,rain:winter?0:wetNow,snow:winter?wetNow:0,white,wet,flash,blackout:!!blackout,
    golden:isSun?smooth(0,.1,sun[2])*(1-smooth(.16,.5,sun[2]))*(1-smooth(.6,.95,cover)):0,mist:dawn*(1-smooth(.2,.7,wetNow))*(.55+.45*smooth(.3,.7,cover)),
    fog:R.fog.clear+R.fog.rain*wetNow+R.fog.mist*dawn,stars:blackout?0:(1-day)};
  }

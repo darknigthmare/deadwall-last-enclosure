@@ -148,10 +148,15 @@
   void main(){float r2=dot(q,q);if(r2>=1.)discard;float s=matter.z*40.,cs=cos(s),sn=sin(s);vec2 t=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs);float lobe=.5+.24*sin(t.x*4.3+s)*sin(t.y*3.9-s*1.3)+.16*sin(t.x*7.1-s)*sin(t.y*7.7+s*.6)+.1*sin(t.x*13.+t.y*9.),dist=length(world-eye),a=matter.x*smoothstep(.05,.95,(1.-r2)*1.3-lobe*.55)*smoothstep(0.,radius*.6,world.z-matter.w)*smoothstep(.6,3.5,dist);if(a<.004)discard;
   vec3 fog=mix(vec3(.065,.08,.067),vec3(.31,.36,.31),light);float top=.78+.34*q.y+.2*(lobe-.5);vec3 c=pow(tint,vec3(.7))*(.24+light*.76)*top+vec3(.95,.36,.08)*matter.y*matter.y*(.6-.35*q.y)*(.3+.7*lobe)*(1.-.45*light);gl_FragColor=vec4(mix(c,fog,clamp(dist/190.,0.,.9)),a);}`;
   let smoke=null;
+  // Neige, version simple : même image, plus un sol blanchi, et une seule couche de flocons (src/lumen-fps219.js). Les deux programmes
+  // naissent au premier hiver enneigé ; hors neige, aucun appel ne change. Sans dérivées, le sol reste nu.
+  const snowVs=vs.replace('void main(){','varying vec3 world;void main(){world=position;');
+  const snowFs='#extension GL_OES_standard_derivatives : enable\n'+fs.replace('uniform float light;','uniform float light,white;varying vec3 world;').replace('mix(tint*(.28','mix(cover()*(.28').replace('void main(){','vec3 cover(){vec3 n=cross(dFdx(world),dFdy(world));float k=.5+.2*sin(world.x*.41+sin(world.y*.23)*2.)+.2*sin(world.y*.53+sin(world.x*.31)*2.);return mix(tint,vec3(.80,.84,.88),step(.8,abs(n.z)/max(length(n),1e-6))*smoothstep(k-.15,k+.15,white*1.2)*.9);}\n void main(){');
+  let snow=null;
   let program=null,buffer=null,staticBuffer=null,terrainBuffer=null,terrainUploaded=null,position,color,eye,angles,aspect,light,lost=false,disposed=false;
   const shaders=[];
   const remove=(method,object)=>{if(object)try{gl[method](object);}catch{/* Context teardown must not interrupt the classic fallback. */}};
-  function free(){remove('deleteBuffer',buffer);remove('deleteBuffer',staticBuffer);remove('deleteBuffer',terrainBuffer);remove('deleteProgram',program);if(smoke){remove('deleteBuffer',smoke.buffer);remove('deleteProgram',smoke.program);smoke=null;}buffer=staticBuffer=terrainBuffer=program=null;terrainUploaded=null;}
+  function free(){remove('deleteBuffer',buffer);remove('deleteBuffer',staticBuffer);remove('deleteBuffer',terrainBuffer);remove('deleteProgram',program);if(smoke){remove('deleteBuffer',smoke.buffer);remove('deleteProgram',smoke.program);smoke=null;}for(const p of [snow?.ground,snow?.flakes])remove('deleteProgram',p?.program);remove('deleteBuffer',snow?.quad);snow=null;buffer=staticBuffer=terrainBuffer=program=null;terrainUploaded=null;}
   function shader(type,source){
    const value=gl.createShader(type);if(!value)throw Error('Allocation shader refusée.');shaders.push(value);
    gl.shaderSource(value,source);gl.compileShader(value);
@@ -175,6 +180,18 @@
    if(smoke)return smoke;const made=[],p=gl.createProgram(),b=gl.createBuffer();smoke={program:p,buffer:b,at:{},ok:false};
    try{for(const [type,source]of [[gl.VERTEX_SHADER,SV.SMOKE_VS],[gl.FRAGMENT_SHADER,smokeFs]]){const s=gl.createShader(type);made.push(s);gl.shaderSource(s,source);gl.compileShader(s);gl.attachShader(p,s);}gl.linkProgram(p);smoke.ok=Boolean(p&&b&&gl.getProgramParameter(p,gl.LINK_STATUS));if(smoke.ok)for(const n of ['eye','angles','aspect','light'])smoke.at[n]=gl.getUniformLocation(p,n);}finally{for(const s of made)remove('deleteShader',s);}
    return smoke;
+  }
+  function snowPrograms(L){
+   if(snow)return snow;snow={ground:null,flakes:null,quad:null};
+   const link=(vertex,fragment,names)=>{const made=[],p=gl.createProgram(),at={};let ok=false;
+    try{for(const [type,source]of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){const s=gl.createShader(type);made.push(s);gl.shaderSource(s,source);gl.compileShader(s);gl.attachShader(p,s);}
+     // Mêmes emplacements d'attributs que le programme d'origine : `paint` sert aux deux.
+     if(vertex===snowVs){gl.bindAttribLocation(p,position,'position');gl.bindAttribLocation(p,color,'color');}
+     gl.linkProgram(p);ok=Boolean(gl.getProgramParameter(p,gl.LINK_STATUS));if(ok)for(const n of names)at[n]=gl.getUniformLocation(p,n);}finally{for(const s of made)remove('deleteShader',s);}
+    if(!ok){remove('deleteProgram',p);return null;}return{program:p,at};};
+   if(gl.getExtension?.('OES_standard_derivatives'))snow.ground=link(snowVs,snowFs,['eye','angles','aspect','light','white']);
+   if(L){snow.flakes=link(L.QUAD,L.FLAKES(C.Atmosphere219Rules.snow.fps.low),['angles','aspect','snow','time','drift','bright']);snow.quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,snow.quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);}
+   return snow;
   }
   const onLost=e=>{e.preventDefault();lost=true;};canvas.addEventListener('webglcontextlost',onLost);
   function resetState(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(const k of ['BLEND','SCISSOR_TEST'])gl.disable(gl[k]);gl.depthMask(true);}
@@ -246,11 +263,15 @@
     gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,mesh.length/6);
    }
    if(changed){staticCapacity=upload(staticBuffer,staticMesh.mesh,staticCapacity);staticUploads++;}
+   const A=root.DeadwallAtmosphere219,air=A&&g.seasons219?.current?.()?.id===C.Atmosphere219Rules.snow.season?A.read(g):null,L=root.DeadwallLumenFPS219,cold=air&&(air.white>.01||air.snow>.02)?snowPrograms(L):null,ground=air?.white>.01?cold?.ground:null;
+   if(ground){const s=ground.at;gl.useProgram(ground.program);gl.uniform3f(s.eye,view.x,view.y,view.z);gl.uniform2f(s.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.aspect,w/h);gl.uniform1f(s.light,day);gl.uniform1f(s.white,air.white);}
    // O8b : maillage du relief, statique, alloué au premier tableau d'un monde de terrain et envoyé une fois par terrain.
    const relief=T?T.mesh(W):null;if(relief&&!terrainBuffer)terrainBuffer=gl.createBuffer();
    if(relief&&terrainBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);if(terrainUploaded!==relief){gl.bufferData(gl.ARRAY_BUFFER,relief.data,gl.STATIC_DRAW??gl.DYNAMIC_DRAW);terrainUploaded=relief;}paint(terrainBuffer,relief);}
-   dynamicCapacity=upload(buffer,out,dynamicCapacity);paint(staticBuffer,staticMesh.mesh);paint(buffer,out);
+   dynamicCapacity=upload(buffer,out,dynamicCapacity);paint(staticBuffer,staticMesh.mesh);if(ground)gl.uniform1f(ground.at.white,0);paint(buffer,out);
    if(puffs.length){const s=smokeProgram(SV);if(s.ok){gl.useProgram(s.program);gl.uniform3f(s.at.eye,view.x,view.y,view.z);gl.uniform2f(s.at.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.at.aspect,w/h);gl.uniform1f(s.at.light,day);SV.drawSmoke(gl,s.program,s.buffer,SV.smokeMesh(puffs));}}
+   if(cold?.flakes&&air.snow>.02){const s=cold.flakes,still=!!g.settings?.reducedMotion,v=L.fall(air,still?0:g.elapsed%600,still);gl.useProgram(s.program);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform2f(s.at.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.at.aspect,w/h);for(const k of Object.keys(v))gl.uniform1f(s.at[k],v[k]);
+    const corner=gl.getAttribLocation(s.program,'corner');gl.bindBuffer(gl.ARRAY_BUFFER,cold.quad);gl.enableVertexAttribArray(corner);gl.vertexAttribPointer(corner,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);}
    return !gl.isContextLost();
   }
   return{draw,diagnostics:()=>({staticUploads,staticVertices:staticMesh.mesh.length/6,dynamicVertices:dynamic.length/6,staticCapacity,dynamicCapacity,...(terrainUploaded?{terrainVertices:terrainUploaded.vertices}:{}),...(pipe?{advanced:pipe.diagnostics()}:{})}),dispose(){if(disposed)return;disposed=true;canvas.removeEventListener('webglcontextlost',onLost);if(!lost&&!gl.isContextLost()){dropPipe();free();}},get lost(){return lost||gl.isContextLost();}};

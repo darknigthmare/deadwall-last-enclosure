@@ -76,8 +76,8 @@
    float haze=exp(-t0/9000.);glow=mix(scatter(d)*(1.-trans),glow,haze);trans=mix(1.-(1.-trans)*.8,trans,haze);}
   vec3 c=sky*trans+glow;gl_FragColor=enc(c,20.,trans)+vec4(vec3(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.0583,.0671))))-.5)/255.,0.);}`;
  // Cache de surface : ce que chaque mètre carré renvoie.
- const SURFACE=HEAD+CODE+FIELD+LAMPS+`varying vec2 uv;uniform float flash;
- void main(){vec4 s=texture2D(field,uv);vec3 p=vec3(fieldBox.xy+uv*W,s.a*zBox.y+zBox.x+.15),al=s.rgb*s.rgb;vec4 e=irradiance(p+vec3(0.,0.,.9));
+ const SURFACE=HEAD+CODE+FIELD+LAMPS+`varying vec2 uv;uniform float flash,white;
+ void main(){vec4 s=texture2D(field,uv);vec3 p=vec3(fieldBox.xy+uv*W,s.a*zBox.y+zBox.x+.15),al=mix(s.rgb*s.rgb,vec3(.60,.64,.70),white*.8);vec4 e=irradiance(p+vec3(0.,0.,.9));
   vec3 L=direct*lightDir.z*fieldSun(p)*cloudShade(p.xy)+e.rgb+lamps(p,vec3(0.,0.,1.),.35)+flash*vec3(1.4,1.6,2.);gl_FragColor=enc(al*L,12.,1.);}`;
  // Volume : une tranche ; rayons répartis sur la sphère, tournés à chaque passage, lissés par mélange.
  const VOLUME=HEAD+CODE+DOME+FIELD+`varying vec2 uv;uniform float slice,turn;
@@ -99,13 +99,15 @@
  float sunlight(vec3 p,vec3 n){float z=${f(F.shadowDepth)};
   if(shadowSize.x>0.){vec3 v=p+n*.05-nearCentre;vec2 u=vec2(dot(v,axisX),dot(v,axisY))/${f(F.nearShadow)};vec2 a=abs(u);if(max(a.x,a.y)<.96)return soft(nearMap,u*.5+.5,.5-dot(v,axisZ)/(2.*z)-.0003,shadowSize.x);}
   vec3 v=p+n*.22-farCentre;vec2 u=vec2(dot(v,axisX),dot(v,axisY))/${f(F.farShadow)};vec2 a=abs(u);if(max(a.x,a.y)>=.98)return 1.;return soft(farMap,u*.5+.5,.5-dot(v,axisZ)/(2.*z)-.0009,shadowSize.y);}\n`;
- const SCENE='#extension GL_OES_standard_derivatives : enable\n#define GLOW '+f(C.SiegeView219Rules.fps.glow)+'\n'+HEAD+CODE+DOME+FIELD+LAMPS+SHADE+TONE+`varying vec3 tint,world;uniform vec3 eye;uniform sampler2D noise;uniform float baked,wet,fog,exposure,flash,time,rain;
+ const SCENE='#extension GL_OES_standard_derivatives : enable\n#define GLOW '+f(C.SiegeView219Rules.fps.glow)+'\n'+HEAD+CODE+DOME+FIELD+LAMPS+SHADE+TONE+`varying vec3 tint,world;uniform vec3 eye;uniform sampler2D noise;uniform float baked,wet,fog,exposure,flash,time,rain,white;
  void main(){vec3 e=world-eye;float dist=length(e);vec3 view=e/max(dist,.001),n=normalize(cross(dFdx(world),dFdy(world)));if(dot(n,view)>0.)n=-n;
   // Les maillages portent une ombre peinte par orientation : elle est retirée, la vraie lumière la remplace.
   float side=abs(n.z)>.6?(n.z>0.?1.:.5):abs(n.y)>abs(n.x)?(n.y>0.?.83:.68):(n.x>0.?.75:.6);vec3 al=pow(clamp(tint/mix(.78,side,baked),0.,1.),vec3(2.2));
   vec2 g=abs(n.z)>.6?world.xy:abs(n.y)>abs(n.x)?world.xz:world.yz;float grain=texture2D(noise,g*.043).r*.6+texture2D(noise,g*.37).r*.4;al*=mix(1.,.72+.56*grain,clamp(1.4-dist/90.,.25,1.));
   float flat01=smoothstep(.7,.95,n.z),pool=flat01*wet*smoothstep(.52-.2*wet,.66-.2*wet,texture2D(noise,world.xy*.011).r);al*=mix(1.,.56,wet*mix(.45,1.,flat01));
   float nl=max(dot(n,lightDir),0.),sun=nl>0.?sunlight(world,n)*cloudShade(world.xy):0.;vec4 gi=irradiance(world+n*1.15);float occ=mix(.5,1.,clamp(gi.a*1.15,0.,1.));
+  // Neige : sur ce qui regarde le ciel à découvert, par plaques puis partout ; jamais sur ce qui bouge.
+  if(white>.01){float k=texture2D(noise,world.xy*.017).r*.6+texture2D(noise,world.xy*.13).r*.4;al=mix(al,vec3(.60,.64,.70),baked*smoothstep(k-.14,k+.14,white*1.1-.08)*smoothstep(.55,.85,n.z)*smoothstep(.12,.45,gi.a)*.94);}
   vec3 lightning=flash*vec3(1.4,1.6,2.)*(.45+.55*max(n.z,0.));vec3 c=al*(direct*nl*sun+gi.rgb*occ*(1.75+.55*n.z)+lamps(world,n,.18)+lightning);
   if(wet>.01){vec3 rn=n;if(rain>.02&&dist<40.){vec2 w=world.xy*3.;float a=texture2D(noise,w*.09+time*.21).r-texture2D(noise,w*.09-time*.17).r;rn=normalize(n+vec3(a,-a,0.)*.16*rain*pool);}
    vec3 rf=reflect(view,rn);float fr=.03+.97*pow(1.-clamp(dot(rn,-view),0.,1.),5.);float gloss=mix(.22*flat01*wet,1.,pool);vec3 mirror=domeRaw(rf,mix(4.,1.2,pool)).rgb*clamp(gi.a*1.3,0.,1.);
@@ -152,6 +154,20 @@
  void main(){vec3 d=look(uv);float az=atan(d.y,d.x),el=d.z/max(length(d.xy),.25),a=0.;for(int i=0;i<3;i++){float k=float(i),n=90.+k*70.;vec2 q=vec2(az*n+el*wind*n*.16,el*(2.4+k*1.3)+time*(6.5-k*1.2));float col=floor(q.x);float o=h1(vec2(col,k)),row=floor(q.y+o*7.);float on=step(1.-rain*.62,h1(vec2(col*1.7,row+k*31.)));
    float x=abs(fract(q.x)-.5),y=fract(q.y+o*7.);a+=on*smoothstep(.16,.0,x)*smoothstep(0.,.35,y)*smoothstep(1.,.75,y)*(.34-k*.08);}
   gl_FragColor=vec4(vec3(bright)*vec3(.86,.93,1.),clamp(a,0.,.5)*(1.-smoothstep(.8,.99,abs(d.z))));}`;
+
+ // Flocons proches : cases en coordonnées angulaires, comme les filets de pluie ; un nombre entier de cases par tour, donc sans
+ // couture. Dérive : chemin déjà parcouru par le vent, plus rapide pour les couches proches. Partagé avec la vue d'origine.
+ const FLAKES=layers=>`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+`+VIEW+`varying vec2 uv;uniform float snow,time,drift,bright;float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+ void main(){vec3 d=look(uv);float turn=atan(d.y,d.x)/6.2831853,el=d.z/max(length(d.xy),.25),a=0.;for(int i=0;i<${layers};i++){float k=float(i),n=72.+k*54.;vec2 q=vec2((turn-drift*(3.-k))*n,el*n/6.2831853+time*${f(R.snow.fps.fall)});vec2 cell=vec2(mod(floor(q.x),n),floor(q.y)+k*97.);
+   float o=h1(cell),s=h1(cell+11.7),r=.045+.05*s;vec2 c=vec2(.5+.3*sin(time*.9+o*40.),.25+.5*s);a+=step(1.-.2-.6*snow,o)*smoothstep(r,r*.35,length(fract(q)-c))*(.85-k*.2);}
+  gl_FragColor=vec4(vec3(bright)*vec3(.95,.98,1.),clamp(a,0.,.85)*(1.-smoothstep(.8,.99,abs(d.z))));}`;
+ // Réglages d'une chute de neige pour ce nuanceur : lecture du ciel seulement.
+ const fall=(a,time,still)=>({snow:a.snow,time,drift:still?0:((a.drift[0]*R.snow.fps.drift)%1+1)%1,bright:.42+.53*a.day});
 
  // Fumée et poussière (src/siege-view219.js) : volumes doux face à l'œil. Leur relief vient d'une sphère érodée par le bruit ;
  // leur lumière est celle de la scène (ciel et rebonds, brume ; soleil occulté et lampes calculés une fois par volume).
@@ -318,7 +334,7 @@
    // Lumière indirecte : tout au premier passage, puis une tranche par image.
    const fresh=moved||frame===0,passes=fresh?3:1;gl.disable(gl.DEPTH_TEST);
    for(let k=0;k<passes;k++){
-    if(fresh||frame%F.surfaceEvery===0){const p=P.surface;blend(false);gl.bindFramebuffer(gl.FRAMEBUFFER,surface.fb);gl.viewport(0,0,F.window,F.window);p.use();fieldForSurface(p,a);lampsFor(p,lamps);p.f1('flash',a.flash);fill(p);}
+    if(fresh||frame%F.surfaceEvery===0){const p=P.surface;blend(false);gl.bindFramebuffer(gl.FRAMEBUFFER,surface.fb);gl.viewport(0,0,F.window,F.window);p.use();fieldForSurface(p,a);lampsFor(p,lamps);p.f1('flash',a.flash);p.f1('white',a.white);fill(p);}
     const p=P.volume;gl.bindFramebuffer(gl.FRAMEBUFFER,volume.fb);p.use();domeFor(p,0);fieldForVolume(p,a);p.f1('turn',(frame*1.618+k)%6.2832);if(!fresh){blend(true);gl.blendColor(0,0,0,F.blend);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);}
     for(let s=0;s<F.slices;s++){if(!fresh&&s!==frame%F.slices)continue;gl.viewport(s*F.volume,0,F.volume,F.volume);p.f1('slice',s);fill(p);}blend(false);
    }
@@ -327,9 +343,9 @@
    if(turned||streamed||scene.staticsChanged||moved||farState.map!==far){shadowPass(far,ax,farCentre,F.farShadow,0);farState={light:a.light,ax,centre:farCentre,map:far};}
    let nearCentre=farCentre;if(t.near){near=cascade(near,t.near);const reach=F.nearShadow*.7,ahead=[eye[0]+Math.cos(scene.yaw)*reach,eye[1]+Math.sin(scene.yaw)*reach,eye[2]-2];nearCentre=snap(ahead,farState.ax,F.nearShadow,t.near);shadowPass(near,farState.ax,nearCentre,F.nearShadow,dynamicCount);}
    // Image.
-   const w=scene.width,h=scene.height,aspect=w/h,ex=exposureOf(a);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+   const w=scene.width,h=scene.height,aspect=w/h,ex=exposureOf(a)*(1-(R.snow.fps.nightGlare+(R.snow.fps.glare-R.snow.fps.nightGlare)*a.day)*a.white);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    {const p=P.scene;p.use();domeFor(p,0);fieldForScene(p,a);p.tex('noise',noise,5);p.tex('farMap',far.t,6);p.tex('nearMap',(t.near?near:far).t,7);p.f3('axisX',farState.ax.x);p.f3('axisY',farState.ax.y);p.f3('axisZ',farState.ax.z);p.f3('nearCentre',nearCentre);p.f3('farCentre',farState.centre);p.f3('shadowSize',[t.near?1/t.near:0,1/t.far,0]);
-    lampsFor(p,lamps);p.f3('eye',eye);p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);p.f1('wet',a.wet);p.f1('rain',a.rain);p.f1('fog',a.fog);p.f1('exposure',ex);p.f1('flash',a.flash);p.f1('time',time);p.f1('baked',1);
+    lampsFor(p,lamps);p.f3('eye',eye);p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);p.f1('wet',a.wet);p.f1('rain',a.rain);p.f1('fog',a.fog);p.f1('exposure',ex);p.f1('flash',a.flash);p.f1('time',time);p.f1('white',a.white);p.f1('baked',1);
     if(relief){bind(p,terrainBuffer,true);drawnChunks=terrainRanges(c=>Math.hypot(c.x-view.x,c.y-view.y)-c.radius<F.terrainRange&&inView(c,view,scene.yaw,scene.pitch,aspect));}
     if(staticCount){bind(p,staticBuffer,true);gl.drawArrays(gl.TRIANGLES,0,staticCount);}
     if(dynamicCount){p.f1('baked',0);bind(p,dynamicBuffer,true);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}}
@@ -349,6 +365,10 @@
     SV.drawSmoke(gl,p.p,smokeBuffer,SV.smokeMesh(scene.smoke));
    }catch(error){if(settings.strict)throw error;P.smoke=null;}
    if(a.rain>.02){const p=P.rain;gl.disable(gl.DEPTH_TEST);blend(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);p.use();p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);p.f1('rain',a.rain);p.f1('time',time);p.f1('wind',clamp(a.wind/140,-1,1));p.f1('bright',.25+.5*a.day);fill(p);blend(false);}
+   // Neige : nuanceur créé à la première chute seulement ; refusé, le sol blanchit quand même.
+   if(a.snow>.02&&P.flakes!==null)try{
+    const n=R.snow.fps.tiers[tier],key='flakes'+n;P[key]||=program(QUAD,FLAKES(n));const p=P[key],s=fall(a,time,still);gl.disable(gl.DEPTH_TEST);blend(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);p.use();p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);for(const k of Object.keys(s))p.f1(k,s[k]);fill(p);blend(false);
+   }catch(error){if(settings.strict)throw error;P.flakes=null;blend(false);}
    gl.depthMask(true);frame++;return true;
   }
   // Une texture n'est jamais lue pendant qu'elle est écrite : chaque passe ne lie que ce qu'elle lit.
@@ -359,5 +379,5 @@
   return{render,dispose,nodeBoxes,get scale(){return F.tiers[tier].scale;},actorDetail:F.detail.actor,
    diagnostics:()=>({tier,frame,terrainChunks:relief?.chunks.length||0,drawnChunks,terrainUploaded:uploaded,terrainVertices:relief?.vertices||0,waterChunks,puffs,window:F.window})};
  }
- return Object.freeze({create,buildField,chunkRelief,inView,nodeBoxes,lampList,sunAt,lampAt,exposureOf,rules:F});
+ return Object.freeze({create,buildField,chunkRelief,inView,nodeBoxes,lampList,sunAt,lampAt,exposureOf,QUAD,FLAKES,fall,rules:F});
 });
