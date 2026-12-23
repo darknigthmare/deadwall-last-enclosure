@@ -1062,14 +1062,8 @@ Direction :
   `src/city-water215.js`, test `tests/city-water215.test.cjs`. État
   sauvegardé comme module additif, sans changer la version de sauvegarde.
 
-Restent à faire :
-
-- les deux autres temps de la pénurie : départs d'habitants, puis morts ;
-- les débouchés cultures, élevage et clinique ;
-- l'unité commune avec les abreuvoirs et les tonneaux, qui restent des
-  réserves séparées, reliées par le seau ;
-- puits, château d'eau et réseau (livrés depuis) ;
-- le lien avec les saisons.
+Les suites annoncées ici (temps de la pénurie, débouchés, puits, réseau, unité
+commune, saisons) sont livrées : voir les tranches suivantes et le §7.10.
 
 Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
@@ -1179,7 +1173,7 @@ usages de l'eau », révélée à l'âge Ville.
 
 Réserves : trajet complet vers un enclos non joué ; équilibrage jamais éprouvé en partie longue ; un puits réserve sa place mais n'arrête personne, comme les grands ouvrages.
 
-Restent à faire : transport de l'eau par un fourgon ou un avant-poste ; rupture visible d'un point du réseau.
+**Eau par la route et ruptures [LIVRÉ], nouvelles campagnes.** Les bidons d'un véhicule garé à 8 m au plus se remplissent à une berge d'eau douce de la région, sauf gel, et se vident dans les citernes au dépôt, sans perte ; ce qui n'entre pas reste à bord. Un puits, une citerne ou un château d'eau détruit fuit deux minutes : flaque visible du dessus et en vue FPS, trait vers les bâtiments qu'il laisse à demi-eau, avis et ligne « Rupture ». La fuite montre la perte, elle n'en ajoute pas.
 
 ### 7.4 Économie urbaine, énergie et signature **[LIVRÉ]**
 
@@ -2200,7 +2194,7 @@ couvert des arbres est une règle nouvelle, jamais éprouvée. Les soldats ne
 vont pas d'eux-mêmes se poster sur un talus. Les invités de la coopération
 ne voient pas ces travaux.
 
-Reste à faire : travaux de terrain aux avant-postes.
+**Travaux de terrain et convoi d'eau [LIVRÉ].** La garnison ravitaillée creuse un fossé, puis lève un talus, un chantier à la fois, payés au dépôt et décidés sur place. Ils augmentent l'effectif que l'avant-poste tient face à une migration. Une migration tenue éboule le fossé ; la garnison le recreuse. Un avant-poste à 300 m au plus d'une eau douce peut envoyer de l'eau aux citernes à la place du butin, par la même route, avec les mêmes pertes.
 
 **[LIVRÉ, expérimental] Gradient de distance.** Dans le monde sans bord, s'éloigner de D-17 est plus dangereux et plus riche. Cinq bandes : Environs (moins de 2 km, inchangés), Arrière-pays (6 km), Lointain (12 km), Confins (24 km), Au-delà des confins. Les relais s'espacent, les lieux infestés se multiplient, les infectés et les hordes sont plus nombreux, les réserves plus garnies. Les points de vie ne changent jamais. Les lieux remarquables existent aussi dans les cantons ; leur nid et leur lot grossissent avec la distance. Le poste affiche la bande et un message annonce l'entrée dans une bande plus lointaine. Le visité reste : une campagne antérieure garde sa cité et ses cantons vus ; seuls ses cantons jamais vus suivent le gradient. [DÉCISION Q21] La génération 12 reste une option expérimentale, sans gel des règles.
 
@@ -2357,7 +2351,7 @@ Réserves : jamais joué en partie réelle. L'usure ne ralentit pas dans D-17.
 
 **Territoires et routes [LIVRÉ]** (`src/roads219.js`, `src/outposts217.js`). Un territoire vaut ce que vaut sa route. Le lot d'un avant-poste quitte le lieu et roule vers D-17 pendant un temps qui suit la distance, l'état de la route et la saison ; ce qui part est ce qui arrive ou ce qui est perdu. Une horde proche en prend une part, moindre si la route est gardée ; une Traîne-épave l'arrête. Une route coupée se dit : le carnet nomme le tronçon et ce qui le rouvre. Un véhicule en panne se fait remorquer depuis D-17, plus cher et plus lentement qu'un retour au volant. Le moteur attire selon le véhicule et l'allure. Le Commandant rappelé gagne du temps sur les routes gardées, sans jamais être déplacé. Campagnes neuves seulement.
 
-Reste à faire : garage de cité.
+**Garage de la cité [LIVRÉ], nouvelles campagnes.** Il abrite les véhicules rentrés, avec leur coffre, leur réservoir et leur usure. Il a six places. Il remet structure et usure à neuf, au calme, pour moins cher que dehors, et reçoit directement ce qu'une dépanneuse ramène. Un seul véhicule roule à la fois. Un garage détruit emporte tout ce qu'il contient ; occupé, il ne se démonte pas. Réserves : équilibrage non joué ; les véhicules garés ne se voient pas en FPS ; l'invité ne voit ni garage, ni terrassements, ni fuites.
 
 ### 7.15 La cité autonome **[DÉCISION]**
 

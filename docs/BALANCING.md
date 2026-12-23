@@ -805,3 +805,11 @@ Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point l
 ## Corps en région et image de l'invité — 219
 
 `C.RegionRemains219Rules.warnSeconds` : 4 s entre deux rappels « bras pris ». `C.CoopSuite219Rules.frame` : `maxPosts` 24, `maxStair` 24, `maxLamps` 2. Aucun dégât, coût ni délai existant n'est modifié.
+
+## Garage, avant-postes et eau par la route — 219
+
+- `Garage219Rules` : 6 places, portée 160 px ; skate, vélo et moto 1, compacte, break et buggy 2, fourgon 3, bus et camion 4. Remise en état : 60 % du prix ordinaire, 60 s pour une usure pleine, 0,25 s par point de structure.
+- `Outposts217Rules.terrain` : fossé 16 bois + 8 ferraille, 120 s, +35 % de tenue ; talus 12 bois + 8 pierre, 90 s, +25 %. Éboulement : 0,5 par infecté de la migration tenue, fossé comblé à 120 ; recreusé de 0,2 par seconde.
+- `Outposts217Rules.water` : eau douce à 300 m au plus, 3 unités d'eau par unité de charge.
+- `CityWater219Rules` : remplissage des bidons en 10 s (`haul.fillSeconds`), capacité 40 inchangée. Fuite (`leak`) : 120 s, 3 cases au plus, 8 ruptures suivies.
+- Valeurs non éprouvées en partie réelle.
