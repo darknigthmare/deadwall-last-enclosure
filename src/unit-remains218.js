@@ -142,7 +142,7 @@
   }
   function overview(){
    const percent=Math.round(R.chance*100)+' %',window=R.minSeconds+' à '+R.maxSeconds+' s';
-   if(!active())return{summary:'Cette campagne a commencé avant cette règle : ses unités ne laissent pas de corps. La règle ne s’active pas en cours de campagne.',rows:[
+   if(!active())return{summary:'Cette campagne a commencé avant cette règle : ses unités ne laissent pas de corps. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[
     {label:'Règle',value:'Sans objet : seule la dépouille du Commandant peut se relever.'},{label:'Dépouilles dans la cité',value:'Sans objet.'}]};
    const list=state.remains,oldest=list.reduce((m,r)=>Math.max(m,r.age),0);
    return{summary:list.length?plural(list.length,'dépouille attend','dépouilles attendent')+' dans la cité. Une partie des morts se relève : emportez-les ou gardez-les à vue.':'Aucune dépouille dans la cité. Toute unité qui meurt ici laisse un corps, et une partie des morts se relève.',rows:[

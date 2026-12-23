@@ -9,7 +9,7 @@
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.CityWater219Rules,W=C.CityWater215Rules;
  const NOTICE_CALM=20,KEYS=['version','active','wells','dig','supplied'],MAX_SUPPLIED=1e9,MAX_WELLS=Math.max(...R.well.caps);
- const START=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[W.startAge].name);
+ const START=C.tierLabel(W.startAge);
  function initial(){return{version:1,active:false,wells:0,dig:0,supplied:0};}
  const span=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;
  function validate(raw){
@@ -155,7 +155,7 @@
    return{...parts,water:all.reduce((n,p)=>n+p.water,0),capacity:all.reduce((n,p)=>n+p.capacity,0)};
   }
   function overview(){
-   if(!active())return{summary:'Cette campagne garde l’eau de cité de sa création : ni puits, ni usages des soins et des cultures.',rows:[{label:'Suite de l’eau',value:'Non suivie'}]};
+   if(!active())return{summary:'Cette campagne garde l’eau de cité de sa création : ni puits, ni usages des soins et des cultures. Ils ne s’activent pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Suite de l’eau',value:'Non suivie'}]};
    const a=account(),part=p=>amount(p.water)+' / '+amount(p.capacity),cap=wellCap(age()),n=needs(),f=factors();
    const people=needed()?(g.population||0)*W.perPersonSecond*law():0;
    const rows=[

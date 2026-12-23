@@ -52,7 +52,7 @@
   if(entries.length)table=built;
   return built;
  }
- const title=age=>{const name=C.CITY_TIERS[age].name;return name.charAt(0)+name.slice(1).toLowerCase();};
+ const title=C.tierLabel;
  // Objectifs proposés à l'âge donné : ouverts, non tenus, pas plus vieux que `keepAges` âges ; les plus anciens d'abord.
  function pending(done,age,limit=Infinity){
   return goals().filter(goal=>goal.age<=age&&age-goal.age<=R.keepAges&&!done.includes(goal.key)).sort((a,b)=>a.age-b.age).slice(0,limit);
@@ -115,7 +115,7 @@
   }
   function refresh(){bind();watchPack();paint();}
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant les objectifs d’âge : elle n’en propose pas. Rien d’autre ne change.',rows:[{label:'Objectifs d’âge',value:'Sans objet.'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant les objectifs d’âge : elle n’en propose pas. Ils ne s’activent pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Objectifs d’âge',value:'Sans objet.'}]};
    const now=age(),open=goals().filter(goal=>goal.age<=now),held=open.filter(goal=>state.done.includes(goal.key)).length;
    const rows=open.map(goal=>({label:title(goal.age),value:goal.text+(state.done.includes(goal.key)?' — Fait.':now-goal.age>R.keepAges?' — Passé.':' — À faire.')}));
    const later=goals().find(goal=>goal.age>now);

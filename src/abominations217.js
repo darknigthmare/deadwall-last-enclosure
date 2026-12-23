@@ -161,7 +161,7 @@
    ref=g.zombies.find(z=>z.id===l.id)||null;return ref;
   }
   // Estimation avant l'alerte : le plan que le moteur calculerait maintenant.
-  const planNow=()=>{const plan=C.wavePlan(g.wave,g.difficulty||C.DIFFICULTIES.standard,Number(g.signature)||0,g.balance217?.curve?.()||null);return g.seasons219?.wavePlan(plan)??plan;};
+  const planNow=()=>{const plan=C.wavePlan(g.wave,g.difficulty||C.DIFFICULTIES.standard,Number(g.signature)||0,g.balance217?.curve?.()||null);const season=g.seasons219?.wavePlan(plan)??plan;return g.hordeMass219?.wavePlan(season)??season;};
   const estimate=()=>planNow().total;
   const say=(message,tone)=>g.notify?.(message,tone);
   const escort=()=>state.escort&&current()&&state.escort.wave===g.wave?state.escort:null;
@@ -376,7 +376,7 @@
    return next===null?'':next===g.wave?'Vague '+next+' menée : la Meneuse n’a pas été repérée.':'Prochaine vague menée : vague '+next+'.';
   }
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : aucune de ses vagues n’est menée. La règle ne s’active pas en cours de campagne.',rows:[
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : aucune de ses vagues n’est menée. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[
     {label:'Règle',value:'Sans objet : vagues d’origine.'},{label:'Meneuse',value:'Sans objet.'}]};
    const l=state.led,next=g.world?nextLed(g.wave,seed()):null;
    let last='Aucune pour l’instant.';
@@ -604,7 +604,7 @@
   }
   const capital=t=>t.charAt(0).toUpperCase()+t.slice(1);
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : ni Comble-fossé ni Traîne-épave. La règle ne s’active pas en cours de campagne.',rows:[
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : ni Comble-fossé ni Traîne-épave. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[
     {label:'Comble-fossé',value:'Sans objet.'},{label:'Traîne-épave',value:'Sans objet.'}]};
    const fill=g.world?nextSiege('fill',g.wave,seed()):null,drag=g.world?nextSiege('drag',g.wave,seed()):null;
    return{summary:'Deux abominations marchent parfois dans la horde. D’apparence et de points de vie ordinaires, elles ne frappent pas plus fort : elles changent ce que fait la horde. Abattues tôt, leur effet n’a pas lieu.',rows:[

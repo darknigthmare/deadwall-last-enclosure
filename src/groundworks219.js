@@ -16,7 +16,7 @@
  const ENTRY=Object.freeze({id:ID,name:'Carrière',icon:'◆',description:'Chantier d’une case dans l’emprise de la cité. Creusée, elle devient un gisement de pierre fini. Épuisée, elle reste une cicatrice.'});
  // Réglages techniques, sans effet sur l'équilibrage.
  const RETHINK_SECONDS=1,QUIET_SECONDS=30,WORKER_DANGER=105,REFRESH_SECONDS=1,BUCKET=64,EPS=1e-9;
- const TIER=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[Q.unlockTier].name);
+ const TIER=C.tierLabel(Q.unlockTier);
  function initial(){return{version:1,active:false,quarries:[],marked:[]};}
  function fresh(){return{version:1,active:true,quarries:[],marked:[]};}
  const tilesOf=data=>C.campaignLocal217?C.campaignLocal217(data).tiles:TILES;
@@ -334,7 +334,7 @@
   const tally=()=>{const out={total:state.quarries.length,site:0,open:0,spent:0,stone:0,marked:state.marked.length};
    for(const q of state.quarries){if(!dug(q))out.site++;else if(spent(q))out.spent++;else{out.open++;out.stone+=q.left;}}return out;};
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant la suite des travaux de terrain : ni carrière, ni défrichage ordonné, ni couvert du talus. La règle ne s’active pas en cours de campagne.',rows:[{label:'Carrière',value:'Sans objet.'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant la suite des travaux de terrain : ni carrière, ni défrichage ordonné, ni couvert du talus. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Carrière',value:'Sans objet.'}]};
    sync();const t=tally(),masking=candidates(inFire).length+state.marked.filter(id=>{const n=nodes().find(o=>o.id===id);return n&&inFire(n)!==null;}).length;
    const under=(g.units||[]).filter(covered).length,self=covered(g.player);
    return{summary:t.marked?many(t.marked,'arbre marqué','arbres marqués')+' pour le défrichage : les ouvriers en récolte les abattent d’abord.':masking?many(masking,'arbre debout masque','arbres debout masquent')+' le tir de vos postes. Marquez-les pour le défrichage.':t.open?'La carrière donne : '+Math.ceil(t.stone)+' pierre encore en place.':'Rien à signaler sur le terrain.',rows:[

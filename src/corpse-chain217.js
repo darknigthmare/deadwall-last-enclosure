@@ -16,7 +16,7 @@
    Ce module ne crée aucune ressource et ne tire aucun hasard. La carte et les repères dessinés ne font que lire l'état. */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.CorpseChain217Rules,P=R.pyre,F=R.pit,S=R.sickness,W=R.weather;
- const START=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[R.startAge].name);
+ const START=C.tierLabel(R.startAge);
  const KEYS=['version','active','pending','burned','buried','pyre','pitLeft','pitOpen','pitFill','pitsClosed','exposure','sick','deaths','ill','died','saved'];
  const FUELS=Object.keys(P.cost),FUEL_NAMES={wood:'bois',fuel:'carburant'},MAX=1e9,MAX_COUNT=1e6,EPS=1e-9,REFRESH_SECONDS=.5,MARK_DROP=112;
  function initial(){return{version:1,active:false,pending:0,burned:0,buried:0,pyre:null,pitLeft:0,pitOpen:false,pitFill:0,pitsClosed:0,exposure:0,sick:0,deaths:0,ill:0,died:0,saved:0};}
@@ -232,7 +232,7 @@
   // Pendant l'assaut, ce que la maladie compte vraiment.
   const siegeText=()=>settling()?' · pendant l’assaut, la maladie n’en compte que '+whole(counted())+' : les corps au pied des murs pour '+Math.round(S.siegeWalls*100)+' %':'';
   function overview(){
-   if(!active())return{summary:'Cette campagne ne suit pas la filière des corps : elle vient avec les campagnes commencées après son arrivée. Les corps déblayés disparaissent comme avant.',rows:[{label:'Filière des corps',value:'Non suivie'}]};
+   if(!active())return{summary:'Cette campagne ne suit pas la filière des corps : elle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ». Les corps déblayés disparaissent comme avant.',rows:[{label:'Filière des corps',value:'Non suivie'}]};
    if(!open())return{summary:'La cité est encore assez petite pour enterrer ses morts sans y penser. La filière des corps viendra à l’âge '+START+'.',rows:[{label:'Filière des corps',value:'Aucune avant l’âge '+START}]};
    const s=stage(state.exposure),load=left(),cap=limit(),dose=clinic()?S.medicine.clinic:S.medicine.plain;
    const summary=s===6?'Maladie : les plus fragiles meurent tant que les corps restent là.':s===5?'Maladie : des habitants sont malades. Il y aura des morts si les corps ne sont pas traités.':s===4?'Maladie : des habitants tombent malades, un à la fois.'

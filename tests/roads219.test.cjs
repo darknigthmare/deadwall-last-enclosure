@@ -100,7 +100,9 @@ test('routes 219 : un avant-poste réel garde sa route et une migration réelle 
   const data=g.serialize(),E=data.worldEvolution;data.frontier.active=true;data.frontier.anchor={x:data.player.x,y:data.player.y};Object.assign(data.frontier,{x:h.x+h.size/2+20,y:h.y,z:0,inside:null});
   E.groups.push({id:'W0000',kind:'migrating',count:40,lost:0,wound:0,fallen:[],injuries:{},contacts:{},x:on.x+30,y:on.y+30,a:0,seen:false});E.serial=Math.max(E.serial,1);
   const find=()=>g.worldEvolution.snapshot().groups.find(o=>o.id==='W0000'),run=()=>{assert.equal(g.restoreSave(data),true);g.paused=false;g.activeOverlay=null;const start=away(find());for(let i=0;i<300;i++)g.update(.1);return start-away(find());};
-  const roads=g.roads219,guided=run();g.roads219=undefined;const alone=run();g.roads219=roads;
+  // La marée (src/tide219.js) mène aussi vers D-17 la migration de la vague : retirée des deux mesures pour isoler l'effet de la route.
+  const tide=g.tide219;g.tide219=undefined;
+  const roads=g.roads219,guided=run();g.roads219=undefined;const alone=run();g.roads219=roads;g.tide219=tide;
   assert.ok(guided>3&&guided>alone+3,'rapprochée de '+guided+' m avec la route gardée, '+alone+' m sans');
 });
 

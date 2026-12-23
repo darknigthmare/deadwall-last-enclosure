@@ -1,4 +1,4 @@
-/* Saisons longues (docs/GAME_BIBLE.md §7.10 et §7.6), nouvelles campagnes seulement.
+/* Saisons longues (docs/GAME_BIBLE.md §7.10 et §7.6), nouvelles campagnes ; les autres sur décision (src/campaign-renewal219.js).
    Printemps, été, automne, hiver, comptés en assauts : la saison est une fonction pure du numéro de vague. Ce module
    ne tient ni horloge, ni tirage, ni stock : il rend des facteurs bornés (C.Seasons219Rules), lus par les propriétaires
    existants (économie, citernes, incendies, corps, douves, véhicules, plan de vague). Sans lui, ou dans une ancienne
@@ -13,9 +13,10 @@
  function initial(){return{version:1,active:false,dayWave:0};}
  function validate(raw,data){
   if(raw===undefined)return initial();
-  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1||typeof raw.active!=='boolean'||Object.keys(raw).length!==KEYS.length||Object.keys(raw).some(k=>!KEYS.includes(k))
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1||typeof raw.active!=='boolean'||KEYS.some(k=>!Object.hasOwn(raw,k))||Object.keys(raw).some(k=>!KEYS.includes(k)&&k!=='from')
+   ||raw.from!==undefined&&(!Number.isInteger(raw.from)||raw.from<1||raw.from>MAX_WAVE||!raw.active||data&&raw.from>=data.wave)
    ||!Number.isInteger(raw.dayWave)||raw.dayWave<0||raw.dayWave>MAX_WAVE||!raw.active&&raw.dayWave>0||data&&raw.dayWave>data.wave)throw Error('Saisons 219 invalides.');
-  return{version:1,active:raw.active,dayWave:raw.dayWave};
+  return{version:1,active:raw.active,dayWave:raw.dayWave,...(raw.from?{from:raw.from}:{})};
  }
  // Saison d'une vague, son rang dans la saison (à partir de 0) et les assauts restants, celui-ci compris.
  function at(wave){
@@ -32,7 +33,8 @@
  function install(g){
   if(g.seasons219)return g.seasons219;if(!g.expansions)throw Error('Installer les opérations avant les saisons.');
   let state=initial();
-  const active=()=>state.active,now=()=>at(g.wave),current=()=>active()?now().season:null;
+  // `from` : vagues passées avant l'ouverture des saisons dans une campagne plus ancienne ; l'année y commence au printemps.
+  const active=()=>state.active,year=wave=>Math.max(1,wave-(state.from||0)),now=()=>at(year(g.wave)),current=()=>active()?now().season:null;
   const factor=name=>factorOf(current(),name);
   const nightsLeft=()=>active()?now().left:null;
   const dayAssault=()=>active()&&state.dayWave===g.wave;
@@ -51,7 +53,7 @@
   }
   function announce(before){
    const q=now();
-   if(at(before).index!==q.index)g.notify?.(q.season.name+' — '+q.season.effect,q.season.id==='winter'?'danger':'normal');
+   if(at(year(before)).index!==q.index)g.notify?.(q.season.name+' — '+q.season.effect,q.season.id==='winter'?'danger':'normal');
    else if(q.left<=R.notice)g.notify?.('Encore '+nights(q.left)+' avant '+q.next.before+'. '+q.next.prepare,'normal');
   }
   const director=g.updateDirector;
@@ -59,7 +61,7 @@
    const wave=g.wave,phase=g.phase,result=director.call(this,dt,...rest);
    if(!active())return result;
    if(g.wave!==wave){
-    state.dayWave=(g.tier?.id||0)>=DAY.startAge&&dayWave(g.world.seed,g.wave)?g.wave:0;
+    state.dayWave=(g.tier?.id||0)>=DAY.startAge&&dayWave(g.world.seed,year(g.wave))?g.wave:0;
     announce(wave);
    }
    if(phase==='calm'&&g.phase==='warning'){
@@ -70,7 +72,7 @@
   };
   g.cityWater219?.seasonal?.(()=>({source:factor('wells'),need:factor('need')}));
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant les saisons : son climat ne change pas au fil des assauts.',rows:[{label:'Saison',value:'Non suivie'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant les saisons : son climat ne change pas au fil des assauts. Elles ne s’activent pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Saison',value:'Non suivie'}]};
    const q=now(),food=(g.population||0)*C.CityLaws217Rules.foodPerPersonSecond,stock=g.resources?.food||0;
    const effects=Object.keys(q.season.factors).map(k=>LABELS[k]+' ×'+number(factor(k))).join(' · ');
    return{summary:q.season.name+' — '+q.season.effect,rows:[

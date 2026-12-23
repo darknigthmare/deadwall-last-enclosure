@@ -255,6 +255,8 @@ Corrections de texte à prévoir :
 - accorder la fiche du Manutentionnaire (« un réfugié ») avec les deux autres
   relèves, ou assumer trois genres différents de façon explicite.
 
+**[LIVRÉ]**, nouvelles campagnes : la mort du Commandant coûte 25 de moral et suspend les consignes d'absence et les ordres de district (priorités, garnisons, ravitaillement, nouvelles affectations) jusqu'à la fin de la vague suivante. Son corps suit la chance et le délai ordinaires de réanimation ; les marques des compagnons sont conservées. Les trois corrections de texte sont en place.
+
 ### 2.6 Ceux d'avant : les auteurs de documents **[DÉCISION]**
 
 Le Registre (6 dossiers) et les Chroniques (8 dossiers) décrivent **les mêmes
@@ -703,6 +705,8 @@ Cinq états par faction, sans jauge chiffrée affichée :
   districts, l'eau de cité et la filière des corps. Seuls le monde sans bord
   et le relief restent réservés aux nouvelles campagnes.
 
+**[LIVRÉ en partie]** Les quatre voisins de troc utilisent Inconnue, Repérée, En contact, Entente et Tension (Fonderie seulement). La relation change par des actes : troc, ravitaillement, fret rendu, panier. L'oubli la refroidit. « Hostile » ne s'applique à aucun d'eux.
+
 ### 4.5 Affrontements, destruction et ralliement **[DÉCISION]**
 
 **Le combat contre des humains se joue au sol, et il est rare et coûteux.**
@@ -802,9 +806,15 @@ Réserves : jamais joué en partie réelle. L'assaut est une opération résolue
 à prix fixe, pas un combat joué. Les morts qui se relèvent ne sont pas
 simulés. Aucune silhouette ni son de faction.
 
-Restent à faire : le tirage de quatre à six factions par la graine, un vrai
-combat contre des vivants, l'activation des campagnes existantes, les huit
-autres factions.
+Suite : tirage par la graine, huit autres factions et combat au sol, ci-dessous.
+
+**Voisins de troc [LIVRÉ], nouvelles campagnes ; anciennes campagnes sur activation volontaire au dépôt.** Chaque graine tire quatre à six factions ; Les Relais en sont toujours. La liste n'est jamais montrée : une faction se découvre par son passage ou à 600 m de son lieu, un site déjà généré, sans danger, à 1,2–6 km. **La Colonne** passe à la vague 3 puis toutes les quatre vagues et vend cher contre le surplus. **La Fonderie** échange des munitions contre ferraille et nourriture, et ferme si on l'oublie trois vagues. **Les Bateliers** rapportent bois et pierre en deux vagues, sauf l'hiver. **Les Enfants du Préau** prennent un peu de nourriture à un dépôt qui en a ; des paniers réguliers gagnent leur confiance, puis ils demandent à entrer. Ils ne travaillent pas, ne combattent pas et ne sont jamais des adversaires ; aucun enfant n'est montré. Les quatre factions armées ou ambiguës : ci-dessous.
+
+**Factions armées ou ambiguës [LIVRÉ], nouvelles campagnes** (`src/faction-*219.js`). La Garde de Saint-Roch réquisitionne toutes les quatre vagues (munitions, vivres, un volontaire). Honorée, elle tient la route de son côté ; ignorée, elle la ferme aux véhicules, puis tire. La conscription la dispense du volontaire et conditionne son ralliement. Les Éteints abîment un générateur ou un éclairage isolé et non gardé, jamais une personne. Leur accord se lit sur les faits : moitié des éclairages au plus la nuit, bruit de la cité stable pour sa taille. La Tablée troque de la viande ; trois indices la font comprendre, un ouvrier seul hors des murs peut ne pas rentrer. Elle ne se rallie jamais. Les Sans-Drapeau protègent les fourgons de qui paie ; un premier contrat engage.
+
+**Combat au sol [LIVRÉ]** (`src/faction-combat219.js`). Assaut décidé sur place avec quatre fusiliers, ou tir d'une faction hostile après sommation. Quatre à six défenseurs aux angles des murs, aux points de vie d'un fusilier ; ils visent, figent leur ligne, tirent, puis se replient. Le prix : munitions, hordes régionales attirées et signature accrue, morts dont une part se relève. Reculer, payer ou demander une trêve évite toujours le tir. Aucun humain n'attaque l'enceinte.
+
+Un combat ne se fige pas : sans angle de tir, la section contourne le bâtiment ; si personne ne tire toujours, elle décroche et le lieu reste tenu. Une faction hostile n'ouvre pas le feu sur un Commandant qu'aucun angle ne voit. Limite : en coopération, l'invité ne voit pas les combattants.
 
 ---
 
@@ -1154,7 +1164,7 @@ usages de l'eau », révélée à l'âge Ville.
 - **Aucune migration de contenu** : les réserves s'échangeaient déjà à 1 pour
   1 ; seuls le compte commun et le retour du seau aux citernes sont nouveaux.
 - Château d'eau et réseau : non livrés ici. Lien avec les saisons : §7.10.
-- Campagnes existantes : inchangées, sans activation possible pour l'instant.
+- Campagnes existantes : inchangées, sauf décision au dépôt (§11.3, « Nouveautés »).
 - Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
 Restent à faire : élevage alimenté par les citernes ; puits comme objet du
@@ -1477,6 +1487,8 @@ la main au menu, intact. Présentation seule : aléa séparé à graine fixe, au
 horloge de jeu, rien d'écrit dans la sauvegarde ; seule préférence locale :
 « Passer l'intro au lancement ». Les navigateurs pilotés et `?intro=0` vont
 directement au menu.
+
+**Suite 219.** L'invité voit la cité que l'hôte défend : géants de siège, cadavres, gisements et quartiers dans ses trois vues ; véhicules en 2,5D et vue de dessus ; amas au pied des murs et relief des cartes « Sans bord » en 2,5D et FPS. Relief et abords sont refaits depuis la graine ; une empreinte différente laisse le sol plat et le dit. L'hôte exige la même révision d'image et refuse les autres en clair. Un invité dont le traitement échoue est retiré sans arrêter la partie. Le chef de sortie apparaît sur l'atlas, la minicarte et la vue régionales du Commandant. Réserves : la relève du Commandant arrête encore le temps, l'invité en est averti ; le chef de sortie ne monte pas aux étages, ne conduit pas, ne voit pas la faune et reste refusé en génération 12 ; terrassements, pose des grimpeurs et sol de biome des générations 6 à 11 ne sont pas montrés à l'invité.
 
 ### 7.13 Un monde procédural sans bord **[DÉCISION]**
 
@@ -2152,6 +2164,8 @@ ne voient pas ces travaux.
 
 Reste à faire : travaux de terrain aux avant-postes.
 
+**[LIVRÉ, expérimental] Gradient de distance.** Dans le monde sans bord, s'éloigner de D-17 est plus dangereux et plus riche. Cinq bandes : Environs (moins de 2 km, inchangés), Arrière-pays (6 km), Lointain (12 km), Confins (24 km), Au-delà des confins. Les relais s'espacent, les lieux infestés se multiplient, les infectés et les hordes sont plus nombreux, les réserves plus garnies. Les points de vie ne changent jamais. Les lieux remarquables existent aussi dans les cantons ; leur nid et leur lot grossissent avec la distance. Le poste affiche la bande et un message annonce l'entrée dans une bande plus lointaine. Le visité reste : une campagne antérieure garde sa cité et ses cantons vus ; seuls ses cantons jamais vus suivent le gradient. [DÉCISION Q21] La génération 12 reste une option expérimentale, sans gel des règles.
+
 ### 7.14 Se déplacer dans le monde **[DÉCISION]**
 
 #### Véhicules à entretenir
@@ -2407,10 +2421,9 @@ Conséquences à connaître :
   rééquilibrage n'a été fait.
 - Les cités sans rempart vertical ne sont pas concernées.
 
-Restent à faire : bandes errantes pendant l'absence (avec une règle
-d'équité), consignes d'absence, radio et portée (les annonces arrivent
-aujourd'hui sans condition de portée), rappel par les routes gardées,
-estimation honnête au départ, dernier carré.
+Livrés depuis, dans ce chapitre : radio et portée, consignes d'absence,
+estimation au départ, bandes errantes sous condition d'équité, dernier carré.
+Reste à faire : rappel par les routes gardées.
 
 **Radio et consignes, première tranche [LIVRÉ]**
 (`src/city-radio217.js`, valeur dans `C.CityRadio217Rules`, test
@@ -2448,7 +2461,20 @@ La consigne d'un district s'affiche avec son responsable, sa garnison et sa rés
 
 **Rappel par les routes [LIVRÉ]** (nouvelles campagnes) Avant la nuit, si la radio porte, D-17 rappelle le Commandant : le chemin le plus rapide selon l'état des routes est tracé en région et sur la carte, avec la distance, la durée et la part gardée. Il peut aussi être demandé depuis la fiche. Le Commandant n'est jamais déplacé.
 
-Restent à faire : « sacrifier un secteur », estimation honnête au départ, dernier carré.
+Sacrifier un secteur : §8.3. Dernier carré et estimation : plus bas.
+
+**Dernier carré, estimation et bandes errantes [LIVRÉ]**, nouvelles campagnes (`src/last-stand219.js`, `C.LastStand219Rules`, test `tests/last-stand219.test.cjs`)
+
+- **Dernier carré** : si le centre tombe pendant une sortie en région, les survivants tiennent un réduit : l'enceinte intérieure si elle est encore fermée, sinon le dépôt. Il tient tant qu'il a des défenseurs, des munitions et des vivres, consommés au rythme ordinaire. Aucun compte à rebours : l'encart montre ce qu'il reste. Que l'un des trois manque, et c'est la défaite.
+- **Prix du repli** : les autres secteurs sont perdus selon le §8.3 ; un quart des non-combattants, les plus éloignés, n'atteint pas le réduit ; les bâtiments restent debout, à 60 % d'intégrité au plus. Hors de l'enceinte intérieure, plus rien ne produit.
+- **Coups portés au centre** : une petite part atteint les défenseurs.
+- **Reprise** : le Commandant rejoint le centre, abords dégagés à 10 m. Le centre repart à 25 %. Âges et connaissances restent acquis ; les secteurs se reprennent un par un.
+- **Radio** : elle annonce la chute, puis l'affaiblissement. Hors de portée, rien n'est annoncé ni affiché.
+- Un centre détruit sous les yeux du Commandant reste une défaite immédiate.
+- **Estimation à la porte**, toutes campagnes : nombre de vagues que la cité peut tenir seule (5 au plus) et ce qui manquerait d'abord, présenté comme une estimation.
+- **Bandes errantes** : pendant l'absence, à partir de l'âge 5, après une vague tenue, à plus de 34 m du centre et deux fois plus espacées. Jamais pendant un dernier carré.
+
+Limites : jamais joué à la main. L'estimation ignore le terrain, les fronts et les réparations.
 
 ---
 
@@ -2491,8 +2517,8 @@ Détails :
   au fond d'un dossier.
 - Une campagne reprise ne répète pas l'annonce de l'ancienne nuit.
 
-Restent à faire dans ce rang : fronts nommés, secteurs tenus, perdus et
-repris, munitions tirées par la garnison.
+Restent à faire dans ce rang : munitions tirées par la garnison. Fronts
+nommés et secteurs perdus ou repris : §8.3.
 
 #### Repli sur l'enceinte intérieure et brèches nommées **[LIVRÉ]**
 
@@ -2578,7 +2604,7 @@ périmètre réellement fermé.
 
 Limites : les postes suivent le rang de l'enceinte. Si l'intérieure cède, la suivante devient le rang 1 ; le rang laissé vide est suspendu, sans perte. Une enceinte ouverte rend sa réserve inutilisable jusqu'à sa refermeture. Jamais joué en conditions réelles.
 
-Restent à faire : effet de *évacuer* et *sacrifier* sur les réserves (§8.3) ; repli vers une enceinte plutôt que vers le centre.
+Restent à faire : repli vers une enceinte plutôt que vers le centre. L'effet de « sacrifier » sur les réserves est livré, §8.3 ; « évacuer » laisse la réserve en place tant que le secteur n'est pas perdu.
 
 ### 8.3 Sacrifice et reconquête **[DÉCISION]**
 
@@ -2633,16 +2659,21 @@ Reconquête, lue sur l'état réel :
   ouvrage. Aucune valeur d'équilibrage, aucun effet sur la simulation.
 - Dans `src/fallback-order.js`, test `tests/fallback-order.test.cjs`.
 
-Écarts avec la direction ci-dessus, à combler :
+#### Deuxième tranche livrée **[LIVRÉ]** : le secteur est un district, nouvelles campagnes seulement
 
-- Un « secteur » est ici un **côté** de la cité, pas encore la zone entre
-  deux enceintes : cela viendra avec les districts (§8.2).
-- Un secteur perdu **continue de produire** et ses structures ne se
-  dégradent pas davantage : l'état est un constat, pas encore une règle.
-- Le **sacrifice volontaire** avec évacuation des stocks n'existe pas ; le
-  repli général (§8.1) en tient lieu.
-- Le relevé de la nuit (secteurs perdus et repris) n'est pas sauvegardé : il
-  repart de zéro après une reprise. Les brèches ouvertes, elles, le sont.
+`src/sectors219.js`, `C.Sectors219Rules`, test `tests/sectors219.test.cjs`.
+
+- **Un secteur est la zone d'un district** : une enceinte moins l'enceinte intérieure. Percée, l'enceinte garde son rang jusqu'à sa refermeture. L'enceinte intérieure garde le centre : elle peut être contestée, jamais perdue par cette règle.
+- **Perte**, dès deux enceintes : 6 infectés ou plus dans le secteur, plus nombreux que ses défenseurs, pendant 8 s. Ses stocks et sa réserve de district sont perdus. Ses bâtiments ne produisent, ne logent, ne stockent ni ne tirent plus ; leur signature reste.
+- **Dégradation** : lente, jusqu'à 35 % d'intégrité, sans jamais supprimer un ouvrage. Elle cesse quand le secteur est isolé et le jour revenu.
+- **Stagnation** : un infecté entré sur trois, 16 au plus, reste dans le secteur et va sur qui s'approche. Il n'empêche pas la fin de l'assaut.
+- **Sacrifice**, à partir de l'âge 9 : tout le monde se replie derrière l'enceinte précédente, verrouillée ensuite ; les portes du secteur restent ouvertes. 70 % des stocks du secteur et toute sa réserve sont sauvés, la dégradation est deux fois plus lente et s'arrête à 50 %. Abandonner à temps vaut toujours mieux que perdre : c'est vérifié par test.
+- **Reconquête** : isoler, nettoyer, rétablir (de jour, repli levé). Les structures reviennent à leur intégrité restante.
+- **Bilan de nuit** sauvegardé : secteurs perdus et repris. Les brèches et les fronts nomment l'enceinte touchée.
+- Les campagnes commencées avant gardent l'état des côtés, simple constat.
+- **Bâtir dans un secteur perdu** : l'ouvrage reste arrêté jusqu'à la reprise ; un mur, lui, sert à isoler.
+
+Limites : jamais joué à la main. Déblayer les corps n'est pas exigé pour rétablir. Rien ne marque encore le secteur perdu sur la carte.
 
 ### 8.4 Grands ouvrages **[DÉCISION]**
 
@@ -2699,9 +2730,7 @@ en signature est presque symbolique avec la courbe ouverte (environ 1 %
 d'infectés en plus). La carte « Signature » affiche un total qui inclut les
 ouvrages, mais pas dans ses quatre parts.
 
-Restent à faire : les neuf autres ouvrages, un vrai chantier posé sur la
-carte, la tranche inachevée comme point faible, le prix en moral du
-district voisin, l'activation sur une campagne ancienne.
+Suite : deuxième et troisième tranches ci-dessous.
 
 **Deuxième tranche livrée [LIVRÉ] : le chantier posé sur la carte**
 
@@ -2728,9 +2757,21 @@ horde ne la vise pas : elle la piétine en passant). Bien abritée à
 l'intérieur, elle ne risque rien. La vue à la première personne ne montre
 pas la silhouette. Rien n'a été joué en conditions réelles.
 
-Restent à faire : les neuf autres ouvrages, un vrai ouvrage du monde
-(points de vie, cible de la horde), le prix en moral du district voisin, la
-silhouette en vue à la première personne.
+Suite : troisième tranche ci-dessous.
+
+**Troisième tranche livrée [LIVRÉ] : ouvrages de cité et ouvrage du monde** (`src/great-works219.js`, valeurs dans `C.GreatWorks219Rules`, test `tests/great-works219.test.cjs`). Nouvelles campagnes d'office ; une campagne plus ancienne les suit par une décision prise au dépôt à partir de Mégaville II, gratuite et sans retour, qui ouvre aussi le beffroi et la nécropole.
+
+- Quatre ouvrages de plus, fiche « Ouvrages de cité », bâtis par le même chantier que les deux premiers (trois tranches, emprise choisie, une tranche par nuit) :
+  - **Chemin de ronde continu** : fusiliers ×1,3 en déplacement, de l'alerte à la fin de l'assaut ; la première brèche de la nuit coupe la circulation jusqu'au matin.
+  - **Grand dépôt** : les réserves des districts commandés sont mises en commun pour les réparations ; s'il perd une tranche une fois achevé, toutes sont perdues d'un coup.
+  - **Pont-levis** : sert la porte la plus proche, à 8 cases au plus de son emprise. Il se manœuvre au dépôt, hors assaut. Pont levé, la porte est fermée à tous, encaisse la moitié des dégâts et n'est plus un point faible pour la horde ; personne ne sort ni ne rentre par là.
+  - **Gare de convois** : chaque convoi d'avant-poste charge un lot double ; signature +60, et la horde s'en détourne à 6 cases au lieu de 3.
+- **Ouvrage du monde** : pendant l'assaut, tout ouvrage posé qui a au moins une tranche debout est une cible. Les infectés à 3 cases de son emprise, sans mur entre eux, s'en détournent ; 8 au plus s'en occupent à la fois, avec leurs dégâts ordinaires. Sa tranche la plus haute a 1 500 ou 2 400 points de vie. À zéro, elle est détruite avec le chantier posé dessus : elle se relance et se repaie, et l'ouvrage n'agit plus d'ici là. Une tranche qui a tenu est reprise au matin.
+- **Prix en moral du voisinage** : la nécropole achevée abaisse le plafond du moral de 3 points par logement à 12 cases de son emprise, 20 au plus.
+
+Réserves : équilibrage non joué (âge et assaut forcés). Un ouvrage bien abrité ne risque rien, et il peut servir de leurre à huit infectés. La vue à la première personne ne montre ni silhouette ni frappe. Le « moral du district voisin » est un plafond du moral global, faute de moral par district.
+
+**Ouvrages de réseau [LIVRÉ]** (`src/great-works219.js`, test `tests/great-works-net219.test.cjs`). Les cinq derniers ouvrages du tableau sont jouables à partir de Mégaville II. Le château d'eau remplit les citernes sans porteur et les vide en partie s'il tombe. Les grandes douves mettent en eau tous les fossés de leur front aux frais des citernes. La grande centrale alimente le réseau contre du carburant ; les Éteints la coupent si personne ne la garde et qu'aucun accord ne les retient. L'émetteur porte la radio à 12 km et rapproche les barrages des Rouleurs. Les onze grands ouvrages ont une silhouette en vue à la première personne.
 
 ### 8.5 Lois et rationnement **[DÉCISION]**
 
@@ -2889,8 +2930,21 @@ Réserves, constatées dans un navigateur :
 - La masse ne se voit que si le bord de la carte est à l'écran : pas encore
   « depuis le rempart ».
 
-Restent à faire : allonger et faire gagner le préavis ; relier la vague à
-une migration régionale ; les masses agrégées ; la vue depuis les remparts.
+**Deuxième tranche livrée [LIVRÉ], nouvelles campagnes** (`src/tide219.js`, `C.Tide219Rules`)
+
+- **Le préavis se gagne.** Au signal, des secondes s'ajoutent à l'alerte du moteur (10 s, +5 reconnaissance, +8 beffroi) : guet +2 s par mirador ou tour de veille achevé (trois au plus), Léa valide dans l'équipe +4 s, avant-poste ravitaillé relayé par la radio +3 s (deux au plus), migration repérée +5 s. Plafond : +20 s. Le brouillard d'une saison réduit ce gain comme le reste ; un assaut de jour garde le sien.
+- **Une seule horde, deux échelles (première tranche).** Au calme de chaque vague, une horde « Migration » déjà présente en région, à 900 m au moins de D-17, est tenue pour le noyau de la vague, par hachage de la graine et du numéro de vague. Aucune horde n'est créée ni retirée. Si la Meneuse de région mène cette vague, c'est sa migration.
+- **En région**, cette migration marche vers D-17 ; une route gardée la guide en priorité. Le Commandant à moins de 550 m, ou un avant-poste ravitaillé à moins de 900 m, la repère : elle est marquée (« MIGRATION · VAGUE n »), le préavis s'allonge et, sur carte plate, hors vague menée, la vague frappe d'abord de son côté. Ce qu'on y abat avant l'alerte est retiré de la vague, jusqu'à 15 % de son effectif.
+- **On la voit venir depuis le rempart** : dans la vue à la première personne de la citadelle, la masse est dessinée au bord de chaque front attendu, en trois rangs de blocs sombres (240 boîtes au plus, 72 en qualité légère). Elle grossit sur toute la durée de l'alerte et s'amenuise quand la file se vide. Lecture seule : ni dégât, ni tirage.
+- Tests `tests/tide219.test.cjs`, `tests/horde-horizon217.test.cjs`.
+
+Réserves, constatées dans un navigateur :
+
+- La horde désignée n'est qu'un **noyau visible** : son effectif n'est pas celui de la vague, elle reste en région quand la vague frappe et n'avance que pendant une sortie, à moins d'un mètre par seconde.
+- Non repérée, elle ne change rien. Sur cité de terrain (génération 12) et pendant une vague menée, le côté n'est pas aligné.
+- Depuis un affût à 7,5 m, la masse est une bande irrégulière à 70 m et un simple liseré au-delà de 110 m.
+
+Restent à faire : que la migration quitte réellement la région et porte l'effectif de la vague ; l'alignement du front sur terrain.
 
 #### Les pyramides de corps
 
@@ -2931,6 +2985,12 @@ une migration régionale ; les masses agrégées ; la vue depuis les remparts.
     n'a pas d'enjeu.
 - Une pyramide ne se forme jamais sans le nombre : c'est l'expression directe
   de la règle « plus de monde, pas plus de vie ».
+
+**Rempart colossal [LIVRÉ].** Le rempart colossal surélève un pan droit de seize murs existants, en quatre tranches de 24 à 48 m, une par nuit au plus. Ce n'est pas une génération de mur : le pan garde ses murs, leurs points de vie et leurs réparations. Inachevé, il est plus fragile qu'un mur nu. Achevé, il n'encaisse mieux que s'il est gardé. Un mur perdu fait tomber une tranche. Reste à faire : le repère vu de la région, la garnison et les projecteurs au sommet.
+
+**Masses agrégées [LIVRÉ], nouvelles campagnes** (`src/horde-mass219.js`, test `tests/horde-mass219.test.cjs`). Le plafond de 720 ne vaut que pour les infectés détaillés. Au-delà, la suite de la vague forme une masse par front : un effectif et une position. Elle marche, use les ouvrages qu'elle touche, charge la pyramide des remparts de citadelle et comble les premiers rangs à mesure qu'ils tombent. Elle est comptée dans la file de la vague, jamais en plus : l'assaut ne finit que lorsque file, masses et infectés sont vidés. Tirer dedans tue un infecté réel, sans point de vie gonflé. Un rempart de 48 m peut être débordé, mais seulement par une très grande horde massée sur un même front.
+
+Limites : équilibrage jamais joué ; au sol, la masse use les murs mais ne compte pas dans leur rampe de cadavres ; la garnison de citadelle ne vise que les infectés détaillés.
 
 **Lecture de l'amas au sol [LIVRÉ], présentation seulement**
 (`src/corpse-heaps217.js`, test `tests/corpse-heaps217.test.cjs`)
@@ -3251,6 +3311,15 @@ Pour les factions (§4.3) : chaque groupe humain se reconnaît à un **signe
 matériel** sobre (un véhicule, un brassard, une absence de lumière), jamais à
 un costume de fiction.
 
+**Son de la horde, première tranche [LIVRÉ]** (`src/horde-audio219.js`, présentation seule, sans fichier audio)
+
+- **La rumeur suit l'effectif réel** : un grondement synthétisé lit, pendant l'alerte, la vague annoncée à mesure que le préavis s'écoule, puis les infectés debout et ceux qui restent à entrer. Le piétinement suit les seuls infectés présents. Au calme sans infecté, en pause, en sortie ou onglet caché, tout se tait.
+- **Musique aux grands moments** : un motif grave de neuf secondes au plus à la marée (alerte d'au moins 120 contacts), à la rupture d'un pan et à la reprise d'un district sacrifié. Le motif du dernier carré est prêt et attend son système. Un motif n'en recouvre jamais un autre et ne se rejoue pas à la reprise d'une partie.
+- Tout passe par le volume général. Coût fixe d'une dizaine de nœuds pour la nappe, libérée après trois secondes de silence.
+- Test `tests/horde-audio219.test.cjs`.
+
+Restent à faire : les enregistrements avec fiche de provenance et de licence ; le réglage à l'oreille ; le déclencheur du dernier carré.
+
 ---
 
 ## 11. Incohérences relevées dans la documentation
@@ -3363,7 +3432,7 @@ se faire sentir.
   cité, puis un autre toutes les trois minutes, après annonce. Jamais le
   dernier ; jamais en double d'une pénurie d'eau, qui a ses propres départs.
 - Les campagnes commencées avant gardent la courbe plafonnée et le seul
-  ×0,82 sous 20, sans activation possible. Un plan de vague déjà tiré n'est
+  ×0,82 sous 20 ; ailleurs, sur décision au dépôt. Un plan de vague déjà tiré n'est
   jamais recalculé.
 
 Conséquences à connaître, **jamais jouées** :
@@ -3388,6 +3457,8 @@ Restent à décider : si les spécialistes, les gardes de palier et les travaux
 affectés (routes, récupération, expéditions) suivent aussi les paliers ; une
 activation pour les anciennes campagnes ; puis
 brancher les décisions de fin de jeu fondées sur la signature.
+
+**Nouveautés des campagnes plus anciennes [LIVRÉ]** (`src/campaign-renewal219.js`, `C.CampaignRenewal219Rules`, inventaire dans `docs/CAMPAIGN_RENEWAL_219.md`). Une campagne commencée avant un système peut l'adopter par lot : cité, défense, horde, région, autres vivants, grands ouvrages. La décision se prend au dépôt, à pied et au calme ; elle est gratuite et sans retour. Rien ne s'ouvre seul. Le monde, les stocks, les bâtiments et les tirages ne changent pas à l'ouverture, et un échec rend l'état antérieur. Pas de rattrapage : l'année commence au printemps, la vague en cours n'a pas de Meneuse, les Éteints attendent un intervalle. Restent fermés, raison dite au joueur : lieux remarquables et trouvailles, richesse des gisements, monde sans bord. Là où ce document dit « nouvelles campagnes seulement », lire « d'office dans les nouvelles, sur décision dans les autres », sauf pour ces trois-là.
 
 ### 11.4 Limites de la reprise de carte
 

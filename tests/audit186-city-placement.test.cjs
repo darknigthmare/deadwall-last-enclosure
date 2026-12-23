@@ -29,3 +29,27 @@ test('186 placement still revalidates every body and margin synchronously at the
  assert.ok(source.includes('const margin = 5 + 32;'),'ordinary movement-clearance test was not relaxed');
  assert.ok(source.includes("await activate(page, '[data-worker-order=\"harvest\"]', touch)"));
 });
+
+// Le relâchement tactile réel tombe quelques images après le repère. Sur `main`, l'ancien pilote de
+// test:city replanifiait alors sans fin le même dépassement dans un passage étroit, pourtant praticable.
+test('186 the physical city route survives a late touch release in a narrow but passable corridor',()=>{
+ const source=fs.readFileSync('scripts/browser-city-content150.mjs','utf8');
+ const from=source.indexOf('function sampleRoute150'),to=source.indexOf('const planRoute');assert.ok(from>0&&to>from);
+ const plan=game=>Function('DEADWALL',source.slice(from,to)+';return sampleRoute150')(game);
+ const directions={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]};
+ for(const late of [0,3,7,9]){
+  // Salle à droite de x=100, passage de 19 unités (189 à 208) vers le chantier à gauche.
+  const player={x:178,y:187,radius:13},free=(x,y)=>x>=100?x<=260&&y>=185&&y<=210:x>=-60&&y>=189&&y<=208;
+  const target={id:1,type:'casemate150',def:{},completed:false,x:-100,y:200,left:-150,right:-50,top:150,bottom:250};
+  const distance=p=>Math.hypot(p.x-Math.max(target.left,Math.min(target.right,p.x)),p.y-Math.max(target.top,Math.min(target.bottom,p.y)));
+  const game={player,world:{nodes:[],buildings:new Map([[1,target]])},friendlyPositionClear:(_,x,y)=>free(x,y),fieldcraft:{distance},workerCanWorkAt:(p,_,range)=>distance(p)<=range};
+  const move=(dx,dy)=>{if(free(player.x+dx,player.y+dy)){player.x+=dx;player.y+=dy;return true;}return false;};
+  const route=plan(game)({kind:'building',id:1,range:78});
+  for(const {direction,target:point} of route.segments){
+   const [dx,dy]=directions[direction],axis=dx?'x':'y',sign=dx||dy;
+   while(sign*(player[axis]-point[axis])<-2)assert.ok(move(dx,dy),'late '+late+' pinned at '+player.x+':'+player.y);
+   for(let i=0;i<late;i++)move(dx,dy);
+  }
+  assert.ok(game.workerCanWorkAt(player,target,78),'late '+late+' reaches the work range');
+ }
+});

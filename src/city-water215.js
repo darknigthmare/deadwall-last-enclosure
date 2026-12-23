@@ -4,7 +4,7 @@
    fragiles meurent dans les murs par `g.damageUnit`, le chemin de mort ordinaire. Le retour de l'eau arrête tout. */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.CityWater215Rules;
- const MAX_DRY=1e9,START=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[R.startAge].name);
+ const MAX_DRY=1e9,START=C.tierLabel(R.startAge);
  const KEYS=['version','active','dry','departs','deaths','left','died'],MAX_COUNT=1e6;
  function initial(){return{version:2,active:false,dry:0,departs:0,deaths:0,left:0,died:0};}
  // Échéances atteintes après `dry` secondes de pénurie continue. Les départs cessent quand les morts commencent.

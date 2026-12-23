@@ -331,6 +331,16 @@
   const wrap=(name,fn)=>{const old=g[name]?.bind(g);if(old)g[name]=(...a)=>fn(old,...a);};
   const home=view=>!g.frontier?.active?.()||view?.homeProjection===true;
   wrap('drawGround',(old,ctx,view,...rest)=>{const r=old(ctx,view,...rest);const b=current();if(b&&home(view))drawGround(ctx,b.plan,g,view);return r;});
+  // Minicarte de la cité : parcelles libres en clair, pièces du décor en sombre.
+  wrap('renderMinimap',(old,...a)=>{
+   const r=old(...a),b=current(),c=g.mctx,m=g.minimap;if(!b||!c||!m||g.state!=='playing'||g.frontier?.active?.())return r;
+   const s=m.width/b.plan.tiles,t=m.height/b.plan.tiles;c.save();
+   for(const q of b.plan.quarters){
+    c.fillStyle='rgba(214,196,138,.3)';for(const p of q.parcels)c.fillRect(p.x*s,p.y*t,p.w*s,p.h*t);
+    c.fillStyle='rgba(38,34,28,.6)';for(const p of q.pieces)c.fillRect(p.x*s,p.y*t,Math.max(1,p.w*s),Math.max(1,p.h*t));
+   }
+   c.restore();return r;
+  });
   wrap('depthEntries',(old,view,...rest)=>{
    const entries=old(view,...rest),b=current();if(!b||!home(view)||!Array.isArray(entries))return entries;
    let n=0;for(const q of b.plan.quarters)for(const p of q.pieces){n++;const x=(p.x+p.w/2)*TILE,y=(p.y+p.h/2)*TILE,r=Math.max(p.w,p.h)*TILE/2+p.height*RISE;

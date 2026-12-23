@@ -258,3 +258,12 @@ test('opérations : déplacement, tir et commandes clavier restent bloqués derr
   assert.equal(g.activeOverlay, g.ui.helpModal); assert.deepEqual([g.player.x, g.player.y], position);
   assert.equal(JSON.stringify(g.resources), stocks);
 });
+
+test('fiches : unités et ponctuation ne se coupent pas, le nom d’âge garde ses chiffres romains', () => {
+  const { g, doc, descriptors } = fixture(), C = globalThis.DeadwallCore;
+  descriptors[0].overview = () => ({ summary: '', rows: [{ label: 'Relevé', value: 'À 600 m : 35 % ; B 400 · P 1000, emprise 6 × 2. Vague 3 passée.' }] });
+  g.expansionUI.open('exploration'); g.expansionUI.refresh();
+  const texts = []; (function walk(n) { if (n.tagName === 'DD') texts.push(n.textContent); for (const c of n.children || []) walk(c); })(g.ui.commandModal);
+  assert.ok(texts.includes('À 600\u00a0m\u00a0: 35\u00a0%\u00a0; B\u00a0400 · P\u00a01000, emprise 6\u00a0×\u00a02. Vague 3 passée.'), texts.join('|'));
+  assert.deepEqual([4, 5, 7, 9, 10].map(C.tierLabel), ['Ville', 'Grande ville', 'Grande métropole', 'Mégaville II', 'Mégaville III']);
+});

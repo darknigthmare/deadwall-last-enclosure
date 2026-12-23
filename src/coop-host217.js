@@ -10,6 +10,8 @@
 // - C7 (D1-B) : un siège `sortie` (un seul à la fois) explore la région dans une seconde bulle (src/coop-sortie218.js),
 //   avancée ici après le pas de l'hôte, siège par siège ; son sac est versé au dépôt au retour et compté à chaque sauvegarde.
 // - C8 : un invité perdu garde son siège et son rôle `graceSeconds` (jeton de reprise) ; l'hôte qui perd le relais réessaie.
+// - Suite 219 : géants, gisements, cadavres, amas, véhicules et relief dans l'image ; révision vérifiée à l'entrée ; un invité
+//   dont le pas ou l'image échoue est retiré, l'hôte continue ; le chef de sortie se voit sur les cartes de l'hôte.
 // Sans session ouverte, chaque enveloppe appelle l'original et rend son résultat tel quel (solo identique au bit près).
 (function(root,factory){
  const api=factory(root);
@@ -24,7 +26,7 @@
  const lib=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
  const C=lib('DeadwallCore','./core.js'),S=lib('DeadwallCoopSession217','./coop-session217.js');
  const R=C.CoopPlay217Rules,P=S.PROTOCOL,TILE=C.TILE,ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
- const RS=C.CoopResume217Rules,KS=C.CoopSortie217Rules,Sortie=()=>lib('DeadwallCoopSortie218','./coop-sortie218.js');
+ const RS=C.CoopResume217Rules,KS=C.CoopSortie217Rules,SU=C.CoopSuite219Rules,Sortie=()=>lib('DeadwallCoopSortie218','./coop-sortie218.js');
  const finite=Number.isFinite,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),round=v=>Math.round(v);
  const bytes=text=>typeof root.TextEncoder==='function'?new root.TextEncoder().encode(text).length:text.length*3;
  const REASONS=Object.freeze({taken:'Ce code est déjà ouvert sur le relais.',invalid:'Le relais a refusé la demande.',absent:'Hôte absent.'});
@@ -82,6 +84,14 @@
    for(const z of g.zombies||[])if(z.prey===av)z.prey=null;
    if(why)tell(av.name+' '+why);
   }
+  // Suite 219 : une panne propre à un invité (bulle, avatar, image) retire cet invité, jamais la partie de l'hôte.
+  function eject(seat,error){
+   root.console?.warn?.('Coopération : siège '+seat+' retiré.',error);
+   try{remove(seat,'a été retiré : sa vue ne répondait plus.');}catch(problem){avatars.delete(seat);sorties.delete(seat);}
+   held.delete(seat);tokens.delete(seat);session?.leave(seat);
+   for(const [peer,s] of [...peers])if(s===seat){peers.delete(peer);sendTo(peer,{type:'closed',protocol:P,tick});send({type:'drop',protocol:P,peer});}
+  }
+  const guarded=(seat,fn)=>{try{fn();}catch(error){eject(seat,error);}};
   function hurt(av,amount){
    if(av.dead||av.invulnerable>0||!(amount>0))return;
    av.health=Math.max(0,av.health-amount);
@@ -106,26 +116,54 @@
   }
   // Intentions rendues par `step()` dans l'ordre (siège, numéro) : appliquées avant tout le reste du pas.
   function apply(intents){
-   for(const it of intents){
-    const b=sorties.get(it.seat);if(b){b.intent(it.kind,it.data);continue;}
-    const av=avatars.get(it.seat);if(!av)continue;
+   for(const it of intents)guarded(it.seat,()=>{
+    const b=sorties.get(it.seat);if(b){b.intent(it.kind,it.data);return;}
+    const av=avatars.get(it.seat);if(!av)return;
     if(it.kind==='move')av.move={x:it.data.x,y:it.data.y};
     else if(it.kind==='aim')av.facing=Math.atan2(Math.sin(it.data.a),Math.cos(it.data.a));
     else if(it.kind==='fire')av.fire=it.data.on;
     else if(it.kind==='ping'){
      const size=g.local?.size||C.LOCAL_MAP217?.size||4096,last=pings.filter(p=>p.seat===av.seat).at(-1);
-     if(last&&g.elapsed-last.at<F.pingGap)continue;
+     if(last&&g.elapsed-last.at<F.pingGap)return;
      pings.push({seat:av.seat,x:clamp(it.data.x,0,size),y:clamp(it.data.y,0,size),at:g.elapsed});while(pings.length>F.maxPings)pings.shift();
      tell('Signal de '+av.name+'.');
     }else if(it.kind==='hold'){
-     const name=districtName(it.data.district);av.district=name?it.data.district:null;
-     tell(name?av.name+' tient : '+name.toLowerCase()+'.':av.name+' ne tient plus de district.');
+     const name=districtName(it.data.district),before=av.district;av.district=name?it.data.district:null;
+     if(av.district!==before)tell(name?av.name+' tient : '+name.toLowerCase()+'.':av.name+' ne tient plus de district.');
     }
-   }
+   });
   }
 
   // ---- Image bornée (D7) : sélection par `shareView`, puis forme compacte ; ni référence ni écriture.
-  function viewFor(av){
+  // Suite 219 : ce que les peintres de l'invité lisent en plus. Lecture seule ; positions arrondies ; chaque liste est plafonnée.
+  // Les plus proches d'abord : un plafond atteint retire le plus lointain.
+  // La relève arrête le pas : sans Commandant vivant, la cité attend un choix de l'hôte. L'invité doit savoir pourquoi elle se fige.
+  const waits=()=>{try{return g.succession133?.pending?.()?{wait:'releve'}:{};}catch(error){return{};}};
+  const Q=SU.frame,pct=(v,max)=>max>0?round(clamp(v/max,0,1)*100):100;
+  const nearest=(list,av,max)=>{const out=[];for(const q of list||[]){const d=Math.hypot(q.x-av.x,q.y-av.y);if(d<=F.radius)out.push([d,q]);}return out.sort((a,b)=>a[0]-b[0]).slice(0,max).map(o=>o[1]);};
+  const attempt=(fn,fallback)=>{try{return fn()??fallback;}catch(error){return fallback;}};
+  function extras(av,shownB,code){
+   const V=g.vertical175,gk=[],giants=attempt(()=>nearest((V?.presentation?.().giants||[]).filter(e=>e.health>0),av,Q.maxGiants).map(e=>[e.id,code(gk,e.kind),round(e.x),round(e.y),pct(e.health,C.VerticalCitadel175.siege.kinds[e.kind]?.health),round((e.yaw||0)*100),e.windup>0?1:0]),[]);
+   const piles=attempt(()=>(V?.pressure?.()||[]).filter(p=>shownB.has(p.site)&&p.height>=.3).slice(0,Q.maxPiles).map(p=>[p.site,p.side,+p.height.toFixed(2)]),[]);
+   // Talus : le seuil de franchissement relevé du mur, pour que l'amas de l'invité change d'état au même moment.
+   const banks=attempt(()=>{const out=[];for(const id of shownB){const b=g.world.buildings.get(id),bonus=b?.corpseLoad>0?Number(g.earthworks217?.rampBonus?.(b))||0:0;if(bonus>0&&out.length<Q.maxBanks)out.push([id,bonus]);}return out;},[]);
+   const cars=[];
+   attempt(()=>{const v=g.expeditions?.car?.();if(!v||v.regionAway||Math.hypot(v.x-av.x,v.y-av.y)>F.radius)return;const p=root.DeadwallExpeditionArt?.localVehicle?.(g,v);if(p)cars.push([round(v.x),round(v.y),+p.angle.toFixed(2),p.type,p.profile.w,p.profile.h,+p.scale.toFixed(3),v.driving?1:0,round(v.health),p.profile.health]);});
+   const trucks=attempt(()=>nearest(g.territories?.truckEntities?.(),av,Q.maxTrucks).map(t=>[round(t.x),round(t.y),+(t.angle||0).toFixed(2),t.phase==='outbound'?1:0,round(t.health)]),[]);
+   // Plan des abords (routes, hameaux, stations) d'une carte plate : sa seule révision ; l'invité le refait depuis la graine.
+   const X=g.exploration125,plan=!g.world.terrain217&&X?.generation===4&&X.plan?.seed===Number(g.world.seed)?X.plan.layoutRevision:0;
+   const c=core(),relief=g.world.terrain217?.digest;
+   return{gk,giants,piles,banks,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
+  }
+  // Décor lent (gisements, cadavres, pièces de quartier) : une image sur `staticEvery` ; l'invité garde le précédent.
+  function decor(av,code){
+   const nk=[],sk=[],n=nearest(g.world.nodes.filter(q=>!q.depleted&&q.amount>0),av,Q.maxNodes).map(q=>{const body=q.metric202===1&&q.body202;
+    return[q.id,code(nk,q.type),round(q.x),round(q.y),pct(q.amount,q.maxAmount),round(q.radius),q.variant|0,round(q.renderSize||0),q.sceneryKind?code(sk,q.sceneryKind):-1,body?round(body.w*10)/10:0,body?round(body.h*10)/10:0];});
+   const ck=[],corpses=nearest((g.corpses||[]).filter(q=>!(q.altitude>0)),av,Q.maxCorpses).map(q=>[round(q.x),round(q.y),code(ck,q.kind),+(q.rotation||0).toFixed(2),+(q.scale||1).toFixed(2),round(q.age||0)]);
+   const pk=[],quarters=attempt(()=>{let left=Q.maxPieces;const out=[];for(const q of g.quarterDecor218?.plan?.()?.quarters||[]){const list=nearest(q.pieces.map(p=>({p,x:(p.x+p.w/2)*TILE,y:(p.y+p.h/2)*TILE})),av,left).map(({p})=>[code(pk,p.kind),p.x,p.y,p.w,p.h,p.height]);left-=list.length;if(list.length)out.push([q.x,q.y,q.name,list]);}return out;},[]);
+   return{fixed:1,nk,sk,n,ck,corpses,pk,quarters};
+  }
+  function viewFor(av,full=true){
    const reach=F.radius+4*TILE,near=[],zombies=[];
    for(const b of g.world.buildings.values())if(!b.dead&&Math.hypot(b.x-av.x,b.y-av.y)<=reach)near.push({id:b.id,type:b.type,gx:b.gx,gy:b.gy,health:b.health});
    const realZ=new Map();for(const z of g.zombies)if(!z.dead){zombies.push({id:z.id,kind:z.kind,x:z.x,y:z.y,health:z.health});realZ.set(z.id,z);}
@@ -145,19 +183,23 @@
    // Masses au-delà du rayon : comptes par carreau, sans position individuelle.
    const cells=new Map(),shown=new Set(z.map(x=>x[0]));
    for(const q of zombies){if(shown.has(q.id))continue;const key=Math.floor(q.x/F.massCell)+':'+Math.floor(q.y/F.massCell);const c=cells.get(key)||{n:0,x:0,y:0};c.n++;c.x+=q.x;c.y+=q.y;cells.set(key,c);}
+   // Masses agrégées du siège (src/horde-mass219.js) : un compte de plus chacune.
+   for(const m of g.hordeMass219?.masses()||[])cells.set('masse:'+m.front,{n:m.count,x:m.x*m.count,y:m.y*m.count});
    const masses=[...cells.values()].sort((a,b)=>b.n-a.n||a.x-b.x).slice(0,F.maxMasses).map(c=>[round(c.x/c.n),round(c.y/c.n),c.n]);
    const shots=[];for(const p of g.projectiles||[]){if(p.dead||shots.length>=F.maxShots)continue;if(Math.hypot(p.x-av.x,p.y-av.y)<=F.radius)shots.push([round(p.x),round(p.y),round(p.vx/10),round(p.vy/10)]);}
    const mates=[...avatars.values()].filter(o=>o!==av).map(o=>[o.seat,o.name,round(o.x),round(o.y),+o.facing.toFixed(2),o.dead?1:0]);
    const p=g.player;
    let districts=[];try{districts=(g.districts?.list?.()||[]).slice(0,S.RULES.view.maxDistricts).map(d=>['ring:'+d.rank,String(d.name).slice(0,32),d.closed?1:0,d.infected?1:0]);}catch(error){districts=[];}
    const view={v:V2?2:1,wave:base.wave,phase:base.phase,phaseTime:base.phaseTime,night:+(1-(g.daylight?.()??1)).toFixed(2),size:g.local?.size||0,radius:base.radius,
-    ammo:Math.floor(Number(g.resources.ammo)||0),hidden:zombies.length-z.length,types,kinds,b,z,masses,shots,mates,
-    host:{x:round(p.x),y:round(p.y),a:+(p.facing||0).toFixed(2),away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0},
+    ammo:Math.floor(Number(g.resources.ammo)||0),hidden:zombies.length-z.length+(g.hordeMass219?.massed()||0),types,kinds,b,z,masses,shots,mates,
+    host:{x:round(p.x),y:round(p.y),a:+(p.facing||0).toFixed(2),away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0,...waits()},
     self:{x:+av.x.toFixed(1),y:+av.y.toFixed(1),a:+av.facing.toFixed(2),hp:round(av.health),max:av.maxHealth,dead:av.dead?1:0,respawn:+av.respawn.toFixed(1),mag:av.carry.ammo,reload:+av.reload.toFixed(1),district:av.district,speed:A.speed},
     pings:pings.filter(q=>g.elapsed-q.at<F.pingSeconds).map(q=>[q.seat,round(q.x),round(q.y),+(g.elapsed-q.at).toFixed(1)]),districts};
    if(V2)Object.assign(view,{seed:Number(g.world.seed)>>>0,e:+(Number(g.elapsed)||0).toFixed(2),w:+(Number(g.weather)||0).toFixed(2),ukinds,u,decks});
-   // Budget du relais (octets) : on retire d'abord les bâtiments, puis les corps les plus lointains.
+   Object.assign(view,extras(av,new Set(b.map(x=>x[0])),code));if(full)Object.assign(view,decor(av,code));
+   // Budget du relais (octets) : le décor ajouté cède le premier (cadavres, gisements, quartiers), puis on retire d'abord les bâtiments, puis les corps les plus lointains.
    let text=JSON.stringify(view);
+   for(const key of full?['corpses','n','quarters']:[])while(view[key].length&&bytes(text)>R.relay.hostChars-400){view[key]=view[key].slice(0,Math.floor(view[key].length/2));text=JSON.stringify(view);}
    while(bytes(text)>R.relay.hostChars-400&&(view.b.length>16||view.z.length>16||view.u?.length||view.decks?.length)){
     if(view.decks?.length)view.decks=view.decks.slice(0,Math.floor(view.decks.length*.5));else if(view.u?.length)view.u=view.u.slice(0,Math.floor(view.u.length*.5));
     else if(view.b.length>16)view.b=view.b.slice(0,Math.ceil(view.b.length*.7));else{const cut=view.z.length-Math.ceil(view.z.length*.7);view.z=view.z.slice(0,view.z.length-cut);view.hidden+=cut;}
@@ -169,10 +211,10 @@
   function sortieView(b){
    const p=g.player;
    return{...b.view(),wave:g.wave,phase:g.phase,phaseTime:Math.round((Number(g.phaseTime)||0)*10)/10,night:+(1-(g.daylight?.()??1)).toFixed(2),ammo:Math.floor(Number(g.resources.ammo)||0),
-    host:{x:0,y:0,a:0,away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0}};
+    host:{x:0,y:0,a:0,away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0,...waits()}};
   }
   function sendFrames(){
-   for(const [peer,seat] of peers){const av=avatars.get(seat),b=sorties.get(seat);if(!av&&!b)continue;const frame=session.frame(seat,b?sortieView(b):viewFor(av));if(frame)sendTo(peer,frame);}
+   for(const [peer,seat] of peers){const av=avatars.get(seat),b=sorties.get(seat);if(!av&&!b)continue;guarded(seat,()=>{const full=av?(av.sent219=(av.sent219||0)+1)%SU.staticEvery===1:false,frame=session.frame(seat,b?sortieView(b):viewFor(av,full));if(frame)sendTo(peer,frame);});}
   }
   // C7 : un seul chef de sortie à la fois, et seulement si la région se lit par les accesseurs de la bulle.
   function seatSortie(seat,name){
@@ -214,6 +256,8 @@
     if(peers.has(peer))return false;
     if(!playing()){sendTo(peer,{type:'refused',protocol:P,reason:'closed'});send({type:'drop',protocol:P,peer});return false;}
     const refuse=reason=>{sendTo(peer,{type:'refused',protocol:P,reason});send({type:'drop',protocol:P,peer});return false;};
+    // Suite 219 : un invité d'une autre version est refusé en clair ; la forme et le code sont jugés d'abord par la session.
+    const hello=S.normalizeHello(m);if(hello&&hello.code===code&&hello.revision!==SU.revision)return refuse('version');
     // C8 : jeton de reprise connu (siège gardé, ou encore assis derrière un socket à moitié fermé) : même siège, même rôle.
     const back=typeof m.resume==='string'?[...tokens].find(([,t])=>t===m.resume)?.[0]:undefined;
     if(back!==undefined){
@@ -259,7 +303,7 @@
    const current=socket;
    link={socket,send:m=>{if(socket.readyState===1)socket.send(JSON.stringify(m));},close:()=>{try{socket.close();}catch(error){}}};
    socket.onopen=()=>{if(link&&link.socket===current&&session)link.send({type:'host',protocol:P,code});};
-   socket.onmessage=event=>{if(!link||link.socket!==current)return;let m=null;try{m=JSON.parse(String(event.data));}catch(error){return;}receive(m);};
+   socket.onmessage=event=>{if(!link||link.socket!==current)return;let m=null;try{m=JSON.parse(String(event.data));}catch(error){return;}try{receive(m);}catch(error){root.console?.warn?.('Coopération : message ignoré.',error);}};
    socket.onclose=()=>{if(session&&link&&link.socket===current)lost();};
    socket.onerror=()=>{};
    return true;
@@ -317,13 +361,13 @@
    let result;
    try{result=update.call(this,dt,...rest);
     // C7 : seconde bulle régionale, après le pas de l'hôte (sa bulle d'abord), puis siège par siège.
-    if(sorties.size&&playing()&&finite(dt)&&dt>0)for(const seat of [...sorties.keys()].sort((a,b)=>a-b))sorties.get(seat)?.step(dt);}
+    if(sorties.size&&playing()&&finite(dt)&&dt>0)for(const seat of [...sorties.keys()].sort((a,b)=>a-b))guarded(seat,()=>sorties.get(seat)?.step(dt));}
    finally{if(this.paused===false)this.paused=paused;if(this.activeOverlay===null)this.activeOverlay=overlay;}
    if(session&&finite(dt)&&dt>0){frameClock+=dt;if(frameClock>=1/F.hz){frameClock=0;sendFrames();}}
    return result;
   };
   const units=g.updateUnits;
-  if(typeof units==='function')g.updateUnits=function(dt,...rest){const result=units.call(this,dt,...rest);if(live()&&finite(dt)&&dt>0)for(const av of avatars.values())stepAvatar(av,dt);return result;};
+  if(typeof units==='function')g.updateUnits=function(dt,...rest){const result=units.call(this,dt,...rest);if(live()&&finite(dt)&&dt>0)for(const av of [...avatars.values()])guarded(av.seat,()=>stepAvatar(av,dt));return result;};
   // Les infectés voient les avatars comme des défenseurs : ils sont ajoutés à `units` le temps de ce seul pas.
   const zombies=g.updateZombies;
   if(typeof zombies==='function')g.updateZombies=function(...args){
@@ -370,6 +414,33 @@
    }catch(error){/* affichage facultatif */}finally{ctx.restore();}
    return result;
   };
+  // Suite 219 : le chef de sortie sur l'atlas, la minicarte et la vue régionale de l'hôte (lecture seule, au-dessus du reste).
+  function mark(c,x,y,b,small){
+   const q=b.pose();c.save();c.globalAlpha=q.dead?.45:1;c.translate(x,y);c.fillStyle='#8fc7d8';c.strokeStyle='#0d1a1e';c.lineWidth=small?1:2;c.beginPath();c.arc(0,0,small?3:6,0,Math.PI*2);c.fill();c.stroke();
+   if(!small){c.strokeStyle='#dff3f7';c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(q.a)*13,Math.sin(q.a)*13);c.stroke();if(typeof c.fillText==='function'){c.font='bold 11px sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(10,18,20,.85)';c.strokeText?.(b.name,0,-12);c.fillStyle='#dff3f7';c.fillText(b.name,0,-12);}}
+   c.restore();
+  }
+  const chiefs=draw=>{if(session&&sorties.size)for(const b of sorties.values())try{draw(b,b.pose());}catch(error){/* affichage facultatif */}};
+  const regional=()=>{try{return g.frontier?.active?.()?g.frontier.position():null;}catch(error){return null;}};
+  const render=g.render;
+  if(typeof render==='function')g.render=function(...args){
+   const result=render.apply(this,args),c=g.ctx,at=session&&sorties.size&&playing()?regional():null;
+   if(at&&c?.save)chiefs((b,q)=>{const s=g.frontier.scale(),x=g.width/2+(q.x-at.x)*s,y=g.height/2+(q.y-at.y)*s;if((at.z||0)!==0||x<-20||y<-20||x>g.width+20||y>g.height+20)return;c.save();c.setTransform(g.dpr||1,0,0,g.dpr||1,0,0);mark(c,x,y,b,false);c.restore();});
+   return result;
+  };
+  // La minicarte régionale couvre 320 m, centrée sur le Commandant (`minimap`, src/frontier-art.js).
+  const mini=g.renderMinimap;
+  if(typeof mini==='function')g.renderMinimap=function(...args){
+   const result=mini.apply(this,args),c=g.mctx,at=session&&sorties.size&&playing()?regional():null;
+   if(at&&!at.z&&c?.save)chiefs((b,q)=>{const w=g.minimap.width,h=g.minimap.height,k=w/320,x=w/2+(q.x-at.x)*k,y=h/2+(q.y-at.y)*k;if(x>=0&&y>=0&&x<=w&&y<=h)mark(c,x,y,b,true);});
+   return result;
+  };
+  const Atlas=root.DeadwallAtlasRender;
+  if(Atlas&&typeof Atlas.render==='function'&&!Atlas.__coop219){
+   const base=Atlas.render;Atlas.__coop219=true;
+   Atlas.render=function(c,game,v,cam,...rest){const result=base.call(this,c,game,v,cam,...rest);game?.coopHost217?.drawAtlas?.(c,cam);return result;};
+  }
+  const drawAtlas=(c,cam)=>chiefs((b,q)=>{const p=cam.screen(q.x,q.y);if(p.x>=-10&&p.y>=-10&&p.x<=cam.width+10&&p.y<=cam.height+10)mark(c,p.x,p.y,b,false);});
   function overview(){
    const region=[...sorties.values()].map(b=>{const q=b.pose(),st=b.stats();return Object.freeze({seat:b.seat,name:b.name,role:'sortie',dead:q.dead,health:round(q.health),district:null,districtName:null,ammo:st.mag,load:Math.round(st.load)});});
    return Object.freeze({status,notice,code,live:live(),tick,guests:[...avatars.values()].map(av=>Object.freeze({seat:av.seat,name:av.name,role:av.role,dead:av.dead,health:round(av.health),district:av.district,districtName:districtName(av.district),ammo:av.carry.ammo})).concat(region).sort((a,b)=>a.seat-b.seat),
@@ -377,7 +448,7 @@
   }
   g.coopHost217=Object.freeze({open,close:()=>stop(true),receive,live,overview,avatars:()=>[...avatars.values()].map(av=>({...av,move:{...av.move},carry:{...av.carry}})),
    sorties:()=>[...sorties.values()].sort((a,b)=>a.seat-b.seat).map(b=>({seat:b.seat,name:b.name,...b.pose(),...b.stats(),carry:b.carried(),contacts:b.contacts(),start:b.start()})),
-   view:seat=>avatars.has(seat)?viewFor(avatars.get(seat)):sorties.has(seat)?sortieView(sorties.get(seat)):null,watch,code:()=>code});
+   view:seat=>avatars.has(seat)?viewFor(avatars.get(seat)):sorties.has(seat)?sortieView(sorties.get(seat)):null,watch,drawAtlas,code:()=>code});
   return true;
  }
  return Object.freeze({install,makeCode});

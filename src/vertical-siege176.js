@@ -25,7 +25,7 @@
   function prepare(dt){if(!active()||!Number.isFinite(dt)||dt<=0)return;clock-=Math.min(dt,R.step);if(clock>0)return;clock=Q.scanSeconds;
    const walls=h.state().sites.map(s=>h.building(s.id)).filter(b=>live(b)&&b.completed&&R.bases[b.type]?.wall&&!(b.def.gate&&b.gateMode==='open'));
    const lifted=new Set(records().map(c=>c.id)),map=new Map();piles=[];claims=new Map();
-   for(const b of walls)for(let side=0;side<4;side++){const p={site:b.id,side,living:0,load:Math.max(0,b.corpseLoad||0)*Q.corpseFaceShare,height:0};map.set(b.id+':'+side,p);piles.push(p);}
+   for(const b of walls)for(let side=0;side<4;side++){const p={site:b.id,side,living:0,load:Math.max(0,b.corpseLoad||0)*Q.corpseFaceShare+(g.hordeMass219?.weight(b,side,Q.apron*R.tile)||0)*Q.livingWeight,height:0};map.set(b.id+':'+side,p);piles.push(p);}
    for(const z of g.zombies){if(!live(z)||lifted.has(z.id))continue;let best=null;
     for(const b of walls){const a=approach(b,z);if(!a||best&&a.start>=best.a.start)continue;
      const q=S.bounds(b),point={x:C.clamp(z.x,q.x*R.tile,(q.x+q.w)*R.tile),y:C.clamp(z.y,q.y*R.tile,(q.y+q.h)*R.tile)};

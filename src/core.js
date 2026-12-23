@@ -1687,6 +1687,8 @@
  const labels=['REFUGE','CAMP FORTIFIÉ','AVANT-POSTE','FORTERESSE','VILLE','GRANDE VILLE','MÉTROPOLE'];
  C.CITY_TIERS.forEach((t,i)=>t.name=labels[i]);
  for(const [name,requiredScore]of [['GRANDE MÉTROPOLE',420],['MÉGAVILLE I',750],['MÉGAVILLE II',1200],['MÉGAVILLE III',1850]])C.CITY_TIERS.push({id:C.CITY_TIERS.length,name,requiredScore});
+ // Nom d'âge dans une phrase : « Mégaville II », chiffres romains gardés.
+ C.tierLabel=age=>{const n=C.CITY_TIERS[age].name;return n.charAt(0)+n.slice(1).toLowerCase().replace(/ i+$/,m=>m.toUpperCase());};
  const defs={};
  function add(id,name,tier,kind,size,cost,extra){const def={id,name,category:kind==='lamp'?'defense':kind==='housing'||kind==='hospital'||kind==='storage'?'colony':'industry',icon:kind==='lamp'?'☼':kind==='housing'?'▥':kind==='hospital'?'+':'▦',description:'',symbol:name.split(' ').map(s=>s[0]).join('').slice(0,3),size,cost,unlockTier:tier,score:Math.max(2,3+tier*5),buildTime:18+tier*5,health:650+tier*170,color:'#59685e',roof:'#7b8a78',urbanKind:kind,...extra};defs[id]=def;C.BUILDINGS[id]=def;return def;}
  add('beacon','Balise de secours',0,'lamp',[1,1],{wood:8,scrap:10},{score:.5,powerUse:1,light:115,description:'Petit éclairage fixe de proximité. Une alimentation complète est nécessaire ; aucun tir.'});
@@ -3643,7 +3645,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
  // où chercher la route la plus proche ; near : rayon maximal (m) d'une recherche de voisinage ; pick : rayon (cantons) des routes candidates d'un tirage (migrations, épaves).
  C.WorldOpen217Rules=Object.freeze({route:Object.freeze({margin:1,maxCantons:25}),snapRadius:1,nearMaxRadius:2048,pickRadius:1});
  // Lieux complets et obstacles du monde régional G12 hors jeu (specs/monde-sans-bord/ouverture.md, tranche O2).
- C.WorldSites217Rules=Object.freeze({version:1,setback:22,lot:Object.freeze({side:13,front:19,back:29}),prohibited:Object.freeze({side:13,front:17,back:29}),seamMargin:12,homeMargin:16,parcelGap:1,riverClearance:8,typeTries:6,fallback:Object.freeze(['ruin','cabin']),drive:Object.freeze({width:4,front:19,step:4}),detailVersion:13,placeCache:36,planCache:48,detailCache:64,chunk:256,chunkCache:36,trees:Object.freeze({grid:33,spacing:3.4,roadClearance:5,edgeClearance:3,waterClearance:2,slots:1200}),rocks:Object.freeze({grid:10,spacing:2.8,roadClearance:6,edgeClearance:3,waterClearance:2,slots:120,chance:1}),homeClearance:24,lineStep:.5,maxLine:512,footRadius:.32,car:Object.freeze({w:4.8,h:2.03}),budgetMs:8});
+ C.WorldSites217Rules=Object.freeze({version:2,setback:22,lot:Object.freeze({side:13,front:19,back:29}),prohibited:Object.freeze({side:13,front:17,back:29}),seamMargin:12,homeMargin:16,parcelGap:1,riverClearance:8,typeTries:6,fallback:Object.freeze(['ruin','cabin']),drive:Object.freeze({width:4,front:19,step:4}),detailVersion:13,placeCache:36,planCache:48,detailCache:64,chunk:256,chunkCache:36,trees:Object.freeze({grid:33,spacing:3.4,roadClearance:5,edgeClearance:3,waterClearance:2,slots:1200}),rocks:Object.freeze({grid:10,spacing:2.8,roadClearance:6,edgeClearance:3,waterClearance:2,slots:120,chance:1}),homeClearance:24,lineStep:.5,maxLine:512,footRadius:.32,car:Object.freeze({w:4.8,h:2.03}),budgetMs:8});
  // Sauvegarde creuse G12 hors jeu (src/world-save217.js, tranche O3) : au plus `maxCantons` cantons chargés par validation, les plus proches
  // du joueur (au-delà, contrôle de forme seul) ; `maxSeenCantons` cantons vus ; les autres plafonds sont ceux du registre régional G1–G11.
  // open : registre G12 accepté par frontier-state (vrai depuis la tranche O9, qui ouvre la génération 12 derrière l'option de menu).
@@ -3815,6 +3817,24 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // campagne peut porter ; `seam.ramp` : sur une couture entre deux révisions, une marche d'au plus ce nombre de crans (hors
   // mer) est une rampe (raccord des paliers tirés dans deux champs différents).
   C.WorldRevision217Rules=Object.freeze({version:1,maxEras:16,seam:Object.freeze({ramp:1})});
+  // Gradient de distance du monde sans bord (docs/GAME_BIBLE.md §7.13, T7.2 : « plus loin, plus rare et plus dur » ; lieux de
+  // révision 2, src/world-sites217.js). Bande lue sur la distance à D-17 (m) ; sous 2 km, rien ne change. keep : part des lieux hors
+  // agglomération gardés ; relay : part des relais alliés gardés, les autres sont infestés ; infest : part des lieux vides infestés ;
+  // threat : 0 à `threat` infectés de plus par lieu infesté ; riches : contenants intérieurs ; nest, lot : nid et lot des lieux
+  // remarquables. horde : part du chemin vers l'effectif maximal d'une horde régionale ; roam : part des attroupements mis en marche ;
+  // pace : attente entre deux hordes. Jamais de points de vie. Non éprouvé en partie réelle.
+  // hordes : au-delà de la limite de groupes, la horde intacte la plus lointaine (plus de `leash` m du Commandant) cède sa place.
+  // remarkable : un lieu au plus par bloc de `block` × `block` cantons, cherché dans ses `block` - 1 premiers rangs (écart ≥ 1 canton).
+  // before : révision complète des lieux sans gradient, dont le moteur reste dans le jeu (D-O4, « le visité reste »).
+  {const band=(id,name,max,keep,relay,infest,threat,riches,nest,lot,horde,roam,pace)=>Object.freeze({id,name,max,keep,relay,infest,threat,riches,nest,lot,horde,roam,pace});
+  C.WorldGradient219Rules=Object.freeze({version:1,generation:12,bands:Object.freeze([
+    band('near','Environs',2000,1,1,0,0,1,1,1,0,0,1),
+    band('middle','Arrière-pays',6000,1,.8,.08,1,1.15,1.15,1.25,.15,.25,.9),
+    band('far','Lointain',12000,.9,.45,.16,2,1.35,1.35,1.6,.3,.5,.75),
+    band('remote','Confins',24000,.8,.3,.24,4,1.6,1.6,2,.45,.75,.6),
+    band('beyond','Au-delà des confins',null,.7,.2,.32,6,2,2,2.5,.6,1,.5)]),
+   hordes:Object.freeze({serial:9999,leash:4000}),remarkable:Object.freeze({block:3,canton:1024}),
+   before:Object.freeze({open:1,canton:4,relief:4,sites:1,local:2})});}
   // Atlas et minicarte sans étendue fixe (ouverture.md, tranche O10 ; tasks.md, T6) — présentation seule, aucune règle de jeu.
   // `window` : fenêtre glissante de l'atlas en cantons (marge autour des cantons vus, côté maximal centré sur le joueur) ;
   // `rasters` : reliefs de canton préparés par image de l'atlas ; `summaries` / `places` : cantons et lieux retenus en mémoire
@@ -3875,6 +3895,11 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // reprise tiré par la crypto du navigateur, hors simulation) ; essais de l'invité (millisecondes, le dernier se répète) ;
   // l'hôte qui perd le relais réessaie pendant `hostRetrySeconds` avant de fermer sa cité.
   C.CoopResume217Rules=Object.freeze({version:1,graceSeconds:45,tokenChars:16,retryMs:Object.freeze([400,1000,2000,4000]),hostRetrySeconds:30,storageKey:'deadwall.coop217.resume'});
+  // Coopération, suite (réserves de C6.2 à C8) : révision de l'image exigée à l'entrée (un invité d'une autre révision est refusé,
+  // jamais servi d'un état qu'il lirait mal) ; plafonds des éléments ajoutés à l'image (géants, gisements, cadavres, camions,
+  // piles et talus, pièces de quartier) ; décor lent envoyé une image sur `staticEvery` ; écart entre deux signaux du chef de sortie.
+  C.CoopSuite219Rules=Object.freeze({version:1,revision:219,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
+   frame:Object.freeze({maxNodes:160,maxCorpses:120,maxGiants:6,maxTrucks:8,maxPiles:64,maxBanks:120,maxPieces:120})});
   // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte au sol
   // dans la cité laisse un corps. Chance et délai sont ceux de la réanimation ordinaire (SuccessionRules), lus ici et
   // jamais recopiés. Un corps relevé est un marcheur de `risenHealth` points de vie au plus : la pression vient du
@@ -4088,6 +4113,130 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
     cost:Object.freeze({scrap:12,wood:4}),danger:20}),
    lure:Object.freeze({reach:350,range:9000,stop:900,ahead:120,pull:.6}),
    night:Object.freeze({notice:45,dark:.45,cold:3.5,glow:90,glowBlack:150,every:10,halt:14,sleep:40,health:15,offers:4,range:3000})});
+  // Secteurs (GAME_BIBLE §8.3, src/sectors219.js), nouvelles campagnes seulement. Un secteur est la zone d'un district.
+  // `loss` : perdu quand `infected` infectés au moins, plus nombreux que les défenseurs présents, y tiennent `seconds` secondes.
+  // `sacrifice` : ordonné à partir de `startAge` (indice de CITY_TIERS). Pour les deux : `saved`, part des stocks du secteur
+  // gardée ; `morale`, points perdus ; `decay`, part de l'intégrité perdue par seconde ; `floor`, plancher d'intégrité, au-dessus
+  // du seuil des murs fragiles pour qu'une ruine ne devienne pas un pan menacé. Chaque valeur du sacrifice est plus douce.
+  // `linger` : un infecté sur `every` stagne dans un secteur perdu, `stay` au plus, et va sur qui passe à `wake` pixels.
+  C.Sectors219Rules=Object.freeze({version:1,
+   loss:Object.freeze({infected:6,seconds:8,saved:0,morale:8,decay:.0015,floor:.35}),
+   sacrifice:Object.freeze({startAge:8,saved:.7,morale:3,decay:.00075,floor:.5}),
+   linger:Object.freeze({every:3,stay:16,wake:220})});
+  // Factions tirées par la graine et factions de troc (GAME_BIBLE §4.3 à §4.5, src/factions219.js). Non éprouvé en partie réelle.
+  // `pool` : les dix factions de la bible, dans l'ordre d'arrivée au registre (ajouter à la fin : les lieux en dépendent).
+  // `count` factions par campagne neuve, dont `always`. `place` : lieu régional entre `min` et `max` m de D-17, d'abord à moins de
+  // `near` m ; repéré en sortie à `spot` m ; un avant-poste à `held` m tient l'étape ou le quai. `rep` : bornes de la réputation.
+  // Colonne : passage à `firstWave` puis toutes les `everyWaves` ; reste `stay` vague (`heldStay` si l'étape est tenue) ; `trades` trocs
+  // par passage ; prix = `price` unités de la ressource la plus abondante × un des `rates`. Fonderie : `feed` ouvre l'atelier
+  // `memory` vagues ; une commande `order` rend `ammo` munitions après `delay` vague. Bateliers : `freight` rapporte `back` après
+  // `waves` vagues. Préau : `take` nourriture toutes les `everyWaves` si le dépôt en garde `floor` ; `gift` l'épargne ; sans don
+  // pendant `memory` vagues la confiance baisse ; demande après `askAfter` vagues d'Entente ; `beds` logements, puis `meal` par vague.
+  C.Factions219Rules=Object.freeze({version:1,pool:Object.freeze(['rouleurs','relais','colonne','fonderie','bateliers','preau','garde','eteints','tablee','sansdrapeau']),
+   always:'relais',count:Object.freeze({min:4,max:6}),ententeAt:2,place:Object.freeze({min:1200,near:4000,max:6000,open:2048,spot:600,held:1500}),
+   colonne:Object.freeze({rep:Object.freeze([0,2]),firstWave:3,everyWaves:4,stay:1,heldStay:2,trades:2,ententeTrades:3,rates:Object.freeze([1,1.25,.85]),
+    goods:Object.freeze([Object.freeze({get:Object.freeze({fuel:10}),price:36}),Object.freeze({get:Object.freeze({medicine:4}),price:40}),
+     Object.freeze({get:Object.freeze({scrap:18}),price:30}),Object.freeze({get:Object.freeze({ammo:12}),price:40})])}),
+   fonderie:Object.freeze({rep:Object.freeze([-1,2]),feed:Object.freeze({food:12}),memory:3,order:Object.freeze({scrap:20}),ammo:14,ententeAmmo:18,delay:1}),
+   bateliers:Object.freeze({rep:Object.freeze([0,2]),freight:Object.freeze({fuel:8,food:10}),back:Object.freeze({stone:36,wood:28}),ententeFood:8,waves:2,heldWaves:1}),
+   preau:Object.freeze({rep:Object.freeze([0,2]),take:4,everyWaves:3,floor:30,gift:Object.freeze({food:6}),memory:5,askAfter:4,beds:4,welcome:Object.freeze({food:16}),meal:5,morale:4}),
+   // Factions armées ou ambiguës (src/faction-*219.js). hostileAt : au plus bas, elles tirent sur qui approche de leur lieu.
+   // people : défenseurs ; cache : ce que rend un repaire vidé ; rally : arrivants, coût et logements ; askAfter : vagues d'Entente
+   // tenue avant la demande ; truce : prix d'une trêve. Valeurs non éprouvées en partie réelle.
+   hostileAt:-2,truce:Object.freeze({food:24}),
+   // garde : une réquisition toutes les `everyWaves` vagues, ouverte `openWaves` ; honorée, elle garde la route de leur côté
+   // `pactWaves` vagues. En Tension, le poste refuse les véhicules à moins de `closed` m.
+   garde:Object.freeze({rep:Object.freeze([-2,2]),people:6,everyWaves:4,openWaves:1,pactWaves:5,closed:250,askAfter:5,lawMorale:3,
+    orders:Object.freeze([Object.freeze({ammo:14}),Object.freeze({food:16}),null]),rally:Object.freeze({kind:'soldier',members:4,cost:Object.freeze({food:36})}),cache:Object.freeze({ammo:30,medicine:4})}),
+   // eteints : sabotage à partir de `firstWave`, toutes les `everyWaves` vagues, d'un générateur ou d'un éclairage à `isolated` cases au
+   // moins du dépôt, sans fusilier à `guarded` cases ; il tombe à `damaged` de sa santé et ne sert plus sous `repaired`. Accord : au plus
+   // `lit` des éclairages allumés la nuit, bruit (signature rapportée au score de cité) sous le relevé de l'accord × `margin` ; `quiet` points de signature en moins.
+   eteints:Object.freeze({rep:Object.freeze([-2,2]),people:0,firstWave:6,everyWaves:3,isolated:10,guarded:6,damaged:.35,repaired:.9,lit:.5,margin:1.15,quiet:20,keptWaves:2,askAfter:4,morale:6,
+    rally:Object.freeze({kind:'worker',members:3,cost:Object.freeze({food:24})}),cache:Object.freeze({fuel:4})}),
+   // tablee : une personne seule hors des murs, sans personne à `alone` cases, peut disparaître toutes les `everyWaves` vagues
+   // (`brokenWaves` après rupture). Un indice par troc, par disparition et toutes les `clueWaves` vagues ; comprise à `knownAt`.
+   tablee:Object.freeze({rep:Object.freeze([0,2]),people:4,cost:Object.freeze({medicine:2}),meat:Object.freeze({food:22}),everyWaves:4,brokenWaves:8,alone:12,clueWaves:3,knownAt:3,morale:6,cache:Object.freeze({medicine:6,scrap:20})}),
+   // sansdrapeau : un paiement couvre `waves` vagues ; sans paiement, la relation baisse d'un cran toutes les `memory` vagues.
+   sansdrapeau:Object.freeze({rep:Object.freeze([-2,2]),people:5,pay:Object.freeze({food:14,fuel:6}),waves:3,memory:4,scrap:Object.freeze({scrap:24}),ammo:Object.freeze({ammo:16}),askAfter:4,
+    rally:Object.freeze({kind:'soldier',members:4,cost:Object.freeze({food:40})}),cache:Object.freeze({ammo:40,fuel:10})})});
+  // Combat au sol contre des vivants (docs/GAME_BIBLE.md §4.5, src/faction-combat219.js). Distances en mètres, durées en secondes.
+  // `damage` sur un homme, `commander` sur le Commandant. Mêmes points de vie des deux côtés : ceux d'un fusilier. section : fusiliers de D-17 et munitions engagés dans un assaut.
+  // Un tireur vise `aim` s et ne corrige plus pendant `lock` s : courir de côté évite le coup, rester immobile non. Il se replie quand il
+  // reste `fallback` des siens au plus. warn, engage, grace, leave : sommation, ouverture du feu, délai entre les deux, abandon. alarm : écoute des hordes
+  // régionales ; signature : bruit ajouté à la cité pendant `noiseWaves` vagues. bodies : dépouilles suivies (règle ordinaire).
+  // Sans un coup de feu : après `flank` s la section cherche un angle, à `flankStep` m d'un défenseur ; après `stale` s le contact se rompt.
+  C.FactionCombat219Rules=Object.freeze({version:1,section:Object.freeze({men:4,cost:Object.freeze({ammo:24})}),reach:60,warn:120,engage:45,grace:4,leave:170,range:32,aim:.9,lock:.35,rest:1.7,damage:34,commander:22,hitRadius:.4,
+   speed:2.8,fallback:.4,gone:70,allyRest:3,allyDamage:25,allyRange:32,alarm:1500,signature:60,noiseWaves:2,bodies:40,
+   flank:10,flankStep:Object.freeze([8,14,22]),stale:40});
+  // Marée (GAME_BIBLE §8.6, src/tide219.js), nouvelles campagnes seulement.
+  // Préavis gagné, en secondes ajoutées à l'alerte du moteur : par poste de guet achevé (`posts` comptés au plus), Léa valide dans
+  // l'équipe, par avant-poste ravitaillé que la radio relaie (`posts` au plus), migration repérée ; `cap` borne la somme.
+  // Migration : horde régionale tenue pour le noyau de la vague, à `minDistance` mètres au moins de D-17 ; repérée par le Commandant à
+  // `sight` mètres ou par un avant-poste à `watch` mètres. `road` : part de la route dans son cap, le reste vise D-17.
+  // `cull` : part de la vague que l'on peut abattre en région avant l'alerte, sans descendre sous `floor` contacts.
+  C.Tide219Rules=Object.freeze({version:1,cap:20,
+   guard:Object.freeze({types:Object.freeze(['watchtower','concreteWatch150']),seconds:2,posts:3}),lea:4,outpost:Object.freeze({seconds:3,posts:2}),spotted:5,
+   migration:Object.freeze({minDistance:900,sight:550,watch:900,road:.5,cull:.15,floor:8})});
+  // Ouvrages de cité (GAME_BIBLE §8.4, src/great-works219.js) : neuf grands ouvrages de plus, bâtis comme ceux de
+  // C.GreatWorks217Rules (mêmes sens de `site`, `steps`, `signature`), et la règle de l'ouvrage du monde pour ceux de `health`.
+  // `target` : pendant l'assaut, les infectés à `reach` cases d'un ouvrage debout s'en détournent, `attackers` au plus à la fois.
+  // `health` : points de vie de la tranche la plus haute. À zéro elle est détruite ; elle se relance et se repaie.
+  // `morale` : chaque logement à `radius` cases de la nécropole achevée retire `perHome` au plafond du moral, `most` au plus ;
+  // le moral au-dessus du plafond descend de `drain` par seconde.
+  // rampartWalk.speed : vitesse des fusiliers de l'alerte à la fin de l'assaut. drawbridge : `reach` cases jusqu'à la porte servie,
+  // `damage` part des dégâts reçue pont levé, `flowCost` poids de la porte dans le champ de flux (porte 48, porte blindée 72, béton 225).
+  // convoyStation : `lot` multiplie le lot d'un convoi d'avant-poste ; `reach` remplace la portée d'attrait commune.
+  // waterTower : `flow` eau par seconde vers les citernes (× débit de saison des puits) ; `spill` part de leur eau perdue s'il tombe.
+  // greatMoat : met en eau les fossés de son front tant que les citernes dépassent `keep` de leur capacité ; `summerLeak` eau
+  // perdue en plus par case et par seconde l'été. greatPower : `power` courant contre `fuel` carburant par seconde ; les Éteints la
+  // coupent les nuits multiples de `cutEvery`, sauf `guards` fusiliers à `guardReach` cases. transmitter : `radio` portée en mètres.
+  // colossalRampart : posé sur un pan droit de murs achevés (`over`), jamais une génération de mur. Achevé, le pan se franchit comme
+  // s'il portait `load` corps de moins (16 par mètre, comme C.VerticalSiege176.loadPerMetre) et, gardé par `guards` fusiliers à
+  // `guardReach` cases, encaisse `damage`. Commencé et inachevé, il encaisse `openDamage` et l'échafaudage vaut `openLoad` corps.
+  {const f=Object.freeze,step=cost=>f({seconds:60,cost:f(cost)}),site=(size,heights)=>f({size:f(size),heights:f(heights)}),base=C.GreatWorks217Rules;
+  C.GreatWorks219Rules=f({version:1,startAge:base.startAge,activationReach:base.activationReach,site:base.site,
+   target:f({attackers:8,reach:3}),health:f({belfry:1500,necropolis:2400,rampartWalk:1500,greatDepot:2400,drawbridge:1500,convoyStation:2400,waterTower:1500,greatMoat:1500,greatPower:2400,transmitter:1500}),
+   morale:f({radius:12,perHome:3,most:20,drain:.25}),works:f({
+   rampartWalk:f({signature:0,speed:1.3,site:site([6,2],[4,7,10]),steps:f([step({stone:800,wood:400}),step({stone:900,scrap:400}),step({wood:600,scrap:700})])}),
+   greatDepot:f({signature:0,site:site([6,5],[3,6,9]),steps:f([step({stone:1000,wood:500}),step({stone:700,scrap:900}),step({wood:900,scrap:900})])}),
+   drawbridge:f({signature:0,reach:8,damage:.5,flowCost:225,site:site([3,3],[5,9,12]),steps:f([step({stone:900,wood:300}),step({wood:600,scrap:800}),step({wood:400,scrap:1000})])}),
+   convoyStation:f({signature:60,lot:2,reach:6,site:site([8,5],[3,6,8]),steps:f([step({stone:1000,wood:400}),step({stone:600,scrap:1000}),step({wood:700,scrap:900,fuel:200})])}),
+   waterTower:f({signature:0,flow:.3,spill:.6,site:site([3,3],[8,16,24]),steps:f([step({stone:900,scrap:400}),step({stone:500,scrap:900}),step({wood:400,scrap:1000})])}),
+   greatMoat:f({signature:0,keep:.25,summerLeak:.008,site:site([5,3],[3,5,7]),steps:f([step({stone:1000,wood:400}),step({stone:900,scrap:500}),step({wood:500,scrap:900})])}),
+   greatPower:f({signature:120,power:420,fuel:.3,cutEvery:2,guards:2,guardReach:8,site:site([8,6],[6,12,20]),steps:f([step({stone:1000,scrap:600}),step({stone:600,scrap:1000}),step({wood:500,scrap:1000,fuel:200})])}),
+   transmitter:f({signature:100,radio:12000,site:site([3,3],[12,26,40]),steps:f([step({stone:800,scrap:500}),step({wood:400,scrap:1000}),step({wood:300,scrap:1000,fuel:100})])}),
+   colossalRampart:f({signature:80,damage:.5,openDamage:1.5,load:768,openLoad:8,guards:2,guardReach:4,site:f({size:f([16,1]),heights:f([24,32,40,48]),over:'walls'}),
+    steps:f([step({stone:1000,wood:700}),step({stone:1000,scrap:700}),step({stone:1000,wood:300,scrap:500}),step({stone:1000,scrap:800})])})})});}
+  // Absence (GAME_BIBLE §7.15 et §2.5, src/last-stand219.js), nouvelles campagnes seulement.
+  // Dernier carré : `toll`, part des non-combattants perdue au repli ; `worn`, intégrité laissée au plus aux bâtiments ;
+  // `share`, part d'un coup porté au centre qui atteint un défenseur ; `core`, intégrité du centre repris ; reprise à `reach`
+  // pixels du centre, sans infecté à moins de `clear` pixels. `low` : seuils de l'alerte radio.
+  // `roam` : bandes errantes pendant l'absence à partir de `startAge` (indice de CITY_TIERS), après `waves` vagues tenues,
+  // à `distance` pixels du centre au moins, `slow` fois plus espacées. `death` : moral perdu à la mort du Commandant.
+  // `estimate` : `hit`, part des tirs utiles ; `fight` et `calm`, secondes de combat et de calme par vague ; `waves`, plafond.
+  C.LastStand219Rules=Object.freeze({version:1,toll:.25,worn:.6,share:.02,core:.25,reach:180,clear:320,
+   low:Object.freeze({defenders:2,ammo:40,food:15}),
+   roam:Object.freeze({startAge:4,waves:1,distance:1100,slow:2}),death:Object.freeze({morale:25}),
+   estimate:Object.freeze({hit:.5,fight:60,calm:60,waves:5})});
+  // Nouveautés ouvertes aux campagnes plus anciennes (src/campaign-renewal219.js, docs/CAMPAIGN_RENEWAL_219.md). Un module se place
+  // après ceux dont il dépend. `closed` : jamais ouvert en cours de campagne ; `option` : absent aussi d'une campagne neuve ordinaire.
+  C.CampaignRenewal219Rules=(()=>{const lot=(id,...modules)=>Object.freeze({id,modules:Object.freeze(modules)});return Object.freeze({version:1,
+   lots:Object.freeze([
+    lot('city','balance217','cityWater215','cityWater219','unitRemains218','corpseChain217','cityLaws217','cityLaws219','citizens218','companionWounds219','ageGoals218'),
+    lot('defense','earthworks217','groundworks219','breach217','cityRadio217','districtCommand219','sectors219','lastStand219'),
+    lot('horde','abominations217','abominationsSiege217','giantRoles219','regionAbominations219','tide219','hordeMass219'),
+    lot('region','weather193','seasons219','biome217','biomeNature219','singular219','outposts217','roads219'),
+    lot('living','factions217','factions219','factionCombat219'),
+    lot('works','greatWorks217','greatWorks219')]),
+   closed:Object.freeze([lot('sites','remarkable217','sitePrizes219'),lot('deposits','biomeNature219'),Object.freeze({...lot('openworld','openworld217','openlife217','openlife218','quarterDecor218'),option:true})])});})();
+  // Masses agrégées (GAME_BIBLE §8.6, src/horde-mass219.js), nouvelles campagnes seulement. Non éprouvé en partie réelle.
+  // Emprise : `area` m² par corps, `aspect` largeur sur profondeur, `width` m au plus. Marche à `speed` m/s, s'arrête à `standoff` m
+  // d'un ouvrage et à `core` m du centre de la carte. `spill` : secondes entre deux infectés déversés. `push` : dégâts par seconde
+  // sur chaque ouvrage au contact, pleins à `ranks` rangs de profondeur. `grip` : assaillants sur chaque personne atteinte, coups
+  // d'Errant. `blast` : corps touchés au plus par une explosion. `surge` : au-delà de `over` contacts, plafond des infectés
+  // détaillés, la vague gagne `share` de ce qui dépasse, `most` au plus ; en deçà, effectif inchangé.
+  C.HordeMass219Rules=Object.freeze({version:1,area:.4,aspect:2.5,width:40,speed:1,standoff:1,core:12,spill:.05,push:6,ranks:20,grip:3,blast:24,
+   surge:Object.freeze({over:720,share:.5,most:1500})});
  C.Weather193Rules=Object.freeze({frontSeconds:240,spellFronts:3,wetSpellChance:.55,forecastLead:90,activationReach:100,
   fronts:Object.freeze({
    dry:Object.freeze({name:'Temps sec',rain:0,wind:35,note:'Préparez les travaux et les réserves de lumière avant le prochain front.'}),

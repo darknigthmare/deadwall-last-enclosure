@@ -36,6 +36,8 @@
  const TREES=C.BiomeRules135.trees,ROCKS=C.BiomeRules135.rocks,ENEMIES=C.BiomeRules135.enemies;
  const far=(dx,dy)=>Math.sqrt(dx*dx+dy*dy),finite=(x,y)=>Number.isFinite(x)&&Number.isFinite(y);
  const unit=(seed,cx,cy,name)=>K.subSeed(seed,cx,cy,name)/4294967296;
+ // Gradient de distance (T7.2, C.WorldGradient219Rules) : bande d'une distance à D-17, en mètres.
+ const bandOf=distance=>C.WorldGradient219Rules.bands.find(b=>b.max===null||distance<b.max);
  // Tirage pondéré par une valeur de [0, 1) ; ordre d'entrée conservé.
  function weighted(pool,u){const entries=Object.entries(pool||{}).filter(([,v])=>Number.isFinite(v)&&v>0);if(!entries.length)return null;let n=u*entries.reduce((s,[,v])=>s+v,0);for(const[id,w]of entries){n-=w;if(n<0)return id;}return entries[entries.length-1][0];}
  // Distances exactes, sans Math.hypot (même résultat sur tout moteur).
@@ -57,6 +59,8 @@
 
  function create(seed,options={}){
   const world=O.create(seed,options.open||{}),effects=options.effects||{},detailVersion=options.detailVersion??R.detailVersion,home=world.home;
+  // T7.2 : `options.gradient === false` = lieux de révision 1, sans gradient (moteur gardé par src/openworld217.js, D-O4).
+  const graded=options.gradient!==false;
   // O9 : la cité de la campagne (carte de 192 m, D-O5) occupe tout son cadre autour du site de fondation ; aucun lot, arbre
   // ni rocher régional n'y est posé (le plat garanti de 64 m n'en couvrait que le centre).
   const cityHalf=Math.max(home.size,C.OpenWorld217Rules?.frame||0)/2,city={canton:home.canton,minX:home.x-cityHalf,maxX:home.x+cityHalf,minY:home.y-cityHalf,maxY:home.y+cityHalf};
@@ -126,7 +130,9 @@
    const town=s.town?c.towns.find(t=>t.id===s.town)||null:null,aliases=Object.freeze([def.id,...(def.aliases||[])]);
    const q=nearestOn(road.points,s);if(!q)return null;
    let ux=s.x-q.x,uy=s.y-q.y;const len=far(ux,uy);if(len<1e-6){ux=0;uy=1;}else{ux/=len;uy/=len;}
-   const a=Math.atan2(-ux,uy),distance=far(s.x-home.x,s.y-home.y);
+   const a=Math.atan2(-ux,uy),distance=far(s.x-home.x,s.y-home.y),band=graded?bandOf(distance):null,draw=name=>unit(seed,ent.cx,ent.cy,'gradient219-'+name+'-'+ent.index);
+   // Plus loin, plus rare : les agglomérations gardent tous leurs lieux.
+   if(band&&!s.town&&band.keep<1&&draw('garde')>=band.keep){refuse('rarete');return null;}
    for(const type of order){
     const legacy=F.BY[type],proto={id:s.id,type,codex:legacy.codex,generation:12,biome:def.id,biomeAliases:aliases};
     const context={biome:def.id,biomeAliases:aliases,townKind:town?.kind};
@@ -135,10 +141,13 @@
     for(const d of preset?[{...preset,programme:card},{...legacy,programme:null}]:[{...legacy,programme:null}]){
      const off=road.width/2+R.setback+d.h/2,p={id:s.id,type:d.id,x:q.x+ux*off,y:q.y+uy*off,a,w:d.w,h:d.h,levels:d.levels,codex:d.programme?d.programme.id:d.codex,road:road.id,generation:12};
      const placed=check(self,s,p,road);if(!placed)continue;
-     const occupancy=S.roll({seed,id:p.id,biome:def.spawnBiome,distance});
+     let occupancy=S.roll({seed,id:p.id,biome:def.spawnBiome,distance});
+     // Plus loin, plus dur : relais plus espacés, lieux vides infestés, infectés plus nombreux (jamais plus résistants).
+     if(band&&(occupancy.kind==='allied'&&draw('relais')>=band.relay||occupancy.kind==='empty'&&distance>S.RULES.protectedRadius&&draw('foyer')<band.infest))occupancy={...occupancy,kind:'infected'};
      Object.assign(p,{name:(d.programme?d.programme.name.slice(0,70):legacy.name)+' · '+(town?town.name:def.name),canton:c.id,level:s.level,biome:def.id,biomeAliases:aliases,town:town?town.id:null,townKind:town?town.kind:null,
       ...(d.programme?{programme3000:d.programme.id,family:d.programme.family}:{}),
-      occupation:occupancy.kind,distanceBand:occupancy.band,zone:town?'centre':'activite',sector:c.id,frontier131:{role:occupancy.kind==='allied'?'relay':occupancy.kind==='infected'?'contested':'waypoint'},anchor:Object.freeze({x:s.x,y:s.y})});
+      occupation:occupancy.kind,distanceBand:occupancy.band,zone:town?'centre':'activite',sector:c.id,frontier131:{role:occupancy.kind==='allied'?'relay':occupancy.kind==='infected'?'contested':'waypoint'},anchor:Object.freeze({x:s.x,y:s.y}),
+      ...(band?{gradient219:{band:band.id,threat:Math.floor(draw('menace')*(band.threat+1)),riches:band.riches}}:{})});
      p.parking=F.parking(p);p.outdoor=F.outdoor(p);
      return deepFreeze(p);
     }
@@ -190,14 +199,17 @@
   }
   // Lieux dont le lot touche le carré de côté 2r autour du point (phase large des collisions).
   function nearPOI(x,y,r=80){if(!inside(x,y))return[];const box={l:x-r,r:x+r,t:y-r,b:y+r},out=[];for(const s of cantonsIn(box.l,box.t,box.r,box.b))for(const p of s.places)if(F.overlap(box,p.reserve))out.push(p);return out;}
-  const threatCount=p=>['allied','empty'].includes(p.occupation)?0:1+F.hash(seed,p.id,'threat')%4;
+  const threatCount=p=>['allied','empty'].includes(p.occupation)?0:1+F.hash(seed,p.id,'threat')%4+(p.gradient219?.threat||0);
   // Occupants d'un lieu : même nombre et même étage que le registre des ennemis régionaux
   // (`P…:eN`, niveau `levels[hash(id, N) % n]`), profil tiré du milieu du lieu.
-  function occupants(p){const out=[];for(let n=0;n<threatCount(p);n++){const id=p.id+':e'+n,kind=B.weighted(BY[p.biome].enemies,seed,'enemy',id);out.push(Object.freeze({id,site:p.id,z:p.levels[F.hash(p.id,n)%p.levels.length],kind,health:ENEMIES[kind].health}));}return Object.freeze(out);}
+  // `count` : effectif réel quand un nid (src/remarkable217.js) loge plus d'infectés que le lieu ordinaire.
+  function occupants(p,count=threatCount(p)){const out=[];for(let n=0;n<count;n++){const id=p.id+':e'+n,kind=B.weighted(BY[p.biome].enemies,seed,'enemy',id);out.push(Object.freeze({id,site:p.id,z:p.levels[F.hash(p.id,n)%p.levels.length],kind,health:ENEMIES[kind].health}));}return Object.freeze(out);}
   function plan(p,z=0){
    if(!p||!p.levels.includes(z))throw Error('Étage absent');
-   return lru(plans,p.id+':'+z,R.planCache,()=>{stats.plans++;return p.programme3000?{...X.floor(p.programme3000,seed,z,p.id),entry:F.global(p,p.w/2,-1),exit:F.global(p,p.w/2,p.h+1)}:F.plan(p,z);});
+   return lru(plans,p.id+':'+z,R.planCache,()=>{stats.plans++;return enrich(p,p.programme3000?{...X.floor(p.programme3000,seed,z,p.id),entry:F.global(p,p.w/2,-1),exit:F.global(p,p.w/2,p.h+1)}:F.plan(p,z));});
   }
+  // Plus loin, plus riche : contenu des contenants intérieurs, fini et pris une seule fois. Gisements et épaves ne changent pas.
+  function enrich(p,pl){const k=p.gradient219?.riches||1;return k===1?pl:{...pl,objects:pl.objects.map(o=>o.amount>0?{...o,amount:Math.round(o.amount*k)}:o)};}
   // Détails d'un lieu, par la chaîne des lieux natifs du codex de la région finie, au niveau
   // de détail des campagnes neuves ; paresseux et mis en cache comme les plans.
   function detailAt(p,z=0){
@@ -347,13 +359,15 @@
    chunk,around,blocked,line,vehicleClear,containers,
    opticalBlocked:(x,y,r=.05,z=0,insideId=null,ignore=null)=>blocked(x,y,r,z,insideId,ignore,true),
    movementLine:(a,b,z=0,insideId=null,ignore=null,r=R.footRadius)=>line(a,b,z,insideId,ignore,r,'movement'),
-   lineOfSight,levelAt,edgesIn,terrainBlocked,waterBlocked,
+   lineOfSight,levelAt,edgesIn,
+   // Bande de distance d'un point ; null dans un canton gardé d'une révision sans gradient.
+   gradientAt:(x,y)=>{if(!graded||!inside(x,y))return null;const c=K.at(x,y),f=foreign&&foreign(c.cx,c.cy);return f&&!f.graded?null:bandOf(far(x-home.x,y-home.y));},terrainBlocked,waterBlocked,
    placesOf:(cx,cy)=>info(cx,cy).places,
    // D-O4 : mobilier par canton, lu par un monde d'une révision plus récente pour les cantons gardés de celle-ci.
-   engine217:Object.freeze({info,chunk}),
+   engine217:Object.freeze({info,chunk,graded}),
    streamStats:()=>({...world.streamStats(),...stats,refusals:{...refusals},placeCache:infos.size,planCache:plans.size,detailCache:details.size,chunkCache:chunks.size})
   });
  }
 
- return Object.freeze({RULES:R,SIGHT,edgeKind,create});
+ return Object.freeze({RULES:R,SIGHT,Open:O,edgeKind,bandOf,create});
 });

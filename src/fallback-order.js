@@ -184,6 +184,9 @@
    const x=Math.min(...cells.map(c=>c.x)),y=Math.min(...cells.map(c=>c.y)),width=Math.max(...cells.map(c=>c.x+c.width))-x,height=Math.max(...cells.map(c=>c.y+c.height))-y;
    return cells.reduce((n,c)=>n+c.width*c.height,0)===width*height&&width<=64&&height<=64?{x,y,width,height}:null;
   }
+  // Avec les secteurs (src/sectors219.js), la brèche nomme aussi l'enceinte touchée, et un côté se dit « front ».
+  const district=id=>{const rank=g.sectors219?.inUse?.()?g.sectors219.wallRank(id):0,name=rank&&root.DeadwallDistricts?.ringName(rank);return name?' Ligne touchée : '+name.toLowerCase()+'.':'';};
+  const sideWord=()=>g.sectors219?.inUse?.()?'Front ':'Secteur ';
   // Brèche nommée : un mur ou une porte de l'enceinte tombe pendant l'alerte ou l'assaut.
   // Les ouvrages emportés par une même rupture (src/breach217.js) forment une seule brèche, nommée une fois.
   function watchBreaches(){
@@ -207,7 +210,7 @@
       if(entry.cells)breaches.set(building.id,Object.freeze({side,name:building.def.name,cells:entry.cells}));
       if(g.elapsed>=quietUntil){
        quietUntil=g.elapsed+BREACH_QUIET_SECONDS;
-       g.notify('Brèche au '+SIDES[side]+' ('+building.def.name+(n>1?', '+many(n,'ouvrage','ouvrages'):'')+').'+(inside===null?' Le centre n’est plus couvert par une enceinte fermée.':' '+many(inside,'infecté','infectés')+' dans l’enceinte intérieure.'),'danger');
+       g.notify('Brèche au '+SIDES[side]+' ('+building.def.name+(n>1?', '+many(n,'ouvrage','ouvrages'):'')+').'+district(building.id)+(inside===null?' Le centre n’est plus couvert par une enceinte fermée.':' '+many(inside,'infecté','infectés')+' dans l’enceinte intérieure.'),'danger');
       }
      }
     }
@@ -244,8 +247,8 @@
     const before=known.get(sector.id)||'held';
     if(sector.state===before)continue;
     known.set(sector.id,sector.state);
-    if(sector.state==='lost'){if(!nightLog.lost.includes(sector.id))nightLog.lost.push(sector.id);g.notify('Secteur '+sector.name+' perdu : '+many(sector.innerContacts,'infecté est entré','infectés sont entrés')+' par la brèche.','danger');}
-    else if((before==='lost'||before==='contested')&&sector.breaches===0){if(!nightLog.retaken.includes(sector.id))nightLog.retaken.push(sector.id);g.notify('Secteur '+sector.name+' repris : la ligne est refermée.','good');}
+    if(sector.state==='lost'){if(!nightLog.lost.includes(sector.id))nightLog.lost.push(sector.id);g.notify(sideWord()+sector.name+' perdu : '+many(sector.innerContacts,'infecté est entré','infectés sont entrés')+' par la brèche.','danger');}
+    else if((before==='lost'||before==='contested')&&sector.breaches===0){if(!nightLog.retaken.includes(sector.id))nightLog.retaken.push(sector.id);g.notify(sideWord()+sector.name+' repris : la ligne est refermée.','good');}
    }
   }
   function plan(){

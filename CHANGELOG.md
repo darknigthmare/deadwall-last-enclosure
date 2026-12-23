@@ -1,5 +1,31 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- Anciennes campagnes : la fiche « Nouveautés de la campagne » du carnet ouvre, par lots et sur décision au dépôt, les systèmes arrivés depuis. Sans décision, rien ne change.
+- Cinq grands ouvrages de plus : château d'eau, grandes douves, grande centrale, émetteur régional et rempart colossal, chacun avec son bénéfice et son prix.
+- Les onze grands ouvrages se voient depuis la citadelle à la première personne, étage par étage, chantier compris.
+- Les sauvegardes existantes sont conservées ; les nouveaux ouvrages y partent de zéro.
+- Masses de la horde (nouvelles campagnes) : au-delà de 720 infectés présents, le reste de la vague entre sur la carte en masses qui poussent, pèsent sur les murs et remplacent les premiers rangs. Visibles en 2,5D et depuis la citadelle ; effectif restant au dossier Situation. Les anciennes campagnes ne changent pas.
+- Quatre factions armées ou ambiguës : Garde de Saint-Roch, Éteints, Tablée, Sans-Drapeau. Relations, trêve, ralliement (sauf la Tablée) ou destruction définitive, lus par le chapitre VI.
+- Combat au sol contre des vivants, bref et évitable. Nouvelle fiche « Affrontements ».
+- Le tirage des voisins des campagnes neuves change ; les campagnes commencées gardent les leurs.
+- Carnet : fiches d'action en colonnes plus larges, boutons mieux cadrés, unités et ponctuation insécables, noms d'âge corrects (« Mégaville II »).
+- Absence (nouvelles campagnes) : si le centre tombe pendant une sortie, les survivants tiennent un dernier carré ; rentrez et reprenez le centre.
+- À la porte, une estimation de ce que la cité peut tenir sans vous (toutes campagnes).
+- Les bandes errantes visent aussi la cité pendant une sortie, à partir de l'âge 5.
+- La mort du Commandant pèse sur le moral et suspend consignes et ordres de district jusqu'à la fin de la vague suivante.
+- Ouvrages de cité (bible §8.4) : chemin de ronde continu, grand dépôt, pont-levis et gare de convois, bâtis par tranches. Pendant l'assaut, tout grand ouvrage debout devient une cible de la horde : une tranche détruite se relance et se repaie. La nécropole achevée plafonne le moral selon les logements voisins. Nouvelles campagnes d'office ; activable au dépôt sur une campagne plus ancienne, avec le beffroi et la nécropole.
+- Dossier « D-17 » : fiches réécrites pour le joueur, sans vocabulaire de fabrication.
+- **Marée (K14)** — Nouvelles campagnes : le préavis se gagne (guet, Léa, avant-postes relayés par la radio, migration repérée ; +20 s au plus) ; une migration de région porte chaque vague, marche vers D-17, se repère, se marque, s'entame, et la vague frappe d'abord de son côté. Toutes campagnes : la masse à l'horizon se voit depuis la vue à la première personne de la citadelle ; rumeur et piétinement synthétisés suivent l'effectif réel ; un court motif grave marque la marée, la rupture et la reconquête. Fiche « Marée et préavis » dans les opérations de D-17.
+- Voisins : La Colonne, La Fonderie, Les Bateliers et Les Enfants du Préau rejoignent Rouleurs et Relais. Chaque campagne en réunit quatre à six selon sa graine. Fiche « Voisins », carte de situation, repères sur l'atlas et en région. Les anciennes campagnes peuvent les accueillir depuis le dépôt, sans perdre leurs relations.
+- Registre : variante du chapitre VI quand les enfants sont accueillis.
+- **Secteurs perdus et repris** (nouvelles campagnes) : un district envahi s'arrête, ne loge ni ne stocke plus et se dégrade lentement, sans disparaître. Quelques infectés y restent jusqu'à la reconquête : isoler, nettoyer, rétablir.
+- **Sacrifice ordonné** à partir de l'âge 9 : abandonner un district à temps sauve 70 % de ses stocks et toute sa réserve.
+- Le carnet affiche l'état de chaque district et le bilan de la nuit, désormais sauvegardé. Brèches et fronts nomment l'enceinte touchée.
+- Monde sans bord (expérimental) : plus on s'éloigne de D-17, plus les infectés et les hordes sont nombreux, les relais rares et les réserves garnies. Rien ne change à moins de 2 km.
+- Monde sans bord : lieux remarquables et trouvailles présents dans les cantons, nid et lot croissants avec la distance.
+- Monde sans bord : bande de distance affichée au poste et annoncée en route ; décor des quartiers visible sur la minicarte de la cité.
+- Les campagnes sans bord existantes gardent leur cité et leurs cantons déjà vus.
+- Coopération : l'invité voit géants, amas, cadavres, gisements, véhicules, quartiers, abords et relief. Une version différente du jeu est refusée avec un message ; le relais doit être mis à jour avec le jeu. Un invité fautif n'arrête plus l'hôte. Le chef de sortie est visible sur l'atlas, la minicarte et la vue régionale du Commandant. L'invité est averti quand la relève fait attendre la cité ; l'introduction rejouée ne l'arrête plus.
 - **Saisons** (nouvelles campagnes) : quatre saisons de six assauts, annoncées à l'avance, qui pèsent sur l'eau, les cultures, les incendies, les corps, les véhicules, les douves et le préavis. Dès la Forteresse, un assaut par saison frappe en plein jour, moins nombreux.
 - Routes et véhicules (nouvelles campagnes) : tronçons Inconnue, Reconnue, Dégagée, Gardée ; routes gardées plus rapides, mais suivies par les migrations ; rappel tracé vers D-17 ; usure et entretien des véhicules ; froid, feu et halte de nuit en région.
 - **Districts commandés** (nouvelles campagnes, âge 6) : responsable, garnison, réserve de réparation et priorité pour chaque enceinte fermée. Chaque district commandé ajoute de la signature et immobilise des stocks.

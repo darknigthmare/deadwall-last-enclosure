@@ -78,3 +78,11 @@ familles à pied. Ses papiers ne disent pas où il est allé ensuite. *(inchang�
 Les huit lieux et leurs deux choix sont déjà dans ce ton : le Registre, l'Infirmerie de fortune, le Relais muet, le Péage des
 Rouleurs, la Salle des enfants, le Dernier poste, le Mur des listes, la Citerne des convois. Ils sont gardés tels
 quels (table `C.Singular219Rules.places`).
+
+## Voisins de troc
+
+Validés le 22 décembre 2026, avec quatre règles : le Préau prend un peu de nourriture au dépôt ; la relation avec la Colonne baisse sans achat ; une ancienne campagne accueille les voisins sans retour ; variante du chapitre VI quand les enfants entrent.
+
+**VI · Les autres (enfants accueillis)** : Ils tenaient seuls dans une école. Ils ont demandé où dormir, puis combien de temps. On leur a donné des lits, une étagère et l’heure du repas. Personne ne leur a demandé de servir. Au registre, la colonne « poste » reste vide en face de leurs prénoms. La colonne « retour » est cochée chaque soir.
+
+Les annonces des voisins sont dans `DeadwallFactions219.TEXTS` ; la table reste marquée `provisoire` jusqu'à la relecture de toutes ses phrases.

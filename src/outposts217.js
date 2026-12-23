@@ -305,13 +305,14 @@
    const stock=stockOf(p.id),left=stock.free;
    if(!(C.bagTotal(left)>1e-9)){p.note='empty';if(was!=='empty')g.notify?.('Convoi : il ne reste rien à prendre à '+name+(C.bagTotal(stock.locked)>1e-9?' hors ce qui est sous clé ('+bagText(stock.locked)+')':'')+'. Plus de convoi tant que rien n’y est ouvert ; la garnison garde toujours la route.');return true;}
    if(!(g.resources.fuel>=CONVOY.fuel)){p.note='nofuel';g.notify?.('Convoi de '+name+' resté sur place : il faut '+CONVOY.fuel+' carburant au dépôt pour le faire rouler.','danger');return true;}
-   const cap=RANKS[p.rank].lot,load=lot(left,k=>Math.max(0,g.storage-g.resources[k]),cap);
+   const cap=RANKS[p.rank].lot*(g.greatWorks219?.convoyLot?.()??1),load=lot(left,k=>Math.max(0,g.storage-g.resources[k]),cap);
    if(!(load.total>1e-9)){p.note='full';g.notify?.('Convoi de '+name+' resté sur place : le dépôt n’a pas la place.');return true;}
    g.resources.fuel-=CONVOY.fuel;
    // Prélèvement chez le propriétaire du registre régional : seul ce qui a réellement quitté le lieu entre au dépôt.
    const got=C.makeBag();let sent=0;
    for(const k of C.RESOURCE_KEYS){if(!(load.bag[k]>0))continue;const n=g.frontier.takeFromSite(p.id,k,load.bag[k]);got[k]=n;g.resources[k]+=n;p.hauled[k]=Math.min(MAX_HAULED,p.hauled[k]+n);sent+=n;}
-   p.sent=Math.min(cap,sent);
+   // Le registre garde au plus le lot du rang (état validé) ; l'annonce donne le chiffre réel, gare de convois comprise.
+   p.sent=Math.min(RANKS[p.rank].lot,sent);
    const after=stockOf(p.id),rest=C.bagTotal(after.free),done=!(rest>1e-9);
    p.note=done?'empty':'delivered';
    g.notify?.('Convoi de '+name+' arrivé seul par la route gardée : '+bagText(got)+' au dépôt, '+CONVOY.fuel+' carburant brûlé. '+(done?'Il ne reste rien à prendre sur place'+(C.bagTotal(after.locked)>1e-9?' hors ce qui est sous clé':'')+' : c’était le dernier convoi.':'Reste sur place : '+amount(rest)+'.'),'good');
@@ -327,23 +328,26 @@
   }
   // Route gardée : nom de l'avant-poste qui tient le côté par lequel ce point local revient vers le dépôt.
   function guards(point){
-   if(!active()||!state.posts.length||!point)return null;
+   if(!point)return null;
    const core=g.core?.();if(!core||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
    return guardsGate(sideOf(point.x-core.x,point.y-core.y));
   }
   // Même lecture par accès de D-17 (east, west, north, south), pour le budget de retour du Commandant.
   function guardsGate(side){
-   if(!active()||!state.posts.length||!SIDE[side])return null;
+   if(!SIDE[side])return null;
    for(const p of state.posts){const r=fed(p)&&routeOf(p.id);if(r&&r.side===side)return title(site(p.id));}
-   return null;
+   // Voisins liés par un accord ou ralliés (src/factions219.js) : leur lieu garde la route comme un avant-poste.
+   return g.factions219?.guards?.(side)||null;
   }
   const roads=()=>active()?state.posts.map(p=>{const r=routeOf(p.id),s=site(p.id);return r&&s?{id:p.id,name:title(s),x:s.x,y:s.y,side:r.side,metres:r.metres,guarded:fed(p),rank:p.rank,path:r.path.map(q=>({...q}))}:null;}).filter(Boolean):[];
   // Portée radio : vraie hors région, à portée de D-17 ou d'un avant-poste (portée de son rang) ; sans limite pour une ancienne campagne.
+  // Émetteur régional (src/great-works219.js) : il porte la radio de D-17 plus loin.
+  const homeRadio=()=>Math.max(R.radio.range,g.greatWorks219?.radioRange?.()||0);
   function radioInRange(){
    if(!active())return true;
    const f=g.frontier.position();if(!f?.active)return true;
    const w=world(),near=(q,range)=>Math.hypot(q.x-f.x,q.y-f.y)<=range;
-   if(!w.home||near(w.home,R.radio.range))return true;
+   if(!w.home||near(w.home,homeRadio()))return true;
    return state.posts.some(p=>{const s=site(p.id);return s&&near(s,RANKS[p.rank].radio);});
   }
   // Faits lus par la radio de cité pendant une sortie : chutes et passages tenus de la vague en cours.
@@ -354,7 +358,7 @@
    for(const e of passed.values())if(e.wave===w&&post(e.id))out.push({key:'outposthold:'+e.id+':'+e.by,level:1,tone:'good',text:'Avant-poste '+of(title(site(e.id)))+' : une migration de '+e.alive+' infectés est passée, la garnison a tenu.'});
    return out;
   }
-  const NOTE_TEXT={held:()=>'premier convoi à la prochaine accalmie',delivered:p=>'dernier convoi : '+amount(p.sent)+' unités livrées (vague '+p.convoy+')',
+  const NOTE_TEXT={held:()=>'premier convoi à la prochaine accalmie',delivered:p=>'dernier convoi : '+amount(p.sent)+' unités'+(g.greatWorks219?.convoyLot?.()>1&&p.sent>=RANKS[p.rank].lot?' ou plus (gare de convois)':'')+' livrées (vague '+p.convoy+')',
    nofuel:p=>'convoi resté sur place faute de carburant (vague '+p.convoy+')',full:p=>'convoi resté sur place, dépôt plein (vague '+p.convoy+')',empty:()=>'plus rien à prendre, plus de convoi',
    unfed:p=>'garnison non ravitaillée (vague '+p.convoy+'), pas de convoi'};
   function line(p){
@@ -368,7 +372,7 @@
    return out.sort((a,b)=>a.d-b.d||(a.p.id<b.p.id?-1:1)).slice(0,OFFERS).map(c=>c.p);
   }
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : elle n’a ni avant-poste, ni route gardée, ni convoi. La règle ne s’active pas en cours de campagne.',
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : elle n’a ni avant-poste, ni route gardée, ni convoi. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',
     rows:[{label:'Avant-postes',value:'Sans objet.'},{label:'Routes gardées',value:'Sans objet.'}]};
    const n=state.posts.length,rows=[{label:'Avant-postes',value:open(age())?(n?n+' tenu'+(n>1?'s':'')+' : '+n*R.garrison+' fusiliers hors de la cité, '+bagText(scale(UPKEEP,n))+' par vague.':'Aucun.')+' Pas de plafond : la limite est celle des hommes et du stock.':'Aucun avant l’âge « '+C.CITY_TIERS[R.startAge].name+' ».'}];
    if(g.frontier)for(const p of state.posts)rows.push({label:title(site(p.id)),value:line(p)});
@@ -379,7 +383,7 @@
     {label:'Rangs',value:RANKS.map((r,i)=>r.name+(i?' (sur place, '+bagText(r.cost)+' du dépôt, '+seconds(r.seconds)+' de chantier)':' (à l’établissement)')+' : '+effects(i)).join(' — ')+'. Un chantier ne progresse que si la garnison est ravitaillée.'},
     {label:'Chute',value:'Une migration qui passe à '+metres(FALL.range)+' d’un avant-poste, hors de vue du Commandant, le fait tomber si elle compte plus d’infectés que la garnison n’en tient (moitié faute de ravitaillement). Les fusiliers sont tués, la route n’est plus gardée et le lieu se réinfeste.'},
     {label:'Signature',value:'En sortie, chaque avant-poste fait du bruit : les migrations et les meutes qui l’entendent obliquent vers lui. Il les détourne de leur route… et s’expose à elles.'},
-    {label:'Radio',value:'Portée : '+metres(R.radio.range)+' autour de D-17, et autour de chaque avant-poste selon son rang ('+RANKS.map(r=>r.name+' '+metres(r.radio)).join(', ')+'). Au-delà, silence.'});
+    {label:'Radio',value:'Portée : '+metres(homeRadio())+' autour de D-17, et autour de chaque avant-poste selon son rang ('+RANKS.map(r=>r.name+' '+metres(r.radio)).join(', ')+'). Au-delà, silence.'});
    if(state.fallen.length)rows.push({label:'Tombés',value:state.fallen.slice(-3).reverse().map(f=>title(site(f.id))+' ('+RANKS[f.rank].name+', vague '+f.wave+')').join(' · ')+'.'});
    return{summary:'Un avant-poste immobilise des hommes, de la nourriture et du carburant ; en échange, sa route est gardée et un convoi rentre seul tant que le lieu a quelque chose à donner. Il peut tomber.',rows};
   }

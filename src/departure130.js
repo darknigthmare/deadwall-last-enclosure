@@ -23,6 +23,7 @@
   const coreRatio=live(core)?Math.max(0,Math.min(1,core.health/core.maxHealth)):0;
   const clock=g.phase==='calm'?'Crépuscule dans '+C.formatTime(Math.max(0,g.phaseTime)):g.phase==='warning'?'Assaut dans '+C.formatTime(Math.max(0,g.phaseTime)):g.phase==='assault'?'Assaut en cours':'Sécurisation en cours';
   const reasons=[];
+  const estimate=g.lastStand219?.estimate()||null;if(estimate)reasons.push(estimate.text);
   if(noFire)reasons.push('Aucun poste ni fusilier ne peut actuellement assurer le tir.');
   else reasons.push(armedPosts+' poste'+(armedPosts>1?'s':'')+' et '+armedSoldiers+' fusilier'+(armedSoldiers>1?'s':'')+' capables de tirer actuellement ; leur couverture reste à vérifier.');
   if(unpowered)reasons.push(unpowered+' poste'+(unpowered>1?'s':'')+' hors service ou sans alimentation.');
@@ -35,7 +36,7 @@
   const needs=root.DeadwallExplorationScales?.cityNeeds(g)||[];
   if(needs.length)reasons.push(root.DeadwallExplorationScales.needsSentence(needs));
   const urgent=g.phase==='assault'||g.phase==='warning'||noFire||coreRatio<=R.criticalCoreRatio;
-  return{phase:g.phase,wave:g.wave,clock,needs,armedPosts,armedSoldiers,localPosts,unpowered,emptyPosts,unfinished,noFire,coreRatio,
+  return{estimate,phase:g.phase,wave:g.wave,clock,needs,armedPosts,armedSoldiers,localPosts,unpowered,emptyPosts,unfinished,noFire,coreRatio,
    tone:urgent?'danger':'warning',title:noFire?'D-17 dépend encore de vous':'D-17 continue sans vous',detail:reasons.join(' '),
    advice:g.phase==='assault'?'Le bastion est attaqué. Votre absence peut entraîner sa chute.':g.phase==='aftermath'?'Le bastion termine la sécurisation. Réparez et ravitaillez avant la prochaine nuit.':'Le bastion peut tomber si vous êtes absent lors de l’assaut nocturne. Préparez ses défenses et prévoyez votre retour.'};
  }
@@ -57,7 +58,7 @@
   const ensure=()=>{if(world!==g.world)reset();};
   function refresh(force=false){
    ensure();if(!box)return;
-   const visible=Boolean(notice&&g.state==='playing'&&!g.gameOver&&!g.activeOverlay&&live(g.player)&&g.elapsed<until);
+   const visible=Boolean(notice&&g.state==='playing'&&!g.gameOver&&!g.activeOverlay&&live(g.player)&&g.elapsed<until&&!g.lastStand219?.stand());
    box.classList.toggle('hidden',!visible);if(!visible)return;
    if(!force&&g.elapsed-lastRefresh<R.refreshSeconds)return;
    lastRefresh=g.elapsed;notice=assess(g);box.dataset.tone=notice.tone;

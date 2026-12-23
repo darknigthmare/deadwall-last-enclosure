@@ -129,6 +129,7 @@
    else if(s>=2)add('disease',2,'Salubrité : l’odeur des corps pèse sur la cité, le moral baisse.');
    else if(s>=1)add('disease',1,'Salubrité : trop de corps restent dans la cité.','normal');
   }
+  const stand=g.lastStand219?.radioFact();if(stand)add(stand.key,stand.level,stand.text);
   const water=g.cityWater215;
   if(water?.needed?.()){
    const s=water.stage();
@@ -139,7 +140,7 @@
   }
   if(g.balance217?.moraleTiers?.()&&Number(g.morale)<C.Balance217Rules.morale.depart.below)add('morale',1,'Moral au plus bas : des habitants parlent de quitter la cité.');
   const core=g.core?.();
-  if(core&&!core.dead&&core.maxHealth>0&&core.health/core.maxHealth<=C.DepartureRules.criticalCoreRatio)add('core',1,'Le centre est gravement endommagé.');
+  if(core&&!stand&&!core.dead&&core.maxHealth>0&&core.health/core.maxHealth<=C.DepartureRules.criticalCoreRatio)add('core',1,'Le centre est gravement endommagé.');
   if(Number(g.resources?.ammo)<1)add('ammo',1,'Munitions communes épuisées.');
   return list;
  }
@@ -187,6 +188,7 @@
   function applyOrder(){
    const s=state(),F=g.fallbackOrder;
    if(!s.active||s.order==='hold'||!wave(g.wave)||s.applied===g.wave||typeof F?.[s.order]!=='function')return false;
+   if(g.lastStand219?.suspended()){say('Consigne « '+ORDER_NAMES[s.order]+' » suspendue : la passation n’est pas terminée.','danger');return false;}
    s.applied=g.wave;
    if(F.status?.().mode){say('Consigne « '+ORDER_NAMES[s.order]+' » : un repli est déjà en cours, rien n’est changé.');return false;}
    if(!F[s.order]()){say('Consigne « '+ORDER_NAMES[s.order]+' » : l’ordre n’a pas pu être donné.','danger');return false;}
@@ -246,6 +248,7 @@
     if(!F.fighters({squads})){tell(label+' : l’ordre n’a pas pu être donné.','danger');return false;}
     take();tell(label+' appliquée : '+(squads.length>1?'les sections ':'la section ')+squads.map(i=>C.SQUAD_RULES.labels[i]).join(', ')+(squads.length>1?' se replient':' se replie')+' vers le centre.');return true;
    }
+   if(posture==='sacrifice'&&g.sectors219?.status?.(rank)?.lost){tell(label+' : ce secteur est déjà perdu, rien n’est changé.');return false;}
    if(posture==='sacrifice'&&s.sacrifice){tell(label+' : un secteur est déjà sacrifié, rien n’est changé.');return false;}
    const line=posture==='sacrifice'?rank-1:lineFor(rank);
    if(line>=1&&g.districts.lineRank?.()!==line&&!g.districts.setLine(line)){tell(label+' : la ligne de repli n’a pas pu être choisie, rien n’est changé.','danger');return false;}
@@ -264,6 +267,17 @@
    tell(name+' sacrifiée : '+(opened.length?(opened.length>1?opened.length+' portes laissées ouvertes':'sa porte laissée ouverte')+', la horde y passe plutôt que d’enfoncer les murs':'aucune porte à laisser ouverte')+'. Tout le monde se replie derrière '+behind+'. Le secteur est perdu jusqu’à sa reconquête.','danger');
    g.save?.(false);return true;
   }
+  // Sacrifice ordonné sur place, tout de suite (src/sectors219.js) : même chemin que la consigne, mêmes refus.
+  function sacrificeQuote(rank){
+   const mode=g.fallbackOrder?.status?.().mode||null;
+   if(!state().active||!g.fallbackOrder||!g.districts||!T)return{ok:false,reason:'Consignes indisponibles.'};
+   if(!Number.isInteger(rank)||rank<2||rank>=SLOTS||!ranks().includes(rank))return{ok:false,reason:'Son enceinte n’est plus fermée, ou ce n’est pas un district à sacrifier.'};
+   if(state().sacrifice)return{ok:false,reason:'Un secteur est déjà sacrifié.'};
+   if(mode==='everyone'||mode&&!state().ours)return{ok:false,reason:'Un repli est en cours : levez-le d’abord.'};
+   if(!playing()||away()||!g.canIssueCommand?.()||g.player?.dead)return{ok:false,reason:'L’ordre se donne sur place, dans D-17.'};
+   return{ok:true};
+  }
+  const sacrifice=rank=>sacrificeQuote(rank).ok&&applyDistrict(rank,'sacrifice');
   // Enceinte du secteur sacrifié : celle qui porte encore l'une de ses portes, sinon celle de son rang.
   function sacrificeRing(){
    const x=state().sacrifice;if(!x)return null;
@@ -308,7 +322,7 @@
    const list=F.breachList?.()||[];
    if(watched)for(const b of list)if(!seen.has(b.id))hits.set(memory.walls.get(b.id)??0,g.wave);
    seen.clear();for(const b of list)seen.add(b.id);watched=true;
-   if((g.phase==='warning'||g.phase==='assault')&&wave(g.wave)){
+   if((g.phase==='warning'||g.phase==='assault')&&wave(g.wave)&&!g.lastStand219?.suspended()){
     let threatened=[];try{threatened=g.breach217?.districts?.()||[];}catch(error){threatened=[];}
     const ranks=new Set(threatened.map(d=>d.rank));
     for(let rank=0;rank<SLOTS;rank++){
@@ -418,8 +432,9 @@
    let pans=[];try{pans=g.breach217?.districts?.()||[];}catch(error){pans=[];}
    const lost=sacrificeRing()?.rank,fighting=g.phase==='warning'||g.phase==='assault',S=Fallback?.STATES||{};
    return Object.freeze((g.districts.list()||[]).map(d=>{
-    const pan=pans.find(p=>p.rank===d.rank),key=!d.closed?null:d.rank===lost?'lost':pan||fighting&&d.fragileWalls>0?'threatened':'held';
-    return Object.freeze({rank:d.rank,name:d.name,state:key,label:key?S[key]+(key==='lost'?' par choix':''):'hors enceinte',chosen:key==='lost',pan:pan?Object.freeze({side:pan.side,length:pan.length}):null,
+    const pan=pans.find(p=>p.rank===d.rank),s=g.sectors219?.status?.(d.rank),known=s&&['lost','contested','retaken'].includes(s.state)?s:null,
+     key=!d.closed?null:known?known.state:d.rank===lost?'lost':pan||fighting&&d.fragileWalls>0?'threatened':'held';
+    return Object.freeze({rank:d.rank,name:d.name,state:key,label:known&&key?known.label:key?S[key]+(key==='lost'?' par choix':''):'hors enceinte',chosen:known?known.chosen:key==='lost',pan:pan?Object.freeze({side:pan.side,length:pan.length}):null,
      posture:state().active?state().districts[d.rank]:null,text:state().active?postureText(d.rank):'Sans consigne'});
    }));
   }
@@ -428,7 +443,7 @@
    const rows=[{label:'Radio',value:SPEAKER+' transmet les faits de D-17 pendant vos sorties : front, brèche, secteur perdu, mur menacé, amas de corps, eau, moral, centre, munitions. '+(g.outposts217?.active?.()?'Portée : '+C.Outposts217Rules.radio.range+' m autour de D-17 et de chaque avant-poste ; au-delà, silence. Selon son rang, un avant-poste porte plus loin ('+C.Outposts217Rules.ranks.map(r=>r.name+' '+r.radio+' m').join(', ')+').':'Portée non limitée pour l’instant.')},
     {label:'Dernier message',value:last?line(last):'Aucun.'},
     {label:'Journal',value:many(log.length,'message','messages')+' sur '+R.journal+' gardés'+(s.active?', sauvegardés avec la campagne.':', non sauvegardés.')}];
-   if(!s.active)return{summary:'Cette campagne a commencé avant les consignes d’absence : la radio transmet, mais la cité ne donne aucun ordre sans vous. Les consignes ne s’activent pas en cours de campagne.',
+   if(!s.active)return{summary:'Cette campagne a commencé avant les consignes d’absence : la radio transmet, mais la cité ne donne aucun ordre sans vous. Les consignes ne s’activent pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',
     rows:[...rows,{label:'Consigne',value:'Sans objet.'}]};
    return{summary:'Avant de sortir, fixez une consigne. La cité l’applique seule par les ordres de repli existants ; elle n’improvise pas.',rows:[...rows,
     {label:'Consigne',value:ORDER_NAMES[s.order]+(s.ours?' · appliquée, repli en cours':s.applied!==null&&s.applied===g.wave?' · déjà appliquée à cette vague':'')},
@@ -533,7 +548,7 @@
    facts:()=>facts(g),quote,setOrder,tick,refresh:()=>refresh(),overview,actions,snapshot:()=>validate(state()),
    districtOrder:rank=>state().districts[rank]??null,districtQuote,setDistrictOrder,postureText,postureHint,districtStates,
    sacrificed:()=>state().sacrifice?Object.freeze({ring:state().sacrifice.ring,wave:state().sacrifice.wave,gates:Object.freeze(state().sacrifice.gates.map(e=>e[0]))}):null,
-   reconquest,isolateQuote,isolate:()=>isolate(false)});
+   reconquest,sacrificeQuote,sacrifice,isolateQuote,isolate:()=>isolate(false)});
   owner.changed?.();
   return true;
  }

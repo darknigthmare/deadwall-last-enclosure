@@ -113,7 +113,7 @@
       const data = status(g), playing = g.state === 'playing' && !g.gameOver;
       write(phase, playing ? data.phase.toUpperCase() + ' / VAGUE ' + data.wave : 'ARCHIVES DE CAMPAGNE');
       write(tier, playing ? data.tier : 'D-17');
-      write(clock, playing ? 'TEMPS SUSPENDU' : 'CONSULTATION');
+      write(clock, !playing ? 'CONSULTATION' : g.coopHost217?.live?.() ? 'LE TEMPS CONTINUE' : 'TEMPS SUSPENDU');
       write(footerSeed, playing ? 'CARTE ' + data.seed + ' · ' + (g.difficulty?.label || '') : 'Archives conservées sur cet appareil');
       write(resume, g.ui.pauseMenu && !g.ui.pauseMenu.classList.contains('hidden') ? 'RETOUR À LA PAUSE' : playing ? 'RETOUR AU TERRAIN' : 'RETOUR AU MENU');
       if (!artReady) artReady = illustrations.map(({ canvas, kind }) => drawIllustration(g, canvas, kind)).every(Boolean);

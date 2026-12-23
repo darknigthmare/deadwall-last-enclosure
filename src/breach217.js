@@ -151,9 +151,9 @@
   };
   function overview(){
    const percent=Math.round(RATIO*100)+' %';
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : ses murs tombent ouvrage par ouvrage. La règle ne s’active pas en cours de campagne.',rows:[
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : ses murs tombent ouvrage par ouvrage. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[
     {label:'Règle',value:'Sans objet : chute d’origine, un ouvrage à la fois.'},{label:'Pans menacés',value:'Sans objet.'}]};
-   return{summary:'Un pan de '+R.minLength+' ouvrages de mur voisins ou plus, tous sous '+percent+' de leur solidité, cède d’un seul coup dès que l’un d’eux est détruit. Cette règle vaut pour toute la campagne et ne s’active pas en cours de campagne.',rows:[
+   return{summary:'Un pan de '+R.minLength+' ouvrages de mur voisins ou plus, tous sous '+percent+' de leur solidité, cède d’un seul coup dès que l’un d’eux est détruit. Cette règle vaut pour toute la campagne et ne s’active pas en cours de campagne sans votre décision.',rows:[
     {label:'Règle',value:'Pan : ouvrages de mur alignés, côte à côte, portes comprises, tous sous '+percent+'. Une rupture emporte au plus '+R.maxCollapse+' ouvrages, les plus proches de celui qui tombe. Un ouvrage sain arrête le pan.'},
     {label:'Pans menacés',value:view.length?view.map(pan=>'mur '+pan.name+' : '+many(pan.length)+(pan.gates?', porte comprise':'')).join(' · '):'Aucun.'},
     {label:'Lever la menace',value:view.length?'Réparez un seul ouvrage de chaque pan au-dessus de '+percent+' : le pan est rompu, le reste tombera ouvrage par ouvrage.':'Rien à réparer d’urgence. Gardez les murs voisins au-dessus de '+percent+'.'},
@@ -182,7 +182,9 @@
   function actions(){
    const radio=g.cityRadio217;if(!radio?.active?.()||typeof radio.setDistrictOrder!=='function')return[];
    const list=[];
+   const veiled=g.sectors219?.active?.()&&g.ageReveal?.pending?.().some(e=>e.key==='sacrifice');
    for(const d of districts())for(const [id,label]of DECISIONS){
+    if(id==='sacrifice'&&veiled)continue;
     const q=radio.districtQuote(d.rank,id);
     list.push({id:'decide-'+d.rank+'-'+id,label:label+' : '+d.name.toLowerCase()+' (mur '+SIDES[d.side]+')',description:radio.postureHint(d.rank,id),
      disabled:!q.ok,reason:q.reason||'Devient la consigne de ce district ; la cité l’applique seule si le pan cède.',run:()=>radio.setDistrictOrder(d.rank,id)});

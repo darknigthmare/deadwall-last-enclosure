@@ -235,7 +235,7 @@ function spawn(){const w=world();near=w.nearPOI(state.x,state.y,130);for(const p
   const saved=state.tracks[id],validSaved=saved&&!w.blocked(saved.x,saved.y,T.enemyRadius,z,z?p.id:null)?saved:null;
   const pos=validSaved||spawnPoint(w,p,i,z,firstGround);if(!pos||state.hydrologyVersion===1&&!reserveContact165(id))continue;
   // O9 : en génération 12, profil de l'occupant tel que le monde sans bord le génère (et que sa sauvegarde le vérifie).
-  const occupant217=w.unbounded?w.occupants?.(p)?.[i]:null,profile=occupant217?{...C.BiomeRules135.enemies[occupant217.kind],id:occupant217.kind,kind:occupant217.kind,health:occupant217.health,biome:p.biome}:state.generation>=6?(w.biomes||root.DeadwallBiomes135)?.enemyProfile(w.seed,p.x,p.y,id,{generation:state.generation}):null;
+  const occupant217=w.unbounded?w.occupants?.(p,count)?.[i]:null,profile=occupant217?{...C.BiomeRules135.enemies[occupant217.kind],id:occupant217.kind,kind:occupant217.kind,health:occupant217.health,biome:p.biome}:state.generation>=6?(w.biomes||root.DeadwallBiomes135)?.enemyProfile(w.seed,p.x,p.y,id,{generation:state.generation}):null;
   enemies.set(id,{...(profile?{kind:profile.kind,maxHealth:profile.health,biomeProfile:profile}:{}),id,poi:p.id,z,x:pos.x,y:pos.y,a:validSaved?.a??G.hash(id,'facing')/4294967296*Math.PI*2,hp:state.enemies[id]??profile?.health??65,cool:0,mode:'idle',ttl:0,gx:pos.x,gy:pos.y,...(validSaved||{}),path:null,repath:0});
  }
 }
@@ -300,6 +300,7 @@ if(!state.car?.driving){speed*=g.husbandry191?.movementFactor203?.()??1;speed*=g
 if(n&&speed>0&&state.car?.driving&&g.seasons219){const road=world().nearestRoad(state);speed*=g.seasons219.ground(Boolean(road&&road.d<road.road.width/2+1.5));}
 if(n&&speed>0&&state.car?.driving)speed*=g.regionAbominations219?.driveFactor?.(state.x,state.y,dx/n,dy/n)??1;
 if(n&&speed>0&&state.car?.driving)speed*=g.roads219?.driveFactor?.(state.x,state.y)??1;
+if(n&&speed>0&&state.car?.driving)speed*=g.factions219?.driveFactor?.(state.x,state.y,dx/n,dy/n)??1;
 if(n&&speed>0){const before={x:state.x,y:state.y};move(dx/n*speed*dt,dy/n*speed*dt);const d=Math.hypot(state.x-before.x,state.y-before.y);state.distance+=d;if(state.car?.driving){const vp=g.worldEvolution?.vehicleProfile()||{fuel:R.fuelPerMetre};const vehicle=car(),used=g.travel131?.fuelCost(d,vp.fuel,vehicle.id)??d*vp.fuel;vehicle.fuel=Math.max(0,vehicle.fuel-used);g.travel131?.consumeDistance(d,vehicle.id);}if(d>.001&&pulse<=0){const driving=state.car?.driving,running=pose.key==='stand'&&!g.husbandry191?.carryingProducts?.()&&k.has('ShiftLeft')&&p.stamina>0,base=driving?T.carNoise:pose.key!=='stand'?T.quietNoise:running?T.runNoise:T.walkNoise;emitNoise(base*(driving?1:pose.noise*(state.generation>=4?ground.noise:1)),driving?'Moteur':pose.key==='prone'?'Rampe':pose.key==='crouch'?'Pas prudents':running?'Course':'Marche');pulse=T.pulse;}}
 if(state.z===0)state.inside=near.find(p=>{const q=G.local(p,state.x,state.y);return q.x>0&&q.y>0&&q.x<p.w&&q.y<p.h&&(!p.campaign205||(root.DeadwallCodexCampaign205||(typeof require==='function'?require('./codex-campaign205.js'):null)).insideBuilding(p,state));})?.id||null;
 p.facing=state.a;if(g.input.mouseDown||g.input.touchFire)shoot();harvest(dt);fight(dt);if(state.active&&gate())leave();}

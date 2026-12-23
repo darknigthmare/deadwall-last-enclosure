@@ -1719,7 +1719,7 @@
       for (const b of [...this.world.buildings.values()]) {
         if (b.dead) continue; b.fireCooldown=Math.max(0,b.fireCooldown-dt);b.flash=Math.max(0,b.flash-dt);b.underAttack=Math.max(0,b.underAttack-dt);b.corpseLoad=Math.max(0,b.corpseLoad-dt*C.WORKER_RULES.passiveDecayPerSecond*(this.seasons219?.factor('rot')??1));
         if(!b.completed){if(b.work(dt*.075))this.completeBuilding(b);continue;}
-        if(b.def.range&&b.powered&&this.resources.ammo>=(b.def.ammoPerShot||1)&&(!this.citadel||this.citadel.canFire(b.def.ammoPerShot||1))&&b.fireCooldown<=0){const target=this.fireTarget217(b.x,b.y,b.def.range,b.x,b.y-3);if(target){b.turretAngle=Math.atan2(target.y-b.y,target.x-b.x);b.fireCooldown=1/b.def.fireRate;this.resources.ammo-=b.def.ammoPerShot||1;b.flash=.06;this.fireFriendly(b.x,b.y-3,b.turretAngle,b.def.damage*(this.hasResearch('ballistics')?1.12:1),b.def.range,b.type==='heavyTurret'?'#ffc56e':'#ffe4a1');}}
+        if(b.def.range&&b.powered&&this.resources.ammo>=(b.def.ammoPerShot||1)&&!this.sectors219?.out(b)&&(!this.citadel||this.citadel.canFire(b.def.ammoPerShot||1))&&b.fireCooldown<=0){const target=this.fireTarget217(b.x,b.y,b.def.range,b.x,b.y-3);if(target){b.turretAngle=Math.atan2(target.y-b.y,target.x-b.x);b.fireCooldown=1/b.def.fireRate;this.resources.ammo-=b.def.ammoPerShot||1;b.flash=.06;this.fireFriendly(b.x,b.y-3,b.turretAngle,b.def.damage*(this.hasResearch('ballistics')?1.12:1),b.def.range,b.type==='heavyTurret'?'#ffc56e':'#ffe4a1');}}
         if(b.type==='clinic'&&b.powered&&b.health>0&&!b.siegeOffline&&!b.territoryOffline&&!b.dayOffline&&!b.gridOffline&&Number.isFinite(dt)&&dt>0){
           const r=C.NPC_RULES;
           for(const u of [...this.units,this.player])if(!u.dead&&u.health>0&&!u.regionAbsent&&distSq(u,b)<r.clinicRange*r.clinicRange&&this.workerCanWorkAt(u,b,r.clinicRange)){
@@ -1999,17 +1999,20 @@
       else if(this.phase==='warning'&&this.phaseTime<=0){this.phase='assault';this.phaseTime=0;this.startAssault();this.notify('ASSAUT : toutes les unités aux remparts !','danger');}
       else if(this.phase==='assault'){
         this.spawnTimer-=dt;
+        // Masses agrégées (src/horde-mass219.js) : au plafond, les arrivées rejoignent une masse sur la carte.
+        const massed=this.hordeMass219?.step(dt);if(this.gameOver)return;
         // Capacity delays arrivals; it must not bank a burst of overdue spawns.
         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
-        while((this.spawnQueue.length||spawnCount(this.pendingSpawns))&&this.spawnTimer<=0&&this.zombies.length<PERFORMANCE_LIMITS.zombies){this.refillSpawnQueue();this.spawnZombie(this.spawnQueue.pop());this.spawnTimer+=this.world.terrain217?this.spawnGap217():this.wavePlan?.spawnInterval||.3;}
+        while(!massed&&(this.spawnQueue.length||spawnCount(this.pendingSpawns))&&this.spawnTimer<=0&&this.zombies.length<PERFORMANCE_LIMITS.zombies){this.refillSpawnQueue();this.spawnZombie(this.spawnQueue.pop());this.spawnTimer+=this.world.terrain217?this.spawnGap217():this.wavePlan?.spawnInterval||.3;}
         if(this.zombies.length>=PERFORMANCE_LIMITS.zombies)this.spawnTimer=Math.max(0,this.spawnTimer);
-        if(!this.spawnQueue.length&&!spawnCount(this.pendingSpawns)&&!this.zombies.some(z=>!z.dead)&&!this.vertical175?.hasActiveSiege()){this.phase='aftermath';this.phaseTime=8;this.stats.wavesSurvived++;this.research.insight=Math.min(C.RESEARCH_INSIGHT_MAX,this.research.insight+1+(this.wave%5===0?1:0));this.notify(`Vague ${this.wave} repoussée. Sécurisation du périmètre.`,'good');this.save(false);}
-      }else if(this.phase==='aftermath'&&this.phaseTime<=0){const completed=this.wave;this.wave++;this.phase='calm';this.phaseTime=Math.max(38,84-this.wave*1.15)*this.difficulty.calmTime;add(this.resources,{food:10+completed*1.5,ammo:12+completed*2,scrap:5+completed},this.storage);if(completed%2===0&&!this.cityLaws219?.refuse()&&this.population<this.housing){const core=this.core();this.units.push(new Unit(this.nextId++,'worker',core.x+this.random.range(-40,40),core.y+this.random.range(-40,40)));this.cityLaws219?.arrive(this.units[this.units.length-1],true);this.notify('Des survivants ont rejoint la cité.','good');}if(!this.weather193?.active()&&this.random.chance(.35))this.weatherTarget=this.random.range(.3,1);this.refreshMetrics(true);}
+        if(!this.spawnQueue.length&&!spawnCount(this.pendingSpawns)&&!this.zombies.some(z=>!z.dead&&!this.sectors219?.lingers(z))&&!this.vertical175?.hasActiveSiege()){this.phase='aftermath';this.phaseTime=8;this.stats.wavesSurvived++;this.research.insight=Math.min(C.RESEARCH_INSIGHT_MAX,this.research.insight+1+(this.wave%5===0?1:0));this.notify(`Vague ${this.wave} repoussée. Sécurisation du périmètre.`,'good');this.save(false);}
+      }else if(this.phase==='aftermath'&&this.phaseTime<=0){const completed=this.wave;this.wave++;this.phase='calm';this.phaseTime=Math.max(38,84-this.wave*1.15)*this.difficulty.calmTime;add(this.resources,{food:10+completed*1.5,ammo:12+completed*2,scrap:5+completed},this.storage);if(completed%2===0&&!this.lastStand219?.stand()&&!this.cityLaws219?.refuse()&&this.population<this.housing){const core=this.core();this.units.push(new Unit(this.nextId++,'worker',core.x+this.random.range(-40,40),core.y+this.random.range(-40,40)));this.cityLaws219?.arrive(this.units[this.units.length-1],true);this.notify('Des survivants ont rejoint la cité.','good');}if(!this.weather193?.active()&&this.random.chance(.35))this.weatherTarget=this.random.range(.3,1);this.refreshMetrics(true);}
     }
 
     prepareWave() {
       this.wavePlan=wavePlan(this.wave,this.difficulty,this.signature,this.balance217?.curve());
       if(this.seasons219)this.wavePlan=this.seasons219.wavePlan(this.wavePlan);
+      if(this.hordeMass219)this.wavePlan=this.hordeMass219.wavePlan(this.wavePlan);
       if(this.world.terrain217?.sides)return this.prepareFronts217();
       const dirs=['north','east','south','west'];this.random.shuffle(dirs);this.fronts=dirs.slice(0,this.wavePlan.fronts);
     }
@@ -2103,6 +2106,7 @@
     }
     spawnZombie(kind) {
       if(!Object.hasOwn(ENEMIES,kind))return false;
+      const rank=this.hordeMass219?.landing();if(rank){this.zombies.push(new Zombie(this.nextId++,kind,rank.x,rank.y,this.difficulty,this.wave,this.local));return true;}
       if(this.world.terrain217?.sides)return this.spawnZombie217(kind);
       const front=this.random.pick(this.fronts.length?this.fronts:['north']),margin=18;let x,y;
       if(front==='north'){x=this.random.range(80,this.local.size-80);y=margin;}else if(front==='south'){x=this.random.range(80,this.local.size-80);y=this.local.size-margin;}else if(front==='east'){x=this.local.size-margin;y=this.random.range(80,this.local.size-80);}else{x=margin;y=this.random.range(80,this.local.size-80);}
@@ -2272,6 +2276,8 @@
         if(this.fieldcraft&&(z.kind!=='charger'||z.charge.stage!=='rush'))dir=this.fieldcraft.steerZombie(z,dir,speed*dt);
         let victim=null,best=34*34;if(!this.player.dead&&!this.player.regionAbsent){const d=distSq(z,this.player);if(d<best&&this.hostileLineClear(z,this.player,false)){best=d;victim=this.player;}}for(const u of this.units){if(u.dead)continue;const d=distSq(z,u);if(d<best&&this.hostileLineClear(z,u,false)){best=d;victim=u;}}
         if(victim){this.endZombieCharge(z);if(z.kind==='shielded')z.facing=Math.atan2(victim.y-z.y,victim.x-z.x);if(z.attackCooldown<=0){z.attackCooldown=1/def.attackRate;const health=victim.health;this.zombieStrike219=z;try{if(victim===this.player)this.damagePlayer(def.damage*this.difficulty.enemyDamage);else this.damageUnit(victim,def.damage*this.difficulty.enemyDamage);}finally{this.zombieStrike219=null;}if(victim.health<health)this.recordActorAction159(z,'attack',1/def.attackRate,{facing:Math.atan2(victim.y-z.y,victim.x-z.x)});}continue;}
+        if(this.sectors219?.lingers(z)){this.endZombieCharge(z);this.sectors219.drift(z,speed*dt);continue;}
+        if(this.greatWorks219?.engage(z,def,dt,speed))continue;
         let blocker=this.world.at(z.x+dir.x*look,z.y+dir.y*look);if(T.openGate(blocker))blocker=null;
         if(blocker&&!blocker.dead&&blocker.type!=='core'){
           if(blocker.type==='spikes'&&this.damageZombieBuilding(z,blocker,def.damage*dt*.13)){z.health-=blocker.def.trapDamage*dt;if(z.health<=0){this.killZombie(z,false);continue;}}
@@ -2290,8 +2296,8 @@
     // D-O1 (O6a) : sur un terrain G12, une falaise arrête la vue d'en bas, pas d'en haut.
     hasLineOfSight(a,b){if(this.world.terrain217&&!this.world.sightClear217(a,b))return false;const steps=Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/18);for(let i=1;i<steps;i++){const t=i/steps,hit=this.world.at(lerp(a.x,b.x,t),lerp(a.y,b.y,t));if(T.blocksEnclosure(hit))return false;}return true;}
     damageUnit(unit,amount){if(!unit||unit.dead||!(amount>0))return;unit.health=Math.max(0,unit.health-amount);if(unit.health<=0){unit.dead=true;unit.supportActive=false;this.stats.unitsLost++;this.notify(`Un ${(C.SURVIVORS[unit.kind]?.name||'survivant').toLowerCase()} a été perdu.`,'danger');for(let i=0;i<8;i++)this.particles.push(new Particle(unit.x,unit.y,this.random.range(-30,30),this.random.range(-35,15),.7,3,'#6f302e','blood'));}}
-    damageBuilding(b,amount){if(b.dead)return;if(b.def.wall&&this.hasResearch('fortification'))amount*=.88;b.health-=amount;b.underAttack=.5;if(b.health<=0)this.destroyBuilding(b);}
-    destroyBuilding(b){if(b.dead)return;b.dead=true;const def=b.def;this.world.remove(b);this.stats.buildingsLost++;this.camera.shake=Math.max(this.camera.shake,def.explosive?18:10);for(let i=0;i<(def.explosive?45:20);i++)this.particles.push(new Particle(b.x+this.random.range(-b.w*TILE/2,b.w*TILE/2),b.y+this.random.range(-b.h*TILE/2,b.h*TILE/2),this.random.range(-90,90),this.random.range(-100,60),this.random.range(.6,1.4),this.random.range(2,7),i%3?'#5c5a51':'#b87948',i%3?'debris':'spark'));
+    damageBuilding(b,amount){if(b.dead||b.type==='core'&&this.lastStand219?.absorb(b,amount))return;if(b.def.wall&&this.hasResearch('fortification'))amount*=.88;b.health-=amount;b.underAttack=.5;if(b.health<=0)this.destroyBuilding(b);}
+    destroyBuilding(b){if(b.dead||b.type==='core'&&this.lastStand219?.fall(b))return;b.dead=true;const def=b.def;this.world.remove(b);this.stats.buildingsLost++;this.camera.shake=Math.max(this.camera.shake,def.explosive?18:10);for(let i=0;i<(def.explosive?45:20);i++)this.particles.push(new Particle(b.x+this.random.range(-b.w*TILE/2,b.w*TILE/2),b.y+this.random.range(-b.h*TILE/2,b.h*TILE/2),this.random.range(-90,90),this.random.range(-100,60),this.random.range(.6,1.4),this.random.range(2,7),i%3?'#5c5a51':'#b87948',i%3?'debris':'spark'));
       if(def.explosive){
         for(const z of this.nearbyZombies(b.x,b.y,def.explosive)){
           const height=(this.vertical175?.enemyPose(z)?.z||0)*TILE;
@@ -2299,11 +2305,13 @@
           if(distance>=def.explosive)continue;
           z.health-=120*(1-distance/def.explosive);if(z.health<=0)this.killZombie(z,false);
         }
+        this.hordeMass219?.blast(b.x,b.y,def.explosive,120);
         for(const other of [...this.world.buildings.values()])if(other!==b&&dist(other,b)<def.explosive)this.damageBuilding(other,45*(1-dist(other,b)/def.explosive));
       }
       if(b===this.selectedBuilding)this.selectBuilding(null);if(def.id==='core'){this.triggerGameOver();return;}this.notify(`${def.name} détruit — le secteur est ouvert !`,'danger');this.refreshMetrics(true);}
 
     triggerGameOver(){
+      if(this.gameOver)return;
       this.recordCampaign(true);this.gameOver=true;this.releaseInputs();
       for(const key of [SAVE_KEY,SAVE_BACKUP_KEY,...LEGACY_SAVE_KEYS])try{localStorage.removeItem(key);}catch{}
       this.refreshContinue();
@@ -2313,7 +2321,7 @@
     }
 
     rebuildBuckets(){this.buckets.clear();for(const z of this.zombies){if(z.dead)continue;const bx=Math.floor(z.x/this.bucketSize),by=Math.floor(z.y/this.bucketSize),key=bx+by*1000;if(!this.buckets.has(key))this.buckets.set(key,[]);this.buckets.get(key).push(z);}}
-    nearbyZombies(x,y,range){const sight=SIGHT217?.game===this?SIGHT217:null,out=[],minX=Math.floor((x-range)/this.bucketSize),maxX=Math.floor((x+range)/this.bucketSize),minY=Math.floor((y-range)/this.bucketSize),maxY=Math.floor((y+range)/this.bucketSize),r2=range*range;for(let by=minY;by<=maxY;by++)for(let bx=minX;bx<=maxX;bx++){const bucket=this.buckets.get(bx+by*1000);if(bucket)for(const z of bucket)if(!z.dead&&(z.x-x)**2+(z.y-y)**2<=r2&&(!sight||this.world.sightClear217(sight,z,sight.level)))out.push(z);}return out;}
+    nearbyZombies(x,y,range){const sight=SIGHT217?.game===this?SIGHT217:null,out=[],minX=Math.floor((x-range)/this.bucketSize),maxX=Math.floor((x+range)/this.bucketSize),minY=Math.floor((y-range)/this.bucketSize),maxY=Math.floor((y+range)/this.bucketSize),r2=range*range;for(let by=minY;by<=maxY;by++)for(let bx=minX;bx<=maxX;bx++){const bucket=this.buckets.get(bx+by*1000);if(bucket)for(const z of bucket)if(!z.dead&&(z.x-x)**2+(z.y-y)**2<=r2&&(!sight||this.world.sightClear217(sight,z,sight.level)))out.push(z);}for(const z of this.hordeMass219?.near(x,y,range)||[])if(!sight||this.world.sightClear217(sight,z,sight.level))out.push(z);return out;}
     // O6c (D-O1) : cible d'un tireur ami (tourelle, fusilier, visée tactile, caisson local) par le choix existant
     // (`nightwatch`, arcs de tir, plus proche) ; sur un terrain, un infecté que la falaise cache depuis le palier de la
     // bouche (`sx`, `sy`) n'est pas candidat : aucune munition sur un tir arrêté. Carte plate : appel inchangé.
@@ -2394,6 +2402,7 @@
 
     economyTick(dt){let foodUse=this.population*.0065*dt;this.resources.food=Math.max(0,this.resources.food-foodUse);if(this.resources.food<=.01)this.morale=Math.max(0,this.morale-dt*.7);else this.morale=Math.min(100,this.morale+dt*.08);
       for(const b of this.world.buildings.values())if(!b.dead&&b.completed&&!b.siegeOffline&&!b.territoryOffline&&(b.type==='generator'||b.def.generatorFuel)&&this.resources.fuel>0)this.resources.fuel=Math.max(0,this.resources.fuel-dt*(b.def.generatorFuel||.018)*(this.hasResearch('grid')?.75:1));
+      const central=this.greatWorks219?.fuelRate?.()||0;if(central>0)this.resources.fuel=Math.max(0,this.resources.fuel-dt*central);
       for(const b of this.world.buildings.values()){
         const activity=this.productionActivity159||(this.productionActivity159=new WeakMap());
         activity.delete(b);
@@ -2507,7 +2516,7 @@
     updateNarrative() {
       if(this.state!=='playing'||this.gameOver)return;
       const N=globalThis.DeadwallNarrative;
-      for(const id of N.chaptersFor(this.narrative,{objectiveIndex:this.objectiveIndex,wavesSurvived:this.stats.wavesSurvived,tier:this.tier.id,entrusted:[1,2,3,4,5,6,7,8].some(rank=>this.districtCommand219?.lead?.(rank)),faction:this.factions217?.fate?.(),closedGates:this.cityLaws219?.closed?.(),retaken:this.lastStand219?.retaken?.()===true})){
+      for(const id of N.chaptersFor(this.narrative,{objectiveIndex:this.objectiveIndex,wavesSurvived:this.stats.wavesSurvived,tier:this.tier.id,entrusted:[1,2,3,4,5,6,7,8].some(rank=>this.districtCommand219?.lead?.(rank)),faction:[this.factions217,this.factions219].map(f=>f?.fate?.()).find(fate=>fate&&fate!=='free'),closedGates:this.cityLaws219?.closed?.(),retaken:this.lastStand219?.retaken?.()===true})){
         this.narrative.chapters.push(id);this.narrative.unread.push('chapter:'+id);
         this.notify('Registre D-17 : '+N.CHAPTERS.find(item=>item.id===id).title+'.','good');
       }
@@ -3159,7 +3168,7 @@
       text(ui.summary,engine.state.completed.length+' / '+O.CONTRACTS.length+' contrats livrés · '+Object.keys(O.BLUEPRINTS).filter(id=>engine.canBuild(id)).length+' / 4 plans récupérés');
     }
     if(!ui.logisticsPanel.classList.contains('hidden')){
-      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:g.siege?.pumpFuelPerMinute()||0,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)*(g.biomeNature219?.yieldFactor(b,key)??1)*(g.seasons219?.yieldFactor(b,key)??1)});
+      const report=O.logistics({resources:g.resources,storage:g.storage,population:g.population,buildings:[...g.world.buildings.values()],hasResearch:id=>g.hasResearch(id),inputReserve:id=>g.fortificationPack?.inputReserve(id)||0,activeCrisis:g.activeCrisis,siegeFuelUse:(g.siege?.pumpFuelPerMinute()||0)+(g.greatWorks219?.fuelRate()||0)*60,yieldFactor:(b,key)=>(g.biome217?.yieldFactor(b,key)??1)*(g.cityWater219?.yieldFactor(b,key)??1)*(g.biomeNature219?.yieldFactor(b,key)??1)*(g.seasons219?.yieldFactor(b,key)??1)});
       for(const row of report.rows){const cells=ui.rows.get(row.key);text(cells[0],Math.floor(row.stock)+' / '+row.capacity);text(cells[1],row.production.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[2],row.consumption.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));text(cells[3],(row.net>=0?'+':'')+row.net.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}));cells[3].dataset.negative=String(row.net<0);}
       text(ui.logisticsStatus,report.unpowered+' équipement(s) sans allocation complète · '+report.pausedIndustry+' industrie(s) arrêtée(s). Les tirs, récoltes, chantiers et variations futures de stocks ne sont pas projetés.');
     }
@@ -3638,7 +3647,7 @@
   const announce=text=>{notice=text;g.siegeUI?.refresh();return text;};
   function ensure(){if(worldRef!==g.world){worldRef=g.world;engine=new F.Engine(pending||undefined);pending=null;tool=false;jobs.clear();dousing.clear();seenIgnitions=engine.state.stats.ignitions;}return engine;}
   function reconcile(){ensure();engine.reconcile(buildings(),g.units);if(!live(g.player))engine.playerDown();}
-  function mark(){for(const b of g.world.buildings.values())b.siegeOffline=Boolean(engine.fire(b.id));}
+  function mark(){for(const b of g.world.buildings.values())b.siegeOffline=Boolean(engine.fire(b.id)||g.sectors219?.out(b)||g.lastStand219?.halted(b)||g.factions219?.out?.(b));}
   const freeSlots=()=>Math.min(R.maxCrew,buildings().filter(b=>operational(b)&&b.type==='fireStation'&&b.powered&&!engine.fire(b.id)).length*R.crewPerStation);
   function isDetached(id){const t=g.territories?.snapshot();return Boolean(t&&(t.withdrawing.includes(id)||Object.values(t.sectors).some(s=>s.workerId===id)));}
   function service(u,b){

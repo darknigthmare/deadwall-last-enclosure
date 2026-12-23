@@ -1,0 +1,206 @@
+'use strict';
+// Coopération, suite 219 : réserves de C6.2 à C8 (specs/cooperation). Géants, amas, cadavres, gisements, véhicules et relief
+// dans l'image de l'invité ; révision vérifiée à l'entrée ; hôte protégé d'un invité fautif ou malveillant ; chef de sortie
+// visible sur les cartes de l'hôte ; dossiers qui posent la pause, un par un (C5.2).
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const C=require('../src/core.js'),S=require('../src/coop-session217.js'),UI=require('../src/coop-ui217.js'),VW=require('../src/coop-views218.js');
+const {bootDocument134}=require('../scripts/qa-startup134.cjs');
+const SU=C.CoopSuite219Rules,R=C.CoopPlay217Rules,P=217,CODE='SUITE219',ROOT=path.join(__dirname,'..');
+
+function campaign(open12=false){
+ const {g,doc}=bootDocument134();
+ globalThis.DeadwallCoopHost217.install(g,doc);globalThis.DeadwallCoopUI217.install(g,doc);VW.install(g);
+ if(open12)assert.notEqual(g.startNew('standard','17117','classic','balanced',true,undefined,true),false);else g.startNew('standard','17117');
+ g.campaignIntro132?.skip?.();return{g,doc};
+}
+function seat(g,role='district',peer=1){
+ const out=[];
+ if(!g.coopHost217.code()||g.coopHost217.overview().status!=='open'){
+  g.__out219=out;assert.equal(g.coopHost217.open({link:{send:m=>g.__out219.push(JSON.parse(JSON.stringify(m))),close(){}},code:CODE}).ok,true);g.coopHost217.receive({type:'hosting',protocol:P,code:CODE});}
+ const guest=S.createGuest({name:'Lise',role});
+ g.coopHost217.receive({type:'relay',protocol:P,peer,message:guest.hello(CODE)});
+ for(const m of g.__out219.filter(m=>m.peer===peer&&m.message))guest.receive(m.message);
+ const raw=message=>g.coopHost217.receive({type:'relay',protocol:P,peer,message});
+ return{guest,out:g.__out219,raw,push:(kind,data)=>raw(guest.intent(kind,data))};
+}
+const steps=(g,n,dt=1/30)=>{for(let i=0;i<n;i++)g.update(dt);};
+const stamp=d=>{const c={...d};delete c.timestamp;return JSON.stringify(c);};
+// Contexte 2D factice : compte les appels ; tout le reste est sans effet.
+function context(){
+ const calls={},gradient={addColorStop(){}},base={canvas:{width:1280,height:720}};
+ return{calls,ctx:new Proxy(base,{get:(t,k)=>k in t?t[k]:(typeof k==='string'?(...a)=>{(calls[k]||=[]).push(a);return /Gradient|Pattern/.test(k)?gradient:k==='measureText'?{width:10}:undefined;}:undefined),set:(t,k,v)=>{t[k]=v;return true;}})};
+}
+// Cité garnie : mur chargé, cadavres, géant, voiture et camion autour de l'invité.
+function furnish(g){
+ const c=g.core(),B=c.constructor,at={x:c.x+80,y:c.y+30};let wall=null;
+ for(let k=-9;k<=9&&!wall;k++){const b=new B(g.nextId++,'woodWall',c.gx+10,c.gy+k,0,1);if(g.world.placement(b.def,b.gx,b.gy,0).valid){g.world.add(b);wall=b;}}
+ assert.ok(wall,'un mur posé');wall.corpseLoad=40;
+ for(let i=0;i<200;i++)g.corpses.push({x:at.x+(i%20)*12,y:at.y+Math.floor(i/20)*12,kind:'walker',age:1,rotation:i*.3,scale:1});
+ g.corpses.push({x:at.x,y:at.y,kind:'runner',age:0,rotation:0,scale:1,altitude:3});
+ const giant={id:901,kind:'colossus',x:at.x+200,y:at.y+100,health:C.VerticalCitadel175.siege.kinds.colossus.health/2,windup:.4,yaw:1,cooldown:0,target:null};
+ const V=g.vertical175,shown=V.presentation();
+ g.vertical175=Object.freeze({...V,presentation:()=>({...V.presentation(),giants:[giant]}),pressure:()=>[{site:wall.id,side:1,height:1.5}]});
+ const car={id:1,x:at.x-60,y:at.y,angle:.5,health:200,driving:false,regionAway:false,metric174:1,cargo:C.makeBag(),fuel:5};
+ g.expeditions=Object.freeze({...g.expeditions,car:()=>car});
+ g.territories=Object.freeze({...g.territories,truckEntities:()=>[{id:1,x:at.x+90,y:at.y,angle:1,phase:'outbound',health:120}]});
+ return{wall,giant,car,shown};
+}
+
+test('Suite 219 règles : objet gelé, révision distincte du protocole, plafonds positifs',()=>{
+ assert.ok(Object.isFrozen(SU)&&Object.isFrozen(SU.frame));assert.equal(SU.revision,219);assert.equal(C.CoopSession217Rules.protocol,217);
+ for(const [k,v] of Object.entries(SU.frame))assert.ok(Number.isSafeInteger(v)&&v>0&&v<=200,k);
+ assert.ok(SU.staticEvery>=1&&SU.staticEvery/R.frame.hz<=1,'décor lent rafraîchi au moins une fois par seconde');
+});
+
+test('Suite 219 entrée : une autre révision est refusée en clair, à l’entrée comme à la reprise ; aucun siège n’est pris',()=>{
+ const {g}=campaign(),a=seat(g);assert.equal(a.guest.overview().status,'seated');
+ for(const [k,extra] of [[7,{}],[8,{revision:218}],[9,{revision:220}],[10,{revision:218,resume:a.guest.token()}]]){
+  const from=a.out.length;g.coopHost217.receive({type:'relay',protocol:P,peer:k,message:{type:'hello',protocol:P,code:CODE,name:'Ancien',role:'district',...extra}});
+  const back=a.out.slice(from).filter(m=>m.peer===k);assert.deepEqual(back.map(m=>m.message?.type||m.type),['refused','drop']);assert.equal(back[0].message.reason,'version');
+ }
+ assert.equal(g.coopHost217.overview().guests.length,1);
+ for(const revision of ['219',-1,1.5,NaN,null])assert.equal(S.normalizeHello({type:'hello',protocol:P,code:CODE,name:'X',role:'district',revision}),null,String(revision));
+ assert.equal(S.normalizeHello({type:'hello',protocol:P,code:CODE,name:'X',role:'district',revision:219,stock:5}),null,'clé de plus refusée');
+ g.coopHost217.close();
+});
+
+test('Suite 219 image : géant, amas, cadavres, gisements, véhicules ; plafonds, budget du relais, rien d’écrit chez l’hôte',()=>{
+ const {g}=campaign(),a=seat(g),f=furnish(g),before=stamp(g.serialize()),v=g.coopHost217.view(1);
+ assert.equal(stamp(g.serialize()),before,'lecture seule');
+ assert.equal(v.giants.length,1);assert.equal(v.gk[v.giants[0][1]],'colossus');assert.equal(v.giants[0][4],50);assert.equal(v.giants[0][6],1);
+ assert.deepEqual(v.piles,[[f.wall.id,1,1.5]]);assert.equal(v.b.find(b=>b[0]===f.wall.id)[8],40);
+ assert.equal(v.corpses.length,SU.frame.maxCorpses,'plafond des cadavres');
+ assert.ok(v.n.length>0&&v.n.length<=SU.frame.maxNodes);assert.ok(v.n.every(n=>n.length===11&&n.every(Number.isFinite)));
+ assert.equal(v.cars.length,1);assert.equal(v.trucks.length,1);assert.equal(v.relief,undefined,'carte plate : aucun relief');
+ assert.ok(Buffer.byteLength(JSON.stringify(v))<=R.relay.hostChars);
+ console.log('# suite 219 image garnie : '+Buffer.byteLength(JSON.stringify(v))+' octets, '+v.n.length+' gisements, '+v.corpses.length+' cadavres');
+ // Décor lent : une image sur `staticEvery` ; l'invité garde le précédent.
+ a.out.length=0;steps(g,120);const frames=a.out.filter(m=>m.message?.type==='frame').map(m=>m.message.view);
+ assert.ok(frames.length>=SU.staticEvery*2);assert.equal(frames.filter(x=>x.fixed===1).length,Math.ceil(frames.length/SU.staticEvery));assert.equal(frames[0].fixed,1,'première image complète');
+ const first=UI.decode(frames[0]),second=UI.decode(frames[1],first);assert.ok(first.nodes.length>0);assert.equal(second.nodes,first.nodes);assert.equal(second.corpses,first.corpses);
+ g.coopHost217.close();
+});
+
+test('Suite 219 budget : sur une image trop lourde, le décor ajouté cède avant les bâtiments et les infectés',()=>{
+ const {g}=campaign();seat(g);const c=g.core(),B=c.constructor;furnish(g);
+ for(let r=8;r<=28;r+=2)for(let k=-r;k<=r;k++)for(const [x,y] of [[k,-r],[k,r],[-r,k],[r,k]]){if(g.world.atCell(c.gx+x,c.gy+y))continue;const b=new B(g.nextId++,'woodWall',c.gx+x,c.gy+y,0,1);if(g.world.placement(b.def,b.gx,b.gy,0).valid)g.world.add(b);}
+ for(let i=0;i<500;i++){g.spawnZombie('walker');const z=g.zombies.at(-1);z.x=c.x+(i%25)*20;z.y=c.y+Math.floor(i/25)*20;}
+ for(let i=0;i<300;i++)g.world.nodes.push({id:9000000+i,type:'scrap',x:c.x+(i%20)*30,y:c.y+(i%15)*30,amount:9,maxAmount:10,radius:44,variant:2,renderSize:120,metric202:1,body202:{w:123.4,h:234.5}});
+ const V=g.vertical175;g.vertical175=Object.freeze({...V,geometry:()=>Array.from({length:64},(_,i)=>({type:'deck',owner:c.id,x:100.5,y:100.5,z:12.5+i,w:20.5,h:20.5,d:10.5}))});
+ for(let i=0;i<48;i++)g.units.push({id:8000000+i,kind:'worker',x:c.x,y:c.y,facing:1.234,health:50,maxHealth:100,dead:false});
+ const light=g.coopHost217.view(1),bytes=Buffer.byteLength(JSON.stringify(light));assert.ok(bytes<=R.relay.hostChars,String(bytes));console.log('# suite 219 image chargée : '+bytes+' octets, '+light.b.length+' bâtiments, '+light.z.length+' infectés, '+light.n.length+' gisements, '+light.corpses.length+' cadavres');
+ assert.ok(light.b.length>=200&&light.z.length>=150,light.b.length+' bâtiments, '+light.z.length+' infectés');
+ assert.ok(light.corpses.length<SU.frame.maxCorpses,'les cadavres cèdent les premiers');
+ g.coopHost217.close();
+});
+
+test('Suite 219 décodage : lignes mal formées, listes géantes et types inconnus ignorés ; image d’origine intacte',()=>{
+ const bad={v:2,self:{x:0,y:0},gk:['colossus','__proto__'],giants:[[1,0,5,5,50,0,0],[2,1,5,5,50,0,0],[3,9,5,5,50,0,0],[4,0,NaN,5,50,0,0],'x',null],fixed:1,nk:['wood'],sk:[],n:Array.from({length:5000},(_,i)=>[i,0,1,1,50,20,0,0,-1,0,0]),
+  corpses:[[1,2]],cars:[[0,0,0,{},1,1,1,0,1,1]],trucks:'non',piles:[[1,9,2]],banks:[[1,8]],c:[1],relief:'<script>',quarters:[[1,1,'Q',[[0,1,1,1,1,1],['x']]],[null]],pk:['tente']};
+ const copy=JSON.stringify(bad),d=UI.decode(bad);
+ assert.deepEqual(d.giants.map(e=>e.id),[1]);assert.equal(d.nodes.length,SU.frame.maxNodes);assert.equal(d.corpses.length,0);assert.equal(d.cars.length,0);assert.equal(d.trucks.length,0);assert.equal(d.piles.length,0);assert.equal(d.core,null);assert.equal(d.relief,null);
+ assert.equal(d.quarters.length,1);assert.equal(d.quarters[0].pieces.length,1);assert.equal(JSON.stringify(bad),copy);
+ const old=UI.decode({v:2,self:{x:0,y:0}});for(const k of ['giants','piles','cars','trucks','nodes','corpses','quarters'])assert.deepEqual(old[k],[],k);
+});
+
+test('Suite 219 vues : 2,5D et dessus peignent les éléments ajoutés sans panne, sans tirage ni écriture',()=>{
+ const {g}=campaign();seat(g);furnish(g);const cur=UI.decode(g.coopHost217.view(1)),copy=JSON.stringify(cur),saved=stamp(g.serialize());
+ const random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};
+ try{
+  const faults=[],{ctx,calls}=context(),views=VW.createViews({game:g});
+  assert.equal(views.iso(ctx,{prev:cur,cur,t:.5,self:cur.self},{width:1280,height:720,faults}),true);assert.deepEqual(faults,[]);
+  const texts=calls.fillText.map(a=>String(a[0]));assert.ok(texts.includes(C.VerticalCitadel175.siege.kinds.colossus.name),'géant nommé');
+  const top=context();assert.equal(UI.paint(top.ctx,{prev:null,cur,t:1,self:cur.self,width:1280,height:720}),true);assert.ok(top.calls.fillText.some(a=>/50 %/.test(a[0])));
+ }finally{Math.random=random;}
+ assert.equal(draws,0);assert.equal(JSON.stringify(cur),copy);assert.equal(stamp(g.serialize()),saved);
+ // Façade FPS : géants, piles et gisements passent au peintre existant.
+ const scene=VW.createScene(),f=VW.fpsFacade(scene.read({prev:null,cur,t:1,self:cur.self}),{});
+ assert.equal(f.vertical175.presentation().giants.length,1);assert.equal(f.vertical175.pressure().length,1);assert.equal(f.world.nodes.length,cur.nodes.length);
+ const again=scene.read({prev:cur,cur,t:1,self:cur.self});assert.equal(again.nodes[0],f.world.nodes[0],'objets d’affichage stables');
+ g.coopHost217.close();
+});
+
+test('Suite 219 relief : la génération 12 est refaite à l’identique chez l’invité ; une empreinte fausse laisse le sol plat, annoncé',()=>{
+ const {g}=campaign(true);const a=seat(g);assert.equal(a.guest.overview().status,'seated');
+ const view=g.coopHost217.view(1),cur=UI.decode(view);assert.equal(view.relief,g.world.terrain217.digest);
+ assert.ok(g.quarterDecor218.plan().quarters.length>0);
+ const saved=stamp(g.serialize()),nextId=g.nextId,F=globalThis.DeadwallTerrainFPS217,views=VW.createViews({game:g});
+ assert.equal(views.reliefReady(cur),true);
+ const scene=VW.createScene().read({prev:null,cur,t:1,self:cur.self}),f=VW.fpsFacade(scene,{game:g});
+ assert.notEqual(f.world,g.world,'monde d’affichage distinct');
+ for(let k=0;k<400;k++){const x=(k*97)%6144,y=(k*193)%6144;assert.equal(F.elevation(f.world,x,y),F.elevation(g.world,x,y));}
+ assert.ok(Math.abs(f.vertical175.muzzle().z-(C.VerticalCitadel175.eyeHeight||1.7)-F.elevation(g.world,cur.self.x,cur.self.y))<1e-9,'œil posé sur le sol');
+ const faults=[],{ctx}=context();assert.equal(views.iso(ctx,{prev:null,cur,t:1,self:cur.self},{width:1280,height:720,faults}),true);assert.deepEqual(faults,[]);
+ assert.equal(stamp(g.serialize()),saved);assert.equal(g.nextId,nextId);
+ const wrong={...cur,relief:'00000000'};assert.equal(views.reliefReady(wrong),false);
+ assert.equal(VW.fpsFacade(VW.createScene().read({prev:null,cur:wrong,t:1,self:cur.self}),{game:g}).world.terrain217,undefined);
+ // Un chef de sortie reste refusé en génération 12.
+ const b=seat(g,'sortie',2);assert.equal(b.guest.overview().status,'refused');assert.equal(b.guest.overview().reason,'role');
+ g.coopHost217.close();
+});
+
+test('Suite 219 abords : routes, hameaux et obstacles d’une carte plate refaits à l’identique depuis la graine',()=>{
+ const {g}=campaign();seat(g);const cur=UI.decode(g.coopHost217.view(1)),X=g.exploration125;assert.equal(cur.plan,X.plan.layoutRevision);
+ const P2=VW.createViews({game:g}).surroundings(cur),E=globalThis.DeadwallExploration125;assert.deepEqual(P2.solids,E.physicalSolids134(X.plan));assert.ok(P2.houses.length>0);
+ const x=P2.houses[0].b,self={...cur.self,x:x.x,y:x.y+200},faults=[],{ctx}=context();
+ assert.equal(VW.createViews({game:g}).iso(ctx,{prev:null,cur:{...cur,self},t:1,self},{width:1280,height:720,faults}),true);assert.deepEqual(faults,[]);
+ assert.equal(UI.decode({self:{},plan:9}).plan,0);g.coopHost217.close();
+});
+
+test('Suite 219 hôte protégé : ni rafale d’annonces, ni invité fautif, ni message difforme n’arrêtent la partie',()=>{
+ const {g}=campaign(),a=seat(g);const notes=[];const notify=g.notify;g.notify=function(text,...r){notes.push(String(text));return notify.call(this,text,...r);};
+ const flood=(s,kind,make,n)=>{for(let i=0;i<n;i++){s.push(kind,make(i));g.update(1/60);for(const m of g.__out219.splice(0))if(m.message)s.guest.receive(m.message);}};
+ flood(a,'hold',()=>({district:'ring:99'}),40);assert.ok(notes.filter(t=>/district/.test(t)).length<=1,'une annonce par changement');
+ const stock={...g.resources};
+ for(const m of [null,5,'x',[],{type:'intent'},{type:'intent',protocol:P,seq:1e99,kind:'move',data:{x:1,y:0}},{type:'intent',protocol:P,seq:999,kind:'stock',data:{wood:1e9}},{type:'intent',protocol:P,seq:999,kind:'move',data:{x:9,y:9}},{type:'intent',protocol:P,seq:999,kind:'search',data:{on:true}},{type:'frame',protocol:P},{type:'hello',protocol:P}])assert.doesNotThrow(()=>a.raw(m));
+ assert.deepEqual({...g.resources},stock);
+ // Le pas de l'avatar échoue : l'invité est retiré et prévenu, la partie avance.
+ const move=g.moveFriendly;g.moveFriendly=function(u,...r){if(u.guest217)throw Error('panne');return move.call(this,u,...r);};const warn=console.warn;console.warn=()=>{};
+ try{const at=g.elapsed;a.push('move',{x:1,y:0});assert.doesNotThrow(()=>steps(g,10));assert.ok(g.elapsed>at);}finally{g.moveFriendly=move;console.warn=warn;}
+ assert.equal(g.coopHost217.overview().guests.length,0);assert.ok(g.__out219.some(m=>m.message?.type==='closed'));
+ assert.equal(g.coopHost217.overview().status,'open','la cité reste ouverte');
+ const again=seat(g,'district',5);assert.equal(again.guest.overview().status,'seated');g.coopHost217.close();
+});
+
+test('Suite 219 chef de sortie : signaux espacés ; visible sur l’atlas et la minicarte de l’hôte ; voiture du Commandant dans son image',()=>{
+ const {g}=campaign(),F=g.frontier;let near=null;
+ g.frontier=Object.freeze({...F,active:()=>near?true:F.active(),position:()=>near?{...F.position(),active:true,x:near.x+3,y:near.y,z:0,car:{id:1,x:near.x+5,y:near.y,a:.2}}:F.position()});
+ const b=seat(g,'sortie');assert.equal(b.guest.overview().status,'seated');
+ const notes=[];const notify=g.notify;g.notify=function(t,...r){notes.push(String(t));return notify.call(this,t,...r);};
+ for(let i=0;i<30;i++){b.push('ping',{x:1,y:1});g.update(1/60);for(const m of g.__out219.splice(0))if(m.message)b.guest.receive(m.message);}
+ assert.equal(notes.filter(t=>/^Signal de/.test(t)).length,1);
+ const cam={screen:()=>({x:100,y:100}),width:400,height:300},on=context();g.coopHost217.drawAtlas(on.ctx,cam);assert.ok(on.calls.fillText.some(a=>a[0]==='Lise'));
+ assert.equal(g.coopHost217.view(1).hostCar,undefined);
+ near=g.coopHost217.sorties()[0];const view=g.coopHost217.view(1);assert.equal(view.hostCar.length,5);
+ const p=context();assert.equal(globalThis.DeadwallCoopSortie218.paint(p.ctx,{prev:null,cur:view,t:1,self:view.self,width:800,height:600}),true);assert.ok(p.calls.fillText.some(a=>a[0]==='COMMANDANT'));
+ near=null;g.coopHost217.close();const off=context();g.coopHost217.drawAtlas(off.ctx,cam);assert.deepEqual(off.calls,{});
+});
+
+test('Suite 219 C5.2 : arsenal, équipement, carte et poste et introduction n’arrêtent pas le temps d’un invité ; la relève l’arrête, l’invité en est averti',()=>{
+ const {g}=campaign(),X=g.exploration125,advance=()=>{g.saveTimer=0;steps(g,6);return g.saveTimer;};
+ const dossiers=[['arsenal',()=>g.arsenalUI134.open(),()=>g.arsenalUI134.close()],
+  ['équipement',()=>g.loadoutUI.open(),()=>g.loadoutUI.close()],['carte',()=>X.openMap(),()=>X.closeOverlay()],['poste',()=>g.showCommand(true),()=>g.showCommand(false)]];
+ for(const guest of [false,true]){
+  if(guest)seat(g);
+  for(const [name,open,close] of dossiers){
+   open();assert.ok(g.paused||g.activeOverlay,name+' : dossier ouvert');const paused=g.paused,overlay=g.activeOverlay,moved=advance();
+   if(guest)assert.ok(moved>0,name+' : le temps continue');else assert.equal(moved,0,name+' : la pause solo reste');
+   assert.equal(g.paused,paused,name);assert.equal(g.activeOverlay,overlay,name);close();assert.equal(g.paused,false,name+' : refermé');
+  }
+ }
+ // La relève rend `update` sans pas tant qu'elle est ouverte : la cité attend, les images partent, l'invité lit pourquoi.
+ const waiting=(name,text)=>{g.__out219.length=0;assert.equal(advance(),0,name);const frames=g.__out219.filter(m=>m.message?.type==='frame');assert.ok(frames.length>0,name+' : images envoyées');const cur=UI.decode(frames.at(-1).message.view);assert.equal(cur.host.wait,name);assert.match(UI.hud(cur),text);};
+ g.campaignIntro132.replay();assert.equal(g.campaignIntro132.isOpen(),true);assert.ok(advance()>0,'introduction : le temps continue');assert.equal(g.coopHost217.view(1).host.wait,undefined);g.campaignIntro132.skip();assert.ok(advance()>0);
+ g.player.invulnerable=0;g.damagePlayer(1e6);assert.equal(g.succession133.pending(),true);assert.equal(g.paused,true);
+ waiting('releve',/la cité attend sa relève/);assert.equal(g.coopHost217.overview().guests.length,1);assert.equal(g.coopHost217.view(1).host.dead,1);
+ g.coopHost217.receive({type:'gone',protocol:P,peer:1});assert.equal(g.coopHost217.live(),false);g.paused=true;assert.equal(advance(),0,'relève seul : le temps attend');
+ g.coopHost217.close();
+});
+
+test('Suite 219 sources : aucun tirage ni horloge de jeu dans les vues, valeurs dans core.js, documents à jour',()=>{
+ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
+ assert.ok(!/Math\.random|\.update\(|setInterval|Date\.now/.test(read('src/coop-views218.js')));
+ assert.equal((read('src/core.js').match(/C\.CoopSuite219Rules=/g)||[]).length,1);
+ assert.match(read('scripts/coop-server.mjs'),/revision: hello\.revision/);
+ assert.ok(!/À venir : rôle de chef de sortie/.test(read('docs/GUIDE_COOPERATION.md')));
+});

@@ -96,7 +96,7 @@ function install(g,doc=root.document){
  }
  wrap('syncOverlayFocus',(old,...args)=>{if(!opened)return old(...args);sync();});
  wrap('canIssueCommand',(old,...args)=>!opened&&old(...args));
- wrap('update',(old,...args)=>{if(opened){g.releaseInputs();return;}return old(...args);});
+ wrap('update',(old,...args)=>{if(opened){g.releaseInputs();if(!g.coopHost217?.live?.())return;}return old(...args);});
  wrap('togglePause',(old,...args)=>{if(opened){if(args[0]===true)previousPause=true;sync();return false;}return old(...args);});
  wrap('onEscape',(old,...args)=>opened?finish(true):old(...args));
  for(const name of ['showHelp','showSettings','showCommand'])wrap(name,(old,show,...args)=>opened&&show?false:old(show,...args));

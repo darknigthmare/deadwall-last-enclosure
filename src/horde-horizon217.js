@@ -40,11 +40,11 @@
  // À partir de la vague 4, le directeur fait entrer la vague en trois échelons, chacun par un groupe de
  // fronts. Même lecture que le tableau de coordination : projection de la nuit sauvegardée, sans tirage.
  const echelonMemo=new WeakMap();
- function echelons(g,remaining){
-  const key=g.wave+':'+remaining,known=echelonMemo.get(g);if(known&&known.key===key)return known.value;
+ function echelons(g,remaining,massed=0){
+  const key=g.wave+':'+remaining+':'+massed,known=echelonMemo.get(g);if(known&&known.key===key)return known.value;
   let value=null;
   try{
-   const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),night=g.dayworks?.snapshot?.().night;
+   const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),saved=g.dayworks?.snapshot?.().night,night=massed&&saved?{...saved,emitted:Math.min(saved.total-1,saved.emitted+massed)}:saved;
    if(C?.Dayworks?.frontGroup&&night&&night.wave===g.wave&&night.total>0){
     const pattern=g.siege?.assaultPattern?.(),stage=Math.min(2,Math.floor(night.emitted*3/night.total)),pending=[];
     for(let index=stage;index<3;index++)for(const front of C.Dayworks.frontGroup(index===stage?night:{...night,emitted:Math.ceil(night.total*index/3)},pattern)||[])if(!pending.includes(front))pending.push(front);
@@ -63,6 +63,8 @@
  }
  // Ce qui reste à entrer. Le directeur tire le front de chaque arrivée au moment où elle entre :
  // la part de chaque front n'existe donc pas à l'avance, et cette lecture n'en invente pas.
+ // Masses agrégées déjà sur la carte (src/horde-mass219.js) : comprises dans la file, dessinées à leur place et non au bord.
+ const massesOf=g=>g?.hordeMass219?.masses?.()||[];
  function horizon(g){
   if(!g||(g.phase!=='warning'&&g.phase!=='assault'))return null;
   const sides=terrainSides(g),announced=[];for(const front of Array.isArray(g.fronts)?g.fronts:[])if(DIRECTIONS.includes(front)&&!announced.includes(front)&&openSide(sides,front))announced.push(front);
@@ -70,11 +72,13 @@
   if(g.phase==='warning')remaining=Math.floor(Number(g.wavePlan?.total)||0);
   else{remaining=(Array.isArray(g.spawnQueue)?g.spawnQueue.length:0)+spawnCount(g.pendingSpawns);if(!announced.length){const first=DIRECTIONS.find(front=>openSide(sides,front));if(first)announced.push(first);}}
   if(!(remaining>0)||!announced.length)return null;
+  const masses=g.phase==='assault'?massesOf(g):[],massed=masses.reduce((n,m)=>n+m.count,0),queued=remaining;remaining=Math.max(0,remaining-massed);
   // En assaut, un front dont tous les échelons sont passés ne recevra plus personne : sa masse s'efface.
   let fronts=announced,entering=g.phase==='assault'?announced:[];
-  const plan=g.phase==='assault'?echelons(g,remaining):null;
+  const plan=g.phase==='assault'?echelons(g,queued,massed):null;
   if(plan){const left=DIRECTIONS.filter(front=>plan.pending.includes(front)&&openSide(sides,front));if(left.length){fronts=announced.filter(front=>left.includes(front)).concat(left.filter(front=>!announced.includes(front)));entering=fronts.filter(front=>plan.entering.includes(front));}}
-  return Object.freeze({phase:g.phase,wave:Math.max(1,Math.floor(Number(g.wave)||1)),fronts:Object.freeze(fronts.slice()),entering:Object.freeze(entering.slice()),remaining,total:Math.max(remaining,Math.floor(Number(g.wavePlan?.total)||0)),perFront:null});
+  if(!remaining)fronts=entering=[];
+  return Object.freeze({phase:g.phase,wave:Math.max(1,Math.floor(Number(g.wave)||1)),fronts:Object.freeze(fronts.slice()),entering:Object.freeze(entering.slice()),remaining,total:Math.max(queued,Math.floor(Number(g.wavePlan?.total)||0)),perFront:null,...(massed?{masses:Object.freeze(masses)}:{})});
  }
  // Vague menée (src/abominations217.js) : le côté de la Meneuse, lu dans sa prévision, tant qu'elle mène.
  // Abattue, elle ne mène plus rien : aucun repère. Le point du bord est son poste, fonction de la graine.
@@ -103,7 +107,8 @@
  }
  function sentence(state){
   if(!state)return '';
-  return 'Horde en approche : '+state.fronts.map(front=>LABELS[front]).join(', ')+' — '+state.remaining+' contact'+(state.remaining>1?'s':'')+' restant à entrer';
+  const massed=(state.masses||[]).map(m=>m.count+' '+WHERE[m.front]).join(', ');
+  return [state.remaining>0?'Horde en approche : '+state.fronts.map(front=>LABELS[front]).join(', ')+' — '+state.remaining+' contact'+(state.remaining>1?'s':'')+' restant à entrer':'',massed&&'En masse contre la cité : '+massed].filter(Boolean).join(' · ');
  }
  // Hachage entier déterministe : graine du monde, vague, front, colonne, rang.
  function seedOf(g){const text=String(g?.world?.seed??0);let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
@@ -115,11 +120,13 @@
   h=Math.imul(h,0x165667b1);h^=h>>>13;
   return (h>>>0)/4294967296;
  }
+ // Durée de l'alerte en cours : celle que le préavis gagné a fixée (src/tide219.js), sinon les dix secondes du moteur.
+ const warningSpan=g=>Math.max(10,Number(g.tide219?.warningSpan?.())||0);
  // Épaisseur de la masse, de 0 à 1. Pendant l'alerte elle grossit à mesure que le préavis s'écoule.
  function mass(g,state){
   const size=clamp(Math.sqrt(state.remaining/FULL_MASS),0,1);
   if(state.phase!=='warning')return size;
-  return size*clamp(1-(Number(g.phaseTime)||0)/10,.35,1);
+  return size*clamp(1-(Number(g.phaseTime)||0)/warningSpan(g),.35,1);
  }
  // Profondeur occupée, en rangs : un à deux rangs pour une poignée de contacts, toute la bande pour une marée.
  function rowsOf(strength){return 1.2+strength*(ROWS-1.2);}
@@ -198,6 +205,63 @@
   }
   return list;
  }
+ // Foule des masses agrégées : même figure que la marée du bord, sur une grille fixe de l'emprise, rangée depuis la face. Les
+ // premiers rangs sont des figures, dans les deux plafonds communs ; le reste est une tuile (`carpet`) : le coût ne suit pas l'effectif.
+ function ranks(g,m,share){
+  const flat=m.front==='north'||m.front==='south',low=m.front==='north'||m.front==='west',length=flat?m.w:m.h,depth=flat?m.h:m.w,half=Math.floor(length/2/SPACING),cols=2*half+1,rows=Math.max(1,Math.floor(depth/ROW_DEPTH));
+  return{flat,sign:low?1:-1,half,rows,depth,middle:flat?m.x:m.y,face:flat?low?m.top+m.h:m.top:low?m.left+m.w:m.left,
+   van:clamp(Math.floor(budgetFor(g)/share/cols),1,VANGUARD),drawn:Math.min(rows,Math.max(1,Math.floor(headBudgetFor(g)/share/cols)))};
+ }
+ function crowd(g,options={}){
+  const state=options.state===undefined?horizon(g):options.state,masses=state?.masses||[],size=worldSize(g),view=options.view||{left:0,top:0,right:size,bottom:size},player=options.player||null,seed=seedOf(g),list=[];
+  for(const m of masses){
+   const index=DIRECTIONS.indexOf(m.front),q=ranks(g,m,masses.length),fx=q.flat?0:q.sign,fy=q.flat?q.sign:0;
+   for(let row=0;row<q.drawn;row++)for(let col=-q.half;col<=q.half;col++){
+    const r=salt=>hash(seed,state.wave,index,col+500,row+200,salt);if(r(0)>.94)continue;
+    const along=q.middle+col*SPACING+(r(2)-.5)*9,back=q.face-q.sign*(row*ROW_DEPTH+r(3)*7),x=q.flat?along:back,y=q.flat?back:along;
+    // Rien autour du Commandant.
+    if(x<view.left||x>view.right||y<view.top||y>view.bottom+20||player&&(x-player.x)**2+(y-player.y+8)**2<PLAYER_CLEARING**2)continue;
+    const build=r(4),trait=r(5)*4,kind=trait%1;
+    list.push({front:m.front,x,y,facing:fy>0?Math.PI/2:fy<0?-Math.PI/2:fx>0?0:Math.PI,scale:(.9+build*.24)*(kind<.07?1.2:1),sway:r(6)*Math.PI*2,detail:row<q.van,tint:Math.floor(trait),shade:build*8%1<.6?0:1,hunch:kind>.82,reach:kind>=.07&&kind<.27,fx,fy,px:x,py:y,step:0});
+   }
+  }
+  return list;
+ }
+ // Vue à la première personne de la citadelle : la même masse en volumes, en mètres. Trois rangs de blocs sombres coiffés d'une
+ // ligne de têtes, échelonnés depuis le bord : vus d'en haut, leur profondeur compte plus que leur taille.
+ // Chaque emplacement a ses seuils, comme les silhouettes. Lecture seule.
+ const FPS_CAP=240,FPS_CAP_LOW=72,FPS_ROWS=Object.freeze([1.4,4.6,8.6]),FPS_BODY=Object.freeze([[.12,.13,.11],[.15,.14,.11],[.13,.15,.14]].map(Object.freeze)),FPS_HEAD=Object.freeze([.34,.32,.27]);
+ function fpsBoxes(g,T){
+  const state=horizon(g);if(!state)return [];
+  const tile=(root.DeadwallCore||(typeof require==='function'?require('./core.js'):null))?.TILE||32,side=worldSize(g)/tile,seed=seedOf(g),strength=mass(g,state),cover=coverOf(strength),list=[];
+  const cap=g.settings?.quality==='low'?FPS_CAP_LOW:FPS_CAP,masses=state.masses||[],share=masses.length&&state.fronts.length?cap/2:cap,budget=Math.floor(share/state.fronts.length/FPS_ROWS.length/2);
+  // Masses agrégées : une nappe de corps au sol de sa face, et des têtes par groupes, de plus en plus serrées vers la face.
+  for(const m of masses){
+   const flat=m.front==='north'||m.front==='south',low=m.front==='north'||m.front==='west',index=DIRECTIONS.indexOf(m.front),x0=m.left/tile,y0=m.top/tile,w=m.w/tile,h=m.h/tile,length=flat?w:h,depth=flat?h:w;
+   const ground=(x,y)=>T?T.elevation(g.world,x*tile,y*tile):0,cells=Math.max(1,Math.floor(share/masses.length)-1),cols=Math.max(1,Math.min(cells,Math.round(length/1.9))),rows=Math.max(1,Math.floor(cells/cols));
+   list.push({box:{x:x0,y:y0,z:ground(x0+w/2,y0+h/2),w,h,d:1.3},tint:FPS_BODY[0]});
+   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+    const r=salt=>hash(seed,state.wave,index,col,row+80,salt),along=(col+.2+.6*r(1))*length/cols,back=clamp(((row+r(2))/rows)**1.6*depth,.3,depth),line=Math.min(1.5,length/cols),x=x0+(flat?along:low?w-back:back),y=y0+(flat?low?h-back:back:along),lw=flat?line:.5,lh=flat?.5:line;
+    list.push({box:{x:x-lw/2,y:y-lh/2,z:ground(x,y)+1.3,w:lw,h:lh,d:.22+.24*r(3)},tint:FPS_HEAD});
+   }
+  }
+  for(const front of state.fronts){
+   const index=DIRECTIONS.indexOf(front),spans=entrySpans(g,front)?.map(e=>[e[0]/tile,e[1]/tile]),horizontal=front==='north'||front==='south',low=front==='north'||front==='west';
+   // Sur terrain, tout le budget va à la portion ouverte du bord ; un bloc ne descend pas sous 0,9 m.
+   const from=spans?Math.min(side-1,...spans.map(e=>e[0])):1,to=spans?Math.max(from,...spans.map(e=>e[1])):side-1,columns=Math.min(budget,Math.floor((to-from)/.9)),step=(to-from)/columns;
+   for(let row=0;row<FPS_ROWS.length;row++)for(let col=0;col<columns;col++){
+    const r=salt=>hash(seed,state.wave,index,col,row+40,salt),along=from+(col+.5)*step;
+    if(r(0)>=cover*(row?strength**row:1)||spans&&!spans.some(([a,b])=>along>=a&&along<=b))continue;
+    const w=step*(.72+.4*r(1)),d=.7+.5*r(2),top=1.32+.22*r(3),inward=FPS_ROWS[row]+(r(4)-.5)*1.6,across=low?inward:side-inward;
+    const ground=y=>T?T.elevation(g.world,(horizontal?along:y)*tile,(horizontal?y:along)*tile):0,floor=ground(across);
+    // Une falaise qui s'avance dans l'entrée ne porte personne : la masse reste au niveau du bord.
+    if(floor>ground(low?.5:side-.5)+1)continue;
+    const box=(length,depth,z,height)=>horizontal?{x:along-length/2,y:across-depth/2,z,w:length,h:depth,d:height}:{x:across-depth/2,y:along-length/2,z,w:depth,h:length,d:height};
+    list.push({box:box(w,d,floor,top),tint:FPS_BODY[Math.floor(r(5)*FPS_BODY.length)]},{box:box(w*.82,d*.4,floor+top,.26),tint:FPS_HEAD});
+   }
+  }
+  return list;
+ }
  function nightOpacity(g){
   let base=0;
   try{base=g.nightwatch?.isBlackout?.()?1:clamp(1-(typeof g.daylight==='function'?g.daylight():1),0,1)*.72;if(typeof g.fieldcraft?.opacity==='function')base=g.fieldcraft.opacity(base);}catch(error){base=0;}
@@ -244,19 +308,19 @@
   const state=horizon(g);if(!state)return null;
   const zoom=Number(g.camera.zoom)||1,still=!!g.settings?.reducedMotion,time=Number(g.elapsed)||0,safe=safeRect(g),p=g.player;
   const leader=leaderOf(g),siege=siegeOf(g);
-  const scene=[g.camera.x,g.camera.y,zoom,g.width,g.height,state.phase,state.wave,state.remaining,state.fronts.join(),g.phaseTime,safe.left,safe.right,safe.top,safe.bottom,p?.x,p?.y,g.settings?.quality,still,g.world?.seed,leader?leader.side+leader.along+leader.status:'',siege?siege.kind+siege.side:''].join(':');
+  const scene=[g.camera.x,g.camera.y,zoom,g.width,g.height,state.phase,state.wave,state.remaining,state.fronts.join(),state.masses?.map(m=>m.count+'@'+m.x.toFixed(1)+','+m.y.toFixed(1)).join()||'',g.phaseTime,safe.left,safe.right,safe.top,safe.bottom,p?.x,p?.y,g.settings?.quality,still,g.world?.seed,leader?leader.side+leader.along+leader.status:'',siege?siege.kind+siege.side:''].join(':');
   const known=frames.get(g);if(known&&known.time===time&&known.scene===scene)return known;
   const clear=clearanceOf(g,safe,still,time),layout=scene+':'+clear.north+':'+clear.east+':'+clear.south+':'+clear.west;
   let frame=known&&known.layout===layout?known:null;
   if(!frame){
    const view=viewOf(g),pad=30;
    const inner={left:(safe.left-pad-g.width/2)/zoom+g.camera.x,right:(safe.right+pad-g.width/2)/zoom+g.camera.x,top:(safe.top-pad-g.height/2)/zoom+g.camera.y,bottom:(safe.bottom+pad-g.height/2)/zoom+g.camera.y};
-   const player=p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null,list=silhouettes(g,{state,view,inner,clearance:clear,player});
+   const player=p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null,list=silhouettes(g,{state,view,inner,clearance:clear,player}).concat(crowd(g,{state,view,player}));
    // Du fond vers l'avant de l'écran : chaque rang recouvre celui qui est derrière lui.
    list.sort((a,b)=>a.y-b.y);
    const strength=mass(g,state);
    const spans=terrainSides(g)?Object.fromEntries(state.fronts.map(front=>{const e=entrySpans(g,front);return[front,e.length?[Math.min(...e.map(x=>x[0])),Math.max(...e.map(x=>x[1]))]:[0,0]];})):null;
-   frame={layout,state,zoom,still,safe,clear,view,inner,list,strength,depth:rowsOf(strength),leader:null,size:worldSize(g),spans};
+   frame={game:g,layout,state,zoom,still,safe,clear,view,inner,list,strength,depth:rowsOf(strength),leader:null,size:worldSize(g),spans};
   }
   // Mouvement collectif : une houle lente le long de la masse et le pas de chacun, lus dans le temps de jeu.
   if(!still)for(const s of frame.list){
@@ -297,6 +361,27 @@
   const hx=x+s.fx*(s.hunch?4.6:2.4)*k,hy=top-2.2*k+s.fy*1.6*k;
   ctx.fillStyle=HEAD_TINTS[s.shade];ctx.beginPath();ctx.arc(hx,hy,3.9*k,0,TAU);ctx.fill();
  }
+ // Rangs du fond d'une masse agrégée : une tuile de têtes serrées, peinte une fois par sens de marche puis recopiée sur la vue.
+ const tiles=new Map(),TILE_W=SPACING*16,TILE_H=ROW_DEPTH*16;
+ function tileOf(fx,fy){
+  const key=fx+':'+fy;if(tiles.has(key))return tiles.get(key);
+  const canvas=root.document?.createElement?.('canvas');let tile=null;
+  if(canvas){canvas.width=TILE_W*2;canvas.height=TILE_H*2;const c=canvas.getContext?.('2d');
+   if(c){c.scale?.(2,2);tile=canvas;for(let row=0;row<17;row++)for(let col=0;col<=16;col++){
+    const r=salt=>hash(219,col%16,row%16,fx+2,fy+2,salt),x=col*SPACING+(r(2)-.5)*9,y=row*ROW_DEPTH+r(3)*7;
+    if(r(0)<.94)figure(c,{px:x,py:y+6,fx,fy,scale:.9+r(4)*.24,tint:Math.floor(r(5)*4),shade:r(6)<.6?0:1,hunch:false,detail:false});}}}
+  tiles.set(key,tile);return tile;
+ }
+ function carpet(ctx,f,m){
+  const g=f.game,q=ranks(g,m,f.state.masses.length),skip=q.drawn*ROW_DEPTH;if(q.depth<=skip)return;
+  const tile=tileOf(q.flat?0:q.sign,q.flat?q.sign:0),view=f.view;if(!tile||typeof ctx.drawImage!=='function')return;
+  let {left,top}=m,right=m.left+m.w,bottom=m.top+m.h;if(m.front==='north')bottom-=skip;else if(m.front==='south')top+=skip;else if(m.front==='west')right-=skip;else left+=skip;
+  // Grille attachée à la masse : la tuile avance avec elle.
+  for(let y=top;y<bottom;y+=TILE_H)for(let x=left;x<right;x+=TILE_W){
+   const w=Math.min(TILE_W,right-x),h=Math.min(TILE_H,bottom-y);if(x+w<view.left||x>view.right||y+h<view.top||y>view.bottom)continue;
+   ctx.drawImage(tile,0,0,w*2,h*2,x,y,w,h);
+  }
+ }
  // Passe au sol, en coordonnées du monde : appelée dans la transformation de la scène, avant les corps,
  // les acteurs et les bâtiments. La masse passe donc sous tout ce qui se joue.
  function groundPass(ctx,f){
@@ -319,6 +404,9 @@
    const dl=Math.max(lo,horizontal?f.inner.left:f.inner.top),dh=Math.min(hi,horizontal?f.inner.right:f.inner.bottom);
    if(dh>dl){if(horizontal)ctx.fillRect(dl,low?from:size-from-span,dh-dl,span);else ctx.fillRect(low?from:size-from-span,dl,span,dh-dl);}
   }
+  // Sol sombre sous chaque masse agrégée, en trois aplats emboîtés.
+  for(const m of f.state.masses||[])for(const pad of [10,4,-2]){ctx.fillStyle='rgba(10,13,11,.3)';ctx.fillRect(m.left-pad,m.top-pad,m.w+2*pad,m.h+2*pad);}
+  for(const m of f.state.masses||[])carpet(ctx,f,m);
   for(const s of f.list)figure(ctx,s);
   leaderMark(ctx,f);
   siegeMark(ctx,f);
@@ -449,5 +537,5 @@
   g.hordeHorizon217=Object.freeze({render,horizon:()=>horizon(g),silhouettes:options=>silhouettes(g,options),paint:ctx=>paint(ctx,g),sentence:()=>sentence(horizon(g)),leader:()=>leaderOf(g),siege:()=>siegeOf(g)});
   render();return true;
  }
- return Object.freeze({install,horizon,sentence,leaderOf,leaderSentence,siegeOf,siegeSentence,silhouettes,paint,limits:Object.freeze({cap:CAP,capLow:CAP_LOW,heads:HEADS,headsLow:HEADS_LOW,band:BAND,clearance:CLEARANCE_MAX,clearing:PLAYER_CLEARING,cue:CUE+CUE_MARGIN})});
+ return Object.freeze({install,horizon,sentence,leaderOf,leaderSentence,siegeOf,siegeSentence,silhouettes,crowd,fpsBoxes,paint,limits:Object.freeze({fps:FPS_CAP,fpsLow:FPS_CAP_LOW,cap:CAP,capLow:CAP_LOW,heads:HEADS,headsLow:HEADS_LOW,band:BAND,clearance:CLEARANCE_MAX,clearing:PLAYER_CLEARING,cue:CUE+CUE_MARGIN})});
 });

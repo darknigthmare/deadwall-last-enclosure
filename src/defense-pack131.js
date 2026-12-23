@@ -124,7 +124,7 @@ function install(g){
    const mode=g.phase==='calm'?'auto':'closed';
    if(b.gateMode===mode){a.delay=0;continue;}
    a.delay=Math.min(R.gateSeconds,a.delay+dt);if(a.delay<R.gateSeconds)continue;
-   if(b.siegeOffline||b.territoryOffline||b.gridOffline||b.dayOffline||b.def.powerUse&&!b.powered||!T.gateChangeAllowed(b,mode,actors()))continue;
+   if(b.siegeOffline||b.territoryOffline||b.gridOffline||b.dayOffline||b.def.powerUse&&!b.powered||g.greatWorks219?.raised?.(b.id)||!T.gateChangeAllowed(b,mode,actors()))continue;
    b.gateMode=mode;a.delay=0;g.world.navigationVersion++;g.world.flowDirty=true;g.flowTimer=0;g.nightwatch?.invalidate();
   }
  }

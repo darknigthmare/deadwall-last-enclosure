@@ -2,6 +2,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {bootDocument134}=require('../scripts/qa-startup134.cjs');
 function fresh(){const env=bootDocument134(),g=env.g;g.startNew('standard','17117');g.campaignIntro132.skip();return env;}
+// Campagne d'avant les masses agrégées : au plafond, rien n'arrive (nouvelle règle : tests/horde-mass219.test.cjs).
+function beforeMasses(){const env=fresh(),g=env.g,data=structuredClone(g.serialize());delete data.expansions127.modules.hordeMass219;assert.equal(g.restoreSave(data),true);return env;}
 function assault(g,wave=49){g.wave=wave;g.phase='calm';g.phaseTime=0;g.updateDirector(.04);g.phase='assault';g.startAssault();}
 function fill(g){const C=globalThis.DeadwallCore;let steps=0;while(g.zombies.length<C.PERFORMANCE_LIMITS.zombies){g.updateDirector(.04);assert.ok(++steps<100000);}return steps;}
 function remove(g,count){for(const z of g.zombies.slice(0,count))g.killZombie(z,false);g.zombies=g.zombies.filter(z=>!z.dead);}
@@ -9,7 +11,7 @@ function director(g){return structuredClone({plan:g.wavePlan,queue:g.spawnQueue,
 function rawState(g){const raw=structuredClone(g.serialize());delete raw.timestamp;return raw;}
 
 test('survival151: a full attacker cap discards spawn debt and resumes the paid plan at its interval',()=>{
- const {g}=fresh(),C=globalThis.DeadwallCore;assault(g);fill(g);const total=g.wavePlan.total,emitted=g.dayworks.snapshot().night.emitted,rng=g.random.state;
+ const {g}=beforeMasses(),C=globalThis.DeadwallCore;assault(g);fill(g);const total=g.wavePlan.total,emitted=g.dayworks.snapshot().night.emitted,rng=g.random.state;
  assert.equal(emitted,C.PERFORMANCE_LIMITS.zombies);assert.ok(total>emitted+120);
  for(let i=0;i<1500;i++)g.updateDirector(.04);
  assert.equal(g.spawnTimer,0);assert.equal(g.dayworks.snapshot().night.emitted,emitted);assert.equal(g.remainingAssault,total);assert.equal(g.random.state,rng);

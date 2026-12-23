@@ -86,7 +86,8 @@
   const AWAY='Les ordres de district se donnent sur place, dans D-17.',DEPOT='Décidez-le au dépôt de D-17, à pied et les mains libres.',SIEGE='Jamais de l’alerte à la fin de l’assaut.';
   function gate(){
    if(!active())return'Cette campagne a commencé avant les districts commandés.';
-   if(!open())return'Les districts se commandent à partir de l’âge '+title(C.CITY_TIERS[R.startAge].name)+'.';
+   if(!open())return'Les districts se commandent à partir de l’âge '+C.tierLabel(R.startAge)+'.';
+   if(g.lastStand219?.suspended())return'Passation en cours : les ordres de district reprennent après la prochaine vague.';
    return g.expansions.canAct()&&!g.frontier?.active?.()&&!g.player.regionAbsent?'':AWAY;
   }
   const gateRank=rank=>!valid(rank)?'Aucun district de ce rang.':gate()||(closed(rank)?'':'Pas de district sans enceinte réellement fermée.');
@@ -189,6 +190,7 @@
   }
   // Au calme, un lot à la fois : le district commandé le plus prioritaire dont la réserve est entamée est servi d'abord.
   function resupply(){
+   if(g.lastStand219?.suspended())return;
    for(const rank of commandedRanks().sort((a,b)=>slot(b).priority-slot(a).priority||a-b)){
     const s=slot(rank);let moved=false;
     for(const k of RES){
@@ -201,7 +203,7 @@
   // Ordre de service des ingénieurs, après la priorité donnée à la structure ; à égalité, un côté veillé passe devant.
   const sideOf=b=>{const core=g.core?.(),f=root.DeadwallBattlefield?.direction||root.DeadwallFallbackOrder?.sideOf;return core&&f?f(core,b):null;};
   function serve(b){
-   if(!open()||!inUse())return NORMAL;
+   if(!open()||!inUse()||g.lastStand219?.suspended())return NORMAL;
    const side=IDS.some(id=>state.watch[id])?sideOf(b):null;
    return priorityOf(rankOf(b))+(side&&IDS.some(id=>state.watch[id]===side)?.5:0);
   }
@@ -245,7 +247,7 @@
   // Après un repli, les garnisons regagnent leur district au calme ; jamais tant qu'un repli reste en vigueur.
   function returnToPosts(){
    if(sieged()){recall=true;return;}
-   if(!recall||g.phase!=='calm'||!g.canCommandSquads()||g.fallbackOrder?.status?.().mode)return;
+   if(!recall||g.lastStand219?.suspended()||g.phase!=='calm'||!g.canCommandSquads()||g.fallbackOrder?.status?.().mode)return;
    recall=false;const groups=g.ensureSquads().groups;
    state.garrison.forEach((rank,squad)=>{if(rank&&closed(rank)&&groups[squad].order==='retreat'&&troops(squad))take(squad,rank);});
   }
@@ -323,8 +325,8 @@
    return(s.lead?'responsable : '+leadName(s.lead)+' · priorité '+LEVELS[s.priority]:'sans responsable')+(held.length?' · garnison '+held.join(', '):'')+' · réserve '+(bag||'vide')+(closed(rank)?'':' · enceinte ouverte, commandement suspendu');
   }
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant les districts commandés. La règle ne s’active pas en cours de campagne.',rows:[{label:'Districts commandés',value:'Sans objet.'}]};
-   if(!open())return{summary:'Une enceinte fermée devient un district à commander à partir de l’âge '+title(C.CITY_TIERS[R.startAge].name)+'.',rows:[{label:'Districts commandés',value:'Aucun avant cet âge.'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant les districts commandés. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Districts commandés',value:'Sans objet.'}]};
+   if(!open())return{summary:'Une enceinte fermée devient un district à commander à partir de l’âge '+C.tierLabel(R.startAge)+'.',rows:[{label:'Districts commandés',value:'Aucun avant cet âge.'}]};
    const list=rings().filter(r=>valid(r.rank)),ranks=commandedRanks(),rows=[
     {label:'Règle',value:'Un district demande une enceinte réellement fermée et un responsable, compagnon ou figure nommée. Un compagnon en poste ne sort plus ; il tombe si son côté est perdu.'},
     {label:'Prix',value:'Signature +'+R.signature+' par district commandé, ici +'+signature()+'. Les réserves sont retirées du dépôt commun.'}];

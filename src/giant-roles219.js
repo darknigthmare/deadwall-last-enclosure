@@ -113,7 +113,7 @@
    return list.map(v=>{const b=building(v.target);return v.name+' ('+v.role+')'+(b&&b.def?.wall?' : '+label(b)+(v.stopped?', arrêtée — l’amas y monte plus vite':''):'');}).join(' · ')+'.';
   }
   function overview(){
-   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : ses géants marchent sur l’ouvrage habité le plus proche. La règle ne s’active pas en cours de campagne.',rows:[
+   if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : ses géants marchent sur l’ouvrage habité le plus proche. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[
     {label:'Rôles',value:'Sans objet : cible d’origine.'},{label:'En cours',value:'Sans objet.'}]};
    const rows=Object.keys(ROLES).map(kind=>({label:KINDS[kind].name,value:'Elle '+ROLES[kind].verb+'. '+ROLES[kind].rule+' Réponse : '+ROLES[kind].answer}));
    rows.push({label:'Règle',value:'Points de vie, pas, coups et annonce inchangés ; '+V.siege.maxGiants+' géants au plus. Seule change la cible. Sans porte, pan fissuré ou rempart de cette hauteur, la cible reste l’ouvrage habité le plus proche.'},

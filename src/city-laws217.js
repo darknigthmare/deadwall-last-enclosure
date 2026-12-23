@@ -7,7 +7,7 @@
    Un changement se décide au dépôt, prend effet après un délai, et jamais de l'alerte à la fin de l'assaut. */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.CityLaws217Rules;
- const START=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[R.startAge].name);
+ const START=C.tierLabel(R.startAge);
  const IDS=['halfRations','waterRation','clearingDuty'],KEYS=['version','active',...IDS,'dutyLeft','dutyResume','dutyServed'];
  const RESUME=['auto','harvest','build','clear'],MAX_WAVE=1e6;
  const NAMES={halfRations:'Demi-rations',waterRation:'Rationnement de l’eau',clearingDuty:'Corvée de déblaiement'};

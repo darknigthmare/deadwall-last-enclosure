@@ -15,7 +15,7 @@ function observe(game,theme){
 function returnToCore(game){standAt(game,game.player,game.core());game.paused=true;game.activeOverlay=game.ui.commandModal;}
 
 test('récit : six traces originales, deux choix bornés, quatre chapitres et aucun gain de simple visite',()=>{
-  assert.equal(N.SECTORS.length,6);assert.equal(N.CHAPTERS.length,10);
+  assert.equal(N.SECTORS.length,6);assert.equal(N.CHAPTERS.length,11);
   assert.equal(new Set(N.SECTORS.map(item=>item.id)).size,6);
   for(const item of N.SECTORS){
     assert.ok(item.source&&item.excerpt&&item.discovery);

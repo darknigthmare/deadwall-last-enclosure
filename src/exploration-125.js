@@ -21,113 +21,110 @@
   const GENERATION_MARKER = ':g4';
   const ROAD_EVENT_KINDS = Object.freeze(['accident','checkpoint','abandon','maintenance','evacuation','roadworks']);
 
+  // Textes lus par le joueur (dossier « D-17 ») : des faits de jeu, aucun terme de fabrication.
   const WORLD_CODEX = Object.freeze([
     Object.freeze({
-      id: 'frontieres-d17', title: 'Frontières de D-17', tag: 'NAVIGATION',
-      summary: 'Les quatre faces de la zone sont des coutures de secteur, pas des murs invisibles.',
+      id: 'frontieres-d17', title: 'Frontières de D-17', tag: 'FRONTIÈRES',
+      summary: 'La zone n’a pas de mur : on en sort à pied par n’importe quel bord.',
       rules: [
-        'Nord, sud, est et ouest sont franchissables sur toute leur longueur, indépendamment des routes.',
-        'Un franchissement passe dans la région native ; le retour conserve la position latérale et recale la caméra.',
-        'Aucun portail routier artificiel ne doit conditionner la sortie du joueur ; les routes servent à l’orientation, pas à verrouiller la carte.'
+        'Nord, sud, est et ouest sont ouverts sur toute leur longueur, avec ou sans route.',
+        'Au-delà commence la région. Au retour, vous rentrez au point où vous avez franchi le bord.',
+        'Les routes aident à s’orienter. Elles ne commandent aucun passage.'
       ]
     }),
     Object.freeze({
-      id: 'intersections', title: 'Routes et intersections', tag: 'LEVEL DESIGN',
-      summary: 'Une hiérarchie routière lisible remplace la simple croix centrale.',
+      id: 'intersections', title: 'Routes et carrefours', tag: 'ROUTES',
+      summary: 'Quelques grands axes, des rues qui les rejoignent, des chemins de desserte.',
       rules: [
-        'Les collectrices relient les quartiers aux axes principaux ; les nouvelles campagnes font varier leur écartement et contournent le dépôt.',
-        'Les lignes d’arrêt, zébras, flèches et accotements signalent les changements de priorité sans ajouter de collision inutile.',
-        'Les épaves restent en retrait du centre géométrique des carrefours afin de ne jamais condamner toutes les voies.'
+        'Les rues relient les quartiers aux axes et contournent le dépôt. Leur tracé change d’une campagne à l’autre.',
+        'Lignes d’arrêt, zébras et flèches annoncent les carrefours.',
+        'Une épave ne bloque jamais toutes les voies d’un carrefour.'
       ]
     }),
     Object.freeze({
-      id: 'stations-service', title: 'Stations-service visitables', tag: 'POI',
-      summary: 'De vrais petits lieux d’exploration, ouverts par une entrée physique et lisible.',
+      id: 'stations-service', title: 'Stations-service', tag: 'FOUILLE',
+      summary: 'De petits lieux à fouiller, dont on passe la porte.',
       rules: [
-        'Chaque station possède dalle, auvent, pompes, boutique, comptoir et murs segmentés.',
-        'L’ouverture de boutique est une vraie lacune de collision : le joueur peut entrer et ressortir sans déclencheur factice.',
-        'Les stations sont implantées près des collectrices mais jamais au milieu d’un carrefour.'
+        'Une dalle, un auvent, des pompes, une boutique et son comptoir.',
+        'On entre dans la boutique par l’ouverture et on ressort de même.',
+        'Elles se trouvent près des rues, jamais au milieu d’un carrefour.'
       ]
     }),
     Object.freeze({
-      id: 'backyards', title: 'Maisons et backyards', tag: 'QUARTIERS',
-      summary: 'Les zones résidentielles gagnent une lecture arrière/avant et des micro-chemins.',
+      id: 'backyards', title: 'Maisons et arrière-cours', tag: 'QUARTIERS',
+      summary: 'Derrière les maisons, des cours closes et des passages.',
       rules: [
-        'Un backyard contient clôture ou palissade, une ouverture d’au moins 54 unités et deux familles de petits props.',
-        'Les clôtures suivent les limites de parcelle et non des angles aléatoires qui traversent le chemin du joueur.',
-        'Les ouvertures sont orientées vers une route ou un passage secondaire afin de créer une boucle, pas un cul-de-sac arbitraire.'
+        'Chaque cour a sa clôture, et une ouverture assez large pour passer.',
+        'Les clôtures suivent les limites du terrain.',
+        'L’ouverture donne sur une route ou un passage.'
       ]
     }),
     Object.freeze({
-      id: 'palisades-ouvertures', title: 'Palissades et ouvertures', tag: 'COLLISION',
-      summary: 'Une palissade est composée de segments indépendants et doit toujours annoncer visuellement son passage.',
+      id: 'palisades-ouvertures', title: 'Palissades et passages', tag: 'OBSTACLES',
+      summary: 'Une palissade arrête tout le monde. Son ouverture se voit de loin.',
       rules: [
-        'Les segments solides sont courts ; aucune clôture décorative ne doit devenir un rectangle de collision couvrant son ouverture.',
-        'Les entrées utilisent un vide réel, renforcé par deux poteaux et un changement de sol.',
-        'Les zombies et les alliés partagent le même masque solide pour éviter les traversées incohérentes.'
+        'Deux poteaux et un sol différent marquent le passage.',
+        'Ce qui vous arrête arrête aussi vos alliés et les infectés.'
       ]
     }),
     Object.freeze({
-      id: 'epaves-coffres', title: 'Épaves et coffres fouillés', tag: 'ÉTAT DU MONDE',
-      summary: 'Fouiller un véhicule change son état visuel au lieu de le faire disparaître.',
+      id: 'epaves-coffres', title: 'Épaves et coffres', tag: 'FOUILLE',
+      summary: 'Un véhicule fouillé reste sur place, coffre ouvert.',
       rules: [
-        'Le corps du véhicule reste en place après épuisement de la ressource.',
-        'Le coffre ou hayon est dessiné ouvert, l’habitacle arrière paraît vide et l’état fouillé reste lisible sans texte.',
-        'Les épaves générées sur route conservent une largeur de contournement et ne bouchent jamais toutes les voies.'
+        'Coffre ouvert et arrière vide : il n’y a plus rien à prendre.',
+        'Les épaves laissent toujours de quoi les contourner.'
       ]
     }),
     Object.freeze({
-      id: 'props-routiers', title: 'Complémentarité des props routiers', tag: 'DÉCORS',
-      summary: 'Les routes racontent un événement avec des familles de props compatibles plutôt qu’un semis aléatoire.',
+      id: 'props-routiers', title: 'Ce que racontent les routes', tag: 'INDICES',
+      summary: 'Ce qui traîne sur la chaussée dit ce qui s’y est passé.',
       rules: [
-        'Accident : épave + débris + cône ou panneau ; contrôle : barrière + cônes + marquage ; abandon : véhicule + bagages + gravats.',
-        'Les props hauts restent hors du cône de visibilité des intersections ; les petits props peuvent occuper les accotements.',
-        'Une même cellule visuelle ne cumule pas plus de trois familles fortes afin de préserver la lisibilité du combat.'
+        'Accident : une épave, des débris, un cône ou un panneau.',
+        'Contrôle : une barrière, des cônes, un marquage.',
+        'Abandon : un véhicule, des bagages, des gravats.'
       ]
     }),
     Object.freeze({
-      id: 'profondeur', title: 'Profondeur et ordre de dessin', tag: 'RENDU',
-      summary: 'Le joueur, les survivants, les infectés, bâtiments et gros décors sont triés selon leur pied dans le monde.',
+      id: 'profondeur', title: 'Devant, derrière', tag: 'LECTURE',
+      summary: 'Ce qui est plus bas à l’écran est devant.',
       rules: [
-        'La profondeur utilise le bas visuel de l’objet, pas sa catégorie de code.',
-        'Un acteur passant derrière un objet est réellement dessiné avant lui ; devant, il est dessiné après.',
-        'Les projectiles, particules, repères et textes flottants restent des couches d’effets séparées.'
+        'Un infecté passé derrière un bâtiment ou un gros décor peut être caché.',
+        'Tirs, repères et textes restent visibles par-dessus.'
       ]
     }),
     Object.freeze({
-      id: 'villages-habitations', title: 'Villages, maisons et bâtiments', tag: 'URBANISME',
-      summary: 'Les poches urbaines sont organisées en petits ensembles lisibles plutôt qu’en bâtiments isolés jetés au hasard.',
+      id: 'villages-habitations', title: 'Hameaux et habitations', tag: 'LIEUX HABITÉS',
+      summary: 'Les maisons se regroupent en hameaux, le long d’une route.',
       rules: [
-        'Les maisons existent en plusieurs gabarits et les backyards sont physiquement rattachés à une habitation identifiable.',
-        'Les hameaux regroupent logements, atelier, commerce ou clinique autour d’un axe routier sans empiéter sur les carrefours.',
-        'Les zones habitées concentrent des traces de vie, du loot et des rencontres infectées sans remplir uniformément toute la carte.'
+        'On y trouve des logements, un atelier, un commerce ou une clinique.',
+        'Il y a plus à prendre dans les lieux habités, et plus d’infectés.'
       ]
     }),
     Object.freeze({
-      id: 'hordes-sauvages', title: 'Hordes sauvages progressives', tag: 'MENACE',
-      summary: 'Le territoire reste dangereux entre les assauts principaux grâce à de petites bandes errantes liées au niveau de campagne.',
+      id: 'hordes-sauvages', title: 'Bandes errantes', tag: 'MENACE',
+      summary: 'Entre deux assauts, de petites bandes parcourent la zone.',
       rules: [
-        'Les bandes sauvages apparaissent hors du cœur du dépôt et préfèrent les poches habitées ou les axes secondaires.',
-        'Leur taille et leur diversité progressent avec la vague, tout en respectant la limite globale d’infectés.',
-        'Elles n’effacent pas la lecture des grandes vagues : leur cadence ralentit pendant un assaut principal.'
+        'Elles apparaissent autour des hameaux, loin de votre position.',
+        'Elles grossissent et se diversifient au fil des vagues.',
+        'Aucune nouvelle bande ne se forme pendant un assaut.'
       ]
     }),
     Object.freeze({
-      id: 'postures-surfaces', title: 'Postures et surfaces', tag: 'MOBILITÉ',
-      summary: 'La vitesse dépend à la fois de la posture du survivant et du sol réellement traversé.',
+      id: 'postures-surfaces', title: 'Postures et terrains', tag: 'DÉPLACEMENT',
+      summary: 'Votre vitesse dépend de votre posture et du sol.',
       rules: [
-        'Debout reste la mobilité normale ; accroupi réduit la vitesse ; allongé la réduit fortement et interdit le sprint.',
-        'Asphalte et béton sont les plus réguliers ; terre, herbe humide et zones encombrées ralentissent progressivement.',
-        'Le HUD annonce posture et type de sol pour que la variation ne ressemble jamais à un ralentissement arbitraire.'
+        'Debout : vitesse normale. Accroupi : plus lent. Allongé : très lent, sans course.',
+        'Asphalte et béton sont les plus rapides ; la terre et l’herbe mouillée ralentissent.',
+        'La posture et le sol sont affichés à l’écran.'
       ]
     }),
     Object.freeze({
-      id: 'cartographie-inventaire', title: 'Carte et inventaire terrain', tag: 'UX',
-      summary: 'Le HUD donne une lecture immédiate ; les vues détaillées s’ouvrent en pop-up sans transformer le jeu en tableau de bord.',
+      id: 'cartographie-inventaire', title: 'Carte et sac', tag: 'OUTILS',
+      summary: 'La carte pour décider, le sac pour rentrer chargé.',
       rules: [
-        'La minimap montre les axes, collectrices, POI, coutures de secteur, joueur et champ caméra.',
-        'La carte M reprend le langage d’une carte routière dépliante avec plis, légende et coordonnées régionales.',
-        'Le sac I utilise une grille spatiale façon inventaire Jigsaw : formes différentes par famille de ressource, sans prétendre gérer des objets que la simulation ne possède pas.'
+        'La petite carte montre les routes, les lieux, les bords de la zone et votre position.',
+        'M ouvre la carte routière, avec sa légende.',
+        'I ouvre le sac : chaque ressource y prend une place différente.'
       ]
     })
   ]);
@@ -1932,16 +1929,18 @@
   function installWildHordes(game,plan){
     if(game.__exploration125WildInstalled)return;game.__exploration125WildInstalled=true;
     const baseUpdate=game.update.bind(game);
-    function schedule(self){const jitter=self.random?.range?.(0,22)??11;self.exploration125.wildNext=(self.elapsed||0)+wildHordeDelay(self.wave||1,jitter);}
+    function schedule(self){const jitter=self.random?.range?.(0,22)??11;self.exploration125.wildNext=(self.elapsed||0)+wildHordeDelay(self.wave||1,jitter)*(self.frontier?.active()?C.LastStand219Rules.roam.slow:1);}
     function spawnPack(self){
-      if(!isGeneration4(self)||self.paused||self.frontier?.active()||self.phase==='assault'||self.gameOver)return false;
+      // Pendant une sortie (src/last-stand219.js) : cité avancée seulement, et loin de son centre.
+      const away=Boolean(self.frontier?.active()),from=away?self.core():self.player,gap=C.LastStand219Rules?.roam.distance;
+      if(!isGeneration4(self)||self.paused||away&&!(from&&self.lastStand219?.roaming())||self.phase==='assault'||self.gameOver)return false;
       const limit=C?.PERFORMANCE_LIMITS?.zombies||700;if(self.zombies.length>limit-16)return false;
-      const candidates=(plan.settlements||[]).filter(st=>Math.hypot(st.x-self.player.x,st.y-self.player.y)>650);if(!candidates.length)return false;
+      const candidates=(plan.settlements||[]).filter(st=>Math.hypot(st.x-from.x,st.y-from.y)>650);if(!candidates.length)return false;
       const settlement=self.random?.pick?.(candidates)||candidates[Math.floor(Math.random()*candidates.length)],kinds=Object.entries(C?.ENEMIES||{}).filter(([,def])=>(def.unlockWave||1)<=(self.wave||1)).map(([kind])=>kind);if(!kinds.length)return false;
       const count=clamp(2+Math.floor((self.wave||1)/3),2,10),spawned=[];
       for(let i=0;i<count;i++){
         const kind=self.random?.pick?.(kinds)||kinds[i%kinds.length],radius=C.ENEMIES[kind]?.radius||12;let position=null;
-        for(let attempt=0;attempt<16&&!position;attempt++){const angle=(self.random?.range?.(0,Math.PI*2)??Math.random()*Math.PI*2),distance=(self.random?.range?.(260,420)??320),x=clamp(settlement.x+Math.cos(angle)*distance,radius+30,plan.worldSize-radius-30),y=clamp(settlement.y+Math.sin(angle)*distance,radius+30,plan.worldSize-radius-30);if(Math.hypot(x-self.player.x,y-self.player.y)>520&&self.hostilePositionClear({radius},x,y))position={x,y};}
+        for(let attempt=0;attempt<16&&!position;attempt++){const angle=(self.random?.range?.(0,Math.PI*2)??Math.random()*Math.PI*2),distance=(self.random?.range?.(260,420)??320),x=clamp(settlement.x+Math.cos(angle)*distance,radius+30,plan.worldSize-radius-30),y=clamp(settlement.y+Math.sin(angle)*distance,radius+30,plan.worldSize-radius-30);if(Math.hypot(x-from.x,y-from.y)>(away?gap:520)&&self.hostilePositionClear({radius},x,y))position={x,y};}
         if(!position||!self.spawnZombie(kind))continue;const zombie=self.zombies[self.zombies.length-1];zombie.x=position.x;zombie.y=position.y;zombie.bias+=(self.random?.range?.(-60,60)??0);spawned.push(zombie);
       }
       if(spawned.length){
@@ -1952,7 +1951,7 @@
         return true;
       }return false;
     }
-    game.update=function update125(dt){const result=baseUpdate(dt);if(!this.gameOver&&isGeneration4(this)&&!this.paused&&!this.frontier?.active()){if(!Number.isFinite(this.exploration125.wildNext)||this.exploration125.wildNext<=0)schedule(this);else if((this.elapsed||0)>=this.exploration125.wildNext){spawnPack(this);schedule(this);}}return result;};
+    game.update=function update125(dt){const result=baseUpdate(dt);if(!this.gameOver&&isGeneration4(this)&&!this.paused&&(!this.frontier?.active()||this.lastStand219?.roaming())){if(!Number.isFinite(this.exploration125.wildNext)||this.exploration125.wildNext<=0)schedule(this);else if((this.elapsed||0)>=this.exploration125.wildNext){spawnPack(this);schedule(this);}}return result;};
     game.exploration125.spawnWildHorde=()=>spawnPack(game);game.exploration125.scheduleWildHorde=()=>schedule(game);
   }
 
@@ -1961,7 +1960,7 @@
     if (!panel || !nav || document.getElementById('field-world125')) return;
     const button = document.createElement('button'); button.type = 'button'; button.textContent = 'D-17'; button.dataset.fieldView = 'world125'; button.setAttribute('aria-controls', 'field-world125'); button.setAttribute('aria-pressed', 'false');
     const section = document.createElement('section'); section.id = 'field-world125'; section.className = 'hidden deadwall125-codex';
-    const summary = document.createElement('p'); summary.className = 'command-note';const refreshSummary=()=>{summary.textContent = `${plan.stations.length} stations visitables · ${plan.backyards.length} maisons avec cour · ${(plan.settlements||[]).length} hameaux · ${plan.wrecks.length} épaves · routes, chemins et dessertes · plan ${plan.seed}.`;};refreshSummary();game.exploration125.refreshCodex=refreshSummary;
+    const summary = document.createElement('p'); summary.className = 'command-note';const refreshSummary=()=>{summary.textContent = `${plan.stations.length} stations visitables · ${plan.backyards.length} maisons avec cour · ${(plan.settlements||[]).length} hameaux · ${plan.wrecks.length} épaves · graine ${plan.seed}.`;};refreshSummary();game.exploration125.refreshCodex=refreshSummary;
     const grid = document.createElement('div'); grid.className = 'deadwall125-codex-grid';
     for (const entry of WORLD_CODEX) {
       const card = document.createElement('article'); card.innerHTML = `<small>${entry.tag}</small><h3>${entry.title}</h3><p>${entry.summary}</p><ul>${entry.rules.map(rule => `<li>${rule}</li>`).join('')}</ul>`; grid.appendChild(card);

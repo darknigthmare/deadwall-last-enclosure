@@ -39,7 +39,8 @@
    {key:'circuits',label:'Circuits électriques',age:5,ids:['grid12CircuitsTitle','grid12Filters','grid12Circuits','grid12Pages','grid12CircuitsNote']},
    {key:'giants',label:'Rôles des géants',age:C.VerticalCitadel175?.siege?.kinds?.breaker?.tier??6,packs:['giantRoles219']},
    {key:'laws',label:'Lois de la cité',age:C.CityLaws217Rules?.startAge??7,packs:['cityLaws217','cityLaws219']},
-   {key:'works',label:'Grands ouvrages',age:C.GreatWorks217Rules?.startAge??9,packs:['greatWorks217']}
+   {key:'sacrifice',label:'Sacrifice d’un secteur',age:C.Sectors219Rules?.sacrifice.startAge??8,ids:[2,3,4,5,6,7,8].map(rank=>'cityRadio217-d'+rank+'-sacrifice')},
+   {key:'works',label:'Grands ouvrages',age:C.GreatWorks217Rules?.startAge??9,packs:['greatWorks217','greatWorks219']}
   ].map(entry=>Object.freeze({key:entry.key,label:entry.label,age:entry.age,ids:Object.freeze(entry.ids||[]),fieldViews:Object.freeze(entry.fieldViews||[]),packs:Object.freeze(entry.packs||[]),keys:Object.freeze([...(entry.keys||[])])})));
   const normalizeAge=age=>{const n=Math.floor(Number(age));return Number.isFinite(n)?Math.max(0,Math.min(tiers.length-1,n)):0;};
   const visible=(entry,age,revealAll=false)=>revealAll===true||normalizeAge(age)>=entry.age;
@@ -77,11 +78,13 @@
    return found;
   }
   const hasBattery=()=>{for(const b of g.world?.buildings?.values?.()||[])if(b.completed&&b.def?.battery)return true;return false;};
+  // De même, le sacrifice reste offert aux campagnes d'avant les secteurs et à qui en a déjà donné la consigne.
+  const sacrificeKnown=()=>!g.sectors219?.active?.()||[2,3,4,5,6,7,8].some(rank=>g.cityRadio217?.districtOrder?.(rank)==='sacrifice');
   function apply(){
    const active=g.state==='playing',current=age(),all=revealAll();
    for(const entry of table.entries){
     // Décision de l'utilisateur : on ne retire jamais un contrôle utile — les circuits s'ouvrent dès la première batterie.
-    const veiled=active&&!table.visible(entry,current,all)&&!(entry.key==='circuits'&&hasBattery());
+    const veiled=active&&!table.visible(entry,current,all)&&!(entry.key==='circuits'&&hasBattery())&&!(entry.key==='sacrifice'&&sacrificeKnown());
     for(const node of nodes(entry)){
      const has=node.getAttribute?.(ATTRIBUTE)==='true';
      if(veiled&&!has)node.setAttribute(ATTRIBUTE,'true');
@@ -100,7 +103,7 @@
    {key:'corpses',age:C.CorpseChain217Rules?.startAge??2,on:()=>g.corpseChain217?.open?.()===true,
     text:()=>title(C.CorpseChain217Rules?.startAge??2)+' : la filière des corps s’ouvre. Les corps déblayés des murs restent à traiter : bûcher ou fosse, fiche « Corps et salubrité » des opérations. Trop de corps laissés rendent la cité malade.'}
   ]);
-  const title=n=>{const name=C.CITY_TIERS[n].name;return name.charAt(0)+name.slice(1).toLowerCase();};
+  const title=C.tierLabel;
   let seenWorld=null,seenAge=null;
   function announce(){
    if(g.state!=='playing'||!g.world){seenWorld=null;seenAge=null;return;}

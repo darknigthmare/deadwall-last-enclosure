@@ -159,7 +159,7 @@
    return tally+' · en service'+(g.districtCommand219?.posted?.(id)?' · '+g.districtCommand219.postLabel(id):'')+(team().some(p=>p.id===id)?' · tenue en sortie '+hold+' %':'')+'.';
   }
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant cette règle : ses compagnons ne sont jamais blessés. La règle ne s’active pas en cours de campagne.',rows:[
+   if(!active())return{summary:'Cette campagne a commencé avant cette règle : ses compagnons ne sont jamais blessés. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[
     {label:'Règle',value:'Sans objet.'},...IDS.map(id=>({label:name(id)+' · '+PEOPLE[id].role,value:'Sans objet.'}))]};
    const away=IDS.filter(id=>['wounded','care'].includes(state.companions[id].status)),worn=IDS.filter(id=>state.companions[id].status!=='dead'&&state.companions[id].marks>=R.marks-1&&state.companions[id].marks>0);
    return{summary:away.length?plural(away.length,'compagnon est écarté','compagnons sont écartés')+' du service : '+away.map(name).join(', ')+'.':worn.length?'À ne plus exposer sans raison : '+worn.map(id=>name(id)+' ('+count(id)+')').join(', ')+'.':'Aucun compagnon écarté. Un compagnon qui tombe en sortie est blessé gravement avant de mourir.',rows:[

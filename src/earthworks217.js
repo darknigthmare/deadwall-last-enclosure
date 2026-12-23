@@ -21,7 +21,7 @@
   Object.freeze({id:BANK,name:'Talus',icon:'▲',description:'Fait avec la terre des fossés. Adossé à un mur, il faut plus de corps pour le franchir ; au bord d’un fossé, il le rend plus lent.'})]);
  // Réglages techniques, sans effet sur l'équilibrage : relecture des priorités d'un ouvrier, silence entre deux annonces.
  const RETHINK_SECONDS=1,QUIET_SECONDS=10,WORKER_DANGER=105,EPS=1e-9;
- const TIER=(n=>n.charAt(0)+n.slice(1).toLowerCase())(C.CITY_TIERS[R.unlockTier].name);
+ const TIER=C.tierLabel(R.unlockTier);
  function initial(){return{version:2,active:false,earth:0,ditches:[],banks:[]};}
  function fresh(){return{version:2,active:true,earth:0,ditches:[],banks:[]};}
  // Préalable O9 (a) : côté de la carte de la campagne (`data` validées, sinon la partie en cours) ; 128 sur une carte plate.
@@ -375,6 +375,17 @@
    const q=drainQuote();if(!q.ok)return{ok:false,reason:q.reason};
    dry(q.cells,'Douve vidée : '+many(q.cells.length,'case redevient un fossé','cases redeviennent des fossés')+'. L’eau n’est pas rendue.');g.save?.(false);return{ok:true};
   }
+  // Grandes douves (src/great-works219.js) : les fossés ouverts et secs retenus par `test` passent en eau, au même prix par
+  // case que la mise en eau à la main, tant que les citernes gardent `keep` de leur capacité. Rend les cases en eau du front.
+  function irrigate(test,keep=0){
+   if(!active()||!watered()||!playing())return 0;
+   const mine=state.ditches.filter(test);
+   if(!sieged()&&g.cityWater215.stage()===0){
+    const {water,capacity}=g.cityWater215.reserve(),list=mine.filter(floodable).slice(0,Math.max(0,Math.floor((water-capacity*keep+EPS)/fillWater())));
+    if(list.length){const drawn=g.siege?.drawCityWater215?.(list.length*fillWater())||0;for(const d of list.slice(0,Math.floor((drawn+EPS)/fillWater())))d.wet=true;reroute();}
+   }
+   return mine.filter(d=>d.wet).length;
+  }
   // Entretien des douves : elles puisent dans les citernes après la population. Sans eau, elles se vident.
   function upkeep(dt){
    if(!active()||!(dt>0)||!Number.isFinite(dt)||!playing())return 0;
@@ -391,7 +402,7 @@
    for(const d of state.ditches){if(!dug(d))out.site++;else if(d.back!==null)out.backfill++;else if(full(d))out.full++;else out.open++;if(d.wet)out.wet++;out.bodies+=d.fill;}
    for(const b of state.banks)if(!built(b))out.bankSites++;return out;};
   function overview(){
-   if(!active())return{summary:'Cette campagne a commencé avant les travaux de terrain : fossé et talus n’apparaissent pas à son catalogue. La règle ne s’active pas en cours de campagne.',rows:[{label:'Fossés',value:'Sans objet.'}]};
+   if(!active())return{summary:'Cette campagne a commencé avant les travaux de terrain : fossé et talus n’apparaissent pas à son catalogue. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Fossés',value:'Sans objet.'}]};
    const rule='Un fossé ouvert ralentit l’infecté qui le traverse (vitesse ×'+num(R.slowFactor)+') et détourne une partie de la horde. Il ne bloque aucun passage et n’inflige aucun dégât. Chaque case absorbe '+R.capacity+' corps, puis elle est comblée et n’a plus d’effet.';
    if(!unlocked())return{summary:'Les travaux de terrain viendront à l’âge '+TIER+'.',rows:[{label:'Fossés',value:'Aucun avant l’âge '+TIER},{label:'Règle',value:rule}]};
    const t=tally();
@@ -570,7 +581,7 @@
   const api=Object.freeze({ID,BANK,active,unlocked,speed,rampBonus,earth:()=>state.earth,moatBodies,
    at:(x,y)=>{const d=at(x,y);return d?{...d,dug:dug(d),work:d.dug,full:full(d),open:open(d)}:null;},list:()=>state.ditches.map(d=>({...d})),
    bankAt:(x,y)=>{const b=bankAt(x,y);return b?{...b,built:built(b),work:b.built}:null;},banks:()=>state.banks.map(b=>({...b})),
-   tally,quote,bankQuote,dig,raise,plan,placeLine,backfill,backfillQuote,level,levelQuote,flood,floodQuote,drain,drainQuote,upkeep,receive,updateAssignedUnit,tick,overview,actions,snapshot});
+   tally,quote,bankQuote,dig,raise,plan,placeLine,backfill,backfillQuote,level,levelQuote,flood,floodQuote,drain,drainQuote,irrigate,upkeep,receive,updateAssignedUnit,tick,overview,actions,snapshot});
   g.earthworks217=api;
   g.expansions.register({id:'earthworks217',title:'Travaux de terrain',overview,actions,validate,snapshot,restore:raw=>load(validate(raw)),reset:()=>load(fresh())});
   return api;

@@ -257,7 +257,7 @@ test('vagues menées 217 : sauvegarde et reprise en pleine vague menée',()=>{
 
 test('vagues menées 217 : ancienne campagne — aucune vague menée, plans identiques',()=>{
   const {g,doc}=campaign(),api=g.abominations217;
-  const data=copy(g.serialize());delete data.expansions127.modules.abominations217;assert.equal(g.restoreSave(data),true);
+  const data=copy(g.serialize());delete data.expansions127.modules.abominations217;delete data.expansions127.modules.hordeMass219;assert.equal(g.restoreSave(data),true);
   assert.equal(api.active(),false);assert.deepEqual(state(g),{version:1,active:false,led:null});assert.equal(api.next(),null);
   const notes=watch(g);
   for(const wave of [11,12,13,14,15,16,17,20,21,24,28,29,33]){

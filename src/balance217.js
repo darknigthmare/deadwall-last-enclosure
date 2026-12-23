@@ -3,8 +3,8 @@
      continue de monter, de plus en plus lentement. Le plan de vague reste calculé par `C.wavePlan`, une fois par vague.
    - Moral par paliers : le moral ralentit le déplacement des unités, le travail des ouvriers et la cadence de tir des
      fusiliers ; très bas et durable, il fait partir des ouvriers, un à la fois, après annonce.
-   Une campagne commencée avant ces règles garde la courbe plafonnée et le seul ×0,82 sous 20 de moral, sans
-   activation possible. Ce module ne crée aucune ressource et ne tire aucun hasard ; le retrait d'un ouvrier est
+   Une campagne commencée avant ces règles garde la courbe plafonnée et le seul ×0,82 sous 20 de moral, sauf
+   décision du joueur (src/campaign-renewal219.js). Ce module ne crée aucune ressource et ne tire aucun hasard ; le retrait d'un ouvrier est
    celui de l'eau de cité (src/city-water215.js), jamais recopié ici. */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.Balance217Rules,S=R.signature,M=R.morale,D=M.depart;
@@ -74,7 +74,7 @@
    else departs='Moral sous '+D.below+' depuis '+C.formatTime(state.low)+'. Prochain départ dans '+wait(D.seconds+state.departs*D.interval)+' si le moral ne remonte pas. Le dernier ouvrier ne part jamais.';
    const modern=state.signatureCurve==='open'&&tiers();
    return{summary:modern?'La signature attire sans plafond et le moral ralentit la cité par paliers. Ces règles valent pour toute la campagne.'
-     :'Cette campagne a commencé avant ces règles : elle garde l’attirance plafonnée et le moral d’origine. Elles ne s’activent pas en cours de campagne.',
+     :'Cette campagne a commencé avant ces règles : elle garde l’attirance plafonnée et le moral d’origine. Elles ne s’activent pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',
     rows:[
      {label:'Courbe de signature',value:state.signatureCurve==='open'?'Sans plafond : identique à l’ancienne jusqu’à '+percent(S.cap)+', puis toujours croissante, de plus en plus lentement.':'Plafonnée à '+percent(S.cap)+', atteints à une signature de '+Math.round(S.cap*S.divisor)+'.'},
      {label:'Attirance actuelle',value:percent(pull)+' d’infectés pour une signature de '+Math.round(signature)+'.'},

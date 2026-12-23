@@ -358,6 +358,8 @@
    if(g.world?.terrain217&&(dir.x||dir.y)){const far=best.distance,f=g.world.sightObstruction217({x:origin.x*R.tile,y:origin.y*R.tile},{x:(origin.x+dir.x*far)*R.tile,y:(origin.y+dir.y*far)*R.tile},level217);if(f!==null)best={distance:Math.max(0,f*far-.02),type:'terrain217',entity:null};}
    for(const box of boxes){if(box.module===ignoreModule)continue;const d=S.rayBox(o,dir,box,best.distance);if(d!==null&&d<best.distance)best={distance:d,type:box.type,entity:box};}
    for(const e of g.zombies){if(!live(e))continue;const h=e.kind==='crawler'?.6:1.8,r=e.radius/R.tile,box={x:e.x/R.tile-r,y:e.y/R.tile-r,z:L?siege.enemyPose(e).z+L.actor(e):siege.enemyPose(e).z,w:2*r,h:2*r,d:h};const d=S.rayBox(o,dir,box,best.distance);if(d!==null&&d<best.distance)best={distance:d,type:'zombie',entity:e};}
+   // Masse agrégée (src/horde-mass219.js) : une seule boîte ; le tir touche l'infecté du premier rang au point d'entrée.
+   for(const m of g.hordeMass219?.masses()||[]){const box={x:m.left/R.tile,y:m.top/R.tile,z:L?L.actor(m):0,w:m.w/R.tile,h:m.h/R.tile,d:1.8},d=S.rayBox(o,dir,box,best.distance);if(d!==null&&d<best.distance)best={distance:d,type:'zombie',entity:g.hordeMass219.at(m.front,(o.x+dir.x*d)*R.tile,(o.y+dir.y*d)*R.tile)};}
    for(const e of state.giants){const gb=giantBox(e);if(L)gb.z+=L.actor(e);const d=S.rayBox(o,dir,gb,best.distance);if(d!==null&&d<best.distance)best={distance:d,type:'giant',entity:e};}
    const out={...best,origin,point:{x:origin.x+dir.x*best.distance,y:origin.y+dir.y*best.distance,z:origin.z+dir.z*best.distance}};if(L)out.floor217=f217;return out;
   }
@@ -370,6 +372,7 @@
    if(q.def.splash&&result.type!=='miss')for(const e of [...g.zombies,...state.giants]){if(!live(e)||e===result.entity)continue;const to={x:e.x/R.tile,y:e.y/R.tile,z:splashZ(e)},d=Math.hypot(to.x-result.point.x,to.y-result.point.y,to.z-result.point.z);if(d>q.def.splash)continue;
     const start={...result.point,z:result.point.z+.06},a=S.lookAt(start,to),r=raycast(start,a.yaw,a.pitch,d+.05,q.m.id,undefined,undefined,result.floor217);if(r.entity===e)hit(r,q.def.damage*(1-d/q.def.splash));
    }
+   if(q.def.splash&&result.type!=='miss'&&result.point.z<=q.def.splash)g.hordeMass219?.blast(result.point.x*R.tile,result.point.y*R.tile,q.def.splash*R.tile,q.def.damage);
    traces.push({from:origin,to:result.point,life:R.traceLife});if(traces.length>R.maxTraces)traces.shift();g.audio?.shoot?.('rifle');return true;
   }
   function fire(){const q=moduleRef(controlled);return !!q&&can()&&!g.paused&&!g.activeOverlay&&nearModule(q)&&shoot(q);}
@@ -421,7 +424,7 @@
      // O9 (b) : sur un terrain, cibles placées dans le repère de la bouche (un seul contexte de relief par affût).
      const L217=g.world?.terrain217?terrain217(boxes):null,f217=L217?L217.floorAt(origin):0,at=L217?e=>{const p=aimPoint(e);p.z+=L217.actor(e)-f217;return p;}:aimPoint;
      if(scanClock<=0){const visible=sightQuery(origin,def.range,m.id,boxes),candidates=[];
-      for(const e of [...g.zombies,...state.giants]){if(!live(e))continue;const p=at(e),distance=Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z);if(distance>def.range)continue;let index=candidates.findIndex(v=>v.distance>distance);if(index<0)index=candidates.length;if(index>=R.targetCandidates)continue;candidates.splice(index,0,{e,distance});if(candidates.length>R.targetCandidates)candidates.pop();}
+      for(const e of [...g.zombies,...state.giants,...(g.hordeMass219?.near(origin.x*R.tile,origin.y*R.tile,def.range*R.tile)||[])]){if(!live(e))continue;const p=at(e),distance=Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z);if(distance>def.range)continue;let index=candidates.findIndex(v=>v.distance>distance);if(index<0)index=candidates.length;if(index>=R.targetCandidates)continue;candidates.splice(index,0,{e,distance});if(candidates.length>R.targetCandidates)candidates.pop();}
       enemy=candidates.find(v=>visible(v.e))?.e;autoTargets.set(m.id,enemy);
      }
      if(live(enemy)&&m.cooldown<=0&&!m.overheated){const a=S.lookAt(origin,at(enemy));m.yaw=a.yaw;m.pitch=clamp(a.pitch,-1.45,1.1);shoot(q);}

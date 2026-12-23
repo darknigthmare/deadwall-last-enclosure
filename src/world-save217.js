@@ -122,6 +122,8 @@
   // D-O4 : registre d'une autre révision — les lieux qu'il cite peuvent ne plus exister à cette révision ; contrôle de forme seul.
   const revised=w.reliefVersion!==s.reliefVersion||w.sitesVersion!==s.sitesVersion||SITES.detailVersion!==s.detailVersion;
   if(revised){last=Object.freeze({cited:list.length,strict:Object.freeze([]),formOnly:Object.freeze(list.map(b=>b.id)),generated:0,cantons:Object.freeze(w.streamStats()),revised:true});return s;}
+  // Occupants d'un nid de lieu remarquable (T7.2), donnés par l'appelant (frontier-state) quand la sauvegarde les suit.
+  const nest=options.nest||(()=>0);
   for(const b of strict){
    const site=id=>w.site(id);
    for(const id of b.seen)if(!site(id))bad('Lieu absent de cette graine.');
@@ -131,8 +133,8 @@
     if(m){const p=site(m[1]);if(!p)bad('Contenant dans un lieu absent.');const z=m[2];obj=z==='out'?(p.outdoor||[]).find(q=>q.id===id):z==='car'?p.parking.find(q=>q.id===id):p.levels.includes(Number(z))?w.plan(p,Number(z)).objects.find(q=>q.id===id):null;}
     else{const e=sceneryOf(id),c=w.chunk(e.chunk.cx,e.chunk.cy);obj=(e.kind==='arbre'?c.trees:c.rocks).find(q=>q.id===id);}
     if(!obj||s.taken[id]>obj.amount+.000001)bad('Prélèvement supérieur au contenant.');}
-   for(const id of b.enemies){const m=ENEMY.exec(id),p=site(m[1]),n=Number(m[2]);if(!p||n>=w.threatCount(p))bad('Menace régionale inexistante.');
-    const o=w.occupants(p)[n];if(s.enemies[id]!==undefined&&s.enemies[id]>o.health)bad('Intégrité de contact incompatible avec son profil.');
+   for(const id of b.enemies){const m=ENEMY.exec(id),p=site(m[1]),n=Number(m[2]);if(!p||n>=w.threatCount(p)&&n>=w.threatCount(p)+nest(w,p))bad('Menace régionale inexistante.');
+    const o=w.occupants(p,n+1)[n];if(s.enemies[id]!==undefined&&s.enemies[id]>o.health)bad('Intégrité de contact incompatible avec son profil.');
     const t=s.tracks[id];if(t){if(t.z!==o.z)bad('Poursuite hors niveau');if(t.z!==0){const q=F.local(p,t.x,t.y),g=F.local(p,t.gx,t.gy);if(q.x<.3||q.y<.3||q.x>p.w-.3||q.y>p.h-.3||g.x<.3||g.y<.3||g.x>p.w-.3||g.y>p.h-.3)bad('Poursuite hors bâtiment');}}}
   }
   last=Object.freeze({cited:list.length,strict:Object.freeze(strict.map(b=>b.id)),formOnly:Object.freeze(loose.map(b=>b.id)),generated:w.streamStats().generated-before+1,cantons:Object.freeze(w.streamStats())});
