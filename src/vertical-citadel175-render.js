@@ -186,6 +186,8 @@
    const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[];out.reset();if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
    const fixed=(box,tint)=>staticBoxes.push({box,tint});
    if(!T)fixed({x:0,y:0,z:-.2,w:(g.local||C.LOCAL_MAP217).size/R.tile,h:(g.local||C.LOCAL_MAP217).size/R.tile,d:.2},[.27,.31,.23]);
+   // Chaussées, dessertes et placettes de la carte plate (src/exploration-125.js), aux mêmes places que la vue du dessus.
+   if(!T)for(const d of root.DeadwallExploration125?.fpsRoads219?.(g)||[])fixed(d.box,d.tint);
    for(const b of geometry){if(b.module===q.m.id)continue;const def=R.bases[g.world.buildings.get(b.owner)?.type];let tint=b.type==='deck'?[.60,.59,.48]:b.type==='module'?[.35,.42,.34]:[.50,.52,.43];if(def?.age177&&b.type==='structure')tint=[1,3,5].map(i=>parseInt(def.color.slice(i,i+2),16)/255);fixed(T?lift(b,T.boxFloor(W,b,links)):b,tint);}
    for(const s of state.sites){const b=g.world.buildings.get(s.id);if(!alive(b)||!b.completed)continue;const box=S.bounds(b);for(let i=0;i<s.decks.length;i++){if(s.decks[i].progress<1)continue;const z=R.bases[b.type].height+i*R.deckRise;
      for(const rail of V.network.railGeometry(b,i))fixed(T?lift(rail,T.siteFloor(W,b)):rail,[.68,.64,.47]);

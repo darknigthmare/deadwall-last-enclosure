@@ -4068,6 +4068,14 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
     wetland:f({food:g('fourrés de cueillette',3,1300,1800,360,140),wood:g('rideaux d’arbres',4,1100,1700,560,90),scrap:g('épaves regroupées au sec',3,1350,1900,360,240)}),
     highland:f({stone:g('barres rocheuses',4,1300,1800,380,100),wood:g('bosquets abrités',6,1250,1850,220,160)}),
     brownfield:f({scrap:g('casses',4,1150,1700,380,280),fuel:by('au milieu des casses','scrap',420,320),wood:g('bosquets à l’écart',5,1300,1900,240,190)})})});})();
+  // Carte de D-17 (src/exploration-125.js, audit : scripts/audit-city-layout219.cjs). Dessin, toutes campagnes : `turnFactor` largeur d'une placette
+  // au fond d'une impasse (× la rue), `walk` trottoir de quartier (unités, 32 par mètre). Placement, seulement avec la marque
+  // `exploration125.depositLayout` : pas de recherche `step`, écart des pylônes `pylonStep`, distance minimale au centre
+  // `centreClear`, éloignement maximal du lieu d'origine `reach` ; une ruine préfère sa façade sur rue (`sideCost`, `backCost` : détour accepté, en unités, pour l'obtenir) ;
+  // `beside` : décors posés contre une ruine ou un point de service ; `service` : décors qui font eux-mêmes point de service ; `storeys` : hauteur dessinée, en étages (la même que src/art.js).
+  C.CityLayout219Rules=(()=>{const f=Object.freeze;return f({version:1,turnFactor:1.7,walk:26,step:24,pylonStep:256,centreClear:1000,reach:1120,sideCost:260,backCost:420,
+   ruins:f(['ruinedHouse','ruinedShop','warehouseShell']),service:f(['warehouseShell']),
+   storeys:f({ruinedHouse:1,ruinedShop:1,warehouseShell:1,guardBooth:1,powerPylon:2,streetLamp:1.5,concreteBarricade:1/3}),beside:f({ruin:f(['rubble','burntTree']),service:f(['waterTank','container'])})});})();
   // Trouvailles des lieux remarquables (GAME_BIBLE §7.13, récompenses autres que des ressources), nouvelles campagnes
   // seulement. Un lieu remarquable sur `every` (hachage de la graine et de l'identifiant) porte, en plus de son lot, une
   // trouvaille prise sur place, à `claimReach` mètres, une fois le nid vidé. `kinds` : les deux trouvailles possibles par

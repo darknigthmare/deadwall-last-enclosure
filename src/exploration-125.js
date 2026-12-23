@@ -773,6 +773,7 @@
     ctx.stroke(); ctx.setLineDash([]); ctx.restore();
   }
 
+  // Accès piétons (219) : du seuil de chaque maison de hameau à sa rue, en ligne droite. Géométrie pure du plan, sans collision.
   function doorPaths219(plan) {
     const u=C?.TILE||32,out=[];
     for(const settlement of plan.settlements||[])for(const building of settlement.buildings){
@@ -783,21 +784,99 @@
     }
     return out;
   }
+
+  // Bouts de voie (219) : placette au fond de chaque impasse de quartier, angle plein aux coins de la rocade métrique.
+  function roadEnds219(plan) {
+    const all=[...plan.roads,...(plan.settlements||[]).flatMap(s=>[s.street,s.connector].filter(Boolean))],out=[];
+    for(const {street}of plan.settlements||[])for(const [x,y]of [[street.x1,street.y1],[street.x2,street.y2]])
+      if(!all.some(r=>r!==street&&roadContains(r,x,y)))out.push({kind:'turn',x,y,width:Math.round(street.width*C.CityLayout219Rules.turnFactor),road:street});
+    for(const road of plan.roads)if(road.className==='collector'&&road.axis==='line')out.push({kind:'corner',x:road.x1,y:road.y1,width:road.width,road});
+    return out;
+  }
+
   const paintedRoads136 = new WeakMap();
   function roadPaint136(plan, kit) {
     const previous=paintedRoads136.get(plan);
     if(previous&&previous.roads===plan.roads&&previous.settlements===plan.settlements&&previous.kit===kit)return previous;
     const materials={dirt:{surfaceColor:'#655b43',shoulderColor:'#6f684f'},gravel:{surfaceColor:'#777365',shoulderColor:'#939080'},concrete:{surfaceColor:'#7c8175',shoulderColor:'#969c8e'}};
     const sources=[...plan.roads,...(plan.settlements||[]).flatMap(s=>[s.street,s.connector].filter(Boolean))];
+    // Une voie secondaire se peint avant la chaussée qu'elle rejoint : elle s'arrête au bord, jamais dessus.
+    const local=(id,a,b,width,material,extra)=>({id,a:{x:a.x/32,y:a.y/32},b:{x:b.x/32,y:b.y/32},width:width/32,markings:false,lineCap:'butt',roadClass:'frontage',...material,...extra});
+    const connectors=new Map((plan.settlements||[]).filter(s=>s.connector).map(s=>[s.connector,s.street])),named=r=>materials[(connectors.get(r)||r).surface];
+    const walks=(plan.settlements||[]).flatMap((s,i)=>[s.street,s.connector].filter(Boolean).map((r,j)=>local('walk219-'+i+'-'+j,{x:r.x1,y:r.y1},{x:r.x2,y:r.y2},s.street.width+C.CityLayout219Rules.walk*2,materials.concrete)));
+    const paths=doorPaths219(plan).map(b=>local('door219-'+b.building,{x:b.x+b.w/2,y:b.y},{x:b.x+b.w/2,y:b.y+b.h},b.w*.75,materials.gravel,{foot219:true}));
+    const turns=roadEnds219(plan).filter(e=>e.kind==='turn').map((e,i)=>local('turn219-'+i,e,{x:e.x+1,y:e.y},e.width,named(e.road),{lineCap:'round'}));
     const segments=sources.map((r,index)=>{
       const a=r.axis==='h'?{x:0,y:r.y}:r.axis==='v'?{x:r.x,y:0}:{x:r.x1,y:r.y1};
       const b=r.axis==='h'?{x:r.length,y:r.y}:r.axis==='v'?{x:r.x,y:r.length}:{x:r.x2,y:r.y2};
-      return{id:r.id||'local-access-'+index,a:{x:a.x/32,y:a.y/32},b:{x:b.x/32,y:b.y/32},width:r.width/32,markings:r.lanes>1,lineCap:r.className==='service'?'round':'butt',...materials[r.surface]};
+      return{id:r.id||'local-access-'+index,a:{x:a.x/32,y:a.y/32},b:{x:b.x/32,y:b.y/32},width:r.width/32,markings:r.lanes>1,lineCap:r.axis==='line'&&r.surface!=='concrete'&&r.className!=='arterial'?'round':'butt',...named(r),...(materials[r.surface]?{roadClass:'frontage'}:{})};
     });
+    segments.unshift(...walks,...paths);segments.push(...turns);
     // Only the immutable paint adapters and junction spans are cached. Campaign
     // plan arrays are replaced by syncPlan on seed/restore; no world data changes.
     const spans=new Map(segments.map(r=>[r,r.markings?kit.markingSpans(r,segments):[]]));
     const result={roads:plan.roads,settlements:plan.settlements,kit,segments,spans};paintedRoads136.set(plan,result);return result;
+  }
+
+  // Habillage peint des voies (219), au sol seulement : lignes de rive, passages piétons, bouches d'accès évasées, touffes de
+  // bordure, places des parvis, seuils de maisons. Tout vient du plan et d'un hachage d'indices ; gardé par plan.
+  const dressed219=new WeakMap();
+  const mix219=(a,b)=>{let h=Math.imul(a+1,0x9E3779B1)^Math.imul(b+1,0x85EBCA6B);h=Math.imul(h^h>>>15,0x2C1B3C6D);return((h^h>>>13)>>>0)/4294967296;};
+  function dressing219(plan,kit) {
+    const paint=roadPaint136(plan,kit),kept=dressed219.get(plan);if(kept?.paint===paint)return kept;
+    const u=32,all=paint.segments,paved=all.filter(r=>r.roadClass!=='frontage'),side=all.filter(r=>r.roadClass==='frontage'&&!r.foot219&&!r.id.startsWith('walk219')),edges=[],zebras=[],mouths=[],tufts=[];
+    const inside=(r,x,y,pad)=>pointSegmentDistance(x,y,r.a.x,r.a.y,r.b.x,r.b.y)<=r.width/2+pad;
+    for(const [index,r]of paved.entries()){
+      const len=Math.hypot(r.b.x-r.a.x,r.b.y-r.a.y),dx=(r.b.x-r.a.x)/len,dy=(r.b.y-r.a.y)/len,nx=-dy,ny=dx,at=(t,o)=>({x:(r.a.x+dx*t+nx*o)*u,y:(r.a.y+dy*t+ny*o)*u});
+      const cuts=list=>list.flatMap(o=>o===r?[]:kit.coveredIntervals(r,o,0)).sort((a,b)=>a[0]-b[0]),spans=list=>{const out=[];let from=0;for(const [a,b]of cuts(list)){if(a>from+.1)out.push([from,a]);from=Math.max(from,b);}if(from<len-.1)out.push([from,len]);return out;};
+      if(r.width>=3.4)for(const o of [-1,1])for(const [a,b]of spans([...paved,...side.filter(q=>[q.a,q.b].some(p=>(p.x-r.a.x)*nx+(p.y-r.a.y)*ny>0===o>0&&!inside(r,p.x,p.y,0)))]))if(b-a>1.2)edges.push([at(a+.5,o*(r.width/2-.22)),at(b-.5,o*(r.width/2-.22))]);
+      if(r.width>=3.4)for(const [a,b]of spans(paved.filter(o=>![o.a,o.b].some(p=>[r.a,r.b].some(q=>Math.hypot(p.x-q.x,p.y-q.y)<.5)))))if(b-a>9)for(const [end,sign]of [[a,1],[b,-1]]){if(end<.2||end>len-.2)continue;const stripes=[];const many=Math.floor((r.width-1)/.9);for(let i=0,o=-(many-1)*.45;i<many;i++,o+=.9)stripes.push([at(end+sign*.7,o),at(end+sign*2.1,o)]);zebras.push({stripes,stop:[at(end+sign*2.7,-sign*.1),at(end+sign*2.7,-sign*(r.width/2-.3))]});}
+      for(let t=.8;t<len;t+=1.15)for(const o of [-1,1]){const k=mix219(index*4096+Math.round(t*20),o+2);if(k>.62)continue;const x=r.a.x+dx*t+nx*o*(r.width/2+.3+k*.8),y=r.a.y+dy*t+ny*o*(r.width/2+.3+k*.8);if(!all.some(q=>q!==r&&inside(q,x,y,.25)))tufts.push({x:x*u,y:y*u,s:3+k*7,k});}
+    }
+    for(const r of side)for(const [p,q]of [[r.a,r.b],[r.b,r.a]]){
+      const host=paved.find(o=>inside(o,p.x,p.y,0)&&!inside(o,q.x,q.y,0)&&Math.abs((q.x-p.x)*(o.b.y-o.a.y)-(q.y-p.y)*(o.b.x-o.a.x))>.3*Math.hypot(q.x-p.x,q.y-p.y)*Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y));if(!host)continue;
+      const len=Math.hypot(q.x-p.x,q.y-p.y),dx=(q.x-p.x)/len,dy=(q.y-p.y)/len,hx=host.b.x-host.a.x,hy=host.b.y-host.a.y,hl=Math.hypot(hx,hy),t=(host.width/2-Math.abs((p.x-host.a.x)*-hy/hl+(p.y-host.a.y)*hx/hl))/Math.max(.2,Math.abs(-dx*hy/hl+dy*hx/hl)),flare=Math.min(1.1,r.width*.4);
+      if(t+flare<len)mouths.push({color:r.surfaceColor||kit.STYLE.surface,points:[[t-.02,-r.width/2-flare],[t-.02,r.width/2+flare],[t+flare,r.width/2],[t+flare,-r.width/2]].map(([a,o])=>({x:(p.x+dx*a-dy*o)*u,y:(p.y+dy*a+dx*o)*u}))});
+    }
+    const result={paint,edges,zebras,mouths,tufts};dressed219.set(plan,result);return result;
+  }
+  function drawRoadDressing219(ctx,plan,view,kit) {
+    if(!kit.coveredIntervals)return;
+    const d=dressing219(plan,kit),seen=(p,m=60)=>p.x+m>=view.left&&p.x-m<=view.right&&p.y+m>=view.top&&p.y-m<=view.bottom,lines=(list,style,width)=>{ctx.strokeStyle=style;ctx.lineWidth=width;ctx.beginPath();for(const [a,b]of list){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}ctx.stroke();};
+    const crosses=([a,b])=>Math.max(a.x,b.x)+4>=view.left&&Math.min(a.x,b.x)-4<=view.right&&Math.max(a.y,b.y)+4>=view.top&&Math.min(a.y,b.y)-4<=view.bottom;
+    ctx.save();ctx.setLineDash([]);ctx.lineCap='butt';
+    // Lot habité : terre battue entre la façade et la rue, un peu plus claire que le pré.
+    ctx.fillStyle='rgba(126,113,80,.17)';
+    for(const settlement of plan.settlements||[])for(const b of settlement.buildings){const road=settlement.street,top=Math.min(b.y-b.h/2-18,road.y1+road.width/2+18),bottom=Math.max(b.y+b.h/2+14,road.y1-road.width/2-18);if(road.y1===road.y2&&seen(b,b.w+b.h))ctx.fillRect(b.x-b.w/2-18,b.y<road.y1?b.y-b.h/2-18:top,b.w+36,b.y<road.y1?bottom-(b.y-b.h/2-18):b.y+b.h/2+14-top);}
+    for(const m of d.mouths)if(seen(m.points[0],160)){ctx.fillStyle=m.color;ctx.beginPath();m.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();}
+    lines(d.edges.filter(crosses),'rgba(206,201,170,.30)',2);
+    const near=d.zebras.filter(z=>seen(z.stop[0],160));lines(near.flatMap(z=>z.stripes),'rgba(214,210,184,.34)',13);lines(near.map(z=>z.stop),'rgba(214,210,184,.42)',8);
+    for(const station of plan.stations||[]){
+      const pad=(plan.roads||[]).find(r=>r.id==='station-access-'+station.id.slice(8));if(!pad||pad.x1!==pad.x2||!seen(pad.x1===undefined?station:{x:pad.x1,y:pad.y1},420))continue;
+      const host=(plan.roads||[]).find(r=>r!==pad&&r.className!=='access'&&r.surface!=='concrete'&&roadContains(r,pad.x2,pad.y2)),sign=Math.sign(pad.y2-pad.y1),from=pad.y1+sign*14,to=pad.y2-sign*((host?.width||0)/2+8);if((to-from)*sign<40)continue;
+      const w=pad.width/2;lines([-1,1].flatMap(o=>[[{x:pad.x1+o*(w-6),y:from},{x:pad.x1+o*(w-6),y:to}],[{x:pad.x1+o*(w-88),y:from},{x:pad.x1+o*(w-88),y:to}],[{x:pad.x1+o*(w-88),y:from},{x:pad.x1+o*(w-6),y:from}]]),'rgba(222,214,176,.38)',3);
+      ctx.fillStyle='rgba(28,31,27,.20)';for(let i=0;i<5;i++){const a=mix219(i,Math.round(pad.x1)),b=mix219(i+9,Math.round(pad.x1));ctx.beginPath();ctx.ellipse(pad.x1+(a-.5)*w*1.3,from+(to-from)*(.15+b*.7),7+b*15,4+a*7,a*3,0,Math.PI*2);ctx.fill();}
+    }
+    for(const [low,high,style]of [[0,.31,'rgba(99,112,62,.75)'],[.31,1,'rgba(128,122,76,.62)']]){
+      ctx.strokeStyle=style;ctx.lineWidth=1.6;ctx.beginPath();
+      for(const t of d.tufts)if(t.k>=low&&t.k<high&&seen(t,14))for(let i=-2;i<=2;i++){ctx.moveTo(t.x+i*1.6,t.y+2);ctx.lineTo(t.x+i*2.6+(t.k-.3)*4,t.y-t.s+Math.abs(i)*1.6);}
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Les mêmes voies au sol de la vue FPS d'une carte plate : dalles sans relief sensible, chaussées au-dessus des dessertes.
+  const slabs219=new WeakMap();
+  function fpsRoads219(game) {
+    const plan=game?.exploration125?.plan,kit=globalThis.DeadwallRoadKit;
+    if(!plan||!kit?.markingSpans||!planOn(game)||![3,4].includes(plan.layoutRevision))return [];
+    const paint=roadPaint136(plan,kit),kept=slabs219.get(plan);if(kept?.paint===paint)return kept.list;
+    const tint=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255*.8);
+    const list=paint.segments.map((r,i)=>{
+      const flat=Math.abs(r.a.y-r.b.y)<.01,cap=r.lineCap==='round'?r.width/2:0,w=Math.abs(r.b.x-r.a.x),h=Math.abs(r.b.y-r.a.y),z=r.roadClass==='frontage'?.02+i*.0004:.06;
+      return {box:{x:Math.min(r.a.x,r.b.x)-(flat?cap:r.width/2),y:Math.min(r.a.y,r.b.y)-(flat?r.width/2:cap),z:0,w:w+(flat?cap*2:r.width),h:h+(flat?r.width:cap*2),d:z},tint:tint(r.surfaceColor||kit.STYLE.surface)};
+    });
+    slabs219.set(plan,{paint,list});return list;
   }
 
   function drawRoadNetwork(ctx, plan, view) {
@@ -806,7 +885,7 @@
       const paint=roadPaint136(plan,kit);
       ctx.save();ctx.scale(32,32);
       kit.drawNetwork(ctx,paint.segments,{view:{l:view.left/32,r:view.right/32,t:view.top/32,b:view.bottom/32},shoulderWidth:.35,spans:paint.spans});
-      ctx.restore();return;
+      ctx.restore();drawRoadDressing219(ctx,plan,view,kit);return;
     }
 
     ctx.save();
@@ -1646,15 +1725,17 @@
 
   function drawMiniRoads(ctx, plan, sx, sy, options={}) {
     const paper=!!options.paper;
-    ctx.save();ctx.fillStyle=paper?'#8b8c7a':'#465149';
-    for (const road of plan.roads) {
+    // Même ordre que le terrain (219) : quartiers, placettes, dessertes, puis chaussées ; bouts arrondis aux angles.
+    ctx.save();ctx.lineCap='round';ctx.strokeStyle=paper?'#969784':'#465149';
+    for(const end of roadEnds219(plan))if(end.kind==='turn'){ctx.lineWidth=end.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(end.x*sx,end.y*sy);ctx.lineTo(end.x*sx+.01,end.y*sy);ctx.stroke();}
+    for(const settlement of plan.settlements||[])for(const local of [settlement.street,settlement.connector].filter(Boolean)){
+      ctx.lineCap='butt';ctx.lineWidth=local.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(local.x1*sx,local.y1*sy);ctx.lineTo(local.x2*sx,local.y2*sy);ctx.stroke();
+    }
+    ctx.fillStyle=paper?'#8b8c7a':'#465149';
+    for (const road of [...plan.roads.filter(r=>r.className==='access'),...plan.roads.filter(r=>r.className!=='access')]) {
       if (road.axis === 'h') ctx.fillRect(0, (road.y-road.width/2)*sy, plan.worldSize*sx, road.width*sy);
       else if (road.axis === 'v') ctx.fillRect((road.x-road.width/2)*sx, 0, road.width*sx, plan.worldSize*sy);
-      else {ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=road.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(road.x1*sx,road.y1*sy);ctx.lineTo(road.x2*sx,road.y2*sy);ctx.stroke();}
-    }
-    ctx.strokeStyle=paper?'#969784':'#465149';
-    for(const settlement of plan.settlements||[])for(const local of [settlement.street,settlement.connector].filter(Boolean)){
-      ctx.lineWidth=local.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(local.x1*sx,local.y1*sy);ctx.lineTo(local.x2*sx,local.y2*sy);ctx.stroke();
+      else {ctx.strokeStyle=ctx.fillStyle;ctx.lineCap=['collector','service'].includes(road.className)?'round':'butt';ctx.lineWidth=road.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(road.x1*sx,road.y1*sy);ctx.lineTo(road.x2*sx,road.y2*sy);ctx.stroke();}
     }
     ctx.fillStyle=paper?'#b0aa83':'#655e46';
     for(const station of plan.stations)ctx.fillRect((station.x-station.w/2)*sx,(station.y-station.h/2)*sy,station.w*sx,station.h*sy);
@@ -2029,5 +2110,5 @@
     return true;
   }
 
-  return Object.freeze({ ensureRuntimeLoot, roadPaint136, doorPaths219, packMetricScenery202, findMetricSceneryBoundaryPlot202, obstacleFootprint202, projectedBuildingBounds202, roadFootprint202, createBuildingShellCache155, drawCachedBuildingShell155, drawBuildingShell134, drawRoadNetwork, firstObstruction134, physicalSolids134, orientedSolid134, buildingProjection134, VERSION, WORLD_CODEX, INVENTORY_SHAPES, INVENTORY_STACKS, VEHICLE_KINDS, createRoadNetwork, createFeaturePlan, circleIntersectsRect, rectsOverlap, buildingFootprint, createSpatialIndex, querySpatialIndexRect, querySpatialIndexCircle, edgeTransition, packInventory, isVehicleNode, roadContains, surfaceAt, postureMultiplier, stationFurniture, normalizeExplorationSave, applyExplorationState, wildHordeDelay, patchWorldPlacement, installCollision, install });
+  return Object.freeze({ fpsRoads219, roadEnds219, ensureRuntimeLoot, roadPaint136, doorPaths219, packMetricScenery202, findMetricSceneryBoundaryPlot202, obstacleFootprint202, projectedBuildingBounds202, roadFootprint202, createBuildingShellCache155, drawCachedBuildingShell155, drawBuildingShell134, drawRoadNetwork, firstObstruction134, physicalSolids134, orientedSolid134, buildingProjection134, VERSION, WORLD_CODEX, INVENTORY_SHAPES, INVENTORY_STACKS, VEHICLE_KINDS, createRoadNetwork, createFeaturePlan, circleIntersectsRect, rectsOverlap, buildingFootprint, createSpatialIndex, querySpatialIndexRect, querySpatialIndexCircle, edgeTransition, packInventory, isVehicleNode, roadContains, surfaceAt, postureMultiplier, stationFurniture, normalizeExplorationSave, applyExplorationState, wildHordeDelay, patchWorldPlacement, installCollision, install });
 });
