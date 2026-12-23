@@ -33,7 +33,9 @@ async function withHold(page, context, touch, key, selector, action) {
  */
 function sampleRoute150(request) {
   const game = DEADWALL, actor = game.player;
-  const target = request.kind === 'node'
+  // `view`: a planned, still empty footprint to bring into the unobstructed canvas instead of a work range to reach.
+  const view = request.kind === 'view' && { gx: request.site.gx, gy: request.site.gy, size: DeadwallCore.BUILDINGS[request.type].size };
+  const target = view ? { id: request.type, type: request.type, x: actor.x, y: actor.y } : request.kind === 'node'
     ? game.world.nodes.filter(node => !node.depleted && node.type === request.type && node.amount >= request.amount)
       .sort((a, b) => Math.hypot(a.x - actor.x, a.y - actor.y) - Math.hypot(b.x - actor.x, b.y - actor.y))[0]
     : game.world.buildings.get(request.id);
@@ -47,7 +49,15 @@ function sampleRoute150(request) {
     left: target.left - marginForBody, right: target.right + marginForBody,
     top: target.top - marginForBody, bottom: target.bottom + marginForBody
   };
+  const outside = (point, margin) => !view || point.x + actor.radius + margin <= view.gx * 32 || point.x - actor.radius - margin >= (view.gx + view.size[0]) * 32 ||
+    point.y + actor.radius + margin <= view.gy * 32 || point.y - actor.radius - margin >= (view.gy + view.size[1]) * 32;
+  const safe = view && game.hud135.measure();
   const goal = point => {
+    if (view) {
+      const x = (view.gx * 32 + 16 - point.x) * game.camera.zoom + game.width / 2, y = (view.gy * 32 + 16 - point.y) * game.camera.zoom + game.height / 2;
+      return outside(point, 17) && Math.abs(view.gx - Math.floor(point.x / 32)) <= 12 && Math.abs(view.gy - Math.floor(point.y / 32)) <= 12 &&
+        x >= safe.left + 20 && x <= safe.right - 20 && y >= safe.top + 20 && y <= safe.bottom - 20 && document.elementFromPoint(x, y)?.id === 'game';
+    }
     if (targetBox && point.x >= targetBox.left && point.x <= targetBox.right && point.y >= targetBox.top && point.y <= targetBox.bottom) return false;
     return game.fieldcraft.distance(point, target) <= desired && game.workerCanWorkAt({ ...actor, ...point }, target, range);
   };
@@ -57,7 +67,7 @@ function sampleRoute150(request) {
       top: Math.min(start.y, target.y) - margin, bottom: Math.max(start.y, target.y) + margin };
     const clear = new Map(), free = (x, y) => {
       const id = x + ':' + y;
-      if (!clear.has(id)) clear.set(id, x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom && game.friendlyPositionClear(actor, x, y));
+      if (!clear.has(id)) clear.set(id, x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom && outside({ x, y }, 5) && game.friendlyPositionClear(actor, x, y));
       return clear.get(id);
     };
     // Every place the body may really be: on the line, or late by the previous release.
@@ -88,6 +98,7 @@ function sampleRoute150(request) {
     }
     return { target: { id: target.id, x: target.x, y: target.y, type: target.type, amount: target.amount }, segments, spacing, late };
   }
+  if (view) return null;
   throw Error('No sampled collision-safe route to ' + target.id);
 }
 const planRoute = (page, request) => page.evaluate(sampleRoute150, request);
@@ -210,7 +221,7 @@ async function clearPlacementWorkers150(page, touch, type, site, diagnostic) {
 
 async function exposePlannedSite150(page, context, touch, type, site) {
   const controls = { zoom: [], movements: [], observations: [], workerCommands: [] };
-  let workerAttempts = 0;
+  let workerAttempts = 0, noticeWaits = 0;
   if (touch) {
     if (!await page.locator('#touchCommandDrawer').evaluate(n => n.open)) await activate(page, '#touchCommandDrawer > summary', true);
     for (let i = 0; i < 5 && await page.evaluate(() => DEADWALL.camera.zoom > .53); i++) {
@@ -232,40 +243,14 @@ async function exposePlannedSite150(page, context, touch, type, site) {
         catch (error) { error.deadwallPlacementControls150 = controls; error.deadwallPlacement150 = await page.evaluate(inspectPlannedPlacement150, { type, site }); throw error; }
         continue;
       }
-      const route = await page.evaluate(({ type, site }) => {
-        const g = DEADWALL, p = g.player, d = DeadwallCore.BUILDINGS[type], safe = g.hud135.measure();
-        const bounds = { left: site.gx * 32, top: site.gy * 32, right: (site.gx + d.size[0]) * 32, bottom: (site.gy + d.size[1]) * 32 };
-        const outside = (q, margin) => q.x + p.radius + margin <= bounds.left || q.x - p.radius - margin >= bounds.right || q.y + p.radius + margin <= bounds.top || q.y - p.radius - margin >= bounds.bottom;
-        const goal = q => {
-          const x = (site.gx * 32 + 16 - q.x) * g.camera.zoom + g.width / 2, y = (site.gy * 32 + 16 - q.y) * g.camera.zoom + g.height / 2;
-          return outside(q, 17) && Math.abs(site.gx - Math.floor(q.x / 32)) <= 12 && Math.abs(site.gy - Math.floor(q.y / 32)) <= 12 && x >= safe.left + 20 && x <= safe.right - 20 && y >= safe.top + 20 && y <= safe.bottom - 20 && document.elementFromPoint(x, y)?.id === 'game';
-        };
-        const spacing = 16, key = cell => cell.x + ':' + cell.y, point = cell => ({ x: p.x + cell.x * spacing, y: p.y + cell.y * spacing });
-        // Cardinal BFS permits a temporary detour around native obstacles;
-        // every point and intervening sample still uses real body collisions.
-        for (const margin of [128, 256, 512]) {
-          const queue = [{ x: 0, y: 0 }], parents = new Map([['0:0', null]]); let found;
-          for (let head = 0; head < queue.length && head < 12000; head++) {
-            const cell = queue[head], q = point(cell);
-            if (goal(q)) { found = cell; break; }
-            for (const [dx, dy] of [[1, 0], [0, -1], [-1, 0], [0, 1]]) {
-              const next = { x: cell.x + dx, y: cell.y + dy }, id = key(next), to = point(next);
-              if (parents.has(id) || Math.abs(to.x - p.x) > margin || Math.abs(to.y - p.y) > margin || !outside(to, 5)) continue;
-              if (![.25, .5, .75, 1].every(t => g.friendlyPositionClear(p, q.x + (to.x - q.x) * t, q.y + (to.y - q.y) * t))) continue;
-              parents.set(id, cell); queue.push(next);
-            }
-          }
-          if (!found) continue;
-          const cells = []; for (let cell = found; cell; cell = parents.get(key(cell))) cells.push(cell); cells.reverse();
-          const segments = [];
-          for (let i = 1; i < cells.length; i++) {
-            const a = cells[i - 1], b = cells[i], direction = b.x > a.x ? 'right' : b.x < a.x ? 'left' : b.y > a.y ? 'down' : 'up';
-            if (segments.at(-1)?.direction === direction) segments.at(-1).target = point(b); else segments.push({ direction, target: point(b) });
-          }
-          return { margin, segments };
-        }
-        return null;
-      }, { type, site });
+      // A notice shrinks the usable canvas for about five seconds. A player lets it fade; walking away
+      // from a good viewpoint instead led to a long detour with no way back to a visible site.
+      if (noticeWaits < 3 && await page.evaluate(() => DEADWALL.notifications.length > 0)) {
+        noticeWaits++; attempt--;
+        await page.waitForFunction(() => DEADWALL.notifications.length === 0, null, { timeout: 12000 }).catch(() => {});
+        continue;
+      }
+      const route = await planRoute(page, { kind: 'view', type, site });
       assert.ok(route?.segments.length, 'No collision-safe real-input route can expose the legally buildable unoccupied footprint: ' + JSON.stringify(diagnostic));
       for (const movement of route.segments) {
         const outcome = await walkSegment150(page, context, touch, movement, 15000);
