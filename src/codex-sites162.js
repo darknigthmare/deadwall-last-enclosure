@@ -123,7 +123,7 @@
     const from=best.line[0],door=Math.hypot(from.x-back.x,from.y-back.y)<2?{x:p.w/2,y:p.h}:{x:p.w/2,y:-.2};best.line.unshift(door);
     for(let i=1;i<best.line.length;i++)paths.push({a:best.line[i-1],b:best.line[i]});
    }
-   if(!profile.natural&&rear>=0)paths.push({a:{x:p.w/2,y:p.h},b:{x:p.w/2,y:p.h+2.6}});
+   if(!profile.natural&&rear>=0&&!paths.length)paths.push({a:{x:p.w/2,y:p.h},b:{x:p.w/2,y:p.h+2.6}});
    return finish();
   }
   for(const target of targets){let goal=-1;
