@@ -14,6 +14,8 @@
    - Rempart colossal : surélève un pan de murs existant. Les murs gardent leur génération, leurs points de vie et leurs réparations.
      Inachevé, le pan est plus faible qu'un mur nu ; achevé, il ne protège mieux que s'il est gardé. Un mur du pan détruit fait
      tomber une tranche. Il n'est pas une cible de plus : la horde l'attaque par ses murs.
+     Achevé, il se garnit : des fusiliers de la cité montent par l'escalier et tirent du faîte avec les munitions communes, des
+     projecteurs éclairent devant lui aux frais du réseau, et il se voit de loin en sortie (présentation seule).
    Ouvrage du monde, pour tous les autres ouvrages : pendant l'assaut, les infectés proches d'un ouvrage debout s'en détournent et le
    frappent avec leurs dégâts ordinaires (src/game.js appelle `engage`). À zéro, la tranche la plus haute est détruite.
    Voisinage : la nécropole achevée plafonne le moral selon les logements proches.
@@ -21,7 +23,7 @@
 (function(root){'use strict';
  const load=typeof require==='function'?require:null,C=root.DeadwallCore||load?.('./core.js'),W=root.DeadwallGreatWorks217||load?.('./great-works217.js');
  const R=C.GreatWorks219Rules,TILE=C.TILE,A=R.target,M=R.morale,IDS=Object.keys(R.works),ALL=Object.keys(R.health),MAX_ID=0x7ffffffe;
- const KEYS=['version','active','ground','works','sites','hits','raised','cut'],LATE=['out'];
+ const KEYS=['version','active','ground','works','sites','hits','raised','cut'],LATE=['out','garrison','lamps'];
  const NAMES={rampartWalk:'Chemin de ronde continu',greatDepot:'Grand dépôt',drawbridge:'Pont-levis',convoyStation:'Gare de convois',waterTower:'Château d’eau',greatMoat:'Grandes douves',greatPower:'Grande centrale',transmitter:'Émetteur régional',colossalRampart:'Rempart colossal'};
  const TAGS={rampartWalk:'CHEMIN DE RONDE',greatDepot:'GRAND DÉPÔT',drawbridge:'PONT-LEVIS',convoyStation:'GARE',waterTower:'CHÂTEAU D’EAU',greatMoat:'DOUVES',greatPower:'CENTRALE',transmitter:'ÉMETTEUR',colossalRampart:'REMPART COLOSSAL'};
  const FEMALE={convoyStation:'e',greatPower:'e',greatMoat:'es'};
@@ -39,7 +41,7 @@
   colossalRampart:{effect:'pan de '+K.site.size[0]+' murs porté à '+K.site.heights.at(-1)+' m : dégâts ×'+amount(K.damage)+' s’il est gardé par '+K.guards+' fusiliers à '+K.guardReach+' cases, et bien plus de corps pour le franchir',price:'signature +'+K.signature+' ; tant qu’il est inachevé, son pan encaisse ×'+amount(K.openDamage)+' et l’échafaudage aide à grimper ; un mur du pan détruit fait tomber une tranche',done:'le pan domine la plaine ; un mur vide ne défend rien.'}
  };
  const table=(keys,value)=>Object.fromEntries(keys.map(k=>[k,value()]));
- function initial(){return{version:1,active:false,ground:false,works:table(IDS,()=>({steps:0,left:0,wave:null})),sites:table(IDS,()=>null),hits:table(ALL,()=>0),raised:null,cut:false,out:false};}
+ function initial(){return{version:1,active:false,ground:false,works:table(IDS,()=>({steps:0,left:0,wave:null})),sites:table(IDS,()=>null),hits:table(ALL,()=>0),raised:null,cut:false,out:false,garrison:[],lamps:0};}
  const fresh=()=>({...initial(),active:true,ground:true});
  const plain=v=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v),only=(v,keys)=>plain(v)&&Object.keys(v).every(k=>keys.includes(k));
  function validate(raw){
@@ -52,8 +54,14 @@
   for(const id of ALL)if(typeof hits[id]!=='number'||!(hits[id]>=0&&hits[id]<R.health[id])||!raw.active&&hits[id]>0)bad();
   for(const id of IDS)if(works[id].wave!==null&&!sites[id])bad();
   if(raw.raised!==null&&(!Number.isInteger(raw.raised)||raw.raised<1||raw.raised>MAX_ID||works.drawbridge.steps<R.works.drawbridge.steps.length))bad();
-  return{version:1,active:raw.active,ground:raw.ground,works,sites,hits,raised:raw.raised,cut:raw.cut,out:raw.out===true};
+  // Garnison : numéro du fusilier, hauteur et place le long du pan, montée ou descente. Projecteurs : 0 absents, 1 éteints, 2 allumés.
+  const garrison=raw.garrison===undefined?[]:raw.garrison,lamps=raw.lamps===undefined?0:raw.lamps,rampart=works.colossalRampart.steps,within=(n,most)=>typeof n==='number'&&n>=0&&n<=most;
+  if(!Array.isArray(garrison)||garrison.length>K.garrison.crew||!raw.active&&garrison.length||new Set(garrison.map(m=>m?.id)).size!==garrison.length
+   ||garrison.some(m=>!only(m,['id','z','along','down'])||!Number.isInteger(m.id)||m.id<1||m.id>MAX_ID||!within(m.z,heightOf(rampart))||!within(m.along,SPAN)||typeof m.down!=='boolean'))bad();
+  if(![0,1,2].includes(lamps)||lamps&&rampart<K.steps.length)bad();
+  return{version:1,active:raw.active,ground:raw.ground,works,sites,hits,raised:raw.raised,cut:raw.cut,out:raw.out===true,garrison:garrison.map(m=>({...m})),lamps};
  }
+ const SPAN=K.site.size[0],heightOf=steps=>K.site.heights[steps-1]||0;
  // Écart, en cases, entre deux rectangles en pixels (0 s'ils se touchent).
  const gap=(a,b)=>Math.hypot(Math.max(0,a.left-b.right,b.left-a.right),Math.max(0,a.top-b.bottom,b.top-a.bottom))/TILE;
  function paint(ctx,v){
@@ -132,6 +140,15 @@
    ctx.strokeRect(left,top-H,w,d+H);ctx.fillStyle='#a19b8d';ctx.fillRect(left,top-H,w,d);
    ctx.fillStyle='rgba(28,24,19,.85)';for(let x=left+6;x<right-10;x+=26)ctx.fillRect(x,bottom-H,13,10);
    if(v.done){ctx.fillStyle='#d2a84a';ctx.fillRect(left,bottom-H-3,w,4);}
+   if(v.stair){
+    // Escalier de la garnison, volée par volée, sur la face tournée vers la cité.
+    ctx.strokeStyle='rgba(52,42,30,.9)';ctx.lineWidth=5;ctx.lineJoin='round';ctx.beginPath();v.stair.forEach((p,k)=>k?ctx.lineTo(p.x,p.y-p.z*U):ctx.moveTo(p.x,p.y-p.z*U));ctx.stroke();
+    ctx.strokeStyle='#a98d5f';ctx.lineWidth=2;ctx.stroke();
+   }
+   for(const p of v.lamps||[]){
+    const y=p.y-H;ctx.fillStyle='#2c2a26';ctx.fillRect(p.x-2,y-LAMP*U,4,LAMP*U);ctx.fillRect(p.x-11,y-LAMP*U-12,22,14);
+    ctx.fillStyle=p.lit?'#fff2c4':'#4b4f4c';ctx.fillRect(p.x-8,y-LAMP*U-9,16,8);
+   }
   }
   if(next!==null&&(v.building||H>0)){
    ctx.strokeStyle=v.scarred?'rgba(214,96,70,.9)':'rgba(232,203,126,.85)';ctx.lineWidth=1.5;ctx.setLineDash?.([5,4]);ctx.strokeRect(left,top-next,w,next-H);
@@ -148,6 +165,7 @@
   transmitter:[[.45,.40,.36],[.55,.52,.46],[.62,.22,.16]],colossalRampart:[[.47,.46,.42],[.56,.54,.48],[.33,.31,.27]]},POLE=[.44,.34,.22],FILL=[.50,.47,.41],SCAR=[.52,.24,.17];
  // Retrait de chaque étage, en mètres : un beffroi et un pylône s'affinent, un château d'eau porte sa cuve en surplomb.
  const INSET={belfry:[0,.25,.5],waterTower:[.8,.8,-.25],transmitter:[.2,.7,1.05],necropolis:[0,.6,1.4]};
+ const LAMP=2.4;
  function fpsBoxes(g,T){
   const out=[],W=g?.world,list=[g?.greatWorks217,g?.greatWorks219].flatMap(o=>o?.silhouettes?.()||[]);if(!W)return out;
   const floor=(x,y)=>T?T.elevation(W,x*TILE,y*TILE):0;
@@ -172,6 +190,8 @@
     if(!pan)add(x+i-.12,y+i-.12,base+top-.3,w-2*i+.24,h-2*i+.24,.3,roof);else add(x-.12,y-.12,base+top-.5,w+.24,h+.24,.5,roof);
     low=top;
    });
+   // Escalier de la garnison : quatre marches et un palier par volée.
+   if(pan){const s=g.greatWorks219?.stair?.()||[];for(let k=1;k<s.length;k++)for(let n=1;n<=4;n++){const p=s[k-1],q=s[k],t=(n-.5)/4,a=(p.x+(q.x-p.x)*t)/TILE,b=(p.y+(q.y-p.y)*t)/TILE;add(a-.45,b-.45,base+p.z+(q.z-p.z)*n/4-.15,.9,.9,.15,POLE);}}
    const cap=base+H,ix=x+w/2,iy=y+h/2,along=(n,fn)=>{for(let k=0;k<n;k++){const t=(k+.5)/n;fn(x+(long?w*t:w/2),y+(long?h/2:h*t));}};
    if(H>0){
     if(v.id==='rampartWalk'||pan)along(8,(a,b)=>add(a-.4,b-.4,cap,.8,.8,.9,pan?wall:roof));
@@ -187,7 +207,7 @@
     if(v.id==='waterTower')add(ix-.3,iy-.3,cap,.6,.6,1.8,trim);
     if(v.id==='greatPower')for(const t of [.2,.42]){add(x+w*t,y+1,cap,1.4,1.4,9,trim);add(x+w*t-.1,y+.9,cap+9,1.6,1.6,.5,roof);}
     if(v.id==='transmitter'){add(ix-.12,iy-.12,cap,.24,.24,9,roof);add(ix-.3,iy-.3,cap+9,.6,.6,.6,trim);for(const z of [2,5])add(ix-1,iy-.1,cap+z,2,.2,.2,roof);}
-    if(pan)along(2,(a,b)=>{add(a-.12,b-.12,cap,.24,.24,2.4,POLE);add(a-.35,b-.35,cap+2.4,.7,.7,.5,[.80,.74,.52]);});
+    if(pan)for(const p of g.greatWorks219?.lampPosts?.()||[]){const a=p.x/TILE,b=p.y/TILE;add(a-.12,b-.12,cap,.24,.24,LAMP,POLE);add(a-.35,b-.35,cap+LAMP,.7,.7,.5,p.lit?[1,.96,.78]:[.22,.23,.22]);}
    }
    // Tranche suivante : perches et lisses de l'échafaudage, remplissage à mesure du chantier.
    if(v.next!==null&&(v.building||v.steps>0)){
@@ -201,7 +221,7 @@
  }
  function install(g){
   if(g.greatWorks219)return g.greatWorks219;if(!g.expansions||!g.greatWorks217)throw Error('Installer les grands ouvrages avant les ouvrages de cité.');
-  const {state,use,...yard}=W.yard(g,{R,kind:'greatWorks219',entry:'greatWork219',NAMES,TERMS,TAGS,blank:initial,paint});
+  const {state,use,...yard}=W.yard(g,{R,kind:'greatWorks219',entry:'greatWork219',NAMES,TERMS,TAGS,blank:initial,paint:(ctx,v)=>paint(ctx,v.id==='colossalRampart'&&v.steps>0?{...v,stair:stair(),lamps:lampPosts()}:v)});
   const {active,open,done,sieged}=yard,no=reason=>({ok:false,reason}),first=g.greatWorks217;
   const nameOf=id=>NAMES[id]||W.NAMES[id],ownerOf=id=>IDS.includes(id)?yard:first;
   const DEPOT='Décidez-le au dépôt de D-17, à pied et les mains libres.',AGE=C.tierLabel(R.startAge);
@@ -270,15 +290,127 @@
    const p=panOf(wall);if(!p)return climb.call(this,entity,wall,...rest);
    return climb.call(this,entity,Object.create(wall,{corpseLoad:{value:wall.corpseLoad-(p>0?K.load:-K.openLoad)}}),...rest);
   };
+  // ——— Garnison et projecteurs du rempart ———
+  const N=K.garrison,L=K.lamps,core=()=>g.core?.(),stairPace=C.VerticalPopulation181.stairSpeed;
+  const alive=u=>Boolean(u)&&u.kind==='soldier'&&!u.dead&&u.health>0&&!u.regionAbsent,unitOf=id=>g.units?.find(u=>u.id===id);
+  const crest=()=>heightOf(yard.steps('colossalRampart')),crew=()=>state().garrison.filter(m=>alive(unitOf(m.id))),posted=id=>state().garrison.some(m=>m.id===id);
+  const pan=()=>placed().find(p=>p.id==='colossalRampart')||null,lengthwise=t=>t.right-t.left>=t.bottom-t.top;
+  // Côté du pan tourné vers la cité : -1 au nord ou à l'ouest, 1 au sud ou à l'est.
+  const inner=t=>{const c=core(),a=lengthwise(t);return(a?c.y<(t.top+t.bottom)/2:c.x<(t.left+t.right)/2)?-1:1;};
+  // Point du pan : `along` cases depuis son bout, `out` cases vers la cité.
+  const spotAt=(t,along,out=0)=>{const o=inner(t)*out*TILE;return lengthwise(t)?{x:t.left+along*TILE,y:(t.top+t.bottom)/2+o}:{x:(t.left+t.right)/2+o,y:t.top+along*TILE};};
+  // Milieu de l'escalier : l'endroit le plus central dont le pied est libre. Relu quand le terrain change ; null s'il n'y en a aucun.
+  let foot={key:'',mid:null};
+  function middle(t){
+   const key=[g.world.navigationVersion,t.left,t.top,t.right].join(':');
+   if(foot.key!==key){
+    const half=N.flight/2,free=p=>g.friendlyPositionClear({id:0,kind:'soldier',radius:C.SURVIVORS.soldier.radius,...p},p.x,p.y);let mid=null;
+    for(let k=0;k<=SPAN-2*half&&mid===null;k++){const at=SPAN/2+(k%2?-1:1)*Math.ceil(k/2);if(at>=half&&at<=SPAN-half&&[-half,0,half].every(d=>free(spotAt(t,at+d,1))))mid=at;}
+    foot={key,mid};
+   }
+   return foot.mid;
+  }
+  // Volées en lacet : une hauteur donne toujours le même point de l'escalier.
+  const flightAt=(t,z)=>{const k=Math.floor(z/N.flight+1e-9),r=z/N.flight-k;return(middle(t)??SPAN/2)+((k%2?1-r:r)-.5)*N.flight;};
+  function stair(){
+   const t=pan(),H=crest();if(!t||!(H>0)||middle(t)===null)return[];
+   const out=[];for(let z=0;z<H;z+=N.flight)out.push({...spotAt(t,flightAt(t,z),1),z});out.push({...spotAt(t,flightAt(t,H),1),z:H});return out;
+  }
+  const place=(u,m,t)=>{if(m.z>0)Object.assign(u,m.z<crest()?spotAt(t,flightAt(t,m.z),1):spotAt(t,m.along));};
+  // Pose lue par la vue de dessus, la vue de citadelle, les tirs et la mêlée (src/vertical-population181.js).
+  function perch(u){
+   const m=state().garrison.find(m=>m.id===u?.id),t=m?.z>0&&pan();if(!t)return null;
+   const top=m.z>=crest(),at=top?m.along:flightAt(t,m.z),k=C.clamp(Math.floor(at),0,SPAN-1),wall=yard.walls('colossalRampart')[k];
+   return{z:m.z,site:wall?.id??null,level:-1,bridge:null,travel:null,px:U,sight:top?N.range:undefined,depth:top||lengthwise(t)&&inner(t)>0?t.bottom:u.y};
+  }
+  function free(){
+   const V=g.vertical175?.population,t=pan(),c=t&&spotAt(t,SPAN/2),far=u=>Math.hypot(u.x-c.x,u.y-c.y);
+   return t?(g.units||[]).filter(u=>alive(u)&&!(u.carry>0)&&!V?.isAssigned(u.id)&&!V?.detached(u.id)).sort((a,b)=>far(a)-far(b)||a.id-b.id):[];
+  }
+  function garrisonQuote(){
+   if(!done('colossalRampart'))return no('Le rempart colossal n’est pas achevé.');
+   if(yard.walls('colossalRampart').includes(null))return no('Le pan est ouvert : relevez d’abord ses murs.');
+   if(!g.canIssueCommand())return no('Reprenez la partie pour agir.');
+   if(middle(pan())===null)return no('Aucune place pour l’escalier au pied du pan, côté cité : dégagez trois cases contre le mur.');
+   if(crew().filter(m=>!m.down).length>=N.crew)return no('Le faîte est au complet.');
+   return free().length||crew().some(m=>m.down)?{ok:true}:no('Aucun fusilier disponible : tous sont affectés ou en sortie.');
+  }
+  function garrison(){
+   const q=garrisonQuote();if(!q.ok)return q;
+   const s=state();s.garrison=crew();for(const m of s.garrison)m.down=false;
+   for(const u of free().slice(0,N.crew-s.garrison.length)){s.garrison.push({id:u.id,z:0,along:SPAN/2,down:false});u.navigation=null;}
+   g.notify?.('Garnison du rempart : '+s.garrison.length+' fusilier'+(s.garrison.length>1?'s montent':' monte')+' au faîte par l’escalier.','good');g.save?.(false);return{ok:true};
+  }
+  function standDown(){
+   const list=crew().filter(m=>!m.down);if(!list.length)return no('Personne n’est posté au faîte.');if(!g.canIssueCommand())return no('Reprenez la partie pour agir.');
+   for(const m of list)m.down=true;g.notify?.('Garnison du rempart : elle redescend par l’escalier.');g.save?.(false);return{ok:true};
+  }
+  const release=(m,u)=>{const s=state();s.garrison=s.garrison.filter(o=>o!==m);if(u){u.state='idle';u.think=0;u.navigation=null;}};
+  // Un pas d'un fusilier de la garnison : pied de l'escalier, montée, poste, tir. Vrai tant qu'il lui appartient.
+  function updateGarrison(u,dt){
+   const s=state(),m=s.garrison.find(m=>m.id===u.id);if(!m)return false;
+   const t=pan(),H=crest();if(!t||!alive(u)||!(H>0)){release(m,u);return false;}
+   u.fireCooldown=Math.max(0,u.fireCooldown-dt);u.supportActive=false;if(!done('colossalRampart'))m.down=true;
+   if(m.z<=0){
+    if(m.down){release(m,u);return false;}
+    const at=spotAt(t,flightAt(t,0),1);u.state='move';if(!g.moveUnitToward(u,at,dt)&&Math.hypot(u.x-at.x,u.y-at.y)>4)return true;
+    m.z=Math.min(H,stairPace*dt);
+   }else if(m.z<H||m.down&&m.along===flightAt(t,H)){
+    // Deux rangs de l'escalier : chacun monte ou descend à son pas.
+    m.z=C.clamp(m.z+(m.down?-1:1)*stairPace*dt,0,H);u.state='move';if(m.z>=H)m.along=flightAt(t,H);
+   }else{
+    const rank=s.garrison.indexOf(m),goal=m.down?flightAt(t,H):(rank+.5)*SPAN/N.crew,way=goal-m.along,pace=u.speed/TILE*dt;
+    m.along=Math.abs(way)<=pace?goal:m.along+Math.sign(way)*pace;u.state=Math.abs(way)>pace?'move':'idle';
+    if(u.state==='move')u.facing=lengthwise(t)?(way>0?0:Math.PI):Math.sign(way)*Math.PI/2;
+   }
+   place(u,m,t);
+   if(m.z>=H&&!m.down&&u.state==='idle'&&u.fireCooldown<=0){
+    const seen=g.vertical175?.population?.guard(u,{z:H,range:N.range,cooldown:N.cooldown,dip:N.dip,px:U,pay:()=>(!g.citadel||g.citadel.canFire(1))&&yard.pay({ammo:1})});
+    if(!seen)u.facing=outward(t);if(u.fireCooldown<=0)u.fireCooldown=N.scan;
+   }
+   return true;
+  }
+  // Mur du pan perdu : ceux qui se tenaient dessus tombent de leur hauteur, les autres redescendent.
+  function collapse(b,was){
+   const t=pan(),H=crest(),s=state();if(!t||!s.garrison.length)return;
+   const at=(lengthwise(t)?b.gx-t.left/TILE:b.gy-t.top/TILE)+.5;let fallen=0;
+   for(const m of crew()){
+    const u=unitOf(m.id),along=m.z>=was?m.along:flightAt(t,m.z);m.down=true;if(!(m.z>0))continue;
+    if(H>0&&Math.abs(along-at)>N.fall){if(m.z<was&&m.z>=H)m.along=flightAt(t,H);m.z=Math.min(m.z,H);place(u,m,t);continue;}
+    fallen++;Object.assign(u,spotAt(t,C.clamp(along,.5,SPAN-.5),1));release(m,u);g.damageUnit(u,m.z*C.VerticalSiege176.fallDamagePerMetre);
+   }
+   if(fallen)g.notify?.('Rempart colossal : '+fallen+' fusilier'+(fallen>1?'s sont tombés':' est tombé')+' avec la maçonnerie. Le reste de la garnison redescend.','danger');
+  }
+  const outward=t=>lengthwise(t)?-inner(t)*Math.PI/2:inner(t)>0?Math.PI:0;
+  // Projecteurs : le réseau (src/power-grid.js) lit la demande et rend s'il la sert ; nightwatch en fait deux vraies sources.
+  let fed=false;
+  const lampsOn=()=>state().lamps===2&&done('colossalRampart'),draw=()=>lampsOn()&&g.phase!=='calm'?L.power:0,feed=on=>{fed=Boolean(on);},lit=()=>fed&&draw()>0;
+  const lampPosts=()=>{const t=state().lamps>0&&done('colossalRampart')&&pan();return t?[.25,.75].map(k=>({...spotAt(t,k*SPAN),lit:lit()})):[];};
+  const beams=()=>{if(!lit())return[];const t=pan(),a=outward(t),turn=Math.sign(Math.sin((lengthwise(t)?0:Math.PI/2)-a));return lampPosts().map((p,k)=>({id:'rempart-'+k,x:p.x,y:p.y,r:L.light,z:crest()+LAMP,half:L.half,angle:a+(k?turn:-turn)*L.spread}));};
+  function lampQuote(){
+   if(!done('colossalRampart'))return no('Le rempart colossal n’est pas achevé.');
+   if(state().lamps)return g.canIssueCommand()?{ok:true}:no('Reprenez la partie pour agir.');
+   if(!yard.atDepot())return no(DEPOT);
+   return C.canAfford(g.resources,L.cost)?{ok:true}:no('Il manque des ressources : '+yard.priceText(L.cost)+'.');
+  }
+  function switchLamps(){
+   const q=lampQuote();if(!q.ok)return q;const s=state(),first=!s.lamps;if(first&&!yard.pay(L.cost))return no('Il manque des ressources.');
+   s.lamps=s.lamps===2?1:2;g.refreshMetrics?.(true);
+   g.notify?.(s.lamps===1?'Projecteurs du rempart éteints.':(first?'Projecteurs montés au faîte. ':'')+'Projecteurs en service : '+L.power+' de courant de l’alerte au matin, signature +'+L.signature+'.','good');g.save?.(false);return{ok:true};
+  }
+  const metrics=g.refreshMetrics;
+  if(typeof metrics==='function')g.refreshMetrics=function(...args){const result=metrics.apply(this,args);if(lampsOn()&&Number.isFinite(this.signature))this.signature+=L.signature;return result;};
   // Premier mur perdu d'un pan entier : la tranche haute tombe avec lui.
   const destroy=g.destroyBuilding;
   g.destroyBuilding=function(b,...rest){
    const whole=b&&!b.dead&&panOf(b)&&yard.steps('colossalRampart')>0?yard.walls('colossalRampart'):[],bears=whole.includes(b)&&!whole.includes(null);
-   const result=destroy.call(this,b,...rest);
+   const mine=b&&!b.dead&&panOf(b)!==0,was=mine?crest():0,result=destroy.call(this,b,...rest);
    if(bears&&b.dead){
     const left=(yard.raze('colossalRampart'),yard.steps('colossalRampart'));
+    if(state().lamps){state().lamps=0;fed=false;this.refreshMetrics?.(true);this.notify?.('Les projecteurs du rempart sont tombés avec sa tranche haute.','danger');}
     this.notify?.('Rempart colossal : le pan est ouvert, sa tranche '+(left+1)+' s’effondre. Relevez les murs avant de la relancer.','danger');
    }
+   if(mine&&b.dead)collapse(b,was);
    return result;
   };
   const zombies=g.updateZombies;
@@ -331,7 +463,7 @@
    w.movementCost=(gx,gy,...rest)=>{const v=cost(gx,gy,...rest);return state().raised!==null&&raised(w.atCell(gx,gy)?.id)?Math.max(v,B.flowCost):v;};
    if(state().raised!==null)reroute();
   }
-  for(const name of ['startNew','restoreSave']){const old=g[name];g[name]=function(...args){const result=old.apply(this,args);bind();return result;};}
+  for(const name of ['startNew','restoreSave']){const old=g[name];g[name]=function(...args){const result=old.apply(this,args);bind();const t=pan();if(t)for(const m of state().garrison){const u=unitOf(m.id);if(u)place(u,m,t);}return result;};}
 
   // ——— Chemin de ronde, voisinage, suivi ———
   const walking=()=>done('rampartWalk')&&sieged()&&!state().cut;
@@ -388,7 +520,7 @@
   g.economyTick=function(dt,...rest){
    const before=this.morale,result=economy.call(this,dt,...rest);
    if(!open()||!(dt>0)||this.state!=='playing'||this.gameOver)return result;
-   bind();watch();nightfall();water(dt);
+   bind();watch();nightfall();water(dt);if(state().garrison.length)state().garrison=crew();
    if(walking())for(const u of this.units)if(u.kind==='soldier'&&!u.dead)u.speed*=R.works.rampartWalk.speed;
    const cap=moraleCap();if(this.morale>cap)this.morale=Math.max(cap,Math.min(before,this.morale)-dt*M.drain);
    return result;
@@ -426,6 +558,11 @@
    if(done('transmitter'))rows.push({label:'Portée de l’émetteur',value:amount(E.radio/1000)+' km autour de D-17.'});
    if(s.sites.colossalRampart){const n=guards('colossalRampart',K.guardReach),p=s.works.colossalRampart.wave===null?0:done('colossalRampart')?1:-1;
     rows.push({label:'Pan du rempart',value:(yard.walls('colossalRampart').includes(null)?'Pan ouvert : relevez les murs. ':'')+(p<0?'Inachevé : ses murs encaissent ×'+amount(K.openDamage)+' et se franchissent plus tôt.':p?n+' fusilier'+(n>1?'s':'')+' à '+K.guardReach+' cases : '+(manned()?'pan gardé, dégâts ×'+amount(K.damage)+'.':'pan vide, aucune protection de plus contre les coups.'):'Pas encore commencé : murs ordinaires.')});}
+   if(done('colossalRampart')){
+    const list=crew(),up=list.filter(m=>!m.down&&m.z>=crest()).length,moving=list.length-up;
+    rows.push({label:'Garnison du faîte',value:(list.length?up+' fusilier'+(up>1?'s':'')+' au poste sur '+N.crew+(moving?', '+moving+' dans l’escalier ou en chemin':''):'Personne là-haut')+'. Tir à '+N.range+' m en ligne droite, munitions du stock commun ; le pied du pan reste hors d’angle.'});
+    rows.push({label:'Projecteurs du rempart',value:!s.lamps?'Non montés.':s.lamps===1?'Éteints : ni courant, ni signature.':'En service, signature +'+L.signature+' : '+(lit()?'allumés, '+L.power+' de courant.':draw()?'le réseau ne les alimente pas, noir devant le pan.':'ils s’allument à l’alerte.')});
+   }
    return rows;
   }
   function overview(){
@@ -442,11 +579,35 @@
    if(!active()){const q=activateQuote();return[{id:'activate',label:'Suivre les ouvrages de cité',description:'Gratuit et sans retour. Ouvre aussi le beffroi et la nécropole. '+targetText,disabled:!q.ok,reason:q.reason||'La décision vaut pour toute la campagne.',run:activate}];}
    const list=yard.actions();
    if(done('drawbridge')){const up=state().raised===null,q=bridgeQuote();list.unshift({id:'bridge',label:up?'Lever le pont-levis':'Baisser le pont-levis',description:bridgeText()+'. '+(up?'Porte fermée à tous, dégâts ×'+amount(B.damage)+' ; elle n’est plus un point faible pour la horde.':'La porte rouvre aux alliés et retrouve sa solidité ordinaire.'),disabled:!q.ok,reason:q.reason||'',run:()=>moveBridge(up)});}
+   if(done('colossalRampart')){
+    const q=garrisonQuote(),p=lampQuote(),on=crew().filter(m=>!m.down).length,s=state().lamps;
+    list.unshift({id:'garrison',label:'Garnir le faîte du rempart ('+on+' / '+N.crew+')',description:'Les fusiliers libres les plus proches montent par l’escalier et tirent du faîte avec les munitions communes. Si un mur du pan cède sous eux, ils tombent.',disabled:!q.ok,reason:q.reason||'',run:garrison});
+    if(on)list.splice(1,0,{id:'garrisonDown',label:'Faire redescendre la garnison',description:on+' fusilier'+(on>1?'s':'')+' là-haut ou en chemin. La descente prend le temps de l’escalier.',disabled:!g.canIssueCommand(),reason:'',run:standDown});
+    list.splice(on?2:1,0,{id:'lamps',label:!s?'Monter des projecteurs au faîte':s===1?'Allumer les projecteurs du rempart':'Éteindre les projecteurs du rempart',description:(!s?'Coût : '+yard.priceText(L.cost)+'. ':'')+'Deux faisceaux devant le pan, de l’alerte au matin, pour '+L.power+' de courant. Sans courant, le noir. En service, signature +'+L.signature+'.',disabled:!p.ok,reason:p.reason||'',run:switchLamps});
+   }
    return list;
   }
-  function restart(next){use(next);seen=null;alert=null;targets=[];bind();}
-  const api=Object.freeze({...yard,overview,actions,line,engage,wear,hits:()=>({...state().hits}),raised,bridgeGate,bridgeQuote,raise:()=>moveBridge(true),lower:()=>moveBridge(false),
-   walking,cut:()=>state().cut,pooled:()=>done('greatDepot'),convoyLot:()=>done('convoyStation')?S.lot:1,flow,front:()=>served()?.name||null,power,fuelRate,radioRange:()=>done('transmitter')?E.radio:0,lure:()=>done('transmitter'),guards,manned,panOf,darkeners,out:()=>state().out,homes,moraleCap,activateQuote,activate,snapshot:()=>validate(state())});g.greatWorks219=api;
+  // En sortie : le rempart achevé dépasse l'horizon. Silhouette à sa place, ou au bord du cadre avec une flèche et la distance.
+  function drawLandmark(){
+   if(!done('colossalRampart')||g.state!=='playing'||!g.ctx||!g.frontier?.active?.())return;
+   const t=pan(),M=spotAt(t,SPAN/2),q=root.DeadwallAtlasProjection.toRegion(M.x,M.y,g),f=g.frontier.position(),s=g.frontier.scale(),d=Math.hypot(q.x-f.x,q.y-f.y);
+   const A=K.landmark,reach=A.reach*(1-(1-A.rain)*C.clamp(g.weather||0,0,1))*(lampsOn()?1:A.night+(1-A.night)*C.clamp(g.daylight?.()??1,0,1));if(f.inside||d>reach)return;
+   const c=g.ctx,W=g.width,H=g.height,safe=g.hud135?.safeFrame?.()||{left:0,top:0,right:W,bottom:H},x=W/2+(q.x-f.x)*s,y=H/2+(q.y-f.y)*s,pad=64;
+   const ex=C.clamp(x,safe.left+pad,Math.max(safe.left+pad,safe.right-pad)),ey=C.clamp(y,safe.top+pad,Math.max(safe.top+pad,safe.bottom-pad)),off=ex!==x||ey!==y,k=1-.6*d/reach,w=54*k,h=26*k;
+   c.save();c.setTransform?.(g.dpr||1,0,0,g.dpr||1,0,0);c.globalAlpha=.55+.4*k;
+   c.fillStyle='#2b2a26';c.strokeStyle='rgba(222,208,168,.9)';c.lineWidth=1.2;c.beginPath();c.moveTo(ex-w/2,ey);
+   for(let i=0;i<6;i++){const a=ex-w/2+w*i/6;c.lineTo(a,ey-h);c.lineTo(a+w/12,ey-h);c.lineTo(a+w/12,ey-h+4*k);c.lineTo(a+w/6,ey-h+4*k);}
+   c.lineTo(ex+w/2,ey);c.closePath();c.fill();c.stroke();
+   if(lampsOn()){c.fillStyle='#fff2c4';for(const e of[-.25,.25])c.fillRect(ex+w*e-1.5,ey-h-4,3,3);}
+   c.font='11px sans-serif';c.textAlign='center';const label='REMPART DE D-17'+(off?' · '+(d>=1000?amount(Math.round(d/100)/10)+' km':Math.round(d/10)*10+' m'):'');
+   c.fillStyle='rgba(8,10,9,.8)';c.fillText?.(label,ex+1,ey+15);c.fillStyle='rgba(228,216,180,.95)';c.fillText?.(label,ex,ey+14);
+   if(off){const a=Math.atan2(y-ey,x-ex),r=w/2+14,at=(b,n)=>[ex+Math.cos(a)*r+Math.cos(b)*n,ey-h/2+Math.sin(a)*r+Math.sin(b)*n];c.beginPath();c.moveTo(...at(a,8));c.lineTo(...at(a+2.5,7));c.lineTo(...at(a-2.5,7));c.closePath();c.fill();}
+   c.restore();
+  }
+  if(root.document&&typeof g.render==='function'){const render=g.render;g.render=function(...args){const result=render.apply(g,args);try{drawLandmark();}catch(error){/* un repère ne bloque jamais le jeu */}return result;};}
+  function restart(next){fed=false;use(next);seen=null;alert=null;targets=[];bind();}
+  const api=Object.freeze({...yard,signature:()=>yard.signature()+(lampsOn()?L.signature:0),posted,perch,crest:()=>state().garrison.some(m=>m.z>0)?crest()*U:0,updateGarrison,garrison,garrisonQuote,standDown,crew:()=>crew().map(m=>({...m})),stair,lampPosts,switchLamps,draw,feed,beams,landmark:drawLandmark,overview,actions,line,engage,wear,hits:()=>({...state().hits}),raised,bridgeGate,bridgeQuote,raise:()=>moveBridge(true),lower:()=>moveBridge(false),
+   walking,cut:()=>state().cut,pooled:()=>done('greatDepot'),convoyLot:()=>done('convoyStation')?S.lot:1,flow,front:()=>served()?.name||null,power,fuelRate,radioRange:()=>done('transmitter')?E.radio:0,lure:()=>done('transmitter'),guards,manned,panOf,darkeners,out:()=>state().out,homes,moraleCap,activateQuote,activate,snapshot:()=>validate({...state(),garrison:crew()})});g.greatWorks219=api;
   g.expansions.register({id:'greatWorks219',title:'Ouvrages de cité',overview,actions,validate,snapshot:api.snapshot,restore:raw=>restart(validate(raw)),reset:()=>restart(fresh())});
   return api;
  }

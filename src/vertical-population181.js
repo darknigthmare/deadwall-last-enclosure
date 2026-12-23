@@ -98,13 +98,14 @@
     function report(ok, reason) { notice = reason; g.notify?.(reason, ok ? 'good' : 'danger'); return { ok, reason }; }
     function pose(u) {
       const m = u && member(u.id), b = m && building(m.site);
-      if (!m || !b) return { z: 0, site: null, level: -1, bridge: null, travel: null };
+      // Fusilier au faîte du rempart colossal (src/great-works219.js) : sa hauteur appartient à ce module.
+      if (!m || !b) return g.greatWorks219?.perch?.(u) || { z: 0, site: null, level: -1, bridge: null, travel: null };
       const z = m.travel ? floorZ(b, m.travel.from) + (floorZ(b, m.travel.to) - floorZ(b, m.travel.from)) * m.travel.progress : floorZ(b, m.level);
       return { z, site: m.site, level: m.level, bridge: m.bridge, travel: m.travel ? copy(m.travel) : null };
     }
     function detached(id) {
       const t = g.territories?.snapshot();
-      return !!(g.expeditions?.isAssigned(id) || g.salvage?.isAssigned(id) || g.infrastructure?.isAssigned(id) || g.siege?.isAssigned(id) || g.corpseChain217?.isAssigned?.(id) || g.citadel?.isEscort(id) || t?.withdrawing?.includes(id) || Object.values(t?.sectors || {}).some(s => s.workerId === id));
+      return !!(g.expeditions?.isAssigned(id) || g.salvage?.isAssigned(id) || g.infrastructure?.isAssigned(id) || g.siege?.isAssigned(id) || g.corpseChain217?.isAssigned?.(id) || g.citadel?.isEscort(id) || g.greatWorks219?.posted?.(id) || t?.withdrawing?.includes(id) || Object.values(t?.sectors || {}).some(s => s.workerId === id));
     }
     function assign(id, siteId, level = 0) {
       const u = unit(id), home = { site: siteId, level };
@@ -274,6 +275,21 @@
       const goals = order.map(([dx, dy]) => ({ x: x + dx * d, y: y + dy * d })).filter(p => clear(u, m, p.x * R.tile, p.y * R.tile));
       walk(u, m, goals, 'wait:' + address(m), dt); u.state = 'idle';
     }
+    // Garde en hauteur : l'infecté visible le plus proche, détaillé ou premier rang d'une masse (src/horde-mass219.js), puis
+    // un tir si l'arme est prête et si `pay` fournit la cartouche. `dip` : angle le plus plongeant ; `px` : échelle du tracé.
+    function guard(u, { z, range, cooldown, pay, dip = Infinity, px }) {
+      const origin = { x: u.x / R.tile, y: u.y / R.tile, z: z + R.eyeHeight }, reach = range * R.tile, least = dip < Math.PI / 2 ? z / Math.tan(dip) * R.tile : 0;
+      const far = e => Math.hypot(e.x - u.x, e.y - u.y), visible = h.sightQuery(origin, range);
+      const target = [...g.zombies.filter(e => live(e) && far(e) <= reach && far(e) >= least), ...(g.hordeMass219?.near(u.x, u.y, reach, least) || [])]
+        .sort((a, b) => far(a) - far(b) || a.id - b.id).find(visible) || null;
+      if (target && u.fireCooldown <= 0 && pay()) {
+        const aim = S.lookAt(origin, h.aimPoint(target, origin)), result = h.raycast(origin, aim.yaw, aim.pitch, range);
+        g.stats.garrisonAmmo += 1; u.fireCooldown = cooldown; u.facing = aim.yaw;
+        h.hit(result, g.hasResearch('ballistics') ? C.SQUAD_RULES.researchedDamage : C.SQUAD_RULES.damage);
+        h.trace(px ? { ...origin, px } : origin, result.point); g.audio?.noise?.(.035, .025, 1600); g.recordActorAction159?.(u, 'shoot', cooldown);
+      }
+      return target;
+    }
     function duty(u, m, dt) {
       const b = building(m.site), deck = site(m.site).decks[m.level], z = pose(u).z;
       u.state = 'idle'; u.supportActive = false;
@@ -282,15 +298,7 @@
       if (danger && u.kind !== 'soldier') { m.mode = 'return'; services.delete(u.id); statuses.set(u.id, 'Menace proche : repli avec les fournitures'); return; }
       if (u.carry <= P.epsilon) { u.carry = 0; u.carryType = null; m.mode = 'return'; return; }
       if (u.kind === 'soldier') {
-        const origin = { x: u.x / R.tile, y: u.y / R.tile, z: z + R.eyeHeight };
-        const visible = h.sightQuery(origin, P.guardRange);
-        const target = g.zombies.filter(live).filter(visible).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y) || a.id - b.id)[0];
-        if (target && u.fireCooldown <= 0 && u.carry >= 1) {
-          const aim = S.lookAt(origin, h.aimPoint(target, origin)), result = h.raycast(origin, aim.yaw, aim.pitch, P.guardRange);
-          u.carry -= 1; g.stats.garrisonAmmo += 1; u.fireCooldown = C.SQUAD_RULES.fireCooldown; u.facing = aim.yaw;
-          h.hit(result, g.hasResearch('ballistics') ? C.SQUAD_RULES.researchedDamage : C.SQUAD_RULES.damage);
-          h.trace(origin, result.point); g.audio?.noise?.(.035, .025, 1600); g.recordActorAction159?.(u, 'shoot', u.fireCooldown);
-        }
+        const target = guard(u, { z, range: P.guardRange, cooldown: C.SQUAD_RULES.fireCooldown, pay: () => u.carry >= 1 && (u.carry -= 1, true) });
         statuses.set(u.id, target ? 'Garde : engagement avec munitions portées' : 'Garde du palier');
         if (!target) waitingPosition(u, m, dt); return;
       }
@@ -392,7 +400,7 @@
       }
       return out;
     }
-    const api = { assign, retask, recall, pose, reconcile, updateAssignedUnit, isAssigned: id => !!member(id), bridgeOccupied, occupiesDeck, occupiesBox,
+    const api = { assign, retask, recall, pose, reconcile, updateAssignedUnit, guard, detached, isAssigned: id => !!member(id) || !!g.greatWorks219?.posted?.(id), bridgeOccupied, occupiesDeck, occupiesBox,
       unitsAt: (siteId, level) => members().filter(m => m.site === siteId && m.level === level && !m.travel).map(m => unit(m.id)).filter(live),
       actions, reset() { statuses.clear(); services.clear(); notice = ''; },
       overview: () => ({ label: 'Personnel et ravitaillement', value: members().length + ' / ' + P.slots[g.tier.id] + ' survivants affectés · ' + notice }),

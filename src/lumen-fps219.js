@@ -216,8 +216,8 @@
   let list=[];try{list=g.nightwatch?.sources?.(false)||[];}catch{list=[];}
   const night=1-A.read(g).day;
   return list.filter(l=>l.id!=='ambient-player'&&Number.isFinite(l.x)&&Number.isFinite(l.y)&&l.r>0).map(l=>({l,d:Math.hypot(l.x/TILE-view.x,l.y/TILE-view.y)})).sort((a,b)=>a.d-b.d||String(a.l.id).localeCompare(String(b.l.id))).slice(0,F.lights).map(({l})=>{
-   const c=/^#[0-9a-f]{6}$/i.test(l.color||'')?[1,3,5].map(i=>(parseInt(l.color.slice(i,i+2),16)/255)**2.2):l.fire?[1,.42,.12]:[1,.72,.40],power=(l.fire?3.2:2.6)*(.25+.75*night),x=l.x/TILE,y=l.y/TILE;
-   return{pos:[x,y,floorAt(l.x,l.y)+(l.fire?1.2:3.4),l.r/TILE*1.25],color:c.map(v=>v*power),cone:l.half<Math.PI?[Math.cos(l.angle),Math.sin(l.angle),Math.cos(l.half)]:[1,0,-2]};
+   const c=/^#[0-9a-f]{6}$/i.test(l.color||'')?[1,3,5].map(i=>(parseInt(l.color.slice(i,i+2),16)/255)**2.2):l.fire?[1,.42,.12]:[1,.72,.40],power=(l.fire?3.2:l.z?30:2.6)*(.25+.75*night),x=l.x/TILE,y=l.y/TILE;
+   return{pos:[x,y,floorAt(l.x,l.y)+(l.z||(l.fire?1.2:3.4)),(l.z?Math.hypot(l.r/TILE,l.z):l.r/TILE)*1.25],color:c.map(v=>v*power),cone:l.half<Math.PI?[Math.cos(l.angle),Math.sin(l.angle),Math.cos(l.half)]:[1,0,-2]};
   });
  }
  // Soleil au cœur d'un volume : même marche que `fieldSun`, dans le champ de hauteur gardé en mémoire, puis ombre des nuages.

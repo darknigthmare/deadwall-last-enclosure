@@ -144,10 +144,17 @@
    state.spill=Math.max(0,state.spill);
    return true;
   }
-  // Premier rang à portée d'un point, un par masse : ajouté aux infectés proches du moteur.
-  function near(x,y,range){
+  // Premier rang à portée d'un point, un par masse : ajouté aux infectés proches du moteur. `least` : distance en deçà de
+  // laquelle le tireur ne peut pas viser ; le rang choisi est alors plus loin dans la masse, ou aucun.
+  function near(x,y,range,least=0){
    const out=[];
-   for(const m of state.masses){const p=nearest(box(m),x,y);if((p.x-x)**2+(p.y-y)**2<=range*range)out.push(new Rank(m,p.x,p.y));}
+   for(const m of state.masses){const b=box(m),p=nearest(b,x,y),wx=p.x-x,wy=p.y-y,c=wx*wx+wy*wy-least*least;
+    if(c<0){
+     // Du point le plus proche vers le coin le plus éloigné : la boîte est convexe, tout le trajet est dans la masse.
+     const vx=(x-b.left>b.w/2?b.left:b.left+b.w)-p.x,vy=(y-b.top>b.h/2?b.top:b.top+b.h)-p.y,a=vx*vx+vy*vy,h=vx*wx+vy*wy,t=a>0?(Math.sqrt(h*h-a*c)-h)/a:2;
+     if(t>1)continue;p.x+=vx*t;p.y+=vy*t;
+    }
+    if((p.x-x)**2+(p.y-y)**2<=range*range)out.push(new Rank(m,p.x,p.y));}
    return out;
   }
   // Souffle : `damage` au centre, nul au bord ; autant de corps que l'emprise touchée en porte, `R.blast` au plus.

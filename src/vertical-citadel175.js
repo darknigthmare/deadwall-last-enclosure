@@ -333,7 +333,7 @@
    const blackout=g.nightwatch?.isBlackout?.(),day=blackout?0:clamp(g.daylight?.()??1,0,1),lights=[];
    const clear=(from,to,ignoredOwner=null,ignoredModule=ignoreModule,over=null)=>{const a=S.lookAt(from,to),direction=S.direction(a.yaw,a.pitch),distance=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z);return boxes.every(box=>box.owner===ignoredOwner||over!==null&&box.owner===over||box.module===ignoredModule||S.rayBox(from,direction,box,Math.max(0,distance-.02))===null);};
    if(day<1){
-    for(const l of g.nightwatch?.sources?.(false)||[])if(l.r>0)lights.push({x:l.x/R.tile,y:l.y/R.tile,z:L?R.eyeHeight+L.F.elevation(L.W,l.x,l.y):R.eyeHeight,range:l.r/R.tile,owner:l.id??null,angle:l.angle||0,half:l.half??Math.PI});
+    for(const l of g.nightwatch?.sources?.(false)||[])if(l.r>0)lights.push({x:l.x/R.tile,y:l.y/R.tile,z:(l.z||R.eyeHeight)+(L?L.F.elevation(L.W,l.x,l.y):0),range:l.z?Math.hypot(l.r/R.tile,l.z):l.r/R.tile,owner:l.id??null,angle:l.angle||0,half:l.half??Math.PI});
     for(const s of state.sites){const b=building(s.id);if(!online(b))continue;for(let level=0;level<s.decks.length;level++)for(const m of s.decks[level].modules)if(R.modules[m.kind].light>0&&m.progress===1){const p=S.slots(b)[m.slot];lights.push({x:p.x,y:p.y,z:L?S.height(s,level,base(b))+R.muzzleHeight+L.F.siteFloor(L.W,b):S.height(s,level,base(b))+R.muzzleHeight,range:R.modules[m.kind].light/R.tile,owner:null,module:m.id,half:Math.PI});}}
    }
    if(L)origin=lifted;

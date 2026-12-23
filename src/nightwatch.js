@@ -28,6 +28,7 @@
     staticSources.push({id:b.id,x:b.x,y:b.y,r:b.def.light,angle:(b.rotation||0)*Math.PI/2,half:b.def.beamHalfAngle||Math.PI});
    }
    for(const f of g.siege?.snapshot().fires||[]){const b=g.world.buildings.get(f.id);if(live(b))staticSources.push({id:b.id,x:b.x,y:b.y,r:110,half:Math.PI,angle:0,fire:true});}
+   for(const f of g.greatWorks219?.beams?.()||[])staticSources.push(f);
    for(const f of g.corpseChain217?.fires?.()||[])staticSources.push({id:'heap-'+f.id,x:f.x,y:f.y,r:f.light,half:Math.PI,angle:0,fire:true});
    if(polygons.size>200)clearPolygons();}
    const list=staticSources.slice();const car=g.expeditions?.entity();if(car?.driving&&car.fuel>0)list.unshift({id:'exp-headlights',x:car.x,y:car.y,r:260,angle:car.angle,half:.55});if(live(g.player)&&!g.player.regionAbsent&&!isBlackout())list.push({id:'ambient-player',x:g.player.x,y:g.player.y,r:145,angle:0,half:Math.PI});if(live(g.player)&&!g.player.regionAbsent&&state().flashlight)list.unshift({id:'player',x:g.player.x,y:g.player.y,r:R.flashRange,angle:g.player.facing,half:R.flashHalfAngle});
@@ -35,12 +36,13 @@
    for(const e of g.nightGear?.lights('local')||[])list.push({...e,angle:e.angle||0,half:Math.PI});
    return limit?list.sort((a,b)=>Math.hypot(a.x-g.camera.x,a.y-g.camera.y)-Math.hypot(b.x-g.camera.x,b.y-g.camera.y)).slice(0,R.maxLights):list;
   }
-  function clear(from,to){const dist=Math.hypot(to.x-from.x,to.y-from.y);if(sceneDistance(from,to)<dist-.01)return false;const n=Math.max(1,Math.ceil(dist/R.lightStep));for(let i=1;i<n;i++){const b=g.world.at(from.x+(to.x-from.x)*i/n,from.y+(to.y-from.y)*i/n);if(live(b)&&b.completed&&b.id!==from.id&&!(b.def.gate&&b.gateMode==='open'))return false;}return true;}
+  // Une source en hauteur (`z`, faîte du rempart colossal) éclaire par-dessus les murs.
+  function clear(from,to){if(from.z>0)return true;const dist=Math.hypot(to.x-from.x,to.y-from.y);if(sceneDistance(from,to)<dist-.01)return false;const n=Math.max(1,Math.ceil(dist/R.lightStep));for(let i=1;i<n;i++){const b=g.world.at(from.x+(to.x-from.x)*i/n,from.y+(to.y-from.y)*i/n);if(live(b)&&b.completed&&b.id!==from.id&&!(b.def.gate&&b.gateMode==='open'))return false;}return true;}
   function lit(point,ls=sources(false)){for(const l of ls){const dx=point.x-l.x,dy=point.y-l.y;if(dx*dx+dy*dy>(l.r*R.detectThreshold)**2)continue;if(l.half<Math.PI&&Math.abs(angleDiff(Math.atan2(dy,dx),l.angle))>l.half*.94)continue;if(clear(l,point))return true;}return false;}
   function visible(point){return !isBlackout()||lit(point);}
   function target(x,y,range){if(!isBlackout())return g.nearestZombie(x,y,range);const ls=sources(false);let best=range*range,result=null;for(const z of g.nearbyZombies(x,y,range)){const d=(x-z.x)**2+(y-z.y)**2;if(live(z)&&d<best&&lit(z,ls)){result=z;best=d;}}return result;}
   function polygon(l){const mobile=l.id==='player'||l.id==='exp-headlights'||String(l.id).startsWith('gear-'),key=[l.id,g.world.navigationVersion,mobile?Math.round(l.x/3):l.x,mobile?Math.round(l.y/3):l.y,Math.round(l.angle*100),l.r,l.half].join(':');if(polygons.has(key))return polygons.get(key);
-   const p=l.half<Math.PI?[{x:l.x,y:l.y}]:[],n=l.half<Math.PI?32:R.lightRays;for(let i=0;i<=n;i++){const a=l.angle-l.half+2*l.half*i/n,cos=Math.cos(a),sin=Math.sin(a);let r=l.r;for(let k=R.lightStep;k<=l.r;k+=R.lightStep){const x=l.x+cos*k,y=l.y+sin*k,b=g.world.at(x,y);if(live(b)&&b.completed&&b.id!==l.id&&!(b.def.gate&&b.gateMode==='open')){r=k;break;}}r=Math.min(r,sceneDistance(l,{x:l.x+cos*r,y:l.y+sin*r}));p.push({x:l.x+cos*r,y:l.y+sin*r});}if(polygons.size>200)clearPolygons();polygons.set(key,p);return p;
+   const p=l.half<Math.PI?[{x:l.x,y:l.y}]:[],n=l.half<Math.PI?32:R.lightRays;for(let i=0;i<=n;i++){const a=l.angle-l.half+2*l.half*i/n,cos=Math.cos(a),sin=Math.sin(a);let r=l.r;if(l.z>0){p.push({x:l.x+cos*r,y:l.y+sin*r});continue;}for(let k=R.lightStep;k<=l.r;k+=R.lightStep){const x=l.x+cos*k,y=l.y+sin*k,b=g.world.at(x,y);if(live(b)&&b.completed&&b.id!==l.id&&!(b.def.gate&&b.gateMode==='open')){r=k;break;}}r=Math.min(r,sceneDistance(l,{x:l.x+cos*r,y:l.y+sin*r}));p.push({x:l.x+cos*r,y:l.y+sin*r});}if(polygons.size>200)clearPolygons();polygons.set(key,p);return p;
   }
   const normal=g.drawNight.bind(g);
   function draw(ctx){const blackout=isBlackout(),opacity=g.fieldcraft?g.fieldcraft.opacity(blackout?1:Math.max(0,Math.min(1,1-g.daylight()))*.72):(blackout?1:Math.max(0,Math.min(1,1-g.daylight()))*.72);if(opacity<=.02)return;if(!mask)mask=document.createElement('canvas');if(mask.width!==g.width||mask.height!==g.height){mask.width=g.width;mask.height=g.height;maskStamp=null;}syncScene();const m=mask.getContext('2d');

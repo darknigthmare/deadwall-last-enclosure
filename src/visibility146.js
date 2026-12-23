@@ -63,7 +63,7 @@
         if (f.active) observer('region', f, R.player, () => alive(player) && Boolean(g.frontier?.active?.()));
         else if (!player.regionAbsent) observer('local', player, R.player, () => alive(player) && !player.regionAbsent);
       }
-      for (const u of g.units || []) observer('local', u, R.units[u.kind], () => alive(u) && !u.regionAbsent);
+      for (const u of g.units || []) observer('local', u, g.greatWorks219?.perch?.(u)?.sight || R.units[u.kind], () => alive(u) && !u.regionAbsent);
       for (const b of world.buildings.values()) {
         const range = R.buildings[b.type] ?? C.CityContent150?.BUILDINGS?.[b.type]?.observerRange150;
         observer('local', b, range, () => operational(b), b);
@@ -107,7 +107,7 @@
           // The aggregate native light belongs to elevated modules, already positioned above.
           // A real siege fire on their support remains a separate physical source.
           if (verticalRules?.bases[world.buildings.get(p.id)?.type] && !p.fire) continue;
-          light('local', p);
+          light('local', p, undefined, p.z ? { altitude: p.z, eye: 0 } : null);
         }
         for (const p of [...(g.essentials?.lights?.('region') || []), ...(g.nightGear?.lights?.('region') || []), ...(g.interventions134?.lights?.() || [])]) light('region', p);
         if (f.active && alive(player)) {

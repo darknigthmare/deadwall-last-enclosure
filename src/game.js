@@ -1758,6 +1758,7 @@
       this.unitUpdateOffset=(firstUnit+STRATEGY_RULES.pathQueriesPerUpdate)%Math.max(1,unitCount);
       for(let turn=0;turn<unitCount;turn++){const u=this.units[(firstUnit+turn)%unitCount];if(u.dead)continue;
         if(this.vertical175?.population?.updateAssignedUnit(u,dt))continue;
+        if(this.greatWorks219?.updateGarrison?.(u,dt))continue;
         u.fireCooldown=Math.max(0,u.fireCooldown-dt);u.think-=dt;
         if(this.expeditions?.updateAssignedUnit(u,dt))continue;
         if(this.salvage?.updateAssignedUnit(u,dt))continue;

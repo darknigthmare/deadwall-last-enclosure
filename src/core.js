@@ -4255,6 +4255,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    greatPower:f({signature:120,power:420,fuel:.3,cutEvery:2,guards:2,guardReach:8,site:site([8,6],[6,12,20]),steps:f([step({stone:1000,scrap:600}),step({stone:600,scrap:1000}),step({wood:500,scrap:1000,fuel:200})])}),
    transmitter:f({signature:100,radio:12000,site:site([3,3],[12,26,40]),steps:f([step({stone:800,scrap:500}),step({wood:400,scrap:1000}),step({wood:300,scrap:1000,fuel:100})])}),
    colossalRampart:f({signature:80,damage:.5,openDamage:1.5,load:768,openLoad:8,guards:2,guardReach:4,site:f({size:f([16,1]),heights:f([24,32,40,48]),over:'walls'}),
+    // Garnison au faîte : `crew` fusiliers au plus ; portée en ligne droite `range` m, un tir par `cooldown` s ; `dip` : tir le plus
+    // plongeant (radians), le pied du pan reste hors d'angle ; `fall` : cases emportées de part et d'autre d'un mur perdu ;
+    // `scan` : secondes avant de rechercher une cible quand aucune n'est visible ; `flight` : hauteur et longueur d'une volée d'escalier, en m.
+    garrison:f({crew:6,range:60,cooldown:.6,dip:1.4,fall:2,scan:.3,flight:3}),
+    // Projecteurs : payés une fois, `power` de courant de l'alerte au matin, `signature` tant qu'ils sont en service ; `light` et
+    // `half` : longueur au sol (unités) et demi-ouverture de chaque faisceau ; `spread` : écart des deux faisceaux.
+    lamps:f({cost:f({stone:200,scrap:600,fuel:40}),power:16,signature:60,light:1100,half:.6,spread:.35}),
+    // Repère en sortie (présentation) : visible à `reach` m de jour par temps clair ; parts sous la pluie et la nuit sans projecteurs.
+    landmark:f({reach:9000,rain:.5,night:.35}),
     steps:f([step({stone:1000,wood:700}),step({stone:1000,scrap:700}),step({stone:1000,wood:300,scrap:500}),step({stone:1000,scrap:800})])})})});}
   // Absence (GAME_BIBLE §7.15 et §2.5, src/last-stand219.js), nouvelles campagnes seulement.
   // Dernier carré : `toll`, part des non-combattants perdue au repli ; `worn`, intégrité laissée au plus aux bâtiments ;
