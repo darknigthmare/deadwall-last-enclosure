@@ -239,7 +239,7 @@
   // Lancer la tranche suivante : le stock paie d'abord, le chantier commence ensuite.
   function launch(id){
    const q=quote(id);if(!q.ok)return q;
-   if(!C.spend(g.resources,q.cost))return{ok:false,reason:'Stock insuffisant.'};
+   if(!pay(q.cost))return{ok:false,reason:'Stock insuffisant.'};
    g.sitePrizes219?.usePiece?.();
    const w=state.works[id],step=R.works[id].steps[w.steps];
    w.left=step.seconds;w.wave=g.wave;

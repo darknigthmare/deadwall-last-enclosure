@@ -605,7 +605,7 @@
    c.restore();
   }
   if(root.document&&typeof g.render==='function'){const render=g.render;g.render=function(...args){const result=render.apply(g,args);try{drawLandmark();}catch(error){/* un repère ne bloque jamais le jeu */}return result;};}
-  function restart(next){fed=false;use(next);seen=null;alert=null;targets=[];bind();}
+  function restart(next){fed=false;foot={key:'',mid:null};use(next);seen=null;alert=null;targets=[];bind();}
   const api=Object.freeze({...yard,signature:()=>yard.signature()+(lampsOn()?L.signature:0),posted,perch,crest:()=>state().garrison.some(m=>m.z>0)?crest()*U:0,updateGarrison,garrison,garrisonQuote,standDown,crew:()=>crew().map(m=>({...m})),stair,lampPosts,switchLamps,draw,feed,beams,landmark:drawLandmark,overview,actions,line,engage,wear,hits:()=>({...state().hits}),raised,bridgeGate,bridgeQuote,raise:()=>moveBridge(true),lower:()=>moveBridge(false),
    walking,cut:()=>state().cut,pooled:()=>done('greatDepot'),convoyLot:()=>done('convoyStation')?S.lot:1,flow,front:()=>served()?.name||null,power,fuelRate,radioRange:()=>done('transmitter')?E.radio:0,lure:()=>done('transmitter'),guards,manned,panOf,darkeners,out:()=>state().out,homes,moraleCap,activateQuote,activate,snapshot:()=>validate({...state(),garrison:crew()})});g.greatWorks219=api;
   g.expansions.register({id:'greatWorks219',title:'Ouvrages de cité',overview,actions,validate,snapshot:api.snapshot,restore:raw=>restart(validate(raw)),reset:()=>restart(fresh())});
