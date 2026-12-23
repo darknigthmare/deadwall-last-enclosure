@@ -97,6 +97,27 @@ test('219 vue de dessus : les peintres d’origine sont toujours appelés, et un
  assert.equal(Sky.install(g,{createElement(){throw Error('DOM absent');}}),true);const ctx=new Proxy({},{get(){throw Error('contexte perdu');}});g.drawGround(ctx,{});g.drawRain(ctx);g.drawNight(ctx);assert.deepEqual(seen,['sol','pluie','nuit']);
  assert.equal(Sky.install(g,{}),false,'installé une fois');assert.equal(Sky.install({},{}),false);
 });
+test('219 neige : en hiver la pluie devient neige et blanchit le sol, puis fond ; hors hiver rien ne change',()=>{
+ for(const season of [undefined,'spring','summer','autumn'])for(const rain of [0,.4,.9]){const a=at({rain,season});assert.equal(a.snow,0);assert.equal(a.white,0);assert.equal(a.rain,rain);}
+ const a=at({rain:.9,season:'winter'});assert.equal(a.snow,.9);assert.equal(a.rain,0);assert.equal(a.white,1);assert.equal(a.wet,0);assert.equal(at({rain:0,season:'winter',fronts:false}).white,0,'pas de neige au sol sans chute');
+ assert.ok(at({rain:.1,season:'winter'}).white<at({rain:.25,season:'winter'}).white);
+ for(let i=0;i<200;i++)assert.equal(at({elapsed:i*9,rain:.95,season:'winter'}).flash,0);
+ // Fonte continue après un front neigeux, jamais de saut vers le bas quand un front se termine.
+ const F=C.Weather193Rules.frontSeconds,snowy=t=>{const f=X.front(SEED,Math.floor(t/F));return at({elapsed:t,rain:f.rain,season:'winter'}).white;};let melted=false;
+ for(let t=F;t<F*30;t++){const drop=snowy(t-1)-snowy(t);assert.ok(drop<.06,'fonte brusque à '+t+' : '+drop);if(drop>0)melted=true;}assert.ok(melted);
+});
+test('219 neige : une passe de flocons en vue avancée, sans toucher la partie ; refusée, l’image continue',()=>{
+ const frames=(season,gl=fakeGL())=>{const p=L.create(gl,{quality:'high'}),g={...game(),seasons219:{current:()=>({id:season})}},s=scene();for(let i=0;i<4;i++)assert.equal(p.render(g,{...s,staticsChanged:i===0}),true);const n=gl.calls.filter(c=>c[0]==='drawArrays').length,flakes=gl.calls.some(c=>c[0]==='uniform1f'&&c[1]?.n==='snow');p.dispose();assert.equal(gl.live.size,0);return{n,flakes};};
+ assert.equal(frames('spring').flakes,false);assert.equal(frames('winter').flakes,true);assert.equal(frames('winter').n,frames('spring').n,'les flocons remplacent les filets de pluie');
+ for(const n of [R.snow.fps.low,...R.snow.fps.tiers])assert.match(L.FLAKES(n),new RegExp('i<'+n+';'));
+});
+test('219 neige : vue de dessus blanchie sous les acteurs, flocons à la place de la pluie, rien d’écrit',()=>{
+ const run=(season,settings={})=>{const seen=[],calls=[],g={...game(),settings,seasons219:{current:()=>({id:season})},state:'playing',width:100,height:60,camera:{x:0,y:0,zoom:1},drawGround:()=>seen.push('sol'),drawRain:()=>seen.push('pluie'),drawNight:()=>{}};
+  const ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{calls.push([k,...a]);return{addColorStop(){}};},set:(t,k,v)=>{t[k]=v;return true;}}),before=JSON.stringify(g);
+  Sky.install(g,{createElement:()=>({getContext:()=>null})});g.drawGround(ctx,{left:0,top:0,right:100,bottom:60});const ground=calls.length;g.drawRain(ctx);assert.equal(JSON.stringify({...g,skyScene219:undefined}),before);return{seen,ground,arcs:calls.filter(c=>c[0]==='arc').map(c=>c.join())};};
+ const winter=run('winter',{quality:'low'}),spring=run('spring',{quality:'low'});assert.deepEqual(spring.seen,['sol','pluie']);assert.deepEqual(winter.seen,['sol']);assert.ok(winter.ground>spring.ground);assert.ok(winter.arcs.length>0&&winter.arcs.length<=R.snow.flakesLow);
+ assert.ok(run('winter').arcs.length>winter.arcs.length,'moins de flocons en qualité basse');assert.deepEqual(run('winter',{quality:'low'}).arcs,winter.arcs,'même instant, mêmes flocons');
+});
 test('219 : modules de présentation seule, publiés et hors registre des opérations',()=>{
  for(const file of ['src/atmosphere219.js','src/lumen-fps219.js','src/sky-scene219.js']){const code=read(file).replace(/\/\/.*$/gm,'');
   assert.ok(!/Math\.random|Date\.now|performance\.now|setInterval|requestAnimationFrame|localStorage|g\.save|\.register\(|g\.random|spend\(/.test(code),file);
