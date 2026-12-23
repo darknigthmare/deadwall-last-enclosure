@@ -69,7 +69,7 @@
    // immediately invalidate the raster without reducing authoritative lights.
    const stamp=[g.world,g.world.navigationVersion,scenePlan,polygonRevision,opacity,g.width,g.height,g.camera.x,g.camera.y,zoom,g.frameShake?.x||0,g.frameShake?.y||0];for(let i=0;i<lights.length;i++){const l=lights[i];stamp.push(l.id,l.x,l.y,l.r,l.angle,l.half);}
    if(!maskStamp||stamp.length!==maskStamp.length||stamp.some((value,i)=>value!==maskStamp[i])){
-    veil(m,lights,{width:mask.width,height:mask.height,opacity,zoom,sx,sy,polygon});
+    veil(m,lights,{width:mask.width,height:mask.height,opacity,zoom,sx,sy,polygon,soft:true});
     maskStamp=stamp;
    }
    ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.drawImage(mask,0,0,g.width,g.height);ctx.restore();

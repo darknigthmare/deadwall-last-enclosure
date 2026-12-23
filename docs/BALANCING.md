@@ -804,7 +804,7 @@ Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point l
 
 ## Corps en région et image de l'invité — 219
 
-`C.RegionRemains219Rules.warnSeconds` : 4 s entre deux rappels « bras pris ». `C.CoopSuite219Rules.frame` : `maxPosts` 24, `maxStair` 24, `maxLamps` 2. Aucun dégât, coût ni délai existant n'est modifié.
+`C.RegionRemains219Rules.warnSeconds` : 4 s entre deux rappels « bras pris ». `C.CoopSuite219Rules.frame` : `maxPosts` 24, `maxStair` 24, `maxLamps` 2, `maxWorks` 12 grands ouvrages, `maxPlaces` 16 lieux des corps (bûcher et fosse d'abord). Aucun dégât, coût ni délai existant n'est modifié.
 
 ## Garage, avant-postes et eau par la route — 219
 

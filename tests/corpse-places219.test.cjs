@@ -175,7 +175,9 @@ test('lieux 219 : dessins et boîtes FPS, lecture seule ; aucun hasard ; branche
   const {g,c}=city({rings:0,outer:0}),A=g.corpseChain217,y=c.y+c.height+12;A.receive(300);ok(A.openPit(c.x+5,y));run(g,F.digSeconds+300);ok(A.placePyre(c.x+11,y));ok(A.light('wood'));
   const list=A.views();assert.deepEqual(list.map(v=>v.kind),['pit','pyre']);assert.ok(K.fpsBoxes(g).length>15);for(const {box,tint}of K.fpsBoxes(g)){for(const k of['x','y','z','w','h','d'])assert.ok(Number.isFinite(box[k]));assert.equal(tint.length,3);}
   const calls=[],ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{calls.push(k);for(const v of a)if(typeof v==='number')assert.ok(Number.isFinite(v),k);},set:(o,k,v)=>{o[k]=v;return true;}});
-  const before=JSON.stringify({...g.serialize(),timestamp:0}),entry=g.depthEntries({left:0,top:0,right:1e5,bottom:1e5}).find(e=>e.kind==='corpseChain217');entry.draw(ctx);assert.ok(calls.includes('quadraticCurveTo')&&calls.includes('fillText'));
+  const before=JSON.stringify({...g.serialize(),timestamp:0}),entry=g.depthEntries({left:0,top:0,right:1e5,bottom:1e5}).find(e=>e.kind==='corpseChain217');entry.draw(ctx);assert.ok(calls.includes('drawImage')&&calls.includes('fillText'),'feu commun aux bâtiments');
+  // Sans le peintre commun, le tracé de repli dessine encore le feu.
+  const blaze=globalThis.DeadwallSiegeView219;calls.length=0;try{globalThis.DeadwallSiegeView219=undefined;entry.draw(ctx);}finally{globalThis.DeadwallSiegeView219=blaze;}assert.ok(calls.includes('quadraticCurveTo'));
   assert.equal(A.drawMarks(ctx),0,'rien sous le dépôt');A.overview();A.actions();A.render();assert.equal(JSON.stringify({...g.serialize(),timestamp:0}),before);
   const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');assert.ok(read('src/great-works219.js').includes('corpseChain217?.targets?.()'));assert.ok(read('src/vertical-citadel175-render.js').includes('DeadwallCorpseChain217?.fpsBoxes'));
 });

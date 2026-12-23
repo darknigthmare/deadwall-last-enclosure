@@ -5,6 +5,7 @@
 - **Gisements** : dans les nouvelles campagnes, ils se groupent selon le milieu (massifs, champs, barres rocheuses, casses). Quantités et départ inchangés.
 - **Codex** : 130 fiches de bâtiments et 148 fiches de zones, filtre « Utile maintenant », liens vers le catalogue, l'inspection et la carte. Panneau de construction de nouveau utilisable à 390 px.
 - **Coopération** : l'invité voit les lampes que l'hôte a éteintes, le rempart colossal, sa garnison en hauteur et ses projecteurs. Le chef de sortie voit l'épave de la Traîne-épave, et elle l'arrête.
+- **Nuit** : faisceaux des projecteurs du rempart fondus vers les bords et avec la distance, chez l'hôte comme chez l'invité. L'invité voit la même nuit, la fosse, le bûcher, les fosses refermées et tous les grands ouvrages dans ses trois vues ; les postes en hauteur partent du bon palier.
 - **Corps en région** : marqués sur l'atlas et la minicarte. On ne porte qu'un fardeau à la fois ; un corps dans les bras interdit de tirer, de frapper et de recharger.
 - **Lois** : un rallié parti avec une section retombe sous le travail forcé à son retour. Les Éteints ne rejoignent D-17 que si l'extinction des feux est appliquée ; l'abroger rompt leur accord.
 - **Garage de la cité** : véhicules à l'abri, remise en état moins chère, arrivée directe des remorquages. La jauge affiche le réservoir et le coffre du modèle en service.
