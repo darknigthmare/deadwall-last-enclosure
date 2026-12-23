@@ -1325,11 +1325,12 @@
       placed.push(node);
     }return null;};
     // Placement 1 (219) : la famille de milieu groupe les gisements d'une campagne neuve, avec les mêmes vetos. Sans la marque,
-    // la carte est celle d'avant, au bit près ; une carte saturée qui refuse un amas garde aussi la place de la graine.
+    // la carte est celle d'avant, au bit près ; une carte saturée qui refuse un amas perd la marque et garde la place de la graine.
     const layout219=plan.layoutRevision===4&&game.exploration125?.depositLayout;
     if(layout219){
       const origins=natural.map(n=>[n,n.x,n.y,n.__exploration125RoadRelocated]),free=nodes=>pack(nodes)===null;
       if(free(packingOrder.filter(n=>starters.has(n.id)))&&globalThis.DeadwallBiomeNature219.group(layout219,packingOrder.filter(n=>!starters.has(n.id)),plan.seed,center,fits,free)){game.world.__terrain133Prepared=true;return;}
+      game.exploration125.depositLayout=undefined;
       placed.length=0;for(const [n,x,y,moved]of origins){n.x=x;n.y=y;if(moved)n.__exploration125RoadRelocated=moved;else delete n.__exploration125RoadRelocated;}
     }
     const node=pack(packingOrder);
