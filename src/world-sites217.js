@@ -205,8 +205,11 @@
   // `count` : effectif réel quand un nid (src/remarkable217.js) loge plus d'infectés que le lieu ordinaire.
   function occupants(p,count=threatCount(p)){const out=[];for(let n=0;n<count;n++){const id=p.id+':e'+n,kind=B.weighted(BY[p.biome].enemies,seed,'enemy',id);out.push(Object.freeze({id,site:p.id,z:p.levels[F.hash(p.id,n)%p.levels.length],kind,health:ENEMIES[kind].health}));}return Object.freeze(out);}
   const Design219=()=>{const D=root.DeadwallSiteDesign219||(typeof require==='function'?require('./site-design219.js'):null);if(!D)throw Error('Finition des lieux non chargée');return D;};
+  // Un lieu d'un canton déjà vu garde aussi l'intérieur de sa révision : plan et détails viennent du moteur qui l'a posé.
+  const maker=p=>{if(!foreign)return null;const c=K.parse(p.canton);return c&&foreign(c.cx,c.cy)||null;};
   function plan(p,z=0){
    if(!p||!p.levels.includes(z))throw Error('Étage absent');
+   const f=maker(p);if(f)return f.plan(p,z);
    return lru(plans,p.id+':'+z,R.planCache,()=>{stats.plans++;const base=enrich(p,p.programme3000?{...X.floor(p.programme3000,seed,z,p.id),entry:F.global(p,p.w/2,-1),exit:F.global(p,p.w/2,p.h+1)}:F.plan(p,z));return detailVersion>=14?Design219().arrange(p,z,base):base;});
   }
   // Plus loin, plus riche : contenu des contenants intérieurs, fini et pris une seule fois. Gisements et épaves ne changent pas.
@@ -215,6 +218,7 @@
   // de détail des campagnes neuves ; paresseux et mis en cache comme les plans.
   function detailAt(p,z=0){
    if(!p||!p.levels.includes(z))return{interior:[],outdoor:[],variant:null};
+   const f=maker(p);if(f)return f.detailAt(p,z);
    return lru(details,p.id+':'+z,R.detailCache,()=>{
     stats.details++;const programme=p.programme3000?X.get(p.programme3000):X.forParcel(seed,p,{biome:p.biome,biomeAliases:p.biomeAliases,townKind:p.townKind||undefined}),pl=plan(p,z),o={seed,p,z,plan:pl};
     let detail=D157.make(seed,p,z,pl,{story:X.programmeProps(programme?.state)||[],family:X.detailFamily(programme?.family)});
@@ -366,7 +370,7 @@
    gradientAt:(x,y)=>{if(!graded||!inside(x,y))return null;const c=K.at(x,y),f=foreign&&foreign(c.cx,c.cy);return f&&!f.graded?null:bandOf(far(x-home.x,y-home.y));},terrainBlocked,waterBlocked,
    placesOf:(cx,cy)=>info(cx,cy).places,
    // D-O4 : mobilier par canton, lu par un monde d'une révision plus récente pour les cantons gardés de celle-ci.
-   engine217:Object.freeze({info,chunk,graded}),
+   engine217:Object.freeze({info,chunk,plan,detailAt,graded}),
    streamStats:()=>({...world.streamStats(),...stats,refusals:{...refusals},placeCache:infos.size,planCache:plans.size,detailCache:details.size,chunkCache:chunks.size})
   });
  }

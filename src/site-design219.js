@@ -64,6 +64,8 @@
   return out;
  }
  const doorway=d=>d.axis==='x'?{x:d.x+d.w/2-.45,y:d.y-.6,w:.9,h:d.h+1.2}:{x:d.x-.6,y:d.y+d.h/2-.45,w:d.w+1.2,h:.9};
+ /* Ouverture entière : aucune pose nouvelle n'y empiète, même hors du pas de porte. */
+ const opening=d=>d.axis==='x'?{x:d.x,y:d.y-.6,w:d.w,h:d.h+1.2}:{x:d.x-.6,y:d.y,w:d.w+1.2,h:d.h};
 
  /* Meubles qui s'adossent. */
  const BACKED=new Set(['bed','sofa','wardrobe','fridge','sink','oven','medical','smallCabinet','bookshelf','tv','washer','shower','workbench','desk','officeDesk','electricalRack','sterilizer','dishRack','countertop','display','shelfEnd','worktable','bench']);
@@ -83,7 +85,7 @@
     if(edge===null)continue;
     if(dx<0)x=edge+.05;else if(dx>0)x=edge-w-.05;else if(dy<0)y=edge+.05;else y=edge-h-.05;
     const f=RULES.front,front=dx<0?{x:x+w,y,w:f,h}:dx>0?{x:x-f,y,w:f,h}:dy<0?{x,y:y+h,w,h:f}:{x,y:y-f,w,h:f};
-    poses.push({x,y,w,h,side,front,sw,sh,cost:Math.hypot(x+w/2-cx,y+h/2-cy)});
+    poses.push({x,y,w,h,side,front,sw,sh,cost:(x+w/2-cx)**2+(y+h/2-cy)**2});
    }
   }
   poses.sort((a,b)=>a.cost-b.cost);
@@ -98,8 +100,9 @@
  const stairBox=t=>({x:t.x-.4,y:t.y-.4,w:t.w+.8,h:t.h+.8});
  /* Même grille de passage que la composition du codex ; un lieu trop grand pour elle garde son plan. */
  const recipes=()=>need('DeadwallCodexRecipes159','./codex3000-recipes159.js');
- function reach(p,z,plan,detail){const Q=recipes(),grid=Q.accessGrid(p,z,plan,detail);if(!grid?.baseline)return null;return{grid};}
- const around=(grid,o)=>{const b={x:o.x-.7,y:o.y-.7,w:o.w+1.4,h:o.h+1.4};for(let t=0;t<=1.001;t+=.125)for(const[x,y]of[[b.x+b.w*t,b.y],[b.x+b.w*t,b.y+b.h],[b.x,b.y+b.h*t],[b.x+b.w,b.y+b.h*t]]){const k=grid.at(x,y);if(k>=0&&grid.reachable[k])return true;}return false;};
+ function reach(p,z,plan,detail){const Q=recipes(),grid=Q.accessGrid(p,z,plan,detail);if(!grid?.baseline)return null;return{grid:{...grid,solids:[...plan.walls,...plan.objects,...detail.interior.filter(o=>o.solid)]}};}
+ /* Un point atteint à côté de l'objet, sans mur ni meuble entre les deux. */
+ const around=(grid,o)=>{const free=(x,y)=>{const e={x:Math.max(o.x,Math.min(o.x+o.w,x)),y:Math.max(o.y,Math.min(o.y+o.h,y))};return!grid.solids.some(b=>b.id!==o.id&&G.segmentRect({x,y},e,b));};const b={x:o.x-.7,y:o.y-.7,w:o.w+1.4,h:o.h+1.4};for(let t=0;t<=1.001;t+=.125)for(const[x,y]of[[b.x+b.w*t,b.y],[b.x+b.w*t,b.y+b.h],[b.x,b.y+b.h*t],[b.x+b.w,b.y+b.h*t]]){const k=grid.at(x,y);if(k>=0&&grid.reachable[k]&&free(x,y))return true;}return false;};
  const roomKeys=(rooms,grid)=>rooms.map(r=>{for(let y=r.y+.5;y<r.y+r.h;y+=.5)for(let x=r.x+.5;x<r.x+r.w;x+=.5){const k=grid.at(x,y);if(k>=0&&grid.reachable[k])return true;}return false;});
 
  /* Pièces d'un plan, plus la grande salle (vente, halle, restaurant) que les plans d'origine ne déclarent pas. */
@@ -112,13 +115,13 @@
  function arrange(p,z,plan){
   if(!plan?.rooms?.length||p.programme160||p.campaign205||!plan.objects.length)return plan;
   const empty={interior:[],outdoor:[]},before=reach(p,z,plan,empty);if(!before)return plan;
-  const ways=[...doors(plan.walls).map(doorway),...plan.stairs.map(stairBox)],open=roomKeys(plan.rooms,before.grid),shut=new Set(plan.objects.filter(o=>!around(before.grid,o)).map(o=>o.id));let objects=[...plan.objects],moved=0;
+  const ways=[...doors(plan.walls).map(doorway),...plan.stairs.map(stairBox)],clear=[...doors(plan.walls).map(opening),...plan.stairs.map(stairBox)],open=roomKeys(plan.rooms,before.grid),shut=new Set(plan.objects.filter(o=>!around(before.grid,o)).map(o=>o.id));let objects=[...plan.objects],moved=0;
   const valid=list=>{const g=reach(p,z,{...plan,objects:list},empty)?.grid;return!!g&&list.every(o=>around(g,o)||shut.has(o.id))&&roomKeys(plan.rooms,g).every((v,i)=>v||!open[i]);};
   // Toutes les pièces d'un coup ; pièce par pièce seulement si un passage s'est fermé.
   const pass=check=>{objects=[...plan.objects];moved=0;for(const room of plan.rooms){
    let next=objects,n=0;
    for(const o of objects){if(!owns(room,o))continue;const blocks=ways.some(w=>hit(o,w));if(!blocks&&(!BACKED.has(o.kind)||away(o,plan.walls)<=RULES.gap))continue;
-    const q=settle(o,room,plan.walls,next,ways,false);if(!q)continue;next=next.map(v=>v===o?freeze({...o,x:q.x,y:q.y}):v);n++;}
+    const q=settle(o,room,plan.walls,next,clear,false);if(!q)continue;next=next.map(v=>v===o?freeze({...o,x:q.x,y:q.y}):v);n++;}
    if(n&&(!check||valid(next))){objects=next;moved+=n;}
   }};
   pass(false);if(moved&&!valid(objects))pass(true);
@@ -133,7 +136,7 @@
   if(p.programme160||p.campaign205||!detail?.interior)return detail;
   let interior=detail.interior,changed=0;const before=plan.rooms?.length?reach(p,z,plan,detail):null;
   if(before){
-   const ways=[...doors(plan.walls).map(doorway),...plan.stairs.map(stairBox)],open=roomKeys(plan.rooms,before.grid);
+   const ways=[...doors(plan.walls).map(doorway),...plan.stairs.map(stairBox)],clear=[...doors(plan.walls).map(opening),...plan.stairs.map(stairBox)],open=roomKeys(plan.rooms,before.grid);
    const services=o=>[o.access165,...(o.fronts169||[]),...(Array.isArray(o.service170)?o.service170:[])].filter(Boolean);
    const crossings=[[p.w/2,1],[p.w/2,p.h-1],...plan.stairs.map(t=>[t.x+t.w/2,t.y+t.h/2])];
    const holds=new Set(interior.map(o=>o.supportId).filter(Boolean));
@@ -142,12 +145,12 @@
    const pass=check=>{interior=detail.interior;changed=0;spaces(p,plan).forEach((room,ri)=>{
     if(room.open||room.w*room.h<3)return;const usage=usageOf(room.name),[,stock]=ROOMS[usage];let next=interior,n=0;
     const solids=list=>[...plan.objects,...list.filter(o=>o.solid),...outside,...list.flatMap(services).map(b=>({...b,id:'acces'}))];
-    const seat=(o,kind,id)=>{const shape=shapeOf(kind);if(!shape)return null;const[w,h]=shape,turned={id,x:o.x+o.w/2-w/2,y:o.y+o.h/2-h/2,w,h},q=settle(turned,room,plan.walls,solids(next.filter(v=>v.id!==id)),ways,true);return q&&placed(p,z,room,id,kind,q);};
+    const seat=(o,kind,id)=>{const shape=shapeOf(kind);if(!shape)return null;const[w,h]=shape,turned={id,x:o.x+o.w/2-w/2,y:o.y+o.h/2-h/2,w,h},q=settle(turned,room,plan.walls,solids(next.filter(v=>v.id!==id)),clear,true);return q&&placed(p,z,room,id,kind,q);};
     for(const o of interior){
      if(o.dressing160||!owns(room,o))continue;
      const wrong=!fits(room.name,o);
      if(!wrong&&holds.has(o.id)){ // Un support glisse avec ce qui est posé dessus, sans tourner ni changer de nature.
-      if(!loose(o)||!BACKED.has(o.kind)||away(o,plan.walls)<=RULES.gap)continue;const q=settle(o,room,plan.walls,solids(next),ways,false);if(!q)continue;const dx=q.x-o.x,dy=q.y-o.y;
+      if(!loose(o)||!BACKED.has(o.kind)||away(o,plan.walls)<=RULES.gap)continue;const q=settle(o,room,plan.walls,solids(next),clear,false);if(!q)continue;const dx=q.x-o.x,dy=q.y-o.y;
       next=next.map(v=>v===o?freeze({...v,x:q.x,y:q.y}):v.supportId===o.id?freeze({...v,x:v.x+dx,y:v.y+dy,...(v.supportBounds?{supportBounds:freeze({...v.supportBounds,x:v.supportBounds.x+dx,y:v.supportBounds.y+dy})}:{})}):v);n++;continue;}
      if(!wrong&&!(loose(o)&&(ways.some(w=>hit(o,w))||BACKED.has(o.kind)&&away(o,plan.walls)>RULES.gap)))continue;
      let r=null;if(!wrong)r=seat(o,o.kind,o.id);else if(o.solid)for(let k=0;k<stock.length&&!r;k++)r=seat(o,stock[(G.hash('site219',seed,o.id)+k)%stock.length],o.id);

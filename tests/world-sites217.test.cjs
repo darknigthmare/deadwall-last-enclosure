@@ -3,6 +3,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const C=require('../src/core.js'),K=require('../src/world-cantons217.js'),Gen=require('../src/world-canton-gen217.js'),O=require('../src/world-open217.js');
 const S=require('../src/world-sites217.js'),F=require('../src/frontier-geometry.js'),X=require('../src/codex3000-runtime.js'),Sp=require('../src/world-spawns131.js'),Wd=require('../src/frontier-world.js');
+const Design=require('../src/site-design219.js');
 const ROOT=path.resolve(__dirname,'..'),R=C.WorldSites217Rules,read=file=>fs.readFileSync(path.join(ROOT,file),'utf8'),CELL=Gen.CELL,N=Gen.CELLS;
 const SEEDS=[0,1,42,17117,84329,967313470,1947648717,4294967295];
 const far=(dx,dy)=>Math.sqrt(dx*dx+dy*dy);
@@ -48,7 +49,7 @@ test('lieux 217 : chaque lieu a emprise, genre, programme du codex, plan, accès
         // Genre tiré du milieu (ou repli), programme du codex compatible avec ce milieu.
         if(p.programme3000){codex++;const card=X.get(p.programme3000);assert.ok(card&&X.enabled(card,{biome:p.biome,biomeAliases:p.biomeAliases,townKind:p.townKind||undefined}));assert.equal(p.type,'codex3000-'+p.programme3000.slice(3));assert.equal(p.codex,p.programme3000);
           const pl=w.plan(p,0);assert.equal(pl.style,'codex3000');assert.equal(pl.programme,p.programme3000);}
-        else{assert.ok(Object.hasOwn(def.buildings,p.type)||R.fallback.includes(p.type),p.type+' dans '+def.id);assert.deepEqual(w.plan(p,0),F.plan(p,0));}
+        else{assert.ok(Object.hasOwn(def.buildings,p.type)||R.fallback.includes(p.type),p.type+' dans '+def.id);assert.deepEqual(w.plan(p,0),Design.arrange(p,0,F.plan(p,0)));}
         for(const z of p.levels){const pl=w.plan(p,z);assert.ok(pl.walls.length>0&&Array.isArray(pl.objects),p.id+' étage '+z);}
         assert.throws(()=>w.plan(p,7),/Étage absent/);
         // Accès : allée de frontage174 raccordée à la route du lieu.
@@ -278,7 +279,7 @@ test('lieux 217 : coût mesuré par canton et par morceau (budget de 8 ms par im
 test('lieux 217 : module chargé par le jeu depuis O9 (option « Sans bord »), mondes G1–G11 intouchés',()=>{
   const source=read('src/world-sites217.js'),code=source.replace(/\/\/.*$/gm,'');
   assert.ok(!/Math\.random|Math\.hypot|Math\.pow|Date\.now|performance\.|localStorage|document\b|setTimeout|setInterval/.test(code),'module pur et portable');
-  assert.deepEqual([...source.matchAll(/require\('([^']+)'\)/g)].map(m=>m[1]),['./core.js','./world-cantons217.js','./world-canton-gen217.js','./world-open217.js','./frontier-geometry.js','./codex3000-runtime.js','./world-spawns131.js','./biomes135.js','./frontage174.js','./seed-detail157.js']);
+  assert.deepEqual([...source.matchAll(/require\('([^']+)'\)/g)].map(m=>m[1]),['./core.js','./world-cantons217.js','./world-canton-gen217.js','./world-open217.js','./frontier-geometry.js','./codex3000-runtime.js','./world-spawns131.js','./biomes135.js','./frontage174.js','./seed-detail157.js','./site-design219.js']);
   assert.ok(!/F\.rng|G\.rng|Geography135|geography141|WorldContent|expansions|\.taken\b|Biomes\.sample|scatter\(|pickBuilding/.test(code),'aucun flux des générations 1 à 11');
   // O9 : script public chargé par le jeu (index.html après le cœur, sw.js) ; toujours absent des outils de build et des tables du registre des opérations.
   {const html=read('index.html'),at=x=>html.indexOf('<script src="src/'+x+'"></script>');assert.ok(at('core.js')>=0&&at('core.js')<at('world-sites217.js'),'chargé après le cœur');assert.ok(read('sw.js').includes('"src/world-sites217.js"'));}

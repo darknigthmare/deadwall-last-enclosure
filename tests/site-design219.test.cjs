@@ -46,10 +46,11 @@ test('présentation : place reliée à l’allée, sentiers courts partant d’u
  assert.ok(paths>40,String(paths));
 });
 test('monde sans bord : un canton vu avant la finition reste tel quel, un canton neuf la reçoit',()=>{
- const O=require('../src/openworld217.js'),K=require('../src/world-cantons217.js'),R2=C.SiteDesign219Rules.before;
- assert.ok(O.engines.has(R2));assert.equal(R2.sites,C.WorldSites217Rules.version-1);
+ require('../scripts/qa-startup134.cjs').bootDocument134(); // le jeu installé enregistre les moteurs des révisions passées
+ const O=globalThis.DeadwallOpenWorld217,K=globalThis.DeadwallWorldCantons217,Sites=globalThis.DeadwallWorldSites217,R2=globalThis.DeadwallCore.SiteDesign219Rules.before;
+ assert.ok(O.engines.has(R2));assert.equal(R2.sites,globalThis.DeadwallCore.WorldSites217Rules.version-1);
  const h=O.home(SEED),c=K.at(h.x,h.y),cell=[[1,1],[-1,0],[0,1],[1,0]].map(([x,y])=>[c.cx+x,c.cy+y]),fresh=O.region(SEED,{},null),[cx,cy]=cell.find(q=>fresh.placesOf(...q).length);
- const link=O.bind({active:true,revision:R2,eras:[]},[K.id(cx,cy)],SEED),kept=O.region(SEED,{},link),raw=require('../src/world-sites217.js').create(SEED,{detailVersion:13});
+ const link=O.bind({active:true,revision:R2,eras:[]},[K.id(cx,cy)],SEED),kept=O.region(SEED,{},link),raw=Sites.create(SEED,{detailVersion:13});
  let changed=0;for(const p of kept.placesOf(cx,cy)){const q=raw.site(p.id),n=fresh.site(p.id);
   assert.equal(hash([kept.plan(p,0),kept.detailAt(p,0)]),hash([raw.plan(q,0),raw.detailAt(q,0)]),p.id);if(hash(fresh.plan(n,0))!==hash(raw.plan(q,0)))changed++;}
  assert.ok(changed>0);
