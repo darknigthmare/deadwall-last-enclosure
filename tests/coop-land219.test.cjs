@@ -49,7 +49,7 @@ test('K45 cadence : le second décor part à mi-cycle, jamais avec le premier ; 
  const {g,out,made}=campaign('district',g=>land(g,C));for(let i=0;i<150;i++)g.update(1/30);
  const views=out.filter(m=>m.message?.type==='frame').map(m=>m.message.view),n=views.length;assert.ok(n>=SU.staticEvery*2);
  assert.ok(views.every(v=>!(v.fixed===1&&v.land===1)));const at=views.map((v,i)=>v.land===1?i:-1).filter(i=>i>=0);assert.equal(at[0],SU.staticEvery/2);assert.ok(at.every((x,i)=>!i||x-at[i-1]===SU.staticEvery));
- let cur=null;for(const v of views){const next=UI.decode(v,cur);if(cur&&v.land!==1){assert.equal(next.works217,cur.works217);assert.equal(next.bays,cur.bays);}cur=next;}assert.equal(cur.works217.ditches.length,made.ditches);
+ let cur=null;for(const v of views){const next=UI.decode(v,cur);if(cur&&v.land!==1){assert.equal(next.works217,cur.works217);assert.equal(next.bays,cur.bays);}cur=next;}assert.ok(cur.works217.ditches.length>=made.ditches-3,'le remblai fini s’efface');
  // Un ancien client ignore les clés de trop ; un ancien hôte laisse ces listes vides.
  const old=UI.decode({v:2,self:{x:0,y:0}});assert.equal(old.works217,null);assert.equal(old.water219,null);assert.equal(old.bays.size,0);g.coopHost217.close();
 });

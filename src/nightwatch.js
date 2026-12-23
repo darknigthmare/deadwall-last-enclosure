@@ -7,14 +7,34 @@
  function cast(l,at,reach){
   const p=l.half<Math.PI?[{x:l.x,y:l.y}]:[],n=l.half<Math.PI?32:R.lightRays;for(let i=0;i<=n;i++){const a=l.angle-l.half+2*l.half*i/n,cos=Math.cos(a),sin=Math.sin(a);let r=l.r;if(l.z>0){p.push({x:l.x+cos*r,y:l.y+sin*r});continue;}for(let k=R.lightStep;k<=l.r;k+=R.lightStep){const x=l.x+cos*k,y=l.y+sin*k,b=at(x,y);if(live(b)&&b.completed&&b.id!==l.id&&!(b.def.gate&&b.gateMode==='open')){r=k;break;}}if(reach)r=reach(r,cos,sin);p.push({x:l.x+cos*r,y:l.y+sin*r});}return p;
  }
+ // Faisceau fondu : ouverture du voile selon l'angle et la distance, calculée une fois par ouverture de projecteur puis étirée à
+ // l'écran. Même lumière que `LAYERS` secteurs emboîtés, sans leurs marches ; un grain fixe d'un demi-niveau casse les dernières.
+ const FADE=[[0,.2],[.3,.17],[.6,.09],[.85,.025],[1,0]],LAYERS=14,BEAMS=new Map();
+ function beam(half){
+  if(!(half>0&&half*1.12<Math.PI/2))return null;if(BEAMS.has(half))return BEAMS.get(half);
+  let made=null;
+  try{
+   const w=512,side=Math.sin(half*1.12),h=Math.ceil(w*side*2),canvas=root.document.createElement('canvas');canvas.width=w;canvas.height=h;
+   const c=canvas.getContext('2d'),image=c.createImageData(w,h),data=image.data;
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const x=(i+.5)/w,y=((j+.5)/h*2-1)*side,d=Math.hypot(x,y),t=Math.max(0,Math.min(1,(1.12*half-Math.abs(Math.atan2(y,x)))/(.85*half)));if(d>=1||!t)continue;
+    let k=1;while(FADE[k][0]<d)k++;const [a,p]=FADE[k-1],[b,q]=FADE[k],one=p+(q-p)*(d-a)/(b-a),grain=Math.sin(i*12.9898+j*78.233)*43758.5453;
+    data[(j*w+i)*4+3]=Math.floor((1-(1-one)**(LAYERS*t*t*(3-2*t)))*255+grain-Math.floor(grain));
+   }
+   c.putImageData(image,0,0);made={canvas,side};
+  }catch(error){made=null;}
+  if(BEAMS.size>8)BEAMS.clear();BEAMS.set(half,made);return made;
+ }
  // Voile de nuit percé par les sources. `soft` : un faisceau en hauteur (`z`) s'éteint vers ses bords et avec la distance.
  function veil(m,lights,{width,height,opacity,zoom,sx,sy,polygon,soft=false}){
   m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';m.globalAlpha=1;m.clearRect(0,0,width,height);m.fillStyle='rgba(0,0,0,'+opacity+')';m.fillRect(0,0,width,height);
   for(const l of lights){const x=sx(l.x),y=sy(l.y),r=l.r*zoom;if(x+r<0||y+r<0||x-r>width||y-r>height)continue;
    if(soft&&l.z>0){
-    // Secteurs emboîtés : chacun ôte un peu du voile, le cœur les reçoit tous.
-    const n=14,grad=m.createRadialGradient(x,y,0,x,y,r);for(const [at,a]of[[0,.2],[.3,.17],[.6,.09],[.85,.025],[1,0]])grad.addColorStop(at,'rgba(0,0,0,'+a+')');
-    m.save();m.globalCompositeOperation='destination-out';m.fillStyle=grad;for(let k=0;k<n;k++){const half=l.half*(1.12-.85*k/(n-1));m.beginPath();m.moveTo(x,y);m.arc(x,y,r,l.angle-half,l.angle+half);m.closePath();m.fill();}m.restore();continue;
+    const sprite=beam(l.half);
+    if(sprite){m.save();m.globalCompositeOperation='destination-out';m.translate(x,y);m.rotate(l.angle);m.translate(0,-sprite.side*r);m.drawImage(sprite.canvas,0,0,r,2*sprite.side*r);m.restore();continue;}
+    // Sans image de pixels : secteurs emboîtés, chacun ôte un peu du voile, le cœur les reçoit tous.
+    const grad=m.createRadialGradient(x,y,0,x,y,r);for(const [at,a]of FADE)grad.addColorStop(at,'rgba(0,0,0,'+a+')');
+    m.save();m.globalCompositeOperation='destination-out';m.fillStyle=grad;for(let k=0;k<LAYERS;k++){const half=l.half*(1.12-.85*k/(LAYERS-1));m.beginPath();m.moveTo(x,y);m.arc(x,y,r,l.angle-half,l.angle+half);m.closePath();m.fill();}m.restore();continue;
    }
    const p=polygon(l);m.save();m.beginPath();p.forEach((v,i)=>i?m.lineTo(sx(v.x),sy(v.y)):m.moveTo(sx(v.x),sy(v.y)));m.closePath();m.clip();m.globalCompositeOperation='destination-out';const grad=m.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,'rgba(0,0,0,1)');grad.addColorStop(.55,'rgba(0,0,0,.98)');grad.addColorStop(.76,'rgba(0,0,0,.8)');grad.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=grad;m.fillRect(x-r,y-r,r*2,r*2);m.restore();}
  }
