@@ -1771,7 +1771,7 @@
     const map = createOverlay(document, 'deadwall125-map', 'CARTE ROUTIÈRE D-17', 'deadwall125-map-overlay');
     const mapMeta = document.createElement('div'); mapMeta.className = 'deadwall125-map-meta';
     const mapCanvas = document.createElement('canvas'); mapCanvas.width = 960; mapCanvas.height = 620; mapCanvas.className = 'deadwall125-roadmap'; mapCanvas.setAttribute('aria-label', 'Carte routière de D-17');
-    const legend = document.createElement('div'); legend.className = 'deadwall125-legend'; legend.innerHTML = '<span><b class="legend-road"></b>routes et dessertes</span><span><b class="legend-station"></b>station-service</span><span><b class="legend-site"></b>village/secteur</span><span><b class="legend-wreck"></b>épave</span><span><kbd>M</kbd> fermer</span>';
+    const legend = document.createElement('div'); legend.className = 'deadwall125-legend'; legend.innerHTML = '<span><b class="legend-road"></b>routes et dessertes</span><span><b class="legend-station"></b>station-service</span><span><b class="legend-site"></b>village/quartier</span><span><b class="legend-wreck"></b>épave</span><span><kbd>M</kbd> fermer</span>';
     map.card.append(mapMeta, mapCanvas, legend);
 
     const inventory = createOverlay(document, 'deadwall125-inventory', 'ÉQUIPEMENT & SAC', 'deadwall125-inventory-overlay');

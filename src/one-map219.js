@@ -58,8 +58,10 @@
    const tide=read(()=>g.tide219.mark(),null);if(tide)danger('tide','Migration · vague '+tide.wave,tide.size+' infectés, '+away(tide)+' de D-17.',tide);
    for(const id of v.seen||[])if(v.notes?.[id]==='danger'){const p=siteOf(v,id);if(p)danger('note:'+id,p.name,'Votre note : danger, '+away(p)+' de D-17.',p);}
   }
-  for(const s of read(()=>Needs.sources(g,options),[]))if(s.scale===scale&&offered(s.entry)&&!places.some(p=>p.id==='pin:'+s.id.slice(5)))
-   place(s.id,s.name,s.term+' · '+Object.entries(s.remaining).map(([k,n])=>n+' '+C.RESOURCE_META[k].label.toLowerCase()).join(', ')+', '+('à '+metres(s.distance)+' '+s.cap).trim()+' de D-17.',s);
+  for(const s of [...read(()=>Needs.sources(g,options),[])].sort((a,b)=>a.distance-b.distance||(a.id<b.id?-1:1)))if(s.scale===scale&&offered(s.entry)&&!places.some(p=>p.id==='pin:'+s.id.slice(5)))
+   place(s.id,s.kind==='gisement'?C.RESOURCE_META[Object.keys(s.remaining)[0]].label.toLowerCase().replace(/^./,x=>x.toUpperCase())+' autour de D-17':s.name,s.term+' · '+Object.entries(s.remaining).map(([k,n])=>n+' '+C.RESOURCE_META[k].label.toLowerCase()).join(', ')+', '+('à '+metres(s.distance)+' '+s.cap).trim()+' de D-17.',s);
+  // Villes nommées, déjà écrites sur la carte : les plus proches de D-17 d'abord.
+  if(scale==='region')for(const t of [...read(()=>v.world.unbounded?root.DeadwallOpenWorld217Atlas.towns(v):v.world.towns,[])].sort((a,b)=>Math.hypot(a.x-home.x,a.y-home.y)-Math.hypot(b.x-home.x,b.y-home.y)).slice(0,ROWS))place('town:'+t.id,t.name,'Ville nommée, '+away(t)+' de D-17.',t);
   const list=read(()=>g.explorationScales.needs(),[]),found=read(()=>Needs.proposals(g,list,options),[]),needs=[];
   list.forEach((need,i)=>{
    const all=found[i]?.places||[],here=all.filter(p=>p.scale===scale),own=(need.scale||'abords')===scale;
@@ -74,7 +76,7 @@
   const on=p=>{if(!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;const q=cam.screen(p.x,p.y);return q.x<0||q.y<0||q.x>cam.width||q.y>cam.height?null:q;};
   const rings=[],used=[];let drawn=0;c.save();c.setLineDash?.([]);
   for(const p of data.needs.flatMap(n=>n.places)){
-   const q=on(p);if(!q||rings.some(r=>Math.hypot(r.x-q.x,r.y-q.y)<14))continue;rings.push(q);drawn++;
+   const q=on(p);if(!q||rings.some(r=>Math.hypot(r.x-q.x,r.y-q.y)<28))continue;rings.push(q);drawn++;
    for(const [color,width]of [['rgba(10,24,16,.85)',5],['#f3c65a',2.5]]){c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.arc(q.x,q.y,12,0,Math.PI*2);c.stroke();}
   }
   for(const d of data.dangers){
@@ -107,12 +109,14 @@
    canvas.addEventListener('keydown',e=>{const to={4:()=>go('secteurs'),PageUp:()=>step(-1),PageDown:()=>step(1)}[e.key];if(!to||e.ctrlKey||e.altKey||e.metaKey)return;e.preventDefault();e.stopPropagation();to();});
    return true;
   }
-  function centre(p){const a=atlas();if(a)a.focusPoint(p.x,p.y,Math.hypot(p.x-P.home(g).x,p.y-P.home(g).y)<=CITY_TO/2?P.RULES.citySpan:current==='region'?ROADS_SPAN:PLACE_SPAN);}
+  // Au début d'un monde sans bord, la carte entière ne fait que quelques kilomètres : les routes en montrent la moitié.
+  const roadsSpan=()=>Math.min(ROADS_SPAN,extent(g,seen||g.frontier.overview())/2);
+  function centre(p){const a=atlas();if(a)a.focusPoint(p.x,p.y,Math.hypot(p.x-P.home(g).x,p.y-P.home(g).y)<=CITY_TO/2?P.RULES.citySpan:current==='region'?roadsSpan():PLACE_SPAN);}
   // Aller à une échelle : D-17, les routes autour du Commandant (ou de D-17 s'il y est), la carte entière.
   function go(id){
    const a=atlas();if(!a||!ORDER.includes(id))return false;
    if(id==='abords')a.city();else if(id==='region')a.fit();
-   else{const f=g.frontier.position(),p=f.active?f:P.home(g);a.focusPoint(p.x,p.y,ROADS_SPAN);}
+   else{const f=g.frontier.position(),p=f.active?f:P.home(g);a.focusPoint(p.x,p.y,roadsSpan());}
    a.zoom(1);return true;
   }
   const step=by=>go(ORDER[Math.max(0,Math.min(ORDER.length-1,ORDER.indexOf(current||'region')+by))]);

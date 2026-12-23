@@ -33,7 +33,7 @@ test('la cité : le besoin désigne son lieu sur la carte ; les fronts ne sont u
   assert.deepEqual(calm.dangers,[]);
   const spot=P.toRegion(2048,1728,g),[need]=calm.needs;
   assert.equal(need.name,'Bois au plus bas');assert.deepEqual(need.places,[{id:'gisement:wood',name:'Autour de D-17',text:'40 bois, à 10 m au nord',x:spot.x,y:spot.y}]);
-  assert.deepEqual(calm.places.map(p=>p.id),['gisement:wood']);assert.equal(calm.places[0].text,'Gisement · 40 bois, à 10 m au nord de D-17.');
+  assert.deepEqual(calm.places.map(p=>p.id),['gisement:wood']);assert.equal(calm.places[0].name,'Bois autour de D-17');assert.equal(calm.places[0].text,'Gisement · 40 bois, à 10 m au nord de D-17.');
   g.phase='warning';const gate=P.gatesFor(g).find(q=>q.id==='east'),[front]=Map1.facts(g,state(),'abords').dangers;
   assert.deepEqual(front,{id:'front:east',name:'Front est',text:'La horde arrive de ce côté.',x:gate.x,y:gate.y});
   g.sectors219={all:()=>[{rank:1,name:'Centre',state:'held'},{rank:2,name:'Faubourg',state:'lost'}]};
@@ -56,8 +56,9 @@ test('les routes : avant-postes, convois, routes coupées et quartiers perdus ; 
 
 test('la région : repère, factions rencontrées, migration annoncée et notes de danger, rien d’autre',()=>{
   const g=city({factions217:{marks:()=>[{id:'rouleurs',text:'REPAIRE · Garage nord',x:home.x,y:home.y-2000},{id:'relais',text:'RELAIS · Halte',x:home.x-1000,y:home.y}],standing:id=>id==='rouleurs'?'Hostile':'Entente'},tide219:{mark:()=>({x:home.x+5000,y:home.y,wave:9,size:240})}});
-  const r=Map1.facts(g,state({pin:'P1'}),'region');
-  assert.deepEqual(r.places.map(p=>[p.name,p.text]),[['Silo rouge','Repère choisi, à 3,0 km à l’est de D-17.'],['RELAIS · Halte','Entente, à 1,0 km à l’ouest de D-17.']]);
+  const s=state({pin:'P1'});s.world.towns=[{id:'t2',name:'Loin',x:home.x,y:home.y+9000},{id:'t1',name:'Clairval',x:home.x,y:home.y+4000}];
+  const r=Map1.facts(g,s,'region');
+  assert.deepEqual(r.places.map(p=>[p.name,p.text]),[['Silo rouge','Repère choisi, à 3,0 km à l’est de D-17.'],['RELAIS · Halte','Entente, à 1,0 km à l’ouest de D-17.'],['Clairval','Ville nommée, à 4,0 km au sud de D-17.'],['Loin','Ville nommée, à 9,0 km au sud de D-17.']]);
   assert.deepEqual(r.dangers.map(d=>[d.name,d.text]),[['REPAIRE · Garage nord','Hostile, à 2,0 km au nord de D-17.'],['Migration · vague 9','240 infectés, à 5,0 km à l’est de D-17.'],['Silo rouge','Votre note : danger, à 3,0 km à l’est de D-17.']]);
 });
 
@@ -91,4 +92,11 @@ test('livraison : script public après ses propriétaires, en cache hors ligne',
   assert.ok(at('one-map219.js')>at('exploration-needs217.js')&&at('exploration-needs217.js')>at('atlas-render.js'));
   assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('"src/one-map219.js"'));
   assert.doesNotMatch(fs.readFileSync(path.join(root,'src/one-map219.js'),'utf8'),/Math\.random|Date\.now|performance\.now|setInterval/);
+});
+
+test('monde sans bord : au premier jour, les trois échelles restent distinctes sur une carte de trois kilomètres',async()=>{
+  const {g}=bootDocument134();await new Promise(r=>setTimeout(r,0));
+  g.startNew('standard','17117','classic','balanced',true,undefined,true);g.campaignIntro132.skip();
+  assert.equal(g.frontier.position().generation,12);
+  for(const id of ['abords','secteurs','region']){assert.equal(g.oneMap219.open(id),true);assert.equal(g.oneMap219.current(),id);}
 });
