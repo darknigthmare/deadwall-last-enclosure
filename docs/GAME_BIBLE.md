@@ -3064,7 +3064,7 @@ logiciel.
 
 La vue de citadelle montre aussi la fumée des amas et des bâtiments en feu, la poussière des brèches franchies et celle des murs frappés, éclairées par l'heure et penchées par le vent. Un entrant se reconnaît à son pas vers l'intérieur, jamais à sa seule présence : une brèche devant laquelle la horde est arrêtée ne poudroie pas, et une reprise de sauvegarde n'invente aucun flux. L'invité voit les grimpeurs des remparts à la hauteur où l'hôte les voit.
 
-Restent à faire : poussière des murs frappés et bâtiments en feu chez l'invité.
+L'invité voit aussi la poussière des murs frappés et les bâtiments en feu, en vue de cité et en vue de citadelle. L'hôte transmet les ouvrages touchés et la chaleur des foyers ; l'invité ne fait que les peindre. La poussière de mur se voit désormais aussi en vue de cité chez l'hôte.
 
 #### Les murs colossaux
 
@@ -3250,8 +3250,9 @@ murs, chaleur, rôle propre de la Nécropole dans la filière.
 
 - Une unité **tuée en hauteur** (étage ou escalier de citadelle) est descendue au pied de son support, à l'accès par où elle montait. Porteurs, Commandant et corps relevés n'agissent qu'au sol. Celle qui meurt de sa chute reste où elle s'est écrasée. Un mort laisse un corps, jamais deux.
 
-Restent à faire : corps en région et aux avant-postes. Ces valeurs n'ont été éprouvées par aucune
-campagne humaine.
+- **Morts hors de la cité [LIVRÉ].** Un compagnon tué en sortie et chaque défenseur d'un avant-poste tombé restent au lieu réel, sous leur nom. La règle de réanimation est celle de la cité ; un corps froid n'est pas ramassé tout seul. Le Commandant le prend dans ses bras, ce qui le ralentit, le charge à son véhicule ou le ramène à pied : rentré à D-17, il rejoint la filière des corps. S'il meurt en route, ou si le véhicule est détruit, le corps reste sur place.
+
+Réserves : ces valeurs n'ont été éprouvées par aucune campagne humaine. Un corps au véhicule ne prend pas de place au coffre. Porter un corps n'empêche pas de tirer. Aucun repère sur la carte régionale : le lieu est donné par le message et la fiche « Dépouilles ».
 
 ### 8.8 Ce que la fin de jeu ne doit pas devenir
 

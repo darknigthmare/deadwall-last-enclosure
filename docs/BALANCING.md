@@ -748,6 +748,10 @@ That "other Claude session" is an agent working inside this same session — a s
 - `transmitter` : `radio` 12 000 m, signature 100, 1 500 points.
 - `colossalRampart` : 24/32/40/48 m, `damage` 0,5 gardé par 2 fusiliers à 4 cases, `openDamage` 1,5, `load` 768 corps (16 par mètre), `openLoad` 8, signature 80, aucun point de vie propre.
 
+### Corps hors de la cité (`C.RegionRemains219Rules`) et vue de l'invité
+
+24 corps suivis au plus, le plus ancien laissé au sol est oublié. Portée 1,6 m ; prendre 4 s, charger 2 s, poser 1 s ; marche × 0,6 en portant. Une place de corps par 20 de charge du véhicule, 8 au plus. Un relevé marche à moins de 100 m. Chance, délai et santé d'un relevé : `C.UnitRemains218Rules`. Image de l'invité : 32 murs frappés et 12 bâtiments en feu au plus, révision 222.
+
 ### Extinction des feux et travail forcé (`C.CityLaws219Rules`)
 
 `lightsOut` : `share` 0,4 de la signature propre, `sight` 0,8 de la portée. `forcedLabour` : `pace` 1,5 ; `morale` 0,1/s ; `flight` 0,4 et `sabotage` 0,25 par matin ; `damaged` 0,35 de la santé ; `standing` −1.
