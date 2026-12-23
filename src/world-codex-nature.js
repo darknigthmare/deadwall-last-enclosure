@@ -142,7 +142,7 @@ const entries=[
     "variants": "Cap ; corniche ; crique sous route ; ancien poste côtier.",
     "interactions": "Géométrie verticale, phares futurs et réseau de sentiers.",
     "qa": "Verrouiller collisions par niveau et vérifier le tri de profondeur aux escaliers.",
-    "source": "Falaises et cols de WorldRelief217Rules, campagnes sans bord seulement (génération 12). La falaise côtière décrite ici reste à faire."
+    "source": "Falaises et cols présents dans les seules campagnes sans bord (génération 12). La falaise côtière décrite ici reste à faire."
   },
   {
     "id": "lac",
