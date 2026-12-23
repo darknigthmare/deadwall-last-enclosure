@@ -27,7 +27,8 @@ function city({age=R.startAge,rings=2,outer=1}={}){
   g.refreshMetrics(true);for(const k of C.RESOURCE_KEYS)g.resources[k]=g.storage*.8;
   return{g:calm(g),doc,c,walls,core};
 }
-const out=(c,dx=0)=>[c.x+dx,c.y+c.height+16];
+// Sol libre de la graine 17117 au sud du dépôt, hors des deux enceintes.
+const out=c=>[c.x+6,c.y+c.height+16];
 
 test('lieux 219 : règles gelées ; état neuf, état validé strictement, ancien état sans place',()=>{
   for(const o of [L,L.pit,L.pit.size,L.pyre,L.pyre.size,Z,R.heat,N])assert.ok(Object.isFrozen(o));
@@ -59,8 +60,8 @@ test('lieux 219 : la pose se fait sur la carte, par le geste du catalogue ; sans
   ok(action('open-pit').run());assert.equal(g.selectedBuild,'corpse219:pit');assert.equal(A.sites().pit,null,'rien avant le clic');assert.equal(g.isLineWall(undefined),false);
   assert.equal(g.placeOne(g.selectedBuild,c.x,c.y+8),false);assert.equal(g.selectedBuild,'corpse219:pit','le geste reste en main');
   const [x,y]=out(c);assert.equal(g.placeOne(g.selectedBuild,x+2,y+1),true);assert.deepEqual(A.sites().pit,{gx:x,gy:y,hits:0});assert.equal(g.selectedBuild,null);
-  ok(action('place-pyre').run());assert.equal(g.placeOne(g.selectedBuild,c.x+8,c.y+c.height+7),true);assert.deepEqual(A.sites().pyre,{gx:c.x+7,gy:c.y+c.height+6,hits:0});
-  assert.equal(action('place-pyre').label,'Déplacer le bûcher');ok(A.placePyre(c.x+8,c.y+c.height+6),'déplacé sur sa propre emprise');
+  ok(action('place-pyre').run());assert.equal(g.placeOne(g.selectedBuild,c.x+3,c.y-2),true);assert.deepEqual(A.sites().pyre,{gx:c.x+2,gy:c.y-3,hits:0});
+  assert.equal(action('place-pyre').label,'Déplacer le bûcher');ok(A.placePyre(c.x+1,c.y-3),'déplacé sur sa propre emprise');
   A.receive(20);ok(A.light('wood'));assert.match(A.placePyre(c.x,c.y+8).reason,/Éteignez/);
   // Sans case donnée : la fosse dehors, le bûcher à l'écart du bois.
   const h=city(),B=h.g.corpseChain217;ok(B.openPit());ok(B.placePyre());const s=B.sites();
@@ -68,7 +69,7 @@ test('lieux 219 : la pose se fait sur la carte, par le geste du catalogue ; sans
 });
 
 test('lieux 219 : la fosse ralentit avec le trajet, s’arrête près de la horde, se referme et garde son sol quelques assauts',()=>{
-  const {g,c,core}=city({rings:0,outer:0}),A=g.corpseChain217,x=c.x,y=c.y+c.height+12;A.receive(500);
+  const {g,c,core}=city({rings:0,outer:0}),A=g.corpseChain217,x=c.x+6,y=c.y+c.height+12;A.receive(500);
   ok(A.openPit(x,y));run(g,F.digSeconds);assert.equal(A.pit().open,true);run(g,10);near(A.pit().fill,10*F.perSecond,'plein rythme à portée');
   g.spawnZombie('walker');const z=g.zombies.at(-1);z.x=(x+6)*TILE;z.y=y*TILE;g.rebuildBuckets?.();run(g,10);near(A.pit().fill,10*F.perSecond,'arrêtée');assert.match(row(g,'Fosse'),/la horde rôde à côté/);
   g.zombies=[];g.rebuildBuckets?.();run(g,F.capacity/F.perSecond);assert.equal(A.pit().open,false);assert.equal(A.pit().closed,1);assert.equal(A.sites().pit,null);
@@ -80,7 +81,7 @@ test('lieux 219 : la fosse ralentit avec le trajet, s’arrête près de la hord
 });
 
 test('lieux 219 : la horde éventre la fosse ouverte et disperse le bûcher allumé, par la règle des ouvrages ; aucun corps ne disparaît',()=>{
-  const {g,c}=city({rings:0,outer:0}),A=g.corpseChain217,[x,y]=[c.x,c.y+c.height+12];A.receive(200);ok(A.openPit(x,y));run(g,F.digSeconds+80);ok(A.placePyre(c.x+10,y));
+  const {g,c}=city({rings:0,outer:0}),A=g.corpseChain217,[x,y]=[c.x+5,c.y+c.height+12];A.receive(200);ok(A.openPit(x,y));run(g,F.digSeconds+80);ok(A.placePyre(x+6,y));
   assert.deepEqual(A.targets().map(t=>t.id),['pit219'],'un bûcher éteint n’attire personne');ok(A.light('wood'));assert.deepEqual(A.targets().map(t=>t.id),['pit219','pyre219']);
   const fill=A.pit().fill,pending=A.pending(),buried=state(g).buried,notes=watch(g);
   // Par le moteur : un infecté au contact, pendant l'assaut.
@@ -90,11 +91,11 @@ test('lieux 219 : la horde éventre la fosse ouverte et disperse le bûcher allu
   assert.equal(A.sites().pit,null);near(A.pending(),pending+fill*L.pit.spill);near(state(g).buried,buried-fill*L.pit.spill);assert.equal(A.sites().closed.length,1);assert.ok(notes.some(t=>/^Fosse éventrée/.test(t)));
   assert.equal(hit('pyre219')(L.pyre.health/2),true);assert.equal(hit('pyre219')(L.pyre.health/2),false);assert.equal(A.burning(),null);assert.equal(A.sites().pyre,null);assert.ok(notes.some(t=>/^Bûcher dispersé/.test(t)));assert.doesNotThrow(()=>g.serialize());
   // Ce qui a tenu est remis en état au calme.
-  ok((g.phase='calm',g.zombies=[],g.units.forEach(u=>{u.regionAbsent=false;}),g.player.x=g.core().x,g.player.y=g.core().bottom+40,A.openPit(x+8,y)));hit('pit219')(10);run(g,1);assert.equal(A.sites().pit.hits,0);
+  ok((g.phase='calm',g.zombies=[],g.units.forEach(u=>{u.regionAbsent=false;}),g.player.x=g.core().x,g.player.y=g.core().bottom+40,A.openPit(c.x-9,y)));hit('pit219')(10);run(g,1);assert.equal(A.sites().pit.hits,0);
 });
 
 test('lieux 219 : le bûcher éclaire, et embrase ce qui brûle à côté après un délai ; la pose l’annonce',()=>{
-  const {g,c}=city({rings:0,outer:0}),A=g.corpseChain217,x=c.x+8,y=c.y+8;put(g,'woodWall',x+3,y+1);
+  const {g,c}=city({rings:0,outer:0}),A=g.corpseChain217,x=c.x+6,y=c.y+c.height+12;put(g,'woodWall',x+3,y+1);
   assert.equal(A.siteQuote('pyre',x,y).risk,C.BUILDINGS.woodWall.name);A.receive(400);ok(A.placePyre(x,y));ok(A.light('wood'));
   assert.ok(g.nightwatch.sources(false).some(l=>l.id==='pyre219'&&l.r===L.pyre.light));
   run(g,L.pyre.heatSeconds-1);assert.equal(g.siege.snapshot().fires.length,0,'un délai pour réagir');run(g,2);assert.equal(g.siege.snapshot().fires.length,1);
@@ -104,8 +105,8 @@ test('lieux 219 : le bûcher éclaire, et embrase ce qui brûle à côté après
 test('secteurs 219 : les corps rendent malade leur secteur d’abord ; seuil par habitants, moral à la mesure des touchés, victimes du secteur',()=>{
   const {g,walls,c}=city(),A=g.corpseChain217,rows=()=>A.sectors(),notes=watch(g);
   assert.deepEqual(rows().map(r=>r.rank),[1,2,0]);near(rows().reduce((n,r)=>n+r.share,0),1);assert.ok(rows()[1].share>0&&rows()[2].share===0);
-  near(rows()[1].cap,K.threshold((g.population||0)*rows()[1].share));
-  const outer=walls[1][0];outer.corpseLoad=Math.ceil(rows()[1].cap)+1;assert.ok(outer.corpseLoad<K.threshold(g.population),'sous le seuil de la cité entière');
+  const works=g.sectors219.rings()[1].works.length;assert.ok(works>90);near(rows()[1].cap,K.threshold((g.population||0)*rows()[1].share)+works*Z.perWork,'une longue muraille disperse les corps');
+  const outer=walls[1][0];outer.corpseLoad=Math.ceil(rows()[1].cap)+1;
   g.morale=100;run(g,S.graceSeconds+10);assert.deepEqual(rows().map(r=>r.stage),[0,2,0]);assert.equal(A.stage(),2);assert.equal(A.where(),'Deuxième enceinte');
   near(100-g.morale,11*S.moraleDrain*rows()[1].share,'moral');assert.ok(notes.some(t=>/^Salubrité : l’odeur/.test(t)&&/Deuxième enceinte$/.test(t)));
   assert.match(row(g,'Par secteur'),/Deuxième enceinte .*odeur des corps/);
@@ -132,8 +133,8 @@ test('secteurs 219 : contagion lente, bornée, sans mort, qui cesse avec son foy
 test('secteurs 219 : ouvrir ou ajouter une enceinte ne guérit personne ; une fosse enfermée empoisonne son secteur',()=>{
   const {g,walls}=city({rings:1,outer:0}),A=g.corpseChain217;walls[0][0].corpseLoad=300;run(g,200);const e=state(g).exposure;
   for(const b of walls[0].slice(1,4)){g.world.remove(b);}g.world.navigationVersion++;assert.equal(A.sectors().length,1);assert.equal(A.sectors()[0].name,'La cité');run(g,1);near(state(g).exposure,e+1);
-  const k=city({rings:0,outer:0}),B=k.g.corpseChain217,[x,y]=[k.c.x-12,k.c.y+k.c.height+8];B.receive(100);ok(B.openPit(x,y));run(k.g,F.digSeconds+200);const fill=B.pit().fill,load0=B.sectors()[0].load;near(load0,B.pending());
-  const r=14,c=k.c;for(let i=c.x-r;i<=c.x+c.width+r-1;i++){put(k.g,'woodWall',i,c.y-r);put(k.g,'woodWall',i,c.y+c.height+r-1);}for(let j=c.y-r+1;j<c.y+c.height+r-1;j++){put(k.g,'woodWall',c.x-r,j);put(k.g,'woodWall',c.x+c.width+r-1,j);}
+  const k=city({rings:0,outer:0}),B=k.g.corpseChain217,[x,y]=[k.c.x-9,k.c.y+k.c.height+12];B.receive(100);ok(B.openPit(x,y));run(k.g,F.digSeconds+200);const fill=B.pit().fill,load0=B.sectors()[0].load;near(load0,B.pending());
+  const r=18,c=k.c;for(let i=c.x-r;i<=c.x+c.width+r-1;i++){put(k.g,'woodWall',i,c.y-r);put(k.g,'woodWall',i,c.y+c.height+r-1);}for(let j=c.y-r+1;j<c.y+c.height+r-1;j++){put(k.g,'woodWall',c.x-r,j);put(k.g,'woodWall',c.x+c.width+r-1,j);}
   assert.equal(B.sectors().length,2);near(B.sectors()[0].load,B.pending()+fill);
 });
 
@@ -170,7 +171,7 @@ test('lieux 219 : une campagne d’avant garde sa fosse sous le dépôt et sa ma
 const LOCAL=['places','pitSite','pyreSite','closed','sectors','ripe'];
 
 test('lieux 219 : dessins et boîtes FPS, lecture seule ; aucun hasard ; branchements',()=>{
-  const {g,c}=city({rings:0,outer:0}),A=g.corpseChain217,y=c.y+c.height+12;A.receive(300);ok(A.openPit(c.x,y));run(g,F.digSeconds+300);ok(A.placePyre(c.x+8,y));ok(A.light('wood'));
+  const {g,c}=city({rings:0,outer:0}),A=g.corpseChain217,y=c.y+c.height+12;A.receive(300);ok(A.openPit(c.x+5,y));run(g,F.digSeconds+300);ok(A.placePyre(c.x+11,y));ok(A.light('wood'));
   const list=A.views();assert.deepEqual(list.map(v=>v.kind),['pit','pyre']);assert.ok(K.fpsBoxes(g).length>15);for(const {box,tint}of K.fpsBoxes(g)){for(const k of['x','y','z','w','h','d'])assert.ok(Number.isFinite(box[k]));assert.equal(tint.length,3);}
   const calls=[],ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{calls.push(k);for(const v of a)if(typeof v==='number')assert.ok(Number.isFinite(v),k);},set:(o,k,v)=>{o[k]=v;return true;}});
   const before=JSON.stringify({...g.serialize(),timestamp:0}),entry=g.depthEntries({left:0,top:0,right:1e5,bottom:1e5}).find(e=>e.kind==='corpseChain217');entry.draw(ctx);assert.ok(calls.includes('quadraticCurveTo')&&calls.includes('fillText'));
@@ -180,7 +181,7 @@ test('lieux 219 : dessins et boîtes FPS, lecture seule ; aucun hasard ; branche
 
 test('porteurs 219 : la fosse posée hors des murs est rejointe à pied, par la porte',()=>{
   const {g,c,core}=city({rings:1,outer:0}),A=g.corpseChain217,u=g.units.find(u=>u.kind==='worker');g.units=[u];
-  ok(A.openPit(c.x,c.y-14));run(g,F.digSeconds);load(g,m=>{m.corpseChain217.crew=[{id:u.id,load:3}];});const v=g.units[0];v.x=core.x;v.y=core.top-20;v.carry=0;g.zombies=[];g.corpses=[];
+  ok(A.openPit(c.x-6,c.y-14));run(g,F.digSeconds);load(g,m=>{m.corpseChain217.crew=[{id:u.id,load:3}];});const v=g.units[0];v.x=core.x;v.y=core.top-20;v.carry=0;g.zombies=[];g.corpses=[];
   let far=0;for(let i=0;i<1200&&A.crew()[0].load>0;i++){g.elapsed+=.05;g.updateUnits(.05);A.tick(.05);far=Math.max(far,core.y-v.y);}
   assert.equal(A.crew()[0].load,0,A.crew()[0].text);assert.ok(far>8*TILE,'sorti des murs : '+far);assert.ok(A.pending()+A.pit().fill>2.9);
 });

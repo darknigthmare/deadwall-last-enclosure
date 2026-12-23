@@ -191,7 +191,7 @@
   // entière est le secteur de rang 1, celui que la première enceinte reprendra.
   function survey(){
    const list=rings().slice(0,MAX_RANK),people=g.population||0;
-   const rows=list.map((ring,i)=>({rank:ring.rank,name:ring.name,zone:e=>ring.contains(e)&&!list[i-1]?.contains(e),walls:0,other:0,homes:0}));
+   const rows=list.map((ring,i)=>({rank:ring.rank,name:ring.name,zone:e=>ring.contains(e)&&!list[i-1]?.contains(e),works:ring.works.length,walls:0,other:0,homes:0}));
    rows.push(list.length?{rank:0,name:'Dehors',zone:e=>!list.at(-1).contains(e),walls:0,other:0,homes:0}:{rank:1,name:'La cité',zone:()=>true,walls:0,other:0,homes:0});
    const owner=new Map();list.forEach((ring,i)=>{for(const w of[...ring.works,...(ring.strayWorks||[])])owner.set(w.id,rows[i]);});
    const at=e=>rows.find(r=>r.zone(e))||rows.at(-1);
@@ -205,7 +205,7 @@
    // Une fosse que des murs ont enfermée empoisonne le secteur où elle se trouve.
    if(state.pitOpen&&state.pitSite&&list.length){const row=at(box('pit',state.pitSite));if(row.rank>0)row.other+=pitBodies();}
    const homes=rows.reduce((n,r)=>n+r.homes,0),known=new Map((state.sectors||[]).map(s=>[s.rank,s.exposure]));
-   return rows.map((r,i)=>{const share=homes>0?r.homes/homes:i?0:1,exposure=known.get(r.rank)||0;return{rank:r.rank,name:r.name,zone:r.zone,bodies:r.walls+r.other,load:r.walls*ripe()+r.other,share,cap:threshold(people*share),exposure,stage:stage(exposure)};});
+   return rows.map((r,i)=>{const share=homes>0?r.homes/homes:i?0:1,exposure=known.get(r.rank)||0;return{rank:r.rank,name:r.name,zone:r.zone,bodies:r.walls+r.other,load:r.walls*ripe()+r.other,share,cap:threshold(people*share)+(r.works||0)*Z.perWork,exposure,stage:stage(exposure)};});
   }
   // Secteur habité le plus atteint : c'est lui que lisent la radio, les échéances et le choix du malade.
   const worst=(rows=survey())=>rows.filter(r=>r.share>0).reduce((a,b)=>b.exposure>(a?.exposure||0)?b:a,null);
@@ -688,7 +688,7 @@
     {label:'Corps à traiter',value:whole(state.pending)+' · déblayés des murs et des fossés'},
     {label:'Corps laissés',value:whole(load)+' (à traiter + au pied des murs)'+(placed()?'':' · seuil '+whole(cap)+' pour '+(g.population||0)+' habitants')+siegeText()},
     ...(districtText()?[{label:placed()?'Par secteur':'Par district',value:districtText()}]:[]),
-    ...(placed()?[{label:'Règle des secteurs',value:'Chaque secteur supporte '+S.base+' corps, plus '+S.perPerson+' par habitant. Au-delà il tombe malade, et la fièvre gagne lentement les secteurs voisins : des malades, jamais des morts.'},{label:'Nécropole',value:tomb()?whole(kept())+' / '+whole(N.keep)+' corps gardés au froid, sans effet sur la salubrité ; '+amount(N.perSecond*60)+' mis au tombeau par minute, même pendant l’assaut.':'Achevée, elle garde '+N.keep+' corps à traiter sans rendre malade et en met '+amount(N.perSecond*60)+' au tombeau par minute, même pendant l’assaut.'}]:[]),
+    ...(placed()?[{label:'Règle des secteurs',value:'Chaque secteur supporte '+S.base+' corps, plus '+S.perPerson+' par habitant et '+factor(Z.perWork)+' par élément de son enceinte. Au-delà il tombe malade, et la fièvre gagne lentement les secteurs voisins : des malades, jamais des morts.'},{label:'Nécropole',value:tomb()?whole(kept())+' / '+whole(N.keep)+' corps gardés au froid, sans effet sur la salubrité ; '+amount(N.perSecond*60)+' mis au tombeau par minute, même pendant l’assaut.':'Achevée, elle garde '+N.keep+' corps à traiter sans rendre malade et en met '+amount(N.perSecond*60)+' au tombeau par minute, même pendant l’assaut.'}]:[]),
     {label:'Bûcher',value:pyreText()+' — '+amount(P.cost.wood)+' bois ou '+amount(P.cost.fuel)+' carburant par corps ; s’éteint seul sans corps ni combustible.'},
     {label:'Fosse',value:pitText()+' — '+cost(F.cost)+' et '+C.formatTime(F.digSeconds)+' de chantier ; '+amount(F.perSecond*60)+' corps par minute, '+whole(pitCapacity())+' corps'+necropolis()+', puis elle se referme.'},
     {label:'Amas incendiés',value:(state.heapFires?.length?fires().map(f=>WHERE[f.side]+', '+whole(f.load)+' corps').join(' · '):'Aucun')+' — '+H.fuel+' carburant, sur place, à '+Math.round(H.reach/C.TILE)+' m du mur au plus. Signature +'+H.signature+' par amas ; une palissade voisine peut prendre feu.'},
