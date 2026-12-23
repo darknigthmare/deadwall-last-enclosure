@@ -954,18 +954,21 @@
     campaignMapRecipe() {
       const regional = this.frontier.position(), local = this.exploration125 || {generation:3,layoutRevision:1};
       return { generation:regional.generation, detailVersion:regional.detailVersion, ecologyVersion:regional.ecologyVersion, hydrologyVersion:regional.hydrologyVersion,
-        landscape189:regional.landscape189||'classic', cityGeometry202:this.world.cityGeometry202||0, explorationGeneration:local.generation, layoutRevision:local.layoutRevision };
+        landscape189:regional.landscape189||'classic', cityGeometry202:this.world.cityGeometry202||0, explorationGeneration:local.generation, layoutRevision:local.layoutRevision,
+        ...(local.depositLayout ? {depositLayout:{...local.depositLayout}} : {}) };
     }
 
     validateCampaignMapRecipe(raw, landscape189) {
       const keys = ['generation','detailVersion','ecologyVersion','hydrologyVersion','landscape189','cityGeometry202','explorationGeneration','layoutRevision'];
       const invalid = () => { throw new RangeError('Paramètres de rejeu de la carte invalides.'); };
+      // Placement des gisements (219) : clé absente d'une carte d'avant, qui se rejoue telle quelle.
+      if (raw?.depositLayout !== undefined) { keys.push('depositLayout'); try { globalThis.DeadwallBiomeNature219.validateLayout(raw.depositLayout); } catch { invalid(); } if (raw.layoutRevision !== 4) invalid(); }
       if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).length !== keys.length || keys.some(key => !Object.hasOwn(raw,key))) invalid();
       const recipe = Object.fromEntries(keys.map(key => [key,raw[key]]));
       C.CityGeometry202.version(recipe.cityGeometry202);
       if (recipe.landscape189 !== landscape189 || ![3,4].includes(recipe.explorationGeneration) || ![1,2,3,4].includes(recipe.layoutRevision) ||
           recipe.generation >= 4 && recipe.explorationGeneration !== 4 || recipe.layoutRevision === 4 && recipe.cityGeometry202 !== 1 ||
-          keys.filter(key => key !== 'landscape189').some(key => !Number.isInteger(recipe[key]))) invalid();
+          keys.filter(key => !['landscape189','depositLayout'].includes(key)).some(key => !Number.isInteger(recipe[key]))) invalid();
       // O9 : une carte sans bord (génération 12) se rejoue par l'option, avec ses propres versions de détail.
       if (recipe.generation === 12) { if (recipe.cityGeometry202 !== 1 || recipe.explorationGeneration !== 4 || recipe.landscape189 !== 'classic' || recipe.ecologyVersion !== 0 || recipe.hydrologyVersion !== 0 || recipe.detailVersion !== C.WorldSites217Rules.detailVersion) invalid(); return Object.freeze(recipe); }
       C.Frontier.normalize({...C.Frontier.initial(),generation:recipe.generation,detailVersion:recipe.detailVersion,ecologyVersion:recipe.ecologyVersion,hydrologyVersion:recipe.hydrologyVersion,landscape189:recipe.landscape189});
@@ -998,6 +1001,7 @@
       this.audio.unlock(); this.difficulty = DIFFICULTIES[id]; this.random = new Random(Date.now()); this.nextId = 1;
       if(this.exploration125){this.exploration125.layoutRevision=mapRecipe?.layoutRevision??(currentContent194?4:3);if(mapRecipe)this.exploration125.generation=mapRecipe.explorationGeneration;}
       const mapSeed = seed ?? this.previewMapSeed135 ?? this.freshMapSeed();
+      if(this.exploration125)this.exploration125.depositLayout=mapRecipe?mapRecipe.depositLayout:currentContent194&&open217!==true?globalThis.DeadwallBiomeNature219?.newLayout(mapSeed,landscape189):undefined;
       // O9 : cité de 192 m née de la description locale de la graine (terrain, gisements, quartiers), sinon la carte historique.
       this.world = open217 === true ? new WorldMap(mapSeed, 1, C.localMap217(C.LocalMap217Rules.generationTiles[12]), globalThis.DeadwallWorldLocal217.describe(mapSeed)) : new WorldMap(mapSeed, mapRecipe?.cityGeometry202 ?? (currentContent194 ? 1 : 0)); this.previewMapSeed135 = null; this.flow = new FlowField(); this.units = []; this.zombies = []; this.projectiles = []; this.particles = []; this.corpses = []; this.floaters = []; this.buckets.clear();
       this.fieldMarker=null;this.narrative=globalThis.DeadwallNarrative.create();this.workerOrder = 'auto'; this.runId = 'run:' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + ':' + Math.random().toString(36).slice(2));

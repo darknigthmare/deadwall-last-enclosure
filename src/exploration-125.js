@@ -1311,7 +1311,8 @@
     // cannot consume a second, invisible parcel. Their IDs/zero amounts and
     // coordinates remain saved, and Continue never repacks either population.
     const packingOrder=natural.filter(n=>plan.layoutRevision!==4||!n.depleted).sort((a,b)=>{const starter=Number(starters.has(b.id))-Number(starters.has(a.id));if(starter||plan.layoutRevision!==4)return starter||a.id-b.id;const aa=(field?.reserveRect||field?.rect)?.(a),bb=(field?.reserveRect||field?.rect)?.(b);return (bb?(bb.r-bb.l)*(bb.b-bb.t):0)-(aa?(aa.r-aa.l)*(aa.b-aa.t):0)||a.id-b.id;});
-    for(const node of packingOrder){
+    // Rend le premier gisement resté sans parcelle, `null` si tous sont posés.
+    const pack=nodes=>{for(const node of nodes){
       if(!fits(node,node.x,node.y)){
         const origin={x:node.x,y:node.y};let found=false;
         for(let ring=1;ring<=90&&!found;ring++)for(let direction=0;direction<32;direction++){
@@ -1319,10 +1320,20 @@
           if(!fits(node,x,y))continue;if(!node.depleted&&roads.some(road=>roadContains(road,node.x,node.y,node.radius*1.86)))node.__exploration125RoadRelocated=true;node.x=x;node.y=y;found=true;break;
         }
         if(plan.layoutRevision===4&&!found)for(let y=64;y<plan.worldSize-64&&!found;y+=16)for(let x=64;x<plan.worldSize-64;x+=16){if(!fits(node,x,y))continue;node.x=x;node.y=y;found=true;break;}
-        if(plan.layoutRevision===4&&!found)throw Error(`Dépôt métrique sans parcelle libre : ${node.id} · seed ${plan.seed} · ${node.type} · ${node.body202?.w??node.radius*2}×${node.body202?.h??node.radius*2}`);
+        if(plan.layoutRevision===4&&!found)return node;
       }
       placed.push(node);
+    }return null;};
+    // Placement 1 (219) : la famille de milieu groupe les gisements d'une campagne neuve, avec les mêmes vetos. Sans la marque,
+    // la carte est celle d'avant, au bit près ; une carte saturée qui refuse un amas garde aussi la place de la graine.
+    const layout219=plan.layoutRevision===4&&game.exploration125?.depositLayout;
+    if(layout219){
+      const origins=natural.map(n=>[n,n.x,n.y,n.__exploration125RoadRelocated]),free=nodes=>pack(nodes)===null;
+      if(free(packingOrder.filter(n=>starters.has(n.id)))&&globalThis.DeadwallBiomeNature219.group(layout219,packingOrder.filter(n=>!starters.has(n.id)),plan.seed,center,fits,free)){game.world.__terrain133Prepared=true;return;}
+      placed.length=0;for(const [n,x,y,moved]of origins){n.x=x;n.y=y;if(moved)n.__exploration125RoadRelocated=moved;else delete n.__exploration125RoadRelocated;}
     }
+    const node=pack(packingOrder);
+    if(node)throw Error(`Dépôt métrique sans parcelle libre : ${node.id} · seed ${plan.seed} · ${node.type} · ${node.body202?.w??node.radius*2}×${node.body202?.h??node.radius*2}`);
     game.world.__terrain133Prepared=true;
   }
 
@@ -1858,7 +1869,9 @@
     const finite=(value,fallback,min,max)=>typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max?value:fallback;
     if(source.layoutRevision!==undefined&&![1,2,3,4].includes(source.layoutRevision))throw new RangeError('Révision du plan D-17 invalide.');
     const generation=source.generation===4?4:3,region=source.regionOffset&&typeof source.regionOffset==='object'?source.regionOffset:{};
-    return {generation,...([2,3,4].includes(source.layoutRevision)?{layoutRevision:source.layoutRevision}:{}),regionOffset:{x:Math.trunc(finite(region.x,0,-1000000,1000000)),y:Math.trunc(finite(region.y,0,-1000000,1000000))},posture:['stand','crouch','prone'].includes(source.posture)?source.posture:'stand',wildNext:finite(source.wildNext,0,0,1e12),wildHordes:Math.trunc(finite(source.wildHordes,0,0,1e9))};
+    const depositLayout=source.depositLayout===undefined?undefined:globalThis.DeadwallBiomeNature219.validateLayout(source.depositLayout);
+    if(depositLayout&&source.layoutRevision!==4)throw new RangeError('Placement des gisements sans plan métrique.');
+    return {generation,...([2,3,4].includes(source.layoutRevision)?{layoutRevision:source.layoutRevision}:{}),...(depositLayout?{depositLayout}:{}),regionOffset:{x:Math.trunc(finite(region.x,0,-1000000,1000000)),y:Math.trunc(finite(region.y,0,-1000000,1000000))},posture:['stand','crouch','prone'].includes(source.posture)?source.posture:'stand',wildNext:finite(source.wildNext,0,0,1e12),wildHordes:Math.trunc(finite(source.wildHordes,0,0,1e9))};
   }
 
   function applyExplorationState(game, raw) {
@@ -1867,6 +1880,7 @@
     const marked=typeof game.runId==='string'&&game.runId.includes(GENERATION_MARKER);
     game.exploration125.generation=extra.generation===4||marked||game.frontier?.snapshot?.().generation>=4?4:3;
     game.exploration125.layoutRevision=[2,3,4].includes(extra.layoutRevision)?extra.layoutRevision:1;
+    game.exploration125.depositLayout=extra.depositLayout;
     game.d17RegionOffset={...extra.regionOffset};
     if(game.player)game.player.posture=extra.posture;
     game.exploration125.wildNext=extra.wildNext;
@@ -1882,7 +1896,7 @@
       Save.validate=function validate125(input){const data=baseValidate(input);data.exploration125=normalizeExplorationSave(input?.exploration125);if(data.exploration125.layoutRevision===4&&data.cityGeometry202!==1)throw new RangeError('Le plan métrique D-17 exige des emprises urbaines métriques.');return data;};
     }
     const baseSerialize=game.serialize.bind(game);
-    game.serialize=function serialize125(){const data=baseSerialize();data.exploration125={generation:isGeneration4(this)?4:3,...([2,3,4].includes(this.exploration125?.layoutRevision)?{layoutRevision:this.exploration125.layoutRevision}:{}),regionOffset:{x:this.d17RegionOffset?.x||0,y:this.d17RegionOffset?.y||0},posture:this.player?.posture||'stand',wildNext:this.exploration125?.wildNext||0,wildHordes:this.exploration125?.wildHordes||0};return data;};
+    game.serialize=function serialize125(){const data=baseSerialize();data.exploration125={generation:isGeneration4(this)?4:3,...([2,3,4].includes(this.exploration125?.layoutRevision)?{layoutRevision:this.exploration125.layoutRevision}:{}),...(this.exploration125?.depositLayout?{depositLayout:{...this.exploration125.depositLayout}}:{}),regionOffset:{x:this.d17RegionOffset?.x||0,y:this.d17RegionOffset?.y||0},posture:this.player?.posture||'stand',wildNext:this.exploration125?.wildNext||0,wildHordes:this.exploration125?.wildHordes||0};return data;};
   }
 
   function installMobility(game, plan, document){

@@ -4037,6 +4037,18 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    nature:Object.freeze({forest:Object.freeze({forage:1.2,fish:.9}),farmland:Object.freeze({game:1.15,forage:.9}),wetland:Object.freeze({fish:1.2,game:.9}),
     highland:Object.freeze({game:1.15,fish:.85}),brownfield:Object.freeze({fish:1.1,forage:.85})}),
    deposits:Object.freeze({rich:1.15,poor:.85})});
+  // Placement des gisements de D-17 (GAME_BIBLE §7.13, src/biome-nature219.js), version 1 : nouvelles campagnes au plan métrique.
+  // Par famille de milieu et par type : `groups` amas posés entre `from` et `to` unités du centre (32 unités par mètre), sur une
+  // ellipse de demi-axes `long` × `wide` ; `beside` : les amas de cet autre type servent de centres. Un type absent garde la place
+  // de la graine. Les deux gisements de chaque type les plus proches du centre ne bougent jamais. `spots` : centres essayés par
+  // amas, départagés par la place libre sur `samples` points ; `edge` : écart du centre au plus, sur chaque axe. Ni quantité, ni type, ni gisement changé.
+  C.DepositLayout219Rules=(()=>{const g=(name,groups,from,to,long,wide)=>Object.freeze({name,groups,from,to,long,wide}),by=(name,beside,long,wide)=>Object.freeze({name,beside,long,wide}),f=Object.freeze;
+   return f({version:1,spots:16,samples:24,edge:1850,families:f({
+    forest:f({wood:g('massifs serrés',5,1050,1600,340,250),food:by('en lisière des massifs','wood',420,320),stone:g('affleurements écartés',3,1350,1900,200,130)}),
+    farmland:f({food:g('champs groupés',4,950,1500,300,150),wood:g('haies en ligne',6,1100,1800,480,60),stone:g('tas d’épierrement',3,1350,1900,170,120)}),
+    wetland:f({food:g('rives nourricières',3,950,1500,360,140),wood:g('rideaux d’arbres le long de l’eau',4,1100,1700,560,90),scrap:g('épaves regroupées au sec',3,1350,1900,360,240)}),
+    highland:f({stone:g('barres rocheuses',4,950,1500,380,100),wood:g('bosquets abrités',6,1250,1850,220,160)}),
+    brownfield:f({scrap:g('casses',4,1000,1600,380,280),fuel:by('au milieu des casses','scrap',420,320),wood:g('bosquets isolés',5,1300,1900,240,190)})})});})();
   // Trouvailles des lieux remarquables (GAME_BIBLE §7.13, récompenses autres que des ressources), nouvelles campagnes
   // seulement. Un lieu remarquable sur `every` (hachage de la graine et de l'identifiant) porte, en plus de son lot, une
   // trouvaille prise sur place, à `claimReach` mètres, une fois le nid vidé. `kinds` : les deux trouvailles possibles par
