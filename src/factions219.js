@@ -53,6 +53,7 @@
    sabotage:'{quoi} ne marche plus. Les câbles sont coupés net. Une bougie éteinte est posée à côté. Les traces mènent {ou}.',
    promise:'L’accord tient en une ligne : moins de lampes, moins de bruit. Les Éteints ne toucheront plus à rien tant qu’il est tenu.',
    broken:'Il y a eu trop de lumière ou trop de bruit. Les Éteints ont repris leur parole.',
+   repealed:'Les lampes se rallument partout. Les Éteints ont repris leur parole.',
    asked:'Les Éteints ont vu la cité rester sombre. Ils demandent s’ils peuvent y dormir. Réponse au dépôt.',
    home:'Les Éteints sont entrés dans D-17 à la nuit tombée. Ils ont fait le tour des lampes, et ils en ont laissé une.',
    scattered:'La salle est vide {ou}. Ils sont partis sans se défendre, à pied, sans lampe. Il reste les couvertures.'}),
@@ -235,6 +236,8 @@
   // Lu pour chaque bâtiment à chaque pas : aucun contexte construit.
   const out=b=>{if(active())for(const id in state.factions){const s=state.factions[id];if(s.met&&registry.get(id).out?.(s,b))return true;}return false;};
   const driveFactor=(x,y,dx,dy)=>each('closed',(f,k)=>f(k.s)&&k.place&&Math.hypot(k.place.x-x,k.place.y-y)<=k.r.closed&&(k.place.x-x)*dx+(k.place.y-y)*dy>0)?0:1;
+  // Une loi de cité entre en vigueur ou est abrogée (src/city-laws219.js) : les voisins dont l'accord en dépend réagissent.
+  const lawTurned=(id,on)=>{if(active())for(const who of met())registry.get(who).law?.(ctx(who),id,on);};
   // Contextes des factions armées rencontrées, pour le combat au sol.
   const armed=()=>active()?met().filter(id=>registry.get(id).armed).map(ctx):[];
   // Les logements donnés restent occupés ; une cité éteinte s'entend moins.
@@ -270,7 +273,7 @@
   const updateUI=g.updateUI;
   if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);render();return result;};
   const api=Object.freeze({active,present,drawn:()=>state.drawn?[...state.drawn]:null,met,standing:standingOf,reputation:id=>state.factions[id]?.rep??null,place:id=>present(id)?places(world())[id]||null:null,fate,guards,pledged:id=>Boolean(present(id)&&state.factions[id]?.pact),named:name=>defined().some(id=>registry.get(id).name===name),out,driveFactor,armed,
-   activateQuote,activate,actions,act,tick,sight,marks,render,overview,snapshot:()=>validate(state)});g.factions219=api;
+   activateQuote,activate,actions,act,tick,lawTurned,sight,marks,render,overview,snapshot:()=>validate(state)});g.factions219=api;
   g.expansions.register({id:'factions219',title:'Voisins',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);key='';},reset:()=>{state=fresh();key='';}});
   return api;
  }

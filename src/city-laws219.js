@@ -88,6 +88,8 @@
   // --- Extinction des feux. La signature n'est lue qu'au plan de la vague de nuit : la part retirée vaut dès que la loi est en vigueur. ---
   let engine=0;
   const unlit=()=>inForce('lightsOut'),dark=()=>unlit()&&sieged(),uncapped=()=>g.balance217?.curveName?.()==='open';
+  // Loi que cette campagne peut appliquer un jour, quel que soit l'âge atteint.
+  const offers=id=>Boolean(active()&&state.laws[id])&&(id!=='lightsOut'||uncapped());
   // Part propre à la cité, passée par `refreshMetrics` ; les ouvrages, les feux de corps et les districts s'ajoutent après.
   function dim(n){engine=n;return unlit()?n*(1-R.lightsOut.share):n;}
   const dimmed=()=>unlit()?engine*R.lightsOut.share:0;
@@ -177,6 +179,7 @@
    }
    if(id==='lightsOut'){g.refreshMetrics?.(true);if(law.on)face(id);}
    if(id==='forcedLabour'&&law.on){state.stirred=g.wave;face(id);}
+   g.factions219?.lawTurned?.(id,law.on);
    if(!law.on){state.held=state.held.filter(h=>h.why!==id);if(id==='quarantine')g.refreshMetrics?.(true);}
   }
   // --- Arrivants : réfugiés du matin, blessé aux portes, recrues. ---
@@ -363,7 +366,7 @@
    return known(state).map(id=>{const on=state.laws[id].on,q=quote(id);return{id:(on?'repeal-':'enact-')+id,label:(on?'Abroger : ':'Promulguer : ')+NAMES[id],
     description:'Effet : '+TERMS[id].effect+'. Prix : '+TERMS[id].price+'.',disabled:!q.ok,reason:q.reason||'Effet dans '+C.formatTime(L.delaySeconds)+', hors assaut.',run:()=>change(id)};});
   }
-  const api=Object.freeze({CLOSED,active,open,inForce,engaged:()=>engaged(state),quote,change,closed,arrive,refuse,execute,feud:()=>state.feud,objector:()=>state.objector,
+  const api=Object.freeze({CLOSED,active,open,inForce,offers,engaged:()=>engaged(state),quote,change,closed,arrive,refuse,execute,feud:()=>state.feud,objector:()=>state.objector,
    halted:()=>armed()||dark(),dim,dimmed,darkens,cuts,forecast,enroll,from:id=>state.rallied?.find(r=>r.id===id)?.from||null,pace,labours,shunned:()=>forced()?R.forcedLabour.standing:null,settles,steer,bitten:id=>state.bitten.some(b=>b.id===id),held:id=>state.held.find(h=>h.id===id)?.why||null,outside:()=>state.outside,tick,overview,actions,snapshot:()=>validate(state)});
   g.cityLaws219=api;
   g.expansions.register({id:'cityLaws219',title:'Lois dures',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);},reset:()=>{state=fresh();}});
