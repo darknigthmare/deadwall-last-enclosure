@@ -4055,10 +4055,6 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    // réputation à laquelle tombent les voisins libres, plafond tant que la loi dure.
    lightsOut:Object.freeze({share:.4,sight:.8}),
    forcedLabour:Object.freeze({pace:1.5,morale:.1,flight:.4,sabotage:.25,damaged:.35,standing:-1}),
-   // Textes proposés, à valider par l'auteur.
-   drafts:Object.freeze({provisoire:true,
-    lightsOut:'{nom} décroche la lampe de son seuil et descend les marches à tâtons.',
-    forcedLabour:'{nom} pose ses gants sur la table des ralliés et repart travailler sans.'}),
    // Visages : un acte bref, une fois par promulgation. Textes validés ; {nom} est une figure de la cité ou un compagnon.
    faces:Object.freeze({
     conscription:'{nom} range ses outils et prend un fusil au râtelier.',
@@ -4066,7 +4062,9 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
     closedGates:'{nom} pose une gamelle devant la porte fermée, puis rentre.',
     expulsion:'{nom} raccompagne les expulsés jusqu’à la porte et ne reprend pas son poste.',
     justice:'{nom} rend son brassard. Aucune sortie tant que la loi dure.',
-    deathWatch:'{nom} pose une lampe près du corps et s’assoit.'})});
+    deathWatch:'{nom} pose une lampe près du corps et s’assoit.',
+    lightsOut:'{nom} décroche la lampe de son seuil et descend les marches à tâtons.',
+    forcedLabour:'{nom} pose ses gants sur la table des ralliés et repart travailler sans.'})});
   // Saisons longues (GAME_BIBLE §7.10 et §7.6), nouvelles campagnes seulement. Une saison dure `assaults` assauts, comptés sur le
   // numéro de vague ; annoncée quand il en reste `notice` ou moins. `factors` : 1 si absent, bornés par `range` à la lecture.
   //   rain : pluie recueillie · wells / need : apport des puits, besoins en eau des soins et des cultures · open / sheltered : récolte

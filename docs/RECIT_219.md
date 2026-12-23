@@ -64,6 +64,8 @@ chapitres dans `src/narrative.js`, répliques et gestes dans `src/core.js`, tém
 | 3.4 | Expulsion | {nom} raccompagne les expulsés jusqu'à la porte et ne reprend pas son poste. *(inchangé)* |
 | 3.5 | Justice expéditive | {nom} rend son brassard. Aucune sortie tant que la loi dure. |
 | 3.6 | Garde des morts | {nom} pose une lampe près du corps et s'assoit. *(inchangé)* |
+| 3.7 | Extinction des feux | {nom} décroche la lampe de son seuil et descend les marches à tâtons. *(validé le 23 décembre 2026)* |
+| 3.8 | Travail forcé des ralliés | {nom} pose ses gants sur la table des ralliés et repart travailler sans. *(validé le 23 décembre 2026)* |
 
 ## 4. Aline et Basile, témoins du barrage
 

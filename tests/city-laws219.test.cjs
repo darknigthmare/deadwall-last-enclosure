@@ -175,8 +175,8 @@ const build=(g,type,dx,dy)=>{const c=g.core(),b=new c.constructor(g.nextId++,typ
 // Quatre fusiliers de la Garde entrent par le chemin ordinaire du ralliement.
 function guards(g){room(g);const last=g.nextId;assert.equal(g.factions217.welcome('soldier',4,false,'garde'),true);return g.units.filter(u=>u.id>=last);}
 
-test('lois 219, suite : règles gelées, textes provisoires, état v2 strict, campagne v1 gardée telle quelle',()=>{
-  assert.equal(R.drafts.provisoire,true);assert.deepEqual(Object.keys(R.drafts),['provisoire','lightsOut','forcedLabour']);
+test('lois 219, suite : règles gelées, visages validés, état v2 strict, campagne v1 gardée telle quelle',()=>{
+  for(const id of ['lightsOut','forcedLabour'])assert.match(R.faces[id],/^\{nom\} .+\.$/);
   assert.ok(R.forcedLabour.flight+R.forcedLabour.sabotage<1&&R.lightsOut.share<1&&R.lightsOut.sight<1);
   const f=D.fresh(),ok={...f,rallied:[{id:9,from:'garde',kind:'soldier'}],stirred:4};assert.deepEqual(D.validate(ok),ok);
   for(const bad of [{...ok,stirred:-1},{...ok,rallied:null},{...ok,rallied:[ok.rallied[0],ok.rallied[0]]},{...ok,rallied:[{id:9,from:'luc',kind:'soldier'}]},{...ok,rallied:[{id:9,from:'garde',kind:'medic'}]},{...ok,active:false}])assert.throws(()=>D.validate(bad),/219 invalides/,JSON.stringify(bad));

@@ -88,7 +88,7 @@
 #hud135Wave #waveIntel{margin:7px 0 0;color:#d6dece;font-size:11px;line-height:1.45}
 #hud135Wave #waveIntel[hidden],.hud143-battle-actions[hidden]{display:none}
 #hud135Wave #innerRingAlert{margin:7px 0 0}
-.hud143-battle-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:7px;position:sticky;bottom:0;background:#132019;z-index:1}
+.hud143-battle-actions{display:grid;grid-template-columns:repeat(3,minmax(min-content,1fr));gap:4px;margin-top:7px;position:sticky;bottom:0;background:#132019;z-index:1}
 .hud143-battle-actions>button{min-width:0;min-height:42px;padding:7px 2px;font-size:9px;line-height:1.4;color:#f0dfb4;background:#253727;border:1px solid #82926b;cursor:pointer}
 .hud143-battle-actions>button:focus-visible{outline:2px solid #ffe1a1;outline-offset:-3px}
 .coord-briefing143{padding:12px;border-left:3px solid #d4b47a;background:#283728;color:#f1dfb4!important}

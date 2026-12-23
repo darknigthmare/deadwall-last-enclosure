@@ -2897,7 +2897,7 @@ Deux lois de plus dans `src/city-laws219.js` (valeurs dans `C.CityLaws219Rules.l
 - La confiance des voisins libres tombe en Tension (les enfants : à zéro) et ne remonte pas tant que la loi dure. L'abrogation rend les fusils aux ralliés restés, rien d'autre.
 - Une campagne qui suivait déjà les six lois les garde et ne reçoit pas ces deux-là.
 
-Réserves : aucune campagne humaine. Le prix de l'extinction paraît lourd pour son gain, surtout en fin de partie ; la coupler à la conscription l'allège, à surveiller. Un rallié revenu d'une section d'assaut perd son étiquette et échappe à la loi. Le sabotage abîme un bâtiment sans arrêter sa production. L'invité voit encore les lampes allumées. Les textes nouveaux sont à valider.
+Réserves : aucune campagne humaine. Le prix de l'extinction paraît lourd pour son gain, surtout en fin de partie ; la coupler à la conscription l'allège, à surveiller. Un rallié revenu d'une section d'assaut perd son étiquette et échappe à la loi. Le sabotage abîme un bâtiment sans arrêter sa production. L'invité voit encore les lampes allumées. Les deux gestes d'habitants sont validés (23 décembre 2026) ; les messages de fuite et de sabotage restent à valider.
 
 Les lois prolongent les quatre crises existantes : une crise est un choix
 ponctuel, une loi est un choix durable. Révélées à l'âge 8.

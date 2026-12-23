@@ -137,7 +137,7 @@
    if(state.laws[id].shown)return;
    const figure=who?null:(g.citizens218?.figures?.()||[]).find(f=>id==='expulsion'?f.kind==='medic':f.kind==='worker'&&!state.rallied?.some(r=>r.id===f.id));
    const name=who||(figure?figure.name+', '+figure.trade+',':id==='expulsion'?'Un secouriste':null);if(!name)return;
-   state.laws[id].shown=true;g.notify?.((R.faces[id]||R.drafts[id]).replace('{nom}',name));
+   state.laws[id].shown=true;g.notify?.(R.faces[id].replace('{nom}',name));
   }
   function quote(id){
    if(!IDS.includes(id))return{ok:false,reason:'Loi inconnue.'};
