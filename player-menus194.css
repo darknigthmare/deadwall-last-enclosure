@@ -107,3 +107,4 @@
 .player-menus194 #commandModal .command-body .battlefield-sector[data-alert=true]{background:#f3d9b8;border-color:#a4541f}
 .player-menus194 #commandModal .command-body :is(.exp13-note,.exp13-summary,.coord-context,.infra16-note,.survey-note,.return-note,.atlas-readout){color:#3e493b!important}
 @media(max-width:700px){.player-menus194 #commandModal .compact-operations196{display:block;padding:12px}.player-menus194 #commandModal .compact-operations196 .expansion-context{margin-top:8px}}
+.player-menus194 #commandModal .world-codex-controls label{color:#304034}.player-menus194 #commandModal .codex-guide-now219 input{color-scheme:light;background:#fbf6e6}

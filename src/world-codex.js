@@ -13,6 +13,8 @@
   const entries=Object.freeze([...['nature','habitat','activites','systemes','equipment134','biomes135','seed157','programmes'].flatMap(k=>packs[k]||[]),...(ecology164?.entries()||[]),...(hydrology165?.entries()||[]),...((globalThis.DeadwallContentCodex193||(typeof require==='function'?require('./content-codex193.js'):null))?.entries()||[]),...((globalThis.DeadwallEcologyCodex189||(typeof require==='function'?require('./ecology-codex189.js'):null))?.entries()||[]),...(actions159?.entries||[])]);
   const families=Object.freeze({nature:'Milieux naturels',habitat:'Villes et quartiers',camps:'Camps et refuges',activites:'Activités et services',systemes:'Survie et cité',programmes:'Codex 4 000'});
   const statuses=Object.freeze({jouable:'Disponible en jeu',pilote:'Présent en partie',plan:'Projet de contenu',programme:'Programme procédural'});
+  // Fiches de D-17 dérivées des règles (K42) : deux familles à part, hors de `entries`.
+  const guide=globalThis.DeadwallCodexGuide219||(typeof require==='function'?require('./codex-guide219.js'):null);
   const fields=Object.freeze({layout:'Organisation du lieu',access:'Accès et déplacement',supplies:'Ressources et usage',risks:'Risques et limites',night:'De nuit',variants:'Variantes',interactions:'Liens avec la survie',qa:'Contrôle de cohérence',source:'Portée et référence'});
   const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
   const runtime160=globalThis.DeadwallCodex3000Runtime||(typeof require==='function'?require('./codex3000-runtime.js'):null);
@@ -64,7 +66,7 @@
     const status=el('select');status.id='worldCodexStatus';const statusLabel=el('label','COUVERTURE');statusLabel.setAttribute('for',status.id);statusLabel.appendChild(status);
     const availability=el('select');availability.id='worldCodexAvailability159';const availabilityLabel=el('label','USAGE');availabilityLabel.setAttribute('for',availability.id);availabilityLabel.appendChild(availability);
     function option(select,value,label){const n=el('option',label);n.value=value;select.appendChild(n);}
-    option(family,'all','Toutes les familles');for(const[k,v]of Object.entries(families))option(family,k,v);
+    option(family,'all','Toutes les familles');for(const[k,v]of Object.entries(guide?.FAMILIES||{}))option(family,k,v);for(const[k,v]of Object.entries(families))option(family,k,v);
     option(status,'terrain','Contenu présent');option(status,'all','Présent et projets');option(status,'programme','Les 4 000 programmes');for(const[k,v]of Object.entries(statuses))if(k!=='programme')option(status,k,v);
     option(availability,'all','Tous les usages');option(availability,'known','Lieux de cette fiche déjà repérés');option(availability,'city','Choix réels de D-17');option(availability,'supported','Programmes compatibles');option(availability,'context160','Territoires G10');option(availability,'unavailable','Programmes sans plan');
     if(playerGuide){
@@ -74,13 +76,14 @@
       heading.textContent='GUIDE DE TERRAIN';intro.textContent='Lieux, ressources et dangers : les moyens utilisables dans la campagne. Les repères de votre carte proviennent de vos découvertes.';
     }
     family.value='all';status.value='terrain';availability.value='all';append(controls,searchLabel,familyLabel,statusLabel,availabilityLabel);
+    const now=el('input'),nowLabel=el('label','UTILE MAINTENANT','codex-guide-now219');now.type='checkbox';now.id='worldCodexNow219';nowLabel.setAttribute('for',now.id);nowLabel.appendChild(now);const needs=el('p',undefined,'world-codex-count');needs.id='worldCodexNeeds219';needs.hidden=true;if(guide)append(controls,nowLabel);
     const count=el('p','','world-codex-count');count.setAttribute('role','status');count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');
     const list=el('div',undefined,'world-codex-list');list.id='worldCodexResults';
     const coverage=el('p',undefined,'world-codex-boundary');coverage.id='worldCodexCoverage159';const totals=actions159?.availabilitySummary();
     const territorialEntry=entries.find(entry=>entry.status==='programme'&&actions159?.capability(entry.id)?.context160);
     const territories=el('button','VOIR L’ACTIVATION DES TERRITOIRES G10');territories.type='button';territories.id='worldCodexTerritories160';territories.dataset.codexTerritories160=territorialEntry?.id||'';
     coverage.hidden=playerGuide;territories.hidden=playerGuide||!territorialEntry;territories.addEventListener('click',()=>{if(!territories.disabled&&!territories.closest('[inert]'))actions159.openTerritories160(game,territorialEntry.id);});
-    let visible=36,lastLive=-Infinity,lastSignature='',lastWorld=null;const liveNodes=new Map();
+    let visible=36,lastLive=-Infinity,lastSignature='',lastWorld=null;const liveNodes=new Map(),guideNodes=[];let wanted=null;
     function actionButton(label,entry,fn,place=null){const node=el('button',label);node.type='button';node.dataset.codexAction159=entry.id;if(place)node.dataset.codexPlace159=place.id;node.setAttribute('aria-label',label+' — '+(place?.name||entry.title));node.addEventListener('click',()=>{if(!node.disabled&&!node.closest('[inert]'))fn();});return node;}
     function updateLive(force=false){
       if(!force&&(section.closest('.hidden')||game.activeOverlay!==game.ui.commandModal))return false;
@@ -94,6 +97,7 @@
        'La présence de chaque programme dépend de la graine et des accès. Les lieux affichés et les repères proviennent seulement de votre carnet.':'';
       territories.disabled=!territorialEntry||!actions159.canOpenTerritories160(game,territorialEntry.id);
       territories.textContent=generation>=10?'TERRITOIRES G10 ACTIVÉS':'VOIR L’ACTIVATION DES TERRITOIRES G10';
+      if(guideNodes.length){const sites=guideNodes.some(n=>n.zone)?guide.seen(game):[];for(const n of guideNodes)n.update(context,sites);}
       for(const [entry,view]of liveNodes){
         if(entry.choice159){const state=actions159?.choiceStatus(game,entry.choice159,context);view.status.textContent=state?.text||'Catalogue de D-17 indisponible.';view.conditions.textContent=state?.conditions.join(' ')||'';view.button.disabled=!canNavigate||!game.cityCatalogueUI150;continue;}
         const places=actions159?.knownPlaces(game,entry.id)||[];view.status.textContent=playerGuide?'Lieux déjà repérés : consultez la carte ou choisissez votre prochain repère.':actions159?.programmeStatus(game,entry.id)?.text||'';
@@ -105,9 +109,16 @@
       }
       return true;
     }
-    function refresh(reset=true){if(reset!==false)visible=36;const found=query({text:search.value,family:family.value,status:status.value,availability:availability.value},game).filter(e=>!playerGuide||['jouable','pilote'].includes(e.status)||availability.value==='known'&&e.status==='programme'&&(actions159?.knownPlaces(game,e.id)||[]).length>0);list.replaceChildren();liveNodes.clear();lastSignature='';count.textContent=found.length+' fiche'+(found.length===1?'':'s')+' trouvée(s)'+(playerGuide?' dans votre guide':' · '+entries.length+' dans le guide');
+    function refresh(reset=true){if(reset!==false)visible=36;
+      // Les fiches dérivées viennent en tête ; le joueur ne revoit pas la version historique du même bâtiment ou du même lieu.
+      const fresh=guide&&availability.value==='all'&&['all','terrain','jouable'].includes(status.value)?guide.find({text:search.value,family:family.value,now:now.checked},game):[];
+      if(wanted){const i=fresh.findIndex(f=>f.id===wanted);if(i>0)fresh.unshift(...fresh.splice(i,1));}
+      const wants=now.checked?guide.needs(game):[];needs.hidden=!now.checked;needs.textContent=!now.checked?'':wants.length?'Besoins du moment : '+wants.map(n=>n.label).join(' · ')+'.':'Aucun besoin pressant : réserves pleines et cité alimentée.';
+      const past=now.checked?[]:query({text:search.value,family:family.value,status:status.value,availability:availability.value},game).filter(e=>!playerGuide||['jouable','pilote'].includes(e.status)||availability.value==='known'&&e.status==='programme'&&(actions159?.knownPlaces(game,e.id)||[]).length>0).filter(e=>!guide||!playerGuide||availability.value==='city'||!guide.replaces(e.id)),found=[...fresh,...past];list.replaceChildren();liveNodes.clear();guideNodes.length=0;lastSignature='';count.textContent=found.length+' fiche'+(found.length===1?'':'s')+' trouvée(s)'+(playerGuide?' dans votre guide':' · '+(entries.length+(guide?guide.buildings(game).length+guide.zones(game).length:0))+' dans le guide');
       if(!found.length){list.appendChild(el('p',playerGuide?'Aucune fiche pour ces filtres. Essayez un terme plus court ou « Tous les usages ».':'Aucune fiche pour ces filtres. Essayez un terme plus court ou « Présent et projets ».','world-codex-empty'));return;}
-      for(const entry of found.slice(0,visible)){const card=el('article',undefined,'world-codex-card'),knownCard=playerGuide&&entry.status==='programme';card.dataset.codexId=entry.id;
+      for(const entry of found.slice(0,visible)){
+        if(entry.kind){const view=guide.card(entry,game,{el,append,now:now.checked});guideNodes.push({zone:entry.kind==='zone',update:view.update});list.appendChild(view.node);continue;}
+        const card=el('article',undefined,'world-codex-card'),knownCard=playerGuide&&entry.status==='programme';card.dataset.codexId=entry.id;
         if(knownCard)append(card,el('small','CARNET DES LIEUX','world-codex-status'),el('h4',(actions159.knownPlaces(game,entry.id)||[]).map(p=>p.name).join(' · ')),el('p','Ces repères proviennent uniquement de vos découvertes.'));
         else append(card,el('small',families[entry.family]+' · '+statuses[entry.status],'world-codex-status status-'+entry.status),el('h4',entry.title),el('p',entry.summary));
         if(entry.status==='plan')card.appendChild(el('p','Conception : ce programme n’est pas annoncé comme jouable.','world-codex-boundary'));
@@ -155,18 +166,25 @@
       if(found.length>visible){const more=el('button','AFFICHER '+Math.min(36,found.length-visible)+' FICHES SUPPLÉMENTAIRES');more.type='button';more.addEventListener('click',()=>{visible+=36;refresh(false);});list.appendChild(more);}
       updateLive(true);
     }
-    for(const control of[search,family,status,availability]){control.addEventListener(control===search?'input':'change',()=>{if(control===availability){if(playerGuide&&availability.value==='known'){status.value='all';family.value='all';}else if(['known','supported','context160','unavailable'].includes(availability.value)){status.value='programme';family.value='programmes';}else if(availability.value==='city'){status.value='all';family.value='systemes';}}refresh();});control.addEventListener('keydown',event=>{if(event.code!=='Escape'&&event.code!=='Tab')event.stopPropagation();});}
+    now.addEventListener('change',()=>{wanted=null;if(now.checked){availability.value='all';if(status.value==='pilote'||status.value==='plan'||status.value==='programme')status.value='terrain';if(!Object.hasOwn(guide.FAMILIES,family.value))family.value='all';}refresh();});
+    for(const control of[search,family,status,availability]){control.addEventListener(control===search?'input':'change',()=>{wanted=null;if(control===availability&&availability.value!=='all'||control===family&&family.value!=='all'&&!Object.hasOwn(guide?.FAMILIES||{},family.value)||control===status&&!['all','terrain','jouable'].includes(status.value))now.checked=false;if(control===availability){if(playerGuide&&availability.value==='known'){status.value='all';family.value='all';}else if(['known','supported','context160','unavailable'].includes(availability.value)){status.value='programme';family.value='programmes';}else if(availability.value==='city'){status.value='all';family.value='systemes';}}refresh();});control.addEventListener('keydown',event=>{if(event.code!=='Escape'&&event.code!=='Tab')event.stopPropagation();});}
     const actions=el('div',undefined,'world-codex-actions');
     const map=el('button','CARTE'),bag=el('button','ÉQUIPEMENT');map.type=bag.type='button';
     map.addEventListener('click',()=>game.exploration125?.openMap?.());bag.addEventListener('click',()=>game.exploration125?.openInventory?.());append(actions,map,bag);
-    append(section,heading,intro,controls,count,coverage,territories,actions,list);
+    append(section,heading,intro,controls,needs,count,coverage,territories,actions,list);
     if(!playerGuide)globalThis.DeadwallCodexInspectionUI2026?.mount(document,section);
     const siblings=[...panel.children].filter(n=>n.tagName==='SECTION');const oldButtons=[...nav.querySelectorAll('button')];
     for(const old of oldButtons)old.addEventListener('click',()=>{section.classList.add('hidden');button.setAttribute('aria-pressed','false');});
     const choose=()=>{for(const node of siblings)node.classList.add('hidden');for(const old of oldButtons)old.setAttribute('aria-pressed','false');section.classList.remove('hidden');button.setAttribute('aria-pressed','true');refresh();};
+    // Ouvert par un raccourci, le guide quitte le dossier « Sur le terrain » : les besoins affichés au-dessus se rangent aussitôt.
+    const settle=()=>{game.explorationScales?.render?.();};
     button.addEventListener('click',choose);nav.appendChild(button);panel.appendChild(section);
     if(typeof game.updateUI==='function'){const previous=game.updateUI.bind(game);game.updateUI=(...args)=>{const result=previous(...args);updateLive();return result;};}
-    game.worldCodex=Object.freeze({entries,query:filters=>query(filters,game),open(){game.showCommand?.(true,'field');choose();search.focus({preventScroll:true});},refresh,updateLive});refresh();return true;
+    game.worldCodex=Object.freeze({entries,query:filters=>query(filters,game),open(){game.showCommand?.(true,'field');choose();search.focus({preventScroll:true});globalThis.queueMicrotask?.(settle);},
+      // Ouvre directement la fiche d'un bâtiment ou d'une zone (catalogue des âges, inspection, catalogue de construction).
+      openFiche(id){const fiche=[...(guide?.buildings(game)||[]),...(guide?.zones(game)||[])].find(f=>f.id===id);if(!fiche)return false;
+        wanted=id;now.checked=false;search.value=fiche.title;family.value=fiche.family;status.value='terrain';availability.value='all';game.worldCodex.open();settle();
+        const card=[...list.children].find(n=>n.dataset?.codexId===id);if(!card)return false;const more=card.querySelector?.('details');if(more)more.open=true;card.tabIndex=-1;card.focus?.({preventScroll:true});card.scrollIntoView?.({block:'start',inline:'nearest'});return true;},refresh,updateLive});guide?.install(game,document);refresh();return true;
   }
   return Object.freeze({entries,families,statuses,fields,normalize,query,install,sourcePropRows161,accessRows161});
 });

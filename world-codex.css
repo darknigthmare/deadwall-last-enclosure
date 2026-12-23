@@ -2,3 +2,10 @@
 
 /* Source prescriptions: no nested disclosure, all controls keep their identity. */
 .codex-source-prop161{margin:12px 0;padding:10px;border:1px solid #394937;border-radius:4px;background:#111b14}.codex-source-prop161 h6{font-size:13px;line-height:1.4;margin:0 0 8px;color:#d9c78f}.codex-specifications161{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:5px 10px;margin:8px 0;font-size:12px;line-height:1.55}.codex-specifications161 dt{font-weight:600;color:#bac8b1}.codex-specifications161 dd{margin:0;min-width:0;overflow-wrap:anywhere}.codex-prescription161{border-top:1px solid #53604c;margin-top:14px;padding-top:10px}@media(max-width:720px){.codex-specifications161{grid-template-columns:minmax(0,1fr)}.codex-specifications161 dd{margin-bottom:6px}.codex-source-prop161{padding:8px}}
+
+/* Fiches de D-17 (K42) : même papier que le Carnet, aucune couleur de fond propre. */
+.codex-guide-now219{justify-content:flex-start}.world-codex-controls .codex-guide-now219 input{width:28px;min-height:28px;height:28px;margin:7px 0;accent-color:#6d7f4c}
+.codex-guide-facts219{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:5px 12px;margin:10px 0;font-size:13px;line-height:1.5}.codex-guide-facts219 dt{font-weight:600}.codex-guide-facts219 dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.world-codex-card .codex-guide-why219{font-weight:600}.codex-guide219:focus-visible{outline:2px solid #d5bd7e;outline-offset:3px}
+#selectionFiche219{grid-column:1/-1}#buildFiche219{flex-shrink:0;margin:8px 10px;min-height:36px;padding:6px 8px;font-size:10px;white-space:normal}#buildFiche219:disabled{opacity:.6}.build-panel.is-collapsed #buildFiche219{visibility:hidden;pointer-events:none}
+@media(max-width:720px){.codex-guide-facts219{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}.codex-guide219 .world-codex-actions button,#buildFiche219{min-height:44px}}
