@@ -3610,7 +3610,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    Object.freeze({name:'Poste',cost:Object.freeze({wood:40,scrap:30,stone:20}),seconds:90,lot:24,radio:4000,hold:2,signature:450}),
    Object.freeze({name:'Avant-poste',cost:Object.freeze({wood:60,scrap:50,stone:30,ammo:20}),seconds:150,lot:32,radio:5000,hold:3,signature:600})]),
   // rebuild : prix, au dépôt, d'un avant-poste ruiné par une abomination ; il repart au rang Relais.
-  rebuild:Object.freeze({wood:20,scrap:15,food:10}),works:Object.freeze({reach:80}),fall:Object.freeze({range:250,unseen:400,perRifle:60,unfed:.5,reinfest:Object.freeze({min:3,max:6})})});
+  rebuild:Object.freeze({wood:20,scrap:15,food:10}),
+  // terrain (K37) : fossé puis talus autour du lieu, au plus un chantier à la fois, `cost` pris au dépôt et `seconds` de travail de la
+  // garnison ravitaillée. `hold` : part ajoutée à ce que tient la garnison. Une migration tenue éboule le fossé de `share` × son effectif,
+  // jusqu'à `capacity` (fossé comblé, sans effet) ; la garnison le recreuse de `clear` par seconde.
+  terrain:Object.freeze({ditch:Object.freeze({cost:Object.freeze({wood:16,scrap:8}),seconds:120,hold:.35}),bank:Object.freeze({cost:Object.freeze({wood:12,stone:8}),seconds:90,hold:.25}),capacity:120,share:.5,clear:.2}),
+  // water (K37) : un avant-poste à `reach` mètres d'une eau douce peut envoyer de l'eau aux citernes à la place du butin,
+  // `perLot` unités d'eau par unité de charge du fourgon.
+  water:Object.freeze({reach:300,perLot:3}),
+  works:Object.freeze({reach:80}),fall:Object.freeze({range:250,unseen:400,perRifle:60,unfed:.5,reinfest:Object.freeze({min:3,max:6})})});
  // Filière des corps et maladie (docs/GAME_BIBLE.md §8.7), première tranche, nouvelles campagnes seulement. Valeurs non éprouvées en partie réelle.
  // startAge : indice de C.CITY_TIERS (2 = « Avant-poste ») ; avant, un corps déblayé disparaît comme toujours. reach : portée du dépôt.
  // pyre : `perSecond` corps consumés par seconde ; `cost` combustible par corps (bois ou carburant, au choix à l'allumage) ;
@@ -3973,12 +3981,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Puits du monde : `size` cases de côté, à `reach` cases du dépôt au plus, `health` points avant de tomber ; il se relève au
   // prix du premier puits. `network` : à plus de `reach` cases d'un puits debout, d'une citerne ou du château d'eau, des soins ou
   // une culture ne reçoivent que `share` de leur eau. `haul` : bidons du véhicule, `capacity` au plus et `trunk` de la contenance
-  // de son coffre ; chargés à `near` pixels de lui, vidés dans un abreuvoir à `reach` mètres en `seconds` secondes.
+  // de son coffre ; chargés à `near` pixels de lui, vidés dans un abreuvoir à `reach` mètres en `seconds` secondes ;
+  // remplis à une berge d'eau douce en `fillSeconds`. `leak` : un point d'eau détruit fuit `seconds` secondes, en une flaque de `radius` cases au
+  // plus ; `max` ruptures suivies.
   C.CityWater219Rules=Object.freeze({version:1,
    care:Object.freeze({perSecond:.01,dryFactor:.5}),
    crops:Object.freeze({perFood:.05,dryYield:.5,rationYield:.8}),
    well:Object.freeze({perSecond:.06,caps:Object.freeze([1,1,2,2,3,3,4]),cost:Object.freeze({stone:60,scrap:30,wood:20}),digSeconds:120,size:2,reach:40,health:800}),
-   network:Object.freeze({reach:20,share:.5}),haul:Object.freeze({capacity:40,trunk:.5,near:70,reach:8,seconds:6}),
+   network:Object.freeze({reach:20,share:.5}),haul:Object.freeze({capacity:40,trunk:.5,near:70,reach:8,seconds:6,fillSeconds:10}),
+   leak:Object.freeze({seconds:120,radius:3,max:8}),
    factorRange:Object.freeze([.25,2]),pourReach:100});
   // Blessures des compagnons (GAME_BIBLE §2.7 ; src/companion-wounds219.js), nouvelles campagnes seulement.
   // `marks` : blessures graves survécues ; la suivante est mortelle. `woundAssaults` : assauts d'indisponibilité après une
@@ -4177,6 +4188,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
       'Il reste un fond de cuve, et un mot : « servez-vous, laissez-en ».','Que faire du fond de cuve ?',
       o('a','Tout prendre','Le fond de cuve est dans le sac. Le mot reste sous l’essuie-glace.',-3,['fuel',12]),
       o('b','En laisser comme demandé','Le fond de cuve reste, le mot aussi.',3,null))])})});})();
+  // Garage de la cité (GAME_BIBLE §7.14, src/garage219.js), nouvelles campagnes seulement. `slots` : places d'un garage ; `space` :
+  // places prises par modèle ; `reach` : pixels du bord du garage, véhicule et Commandant. `work` : prix en part de l'entretien et de
+  // la réparation ordinaires, secondes pour une usure pleine, secondes par point de structure.
+  C.Garage219Rules=Object.freeze({version:1,slots:6,reach:160,space:Object.freeze({skate:1,bike:1,motorcycle:1,compact:2,break:2,buggy:2,van:3,bus:4,truck:4}),work:Object.freeze({share:.6,wear:60,health:.25})});
   // Routes et véhicules (GAME_BIBLE §7.14, src/roads219.js), nouvelles campagnes seulement.
   // Tronçon : `section` petites routes voisines d'un même axe ; reconnu quand la part `known` en a été parcourue (à `margin`
   // mètres du bord au plus) ; dégagé quand `wrecks` épaves de ses abords, au plus, sont démontées jusqu'au bout et qu'aucune
@@ -4327,7 +4342,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
     lot('city','balance217','cityWater215','cityWater219','unitRemains218','corpseChain217','cityLaws217','cityLaws219','citizens218','companionWounds219','ageGoals218'),
     lot('defense','earthworks217','groundworks219','breach217','cityRadio217','districtCommand219','sectors219','lastStand219'),
     lot('horde','abominations217','abominationsSiege217','giantRoles219','regionAbominations219','tide219','hordeMass219'),
-    lot('region','weather193','seasons219','biome217','biomeNature219','singular219','outposts217','roads219'),
+    lot('region','weather193','seasons219','biome217','biomeNature219','singular219','outposts217','roads219','garage219'),
     lot('living','factions217','factions219','factionCombat219'),
     lot('works','greatWorks217','greatWorks219')]),
    closed:Object.freeze([lot('sites','remarkable217','sitePrizes219'),lot('deposits','biomeNature219'),Object.freeze({...lot('openworld','openworld217','openlife217','openlife218','quarterDecor218'),option:true})])});})();
