@@ -620,9 +620,11 @@ Réserves : équilibrage non joué. Une Porte-charniers au pied d'une porte doub
 
 Décision du 5 décembre 2026 : tuer la Meneuse en région rend la vague ordinaire ; cela n'applique pas la réduction de 12 % réservée à la Meneuse abattue au bord de la carte.
 
-Réserves : jamais joué en vraie sortie. Les hordes sauvages n'avancent que pendant une sortie : la migration de la Meneuse ne « traverse » pas la région vers D-17, son arrivée est constatée au numéro de vague. La Meneuse n'agrège pas les groupes voisins. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun poste ni convoi, et son épave n'est pas un objet de décor. Pas de marque sur la carte régionale ni l'atlas. Pas de silhouette propre.
+Réserves : jamais joué en vraie sortie. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun convoi, et son épave n'est pas un objet de décor. Pas de marque sur la carte régionale ni l'atlas. Pas de silhouette propre.
 
-Restent à faire : silhouettes propres (planches), Meneuse qui agrège les groupes et dont la migration marche réellement sur D-17, abomination qui ruine un poste, épave comme objet de décor, repères sur la carte régionale.
+**Suite livrée [LIVRÉ] : elles pèsent sur la carte.** La migration de la Meneuse marche vers D-17, en sortie comme hors sortie, et agrège les hordes à moins de 2 km, hors de vue, effectif conservé, 360 au plus ; sa vague reste ordinaire. Une Traîne-épave à moins de 2 km d'un avant-poste sans ravitaillement marche sur lui : annoncée au départ, puis à l'arrivée, elle le ruine en 120 s, sauf ravitaillement ou Commandant à moins de 400 m. La garnison survit et le poste se relève au dépôt. Un raid arrêté par l'eau peut ne jamais arriver.
+
+Restent à faire : silhouettes propres (planches), épave comme objet de décor, repères sur la carte régionale.
 
 ---
 
@@ -2948,11 +2950,12 @@ Réserves, constatées dans un navigateur :
 
 Réserves, constatées dans un navigateur :
 
-- La horde désignée n'est qu'un **noyau visible** : son effectif n'est pas celui de la vague, elle reste en région quand la vague frappe et n'avance que pendant une sortie, à moins d'un mètre par seconde.
-- Non repérée, elle ne change rien. Sur cité de terrain (génération 12) et pendant une vague menée, le côté n'est pas aligné.
+- Non repérée, elle ne change ni le préavis ni le premier front. Pendant une vague menée, le côté n'est pas aligné.
 - Depuis un affût à 7,5 m, la masse est une bande irrégulière à 70 m et un simple liseré au-delà de 110 m.
 
-Restent à faire : que la migration quitte réellement la région et porte l'effectif de la vague ; l'alignement du front sur terrain.
+**Deuxième tranche livrée [LIVRÉ] : la migration est la vague.** Même effectif annoncé, même part perdue. Elle marche au pas d'un homme (1,4 m/s), par la route, que le Commandant soit dehors ou non, et attend à 400 m. À l'assaut elle quitte la région ; sa place revient plus tard à une autre migration, à la cadence ordinaire. Sur cité de terrain, elle oriente le premier front si ce côté est ouvert.
+
+Réserves de cette tranche : si le Commandant l'a sous les yeux à l'assaut, elle reste devant lui comme arrière-garde alors que la vague frappe entière ; c'est le seul cas où le même effectif existe à deux endroits, et l'abattre alors ne retire rien. Le nombre de corps en région n'est pas celui de la vague : seule la part abattue compte des deux côtés. Équilibrage non joué.
 
 #### Les pyramides de corps
 
