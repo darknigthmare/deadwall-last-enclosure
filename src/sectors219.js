@@ -139,8 +139,8 @@
    const halted=many(f.buildings,'bâtiment arrêté','bâtiments arrêtés')+', '+many(f.housing,'logement en moins','logements en moins');
    const fold=many(f.moving,'personne se replie','personnes se replient')+' dans '+the(rank>1?rank-1:1)+', puis '+(f.gates?many(f.gates,'porte est verrouillée','portes sont verrouillées'):'aucune porte n’est à verrouiller')+'.';
    if(id==='evacuate')return fold+(f.lost?' Les stocks du secteur restent sur place : s’il tombe, mêmes pertes que « tenir ».':' Le centre est dans cette enceinte : rien d’autre n’est à sauver.');
-   if(id==='sacrifice')return f.given?'Secteur perdu aussitôt, par choix : '+bag(f.given)+' perdus au lieu de '+bag(f.lost)+', moral −'+f.given.morale+' au lieu de −'+f.lost.morale+'. '+halted+'. '+fold:'';
-   return'Aucun repli : '+many(f.defenders,'défenseur','défenseurs')+', '+many(f.infected,'infecté','infectés')+' dans le secteur.'+(f.lost?' S’il tombe ('+R.loss.infected+' infectés ou plus, plus nombreux que ses défenseurs, '+R.loss.seconds+' s) : '+bag(f.lost)+' perdus, moral −'+f.lost.morale+', '+halted+'.':' Derrière ce mur, il ne reste que le centre.');
+   if(id==='sacrifice')return f.given?'Secteur perdu aussitôt, jusqu’à sa reconquête. Laissés sur place : '+bag(f.given)+' ; le reste et la réserve sont sauvés. Moral −'+f.given.morale+' au lieu de −'+f.lost.morale+'. '+halted+'. '+fold:'';
+   return'Aucun repli : '+many(f.defenders,'défenseur','défenseurs')+', '+many(f.infected,'infecté','infectés')+' dans le secteur.'+(f.lost?' S’il tombe, perdus : '+bag(f.lost)+'. Moral −'+f.lost.morale+'. '+halted+'.':' Derrière ce mur, il ne reste que le centre.');
   }
   function take(rank,chosen){
    if(!playing()||!Number.isInteger(rank)||rank<2||rank>MAX_RANK||lossOf(rank))return false;

@@ -253,7 +253,7 @@ test('décision 219 : les effets annoncés sont ceux que la règle applique',()=
   for(const chosen of [false,true]){
     const k=city(),{g}=k;step(g,1);const before=copy(g.resources),morale=g.morale,f=g.sectors219.forecast(2),frozen=JSON.stringify(g.serialize().expansions127);
     const texts=['hold','evacuate','sacrifice'].map(id=>g.sectors219.stakes(2,id));assert.equal(JSON.stringify(g.serialize().expansions127),frozen,'lecture seule');
-    assert.match(texts[0],/moral −8, 3 bâtiments arrêtés/);assert.match(texts[1],/dans l’enceinte intérieure, puis 1 porte est verrouillée/);assert.match(texts[2],/perdus au lieu de .*moral −3 au lieu de −8/);
+    assert.match(texts[0],/perdus : \d+ bois.*Moral −8\. 3 bâtiments arrêtés/);assert.match(texts[1],/dans l’enceinte intérieure, puis 1 porte est verrouillée/);assert.match(texts[2],/Laissés sur place : \d+ bois.*Moral −3 au lieu de −8/);
     if(chosen){g.phase='warning';assert.equal(g.sectors219.sacrifice(2).ok,true);}else assert.equal(g.sectors219.lose(2),true);
     const cost=chosen?f.given:f.lost;assert.equal(morale-g.morale,cost.morale);for(const key of C.RESOURCE_KEYS)assert.ok(Math.abs(before[key]-g.resources[key]-(cost.resources[key]||0))<=.51,key);
     assert.equal(g.sectors219.forecast(2),null);

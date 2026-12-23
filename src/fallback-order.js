@@ -150,7 +150,7 @@
    if(places?.ring===h&&places.world===g.world&&places.version===version)return places;
    const inner=ringList().filter(r=>r.rank<h.rank),shut=inner.filter(r=>!r.gates.some(passable));
    const works=[...g.world.buildings.values()].filter(b=>alive(b)&&T.operational(b)&&!b.def?.wall&&h.contains(b)&&!g.sectors219.out(b));
-   return places={ring:h,world:g.world,version,shut,of:new Map(),rooms:works.filter(b=>b.def.housing>0).map(b=>({b,left:Math.floor(b.def.housing)})),
+   return places={ring:h,world:g.world,version,shut,of:new Map(),rooms:works.filter(b=>b.type!=='core'&&b.def.housing>0).map(b=>({b,left:Math.floor(b.def.housing)})),
     depots:works.filter(b=>b.type==='core'||b.type==='warehouse'||b.def.storageDepot),
     posts:C.SQUAD_RULES.labels.map((_,squad)=>g.districtCommand219?.stationIn?.(h,inner.at(-1),squad)||null)};
   }
@@ -215,7 +215,7 @@
    const previous=pending?.previous instanceof Map?pending.previous:new Map();
    pending={mode:'everyone',sealed:false,previous,reopened:pending?.reopened||new Set()};
    held=mark=places=null;track();
-   if(folding()&&z.closed)return say('Repli général : tout le monde rejoint '+the(z)+', habitants aux logements, sections près des portes. '+(z.gates.length?(z.gates.length>1?'Ses '+z.gates.length+' portes seront verrouillées':'Sa porte sera verrouillée')+' dès que plus personne ne sera dehors.':'Aucune porte à verrouiller.'),'good');
+   if(folding()&&z.closed)return say('Repli général : tout le monde rejoint '+the(z)+', habitants aux abris, sections près des portes. '+(z.gates.length?(z.gates.length>1?'Ses '+z.gates.length+' portes seront verrouillées':'Sa porte sera verrouillée')+' dès que plus personne ne sera dehors.':'Aucune porte à verrouiller.'),'good');
    if(!z.closed)return say('Repli général : tout le monde revient vers le centre. Aucune enceinte fermée autour du centre : rien à verrouiller.','normal');
    if(!z.gates.length)return say('Repli général : tout le monde revient vers le centre. '+nameOf(z)+' : aucune porte à verrouiller.','good');
    return say('Repli général : tout le monde revient vers le centre. '+(z.gates.length>1?'Les '+z.gates.length+' portes de '+the(z)+' seront verrouillées':'La porte de '+the(z)+' sera verrouillée')+' dès que plus personne ne sera dehors.','good');
