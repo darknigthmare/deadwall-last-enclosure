@@ -120,7 +120,7 @@ test('Rejouer: an invalid recipe is rejected before any campaign owner, intro, o
   const recipe = versions(g.serialize()), world = g.world, overlay = g.activeOverlay;
   const checkpoint = () => { const data = copy(g.serialize()); delete data.timestamp; return data; };
   const before = checkpoint(), stored = new Map(env.storage);
-  const invalid = [null, {}, {...recipe, resources:{}}, {...recipe, generation:12}, {...recipe, detailVersion:14},
+  const invalid = [null, {}, {...recipe, resources:{}}, {...recipe, generation:12}, {...recipe, detailVersion:15},
     {...recipe, ecologyVersion:0}, {...recipe, hydrologyVersion:0}, {...recipe, cityGeometry202:0},
     {...recipe, explorationGeneration:3}, {...recipe, layoutRevision:5}, {...recipe, landscape189:'large'},
     {...recipe, detailVersion:undefined}, {...recipe, cityGeometry202:undefined}];

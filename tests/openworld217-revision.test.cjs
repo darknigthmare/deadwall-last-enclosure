@@ -40,7 +40,7 @@ test('D-O4 : règles gelées, moteur de révision enregistré côte à côte, re
   assert.throws(() => O.engines.register({ ...E, revision: { ...E.revision, canton: 1 }, Local: {} }), /incomplet/);
   assert.throws(() => O.engines.register({ ...E, revision: { ...E.revision, open: 0 } }), /invalide/);
   // T7.2 : le moteur des lieux d'avant le gradient de distance est enregistré par le jeu lui-même.
-  assert.deepEqual(O.engines.keys(), [Object.values(C.WorldGradient219Rules.before).join('.'), Object.values(E.revision).join('.')]);
+  assert.deepEqual(O.engines.keys(), [Object.values(C.WorldGradient219Rules.before).join('.'), Object.values(C.SiteDesign219Rules.before).join('.'), Object.values(E.revision).join('.')]);
 });
 
 test('D-O4 : reprise sous la révision courante — cité et cantons vus identiques octet pour octet, cantons non vus régénérés', () => {

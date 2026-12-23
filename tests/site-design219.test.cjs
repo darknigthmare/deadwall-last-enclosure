@@ -1,0 +1,56 @@
+'use strict';
+/* Finition des lieux régionaux (src/site-design219.js) : campagnes neuves rangées, révisions passées intactes. */
+const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+require('../src/core.js');
+const C=globalThis.DeadwallCore,G=require('../src/frontier-geometry.js'),W=require('../src/frontier-world.js'),D=require('../src/site-design219.js'),S=require('../src/codex-sites162.js'),A=require('../scripts/audit-sites219.cjs');
+const SEED=17117,OPTIONS={ecologyVersion:1,hydrologyVersion:1,landscape189:'balanced'},hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
+let old,now,sample;
+test.before(()=>{old=W.create(SEED,11,{...OPTIONS,detailVersion:13});now=W.create(SEED,11,{...OPTIONS,detailVersion:C.SiteDesign219Rules.detailVersion});
+ const seen=new Set();sample=now.pois.filter(p=>!p.programme160&&!p.campaign205&&!seen.has(p.programme3000?p.family||p.programme3000.slice(0,5):p.type)&&seen.add(p.programme3000?p.family||p.programme3000.slice(0,5):p.type));assert.ok(sample.length>=50);});
+
+test('règles : une seule révision, dans core.js, et l’usage d’une pièce lu sur son nom',()=>{
+ assert.equal(C.SiteDesign219Rules.detailVersion,14);assert.ok(Object.isFrozen(C.SiteDesign219Rules));assert.equal(C.WorldSites217Rules.detailVersion,14);
+ for(const[name,use]of[['Cuisine','cuisine'],['Salle d’eau','eau'],['Chambre 9','chambre'],['Bureau','bureau'],['Réserve','rangement'],['Consultation','soins'],['Classe','classe'],['Séjour','sejour']])assert.equal(D.usageOf(name),use,name);
+ assert.equal(D.fits('Séjour',{kind:'pallet'}),false);assert.equal(D.fits('Séjour',{kind:'bookshelf'}),true);
+ assert.equal(D.fits('Séjour',{kind:'pallet',amount:12}),true,'un contenant n’est jamais déclassé');assert.equal(D.fits('Séjour',{kind:'pallet',origin160:'authored'}),true,'la fiche du lieu décide');
+});
+test('la révision 14 garde les lieux, les contenants et leur contenu ; seule la pose change',()=>{
+ assert.equal(hash(old.pois),hash(now.pois));let moved=0;
+ for(const p of sample)for(const z of p.levels){const a=old.plan(p,z),b=now.plan(p,z),bare=o=>({id:o.id,kind:o.kind,resource:o.resource,amount:o.amount,w:o.w,h:o.h,room:o.room});
+  assert.deepEqual(b.objects.map(bare),a.objects.map(bare),p.id);assert.deepEqual([b.walls,b.rooms,b.stairs],[a.walls,a.rooms,a.stairs]);
+  moved+=a.objects.filter((o,i)=>o.x!==b.objects[i].x||o.y!==b.objects[i].y).length;
+  for(const o of now.detailAt(p,z).interior)assert.equal(o.amount,undefined,'aucun butin ajouté');}
+ assert.ok(moved>50,String(moved));
+});
+test('la révision 13 ne passe pas par la finition',()=>{
+ for(const p of sample.slice(0,20))for(const z of p.levels){assert.equal(old.plan(p,z).siteDesign219,undefined);const d=old.detailAt(p,z);assert.equal(d.siteDesign219,undefined);assert.ok(!d.interior.some(o=>o.siteDesign219));}
+});
+test('lieux rangés : portes libres, pièces ouvertes, contenants à portée, objets à leur place, clôtures jointes',()=>{
+ const count=w=>{const n={};for(const p of sample)for(const z of p.levels)for(const[rule]of A.auditSite(w,p,z))n[rule]=(n[rule]||0)+1;return n;};
+ const a=count(old),b=count(now);
+ for(const rule of['mobilier dans un mur','meubles superposés','objet devant une porte','objet devant un escalier','objet sans rapport avec la pièce','pièce vide','pièce inaccessible','contenant inaccessible','clôture ouverte à l’angle','clôture sans ouverture','stationnement non raccordé'])assert.equal(b[rule]||0,0,rule+' '+JSON.stringify(b));
+ assert.ok((b['meuble au milieu de la pièce']||0)*20<a['meuble au milieu de la pièce'],JSON.stringify([a,b]));assert.ok((b['pièce pauvre']||0)*3<a['pièce pauvre'],JSON.stringify([a,b]));
+});
+test('même graine, même rangement ; un second passage ne change plus le plan',()=>{
+ const p=sample[0],plan=now.plan(p,0),again=D.arrange(p,0,plan);assert.deepEqual(again.objects.map(o=>[o.id,o.x,o.y]),plan.objects.map(o=>[o.id,o.x,o.y]));
+ const d=old.detailAt(p,0),args={seed:SEED,p,z:0,plan,detail:d};assert.equal(hash(D.refine(args)),hash(D.refine(args)));
+});
+test('présentation : place reliée à l’allée, sentiers courts partant d’une porte et hors des obstacles',()=>{
+ let paths=0;for(const p of sample){
+  for(const a of D.apron(p))assert.ok(a.x<=p.w/2-1&&a.x+a.w>=p.w/2+1&&a.y+a.h<=1,p.id);
+  const detail=now.detailAt(p,0),walls=now.plan(p,0).walls,site=S.build({seed:SEED,p,detail,walls}),blocks=S.obstacles(p,detail);
+  for(const s of site.paths){paths++;const door=q=>Math.abs(q.x-p.w/2)<.01&&(Math.abs(q.y+.2)<.01||Math.abs(q.y-p.h)<.01);if(door(s.a))continue;
+   for(const o of blocks)assert.equal(G.segmentRect(s.a,s.b,o),false,p.id+' '+o.id);}
+  // Sans les murs, le tracé d'origine, que lit la composition des jardins.
+  assert.deepEqual(S.build({seed:SEED,p,detail}),S.build({seed:SEED,p,detail,walls:null}));}
+ assert.ok(paths>40,String(paths));
+});
+test('monde sans bord : un canton vu avant la finition reste tel quel, un canton neuf la reçoit',()=>{
+ const O=require('../src/openworld217.js'),K=require('../src/world-cantons217.js'),R2=C.SiteDesign219Rules.before;
+ assert.ok(O.engines.has(R2));assert.equal(R2.sites,C.WorldSites217Rules.version-1);
+ const h=O.home(SEED),c=K.at(h.x,h.y),cell=[[1,1],[-1,0],[0,1],[1,0]].map(([x,y])=>[c.cx+x,c.cy+y]),fresh=O.region(SEED,{},null),[cx,cy]=cell.find(q=>fresh.placesOf(...q).length);
+ const link=O.bind({active:true,revision:R2,eras:[]},[K.id(cx,cy)],SEED),kept=O.region(SEED,{},link),raw=require('../src/world-sites217.js').create(SEED,{detailVersion:13});
+ let changed=0;for(const p of kept.placesOf(cx,cy)){const q=raw.site(p.id),n=fresh.site(p.id);
+  assert.equal(hash([kept.plan(p,0),kept.detailAt(p,0)]),hash([raw.plan(q,0),raw.detailAt(q,0)]),p.id);if(hash(fresh.plan(n,0))!==hash(raw.plan(q,0)))changed++;}
+ assert.ok(changed>0);
+});

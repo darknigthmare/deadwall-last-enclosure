@@ -63,7 +63,10 @@
   }
   return out;
  }
- function build({seed,p,detail,geometry=getG()}){
+ /* `walls` (présentation) : murs du niveau. Les sentiers partent alors aussi de la porte arrière, vont droit d'un point libre à
+  * l'autre, s'arrêtent au pied de l'objet desservi et ne sont pas tracés s'ils font un grand détour. Sans `walls`, tracé d'origine,
+  * lu par la composition des jardins (src/codex-gardens171.js) : il décide de positions et ne change pas. */
+ function build({seed,p,detail,geometry=getG(),walls=null}){
   if(!Number.isInteger(seed)||!p?.id||!positive({x:0,y:0,w:p.w,h:p.h})||!geometry)throw Error('Parcelle de surface invalide');
   const profile=profileFor(p),bounds={x:-11,y:-16,w:p.w+22,h:p.h+40},cell=RULES.cell;
   const cols=Math.ceil(bounds.w/cell),rows=Math.ceil(bounds.h/cell),size=cols*rows,barriers=obstacles(p,detail,geometry);
@@ -88,6 +91,8 @@
   };
   const entry={x:p.w/2,y:-1.3},start=nearest(entry);if(start<0)return empty('entry-obstructed');
   const queue=new Int32Array(size);let head=0,tail=1;queue[0]=start;parent[start]=-1;
+  const back={x:p.w/2,y:p.h+1.3},rear=walls&&!walls.some(b=>over(b,{x:p.w/2-.4,y:p.h-.6,w:.8,h:1}))?nearest(back):-1;
+  if(rear>=0&&parent[rear]===-2){parent[rear]=-1;queue[tail++]=rear;}
   while(head<tail){const i=queue[head++],x=i%cols,y=Math.floor(i/cols);
    for(const n of [x>0?i-1:-1,x+1<cols?i+1:-1,y>0?i-cols:-1,y+1<rows?i+cols:-1])if(n>=0&&!blocked[n]&&parent[n]===-2){parent[n]=i;queue[tail++]=n;}
   }
@@ -98,13 +103,39 @@
   fixtures.sort((a,b)=>rank(a)-rank(b)||String(a.id).localeCompare(String(b.id)));
   for(const o of fixtures.slice(0,RULES.maxTargets-2))targets.push({id:o.id,points:[{x:o.x-1.2,y:o.y+o.h/2},{x:o.x+o.w+1.2,y:o.y+o.h/2},{x:o.x+o.w/2,y:o.y-1.2},{x:o.x+o.w/2,y:o.y+o.h+1.2}]});
   const paths=[],connected=[],unreachable=[],edges=new Set();
+  if(walls){
+   const fenced=(detail?.outdoor||[]).some(o=>o.kind==='fence'&&o.y>p.h+18);
+   for(const target of targets){
+    if(target.id===p.id+':rear-entry'||target.id===p.id+':garden-exit'&&!fenced)continue;
+    // Une cour de service est déjà revêtue derrière le bâtiment (frontier-art, 2 à 9 m) : pas de sentier par-dessus.
+    const spot=fixtures.find(v=>v.id===target.id);if(!profile.natural&&spot&&spot.y<p.h+9&&spot.y>p.h&&spot.x>-8&&spot.x<p.w+8)continue;
+    let best=null;
+    for(const q of target.points){const goal=nearest(q,true);if(goal<0)continue;
+     const chain=[];for(let n=goal;n>=0;n=parent[n])chain.push(point(n));chain.reverse();
+     const line=[chain[0]];for(let i=0;i<chain.length-1;){let k=chain.length-1;while(k>i+1&&!clear(chain[i],chain[k]))k--;line.push(chain[k]);i=k;}
+     let length=0;for(let i=1;i<line.length;i++)length+=Math.hypot(line[i].x-line[i-1].x,line[i].y-line[i-1].y);
+     const straight=Math.hypot(line.at(-1).x-line[0].x,line.at(-1).y-line[0].y);
+     if(length>straight*1.7+2)continue;if(!best||length<best.length)best={length,line,q};}
+    if(!best){unreachable.push(target.id);continue;}connected.push(target.id);
+    const o=spot,end=best.line.at(-1);
+    if(o){const foot={x:Math.max(o.x,Math.min(o.x+o.w,end.x)),y:Math.max(o.y,Math.min(o.y+o.h,end.y))},d=Math.hypot(foot.x-end.x,foot.y-end.y),k=d>.45?(d-.45)/d:0;
+     if(k)best.line.push({x:end.x+(foot.x-end.x)*k,y:end.y+(foot.y-end.y)*k});}
+    const from=best.line[0],door=Math.hypot(from.x-back.x,from.y-back.y)<2?{x:p.w/2,y:p.h}:{x:p.w/2,y:-.2};best.line.unshift(door);
+    for(let i=1;i<best.line.length;i++)paths.push({a:best.line[i-1],b:best.line[i]});
+   }
+   if(!profile.natural&&rear>=0)paths.push({a:{x:p.w/2,y:p.h},b:{x:p.w/2,y:p.h+2.6}});
+   return finish();
+  }
   for(const target of targets){let goal=-1;
    for(const q of target.points){const n=nearest(q,true);if(n>=0&&(goal<0||Math.hypot(point(n).x-entry.x,point(n).y-entry.y)<Math.hypot(point(goal).x-entry.x,point(goal).y-entry.y)))goal=n;}
    if(goal<0){unreachable.push(target.id);continue;}connected.push(target.id);
    for(let n=goal;parent[n]>=0;n=parent[n]){const prev=parent[n],key=n<prev?n+':'+prev:prev+':'+n;if(edges.has(key))continue;edges.add(key);paths.push({a:point(prev),b:point(n)});}
   }
+  return finish();
+  function finish(){
   const pads=fixtures.filter(o=>['shed','greenhouse','worktable','workbench','container','barbecue'].includes(o.kind)).slice(0,8).map(o=>({id:o.id,x:o.x,y:o.y,w:o.w,h:o.h,material:profile.natural?'gravel':'concrete'}));
   return freeze({version:162,profile,bounds,paths,pads,connected,unreachable,entry:point(start),reason:null,cells:size});
+  }
  }
  const caches=new WeakMap();
  function forWorld(world,p){
@@ -112,14 +143,17 @@
   let cache=caches.get(world);if(!cache){cache=new Map();caches.set(world,cache);}
   const detail=world.detailAt(p,0),key=p.id,signature=[p.x,p.y,p.a,p.w,p.h].join(':');
   const old=cache.get(key);if(old&&old.detail===detail&&old.signature===signature){cache.delete(key);cache.set(key,old);return old.value;}
-  const value=build({seed:world.seed,p,detail});cache.set(key,{detail,signature,value});
+  const value=build({seed:world.seed,p,detail,walls:world.plan?.(p,0)?.walls||null});cache.set(key,{detail,signature,value});
   if(cache.size>RULES.maxCache)cache.delete(cache.keys().next().value);return value;
  }
  function cacheSize(world){return caches.get(world)?.size||0;}
  function draw(c,site){if(!c||!site)return false;const material=MATERIALS[site.profile.material],b=site.bounds;
   c.save();try{c.beginPath();c.rect(b.x,b.y,b.w,b.h);c.clip();
    for(const p of site.pads){c.fillStyle=MATERIALS[p.material].base;c.fillRect(p.x,p.y,p.w,p.h);}
-   c.lineCap='round';c.lineJoin='round';c.strokeStyle=material.edge;c.lineWidth=RULES.pathWidth;
+   c.lineCap='round';c.lineJoin='round';
+   // Sentier de jardin : terre usée à bords fondus. Cour de service : dallage bordé.
+   if(site.profile.natural){c.globalAlpha*=.3;c.strokeStyle=MATERIALS.earth.base;for(const k of[1.4,.9]){c.lineWidth=RULES.pathWidth*k;c.beginPath();for(const s of site.paths){c.moveTo(s.a.x,s.a.y);c.lineTo(s.b.x,s.b.y);}c.stroke();}return true;}
+   c.strokeStyle=material.edge;c.lineWidth=RULES.pathWidth;
    c.beginPath();for(const s of site.paths){c.moveTo(s.a.x,s.a.y);c.lineTo(s.b.x,s.b.y);}c.stroke();
    c.strokeStyle=material.base;c.lineWidth=RULES.pathWidth*.72;c.stroke();return true;
   }finally{c.restore();}

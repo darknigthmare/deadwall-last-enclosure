@@ -808,7 +808,7 @@
       click('howToButton', () => this.showHelp(true)); click('helpPauseButton', () => this.showHelp(true)); click('closeHelp', () => this.showHelp(false));
       click('pauseButton', () => this.togglePause()); click('resumeButton', () => this.togglePause(false)); click('saveButton', () => this.save(true));
       click('quitButton', () => this.returnToMenu()); click('restartButton', () => this.replayCurrentMap()); click('gameOverMenuButton', () => this.returnToMenu());
-      click('gameOverNewMapButton', () => this.startNew(this.difficulty.id, '', this.scenarioId, this.frontier?.position().landscape189||'classic', this.frontier?.position().generation>=10 && this.frontier?.position().detailVersion===13, undefined, this.frontier?.position().generation===12 ? true : undefined));
+      click('gameOverNewMapButton', () => this.startNew(this.difficulty.id, '', this.scenarioId, this.frontier?.position().landscape189||'classic', this.frontier?.position().generation>=10 && [13,14].includes(this.frontier?.position().detailVersion), undefined, this.frontier?.position().generation===12 ? true : undefined));
       click('toggleBuild', () => this.setBuildCollapsed(!this.buildCollapsed));
       click('closeSelection', () => this.selectBuilding(null)); click('repairSelected', () => this.repairSelected()); click('upgradeSelected', () => this.upgradeSelected()); click('demolishSelected', () => this.requestDemolition());
       click('demolitionCancel', () => this.cancelDemolition(true)); click('demolitionConfirm', () => this.confirmDemolition());
@@ -970,7 +970,7 @@
           recipe.generation >= 4 && recipe.explorationGeneration !== 4 || recipe.layoutRevision === 4 && recipe.cityGeometry202 !== 1 ||
           keys.filter(key => !['landscape189','depositLayout'].includes(key)).some(key => !Number.isInteger(recipe[key]))) invalid();
       // O9 : une carte sans bord (génération 12) se rejoue par l'option, avec ses propres versions de détail.
-      if (recipe.generation === 12) { if (recipe.cityGeometry202 !== 1 || recipe.explorationGeneration !== 4 || recipe.landscape189 !== 'classic' || recipe.ecologyVersion !== 0 || recipe.hydrologyVersion !== 0 || recipe.detailVersion !== C.WorldSites217Rules.detailVersion) invalid(); return Object.freeze(recipe); }
+      if (recipe.generation === 12) { if (recipe.cityGeometry202 !== 1 || recipe.explorationGeneration !== 4 || recipe.landscape189 !== 'classic' || recipe.ecologyVersion !== 0 || recipe.hydrologyVersion !== 0 || recipe.detailVersion !== C.WorldSites217Rules.detailVersion && recipe.detailVersion !== 13) invalid(); return Object.freeze(recipe); }
       C.Frontier.normalize({...C.Frontier.initial(),generation:recipe.generation,detailVersion:recipe.detailVersion,ecologyVersion:recipe.ecologyVersion,hydrologyVersion:recipe.hydrologyVersion,landscape189:recipe.landscape189});
       return Object.freeze(recipe);
     }

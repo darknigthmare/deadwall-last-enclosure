@@ -288,7 +288,9 @@ const paved=[...localRoads];for(const items of [trees,rocks])for(let i=items.len
 const c={cx,cy,trees,rocks,...(cleared.length?{cleared}:{})};chunks.set(id,c);if(chunks.size>RULES.chunkCache)chunks.delete(chunks.keys().next().value);return c;}
 function prefetch(x,y,budget=1){const cx=Math.floor(x/256),cy=Math.floor(y/256),order=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];let loaded=0;for(const [dx,dy]of order){const a=cx+dx,b=cy+dy;if(a<0||b<0||a>=size/256||b>=size/256||chunks.has(a+','+b))continue;chunk(a,b);if(++loaded>=budget)break;}return loaded;}
 function around(x,y,r=100){const out=[];for(let cy=Math.floor((y-r)/256);cy<=Math.floor((y+r)/256);cy++)for(let cx=Math.floor((x-r)/256);cx<=Math.floor((x+r)/256);cx++)out.push(chunk(cx,cy));return out;}
-function plan(p,z=0){const k=p.id+':'+z;if(plans.has(k)){const v=plans.get(k);plans.delete(k);plans.set(k,v);return v;}const v=p.campaign205?Campaign205.plan(p,z):p.programme160?{...Geometry160.plan(p,seed,z,effects.detailVersion??0),entry:G.global(p,p.w/2,-1),exit:G.global(p,p.w/2,p.h+1)}:p.programme3000?{...Codex3000.floor(p.programme3000,seed,z,p.id),entry:G.global(p,p.w/2,-1),exit:G.global(p,p.w/2,p.h+1)}:G.plan(p,z);plans.set(k,v);if(plans.size>RULES.planCache)plans.delete(plans.keys().next().value);return v;}
+// Révision 14 (campagnes neuves) : finition des lieux, src/site-design219.js. Les révisions passées ne la lisent pas.
+const designed219=effects.detailVersion>=14,Design219=()=>{const D=root.DeadwallSiteDesign219||(typeof require==='function'?require('./site-design219.js'):null);if(!D)throw Error('Finition des lieux non chargée');return D;};
+function plan(p,z=0){const k=p.id+':'+z;if(plans.has(k)){const v=plans.get(k);plans.delete(k);plans.set(k,v);return v;}const v0=p.campaign205?Campaign205.plan(p,z):p.programme160?{...Geometry160.plan(p,seed,z,effects.detailVersion??0),entry:G.global(p,p.w/2,-1),exit:G.global(p,p.w/2,p.h+1)}:p.programme3000?{...Codex3000.floor(p.programme3000,seed,z,p.id),entry:G.global(p,p.w/2,-1),exit:G.global(p,p.w/2,p.h+1)}:G.plan(p,z);const v=designed219?Design219().arrange(p,z,v0):v0;plans.set(k,v);if(plans.size>RULES.planCache)plans.delete(plans.keys().next().value);return v;}
 function sceneryRadius(t){const depleted=(effects.resourceTaken?.(t.id)||0)>=t.amount-.001;return depleted?(t.kind==='rock'?0:Math.min(t.r,.18)):t.r;}
 function detailAt(p,z=0){
  if(p?.campaign205)return Campaign205.details(p,z);
@@ -318,6 +320,7 @@ function detailAt(p,z=0){
  if(effects.detailVersion>=10&&programme)dressed=Codex3000.packing({seed,p,z,plan:plan(p,z),detail:dressed,programme:programme.id});
  if(effects.detailVersion>=11&&programme?.extension===158)dressed=Codex3000.furnish({seed,p,z,plan:plan(p,z),detail:dressed,programme:programme.id});
  if(effects.detailVersion>=12&&programme)dressed=Codex3000.complete({seed,p,z,plan:plan(p,z),detail:dressed,programme:programme.id,detailVersion:effects.detailVersion});
+ if(designed219)dressed=Design219().refine({seed,p,z,plan:plan(p,z),detail:dressed});
  const colliders160=Object.freeze({interior:Object.freeze(dressed.interior.filter(o=>o.solid)),outdoor:Object.freeze(dressed.outdoor.filter(o=>o.solid))});
  const val=Object.freeze({...dressed,colliders160,programme3000:programme?.id||null,programmeState:programme?.state||null});
  detailCache.set(key,val);
