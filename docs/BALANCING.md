@@ -813,3 +813,7 @@ Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point l
 - `Outposts217Rules.water` : eau douce à 300 m au plus, 3 unités d'eau par unité de charge.
 - `CityWater219Rules` : remplissage des bidons en 10 s (`haul.fillSeconds`), capacité 40 inchangée. Fuite (`leak`) : 120 s, 3 cases au plus, 8 ruptures suivies.
 - Valeurs non éprouvées en partie réelle.
+
+## Aménagement des lieux régionaux — 219
+
+`C.SiteDesign219Rules` : `detailVersion` 14 ; `front` 0,75 m libre devant un meuble ; `gap` 0,3 m au mur ; un meuble d'usage par `areaPerItem` 14 m² dans une pièce nue, au plus `maxPerRoom` 6 (`maxPerHall` 14 dans une grande salle) ; `apronReach` 16 m entre allée et place. Aucun effet sur les quantités fouillables. `C.WorldSites217Rules` passe en version 3, détail 14.

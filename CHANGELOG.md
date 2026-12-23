@@ -11,6 +11,7 @@
 - **Garage de la cité** : véhicules à l'abri, remise en état moins chère, arrivée directe des remorquages. La jauge affiche le réservoir et le coffre du modèle en service.
 - **Avant-postes** : fossé et talus, qui augmentent la tenue et s'éboulent ; convois d'eau vers les citernes.
 - **Eau** : bidons remplis à la berge ; un point d'eau détruit fuit et montre les bâtiments touchés.
+- **Lieux régionaux** : nouvelles campagnes, meubles contre les murs, portes dégagées, objets accordés à la pièce, pièces nues garnies, clôtures jointes. Toutes les campagnes, allées de gravier, stationnements reliés, sentiers depuis la porte, sols selon la pièce, motif noir des sols corrigé. Campagnes existantes à région finie : action facultative « Ranger les lieux régionaux ». Monde sans bord : les cantons déjà visités restent identiques.
 - **Habitants** : les passants de la cité prennent la figure animée des ouvriers, en toiles éteintes, au lieu d'une silhouette grise.
 - **Région** : l'épave de la Traîne-épave est un vrai obstacle ; abominations, trouvailles et lieux singuliers connus sont sur l'atlas et la minicarte ; chaque lieu singulier a son danger et peut engager une faction ; lieux singuliers aussi en monde sans bord. Un avant-poste ne se fonde plus tant que les infectés propres au lieu, nid compris, sont debout.
 - **Rempart colossal** : garnison au faîte, projecteurs alimentés par le réseau, silhouette visible en sortie. Les gardes de citadelle visent aussi les masses.
