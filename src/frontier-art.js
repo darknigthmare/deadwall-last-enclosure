@@ -69,12 +69,15 @@ function lotGround141(c,p,profile=null){
  wornPad141(c,p.w/2-1.5,-17,3,17,seed^625,natural?'#9d9477':'#a8a894');
  for(const cv of p.parking||[]){
   const q=G.local(p,cv.x,cv.y),w=Math.max(5.5,(cv.w||4.6)+.8),h=Math.max(2.7,(cv.h||1.85)+.8);
+  if(natural)for(const a of root.DeadwallSiteDesign219?.apron({...p,parking:[cv]},G)||[])wornPad141(c,a.x,a.y,a.w,a.h,G.hash(seed,cv.id,'apron'),'#929178');
   c.save();c.translate(q.x,q.y);c.rotate((cv.a||0)-(p.a||0));if(natural)wornPad141(c,-w/2-.25,-h/2-.25,w+.5,h+.5,G.hash(seed,cv.id),'#929178');
   else{c.strokeStyle='#d2cba6';c.lineWidth=.065;c.strokeRect(-w/2,-h/2,w,h);}c.restore();
  }
  if(!natural)wornPad141(c,-8,p.h+2,p.w+16,7,seed^961,'#858a72');
  else for(const o of p.outdoor||[])if(['generator','electricalRack','machine','workbench'].includes(o.kind))wornPad141(c,o.x-.3,o.y-.3,o.w+.6,o.h+.6,G.hash(seed,o.id),'#9a9d84');
 }
+// L'allée d'une maison, d'une ferme ou d'un jardin est en gravier tassé ; la chaussée publique, peinte après elle, garde ses bords.
+function drive219(world,p){const d=world.driveFor?world.driveFor(p):p.drive;if(!d||contextualOpen160(p)||p.generation<7||!(root.DeadwallCodexSites162?.profileFor?.(p)?.natural??NATURAL_LOTS141.has(p.type)))return d;return{...d,surfaceColor:'#8f8870',shoulderColor:'#87876a',lineCap:'butt',markings:false};}
 function contextualOpen160(p){return !!p.campaign205||!!p.context160&&(p.context160.mode!=='building'||!!p.context160.profile);}
 // G11 compound presentation reuses the established per-volume renderer without
 // registering an author site as one of the historical context160 programmes.
@@ -95,12 +98,16 @@ function visiblePoint(g,p,v){
  }
  return true;
 }
+// Pièces d'eau et cuisines carrelées, ateliers et garages en dalle, dans un bâtiment parqueté.
+function roomFloors219(c,g,p,pl,options){const I=root.DeadwallInteriorArt153,D=root.DeadwallSiteDesign219;if(!I?.drawFloor||!D||I.floorFamily?.(p,options.floor)!=='wood')return;
+ for(const r of pl.rooms||[]){const type={eau:'clinic',cuisine:'clinic',soins:'clinic',atelier:'garage'}[D.usageOf(r.name)];if(type&&!r.open)I.drawFloor(c,g?.art,{type,id:p.id+':'+D.usageOf(r.name),w:p.w,h:p.h},{x:r.x-.25,y:r.y-.25,w:r.w+.5,h:r.h+.5},options);}}
 function lotFloor(c,p,v,g=root.DEADWALL){const entered=v.inside===p.id,pl=v.world.plan(p,entered?v.z:0),destroyed=!!g?.worldEvolution?.structureDestroyed(p.id);inLot(c,p,()=>{
  if(contextualOpen160(p)){if(p.campaign205)root.DeadwallCampaignSiteArt205?.drawAreas(c,p,pl,{seed:v.world.seed,floor:entered?v.z:0});for(const room of pl.rooms||[]){if(room.open)continue;if(p.campaign205&&root.DeadwallCampaignSiteArt205?.drawRoomFloor(c,g?.art,p,pl,room,{seed:v.world.seed,floor:entered?v.z:0}))continue;fill(c,room.x,room.y,room.w,room.h,['#b9b79f','#a8b49b','#b8ac93'][G.hash(room.name)%3]);root.DeadwallInteriorArt153?.drawFloor?.(c,g?.art,{...p,type:'warehouse',id:room.id||p.id},room,{seed:v.world.seed,floor:entered?v.z:0});}root.DeadwallContextArt160?.drawTerrain?.(c,g,contextPresenter205(p),pl,{world:v.world,v,seed:v.world.seed,z:entered?v.z:0});
   if(pl.architecture163){const A=root.DeadwallCodexArchitecture163;if(!A)throw Error('Rendu d’architecture163 absent.');A.draw(c,g,p,pl,{seed:v.world.seed});}return;}
  fill(c,0,0,p.w,p.h,'#bab79e');if(openLot(g,p,v)){
   for(const room of pl.rooms){fill(c,room.x,room.y,room.w,room.h,['#b9b79f','#a8b49b','#b8ac93'][G.hash(room.name)%3]);c.strokeStyle='rgba(60,80,60,.12)';c.lineWidth=.015;for(let x=room.x;x<room.x+room.w;x+=.7){c.beginPath();c.moveTo(x,room.y);c.lineTo(x,room.y+room.h);c.stroke();}}
   if(!root.DeadwallInteriorArt153?.drawFloor?.(c,g?.art,p,{x:.24,y:.24,w:p.w-.48,h:p.h-.48},{seed:v.world.seed??g?.world?.seed??0,floor:entered?v.z:0}))surface138(c,p,'floor',.24,.24,p.w-.48,p.h-.48,entered?v.z:0);
+  roomFloors219(c,g,p,pl,{seed:v.world.seed??g?.world?.seed??0,floor:entered?v.z:0});
   if(destroyed)fill(c,0,0,p.w,p.h,'#625f52');
   for(const o of v.world?.detailAt?.(p,entered?v.z:0)?.interior||[])if(o.surface)root.DeadwallSeedDetailArt157?.draw?.(c,o,{art:g?.art,seed:v.world?.seed??g?.world?.seed??0});
   for(const t of destroyed?[]:pl.stairs){if(!root.DeadwallStructureArt159?.drawStair?.(c,g?.art,t,{seed:v.world.seed??g?.world?.seed??0,poiId:p.id,floor:entered?v.z:0})){fill(c,t.x,t.y,t.w,t.h,'#6d8271');c.strokeStyle='#c4c7a9';c.lineWidth=.07;for(let y=t.y;y<t.y+t.h;y+=.27){c.beginPath();c.moveTo(t.x,y);c.lineTo(t.x+t.w,y);c.stroke();}}c.fillStyle='#eadbab';c.font='.42px sans-serif';c.textAlign='center';c.fillText('⇅',t.x+t.w/2,t.y+t.h/2);}
@@ -184,7 +191,7 @@ function depthEntries(g,v,view,places=v.world.nearPOI(v.x,v.y,Math.max(view.r-vi
 }
 function render(g,v){const c=g.ctx,s=v.scale,r=Math.max(g.width,g.height)/s/2+30,view={l:v.x-g.width/s/2-8,r:v.x+g.width/s/2+8,t:v.y-g.height/s/2-8,b:v.y+g.height/s/2+8};c.setTransform(g.dpr,0,0,g.dpr,0,0);fill(c,0,0,g.width,g.height,'#1e3023');c.save();c.translate(g.width/2,g.height/2);c.scale(s,s);c.translate(-v.x,-v.y);
  const places=v.z===0?v.world.nearPOI(v.x,v.y,r):sitesById217(v.world,v.inside);
- if(v.z===0){if(!root.DeadwallGround135?.draw(c,v.world,view,{scale:s,time:g.elapsed,reducedMotion:!!g.settings?.reducedMotion})){fill(c,view.l,view.t,view.r-view.l,view.b-view.t,'#65754f');for(let y=Math.floor(view.t/3)*3;y<view.b;y+=3)for(let x=Math.floor(view.l/3)*3;x<view.r;x+=3){const n=G.noise(v.world.seed,x,y,38);fill(c,x,y,3.04,3.04,'rgba(29,67,41,'+(n*.34)+')');}}if(v.world.generation>=6)for(const chunk of v.world.around(v.x,v.y,r))for(const d of chunk.decor||[])if(d.x>=view.l-2&&d.x<=view.r+2&&d.y>=view.t-2&&d.y<=view.b+2)root.DeadwallGround135?.drawDecor(c,d);relief217(c,v.world,view);for(const p of places)lotGround(c,p,v);const roads=[...roads217(v.world,view),...places.map(p=>v.world.driveFor?v.world.driveFor(p):p.drive),...(root.DeadwallAtlasRender.getApproaches?.(g)||[])];root.DeadwallRoadKit.drawNetwork(c,roads,{view});root.DeadwallSeedDetail157?.drawRoads?.(c,roads217(v.world,view),view,v.world.seed);root.DeadwallWaterArt165?.drawCrossings?.(c,v.world,view,{scale:s});}
+ if(v.z===0){if(!root.DeadwallGround135?.draw(c,v.world,view,{scale:s,time:g.elapsed,reducedMotion:!!g.settings?.reducedMotion})){fill(c,view.l,view.t,view.r-view.l,view.b-view.t,'#65754f');for(let y=Math.floor(view.t/3)*3;y<view.b;y+=3)for(let x=Math.floor(view.l/3)*3;x<view.r;x+=3){const n=G.noise(v.world.seed,x,y,38);fill(c,x,y,3.04,3.04,'rgba(29,67,41,'+(n*.34)+')');}}if(v.world.generation>=6)for(const chunk of v.world.around(v.x,v.y,r))for(const d of chunk.decor||[])if(d.x>=view.l-2&&d.x<=view.r+2&&d.y>=view.t-2&&d.y<=view.b+2)root.DeadwallGround135?.drawDecor(c,d);relief217(c,v.world,view);for(const p of places)lotGround(c,p,v);const roads=[...roads217(v.world,view),...places.map(p=>drive219(v.world,p)),...(root.DeadwallAtlasRender.getApproaches?.(g)||[])];root.DeadwallRoadKit.drawNetwork(c,roads,{view});root.DeadwallSeedDetail157?.drawRoads?.(c,roads217(v.world,view),view,v.world.seed);root.DeadwallWaterArt165?.drawCrossings?.(c,v.world,view,{scale:s});}
  for(const p of places)lotFloor(c,p,v,g);
  const evolution=g.worldEvolution?.overview();
  if(v.z===0){root.DeadwallAtlasRender.drawHome(c,g,{world:true,scale:s,view:{left:view.l,right:view.r,top:view.t,bottom:view.b}});root.DeadwallWorldEvolutionArt?.drawGround?.(c,g,v,view,evolution);g.outposts217?.drawGround?.(c,view);}
