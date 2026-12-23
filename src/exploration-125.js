@@ -1527,10 +1527,10 @@
     for(const station of plan.stations)protectedBoxes.push(rect(station.x-station.w/2-12,station.y-station.h/2-12,station.w+24,station.h+24,'station-floor'));
     if(!(savedAmounts instanceof Map)&&!game.world.__terrain133Prepared)laying219.add(game.world);
     packMetricScenery202(game,plan,savedAmounts);
-    // Placement 1 (219) : ni gisement dans une épave, ni devant une porte, ni caché derrière un mur de ruine, une guérite ou un pylône.
+    // Placement 1 (219) : ni gisement dans une épave ou une clôture, ni devant une porte, ni caché derrière un mur de ruine, une guérite ou un pylône.
     const own219=()=>{if(!placed219(game,plan)||savedAmounts instanceof Map)return protectedBoxes;
       const roof=C.CityGeometry202.presentation.roofOverhangMetres*(C.TILE||32);
-      return [...protectedBoxes,...[...physicalSolids134(plan).filter(box=>['wreck','road-prop'].includes(box.kind)),...reserved219(plan),...game.world.nodes.filter(n=>n.body202&&rise219(n)).map(n=>{const wall=rise219(n)+roof;return rect(n.x-n.body202.w/2,n.y-n.body202.h/2-wall,n.body202.w,wall,'scenery-wall');})].map(box=>({...box,layout219:true}))];};
+      return [...protectedBoxes,...[...physicalSolids134(plan).filter(box=>['wreck','road-prop','yard-prop','palisade'].includes(box.kind)),...reserved219(plan),...game.world.nodes.filter(n=>n.body202&&rise219(n)).map(n=>{const wall=rise219(n)+roof;return rect(n.x-n.body202.w/2,n.y-n.body202.h/2-wall,n.body202.w,wall,'scenery-wall');})].map(box=>({...box,layout219:true}))];};
     spaceTerrainResources133(game,plan,own219(),savedAmounts);
     clearNaturalRoadResources(game,plan,own219());laying219.delete(game.world);
     for(const node of game.world.nodes){if(node.__exploration125Loot||node.depleted)continue;if(protectedBoxes.some(box=>circleIntersectsRect(node.x,node.y,Math.max(5,node.radius*.5),box))){node.amount=0;node.depleted=true;node.__exploration125Covered=true;}}
