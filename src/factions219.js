@@ -179,6 +179,12 @@
    let changed=false;
    // Le tirage découle de la graine : l'écrire ne justifie pas une sauvegarde dès la première image.
    if(!state.drawn){state.drawn=draw(g.world.seed);state.factions=blanks(state.drawn);}
+   // Travail forcé des ralliés (src/city-laws219.js) : la confiance des voisins libres tombe et ne remonte pas tant que la loi dure.
+   const top=g.cityLaws219?.shunned?.();
+   if(typeof top==='number')for(const id of met()){
+    const s=state.factions[id],floor=Math.max(R[id].rep[0],top);if((registry.get(id).fate?.(s)||'free')!=='free'||s.rep<=floor)continue;
+    s.rep=floor;for(const key of ['entente','mark'])if(key in s)s[key]=0;if('asked'in s)s.asked=false;if(s.pact===true)s.pact=false;changed=true;
+   }
    if(g.phase==='calm')for(const id of trades(state.drawn)){const def=registry.get(id);if((def.roaming||state.factions[id].met)&&def.tick(ctx(id)))changed=true;}
    if(changed)g.save(false);
   }

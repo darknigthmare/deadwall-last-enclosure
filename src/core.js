@@ -4048,6 +4048,17 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    expulsion:Object.freeze({morale:6,refusal:.5,refusalSeconds:120}),
    justice:Object.freeze({every:2,executed:3,objectors:Object.freeze(['samir','lea','ines','malik'])}),
    deathWatch:Object.freeze({watchers:2,seconds:90}),
+   // Troisième tranche. lightsOut : `share`, part retirée de la signature propre à la cité (bâtiments, population, courant,
+   // structures) ; `sight`, part de leur portée à laquelle tourelles et fusiliers repèrent, feux éteints.
+   // forcedLabour : `pace`, cadence d'un rallié contraint ; `morale` en points par seconde ; chaque matin, un seul tirage : `flight`
+   // chances qu'un contraint s'enfuie, puis `sabotage` qu'un atelier ou un générateur tombe à `damaged` de sa santé ; `standing` :
+   // réputation à laquelle tombent les voisins libres, plafond tant que la loi dure.
+   lightsOut:Object.freeze({share:.4,sight:.8}),
+   forcedLabour:Object.freeze({pace:1.5,morale:.1,flight:.4,sabotage:.25,damaged:.35,standing:-1}),
+   // Textes proposés, à valider par l'auteur.
+   drafts:Object.freeze({provisoire:true,
+    lightsOut:'{nom} décroche la lampe de son seuil et descend les marches à tâtons.',
+    forcedLabour:'{nom} pose ses gants sur la table des ralliés et repart travailler sans.'}),
    // Visages : un acte bref, une fois par promulgation. Textes validés ; {nom} est une figure de la cité ou un compagnon.
    faces:Object.freeze({
     conscription:'{nom} range ses outils et prend un fusil au râtelier.',

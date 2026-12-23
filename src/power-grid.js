@@ -13,7 +13,7 @@
   // Districts, puis grande centrale (src/great-works219.js) : courant qui ne vient d'aucun bâtiment.
   function annexGeneration(){return(g.worldEvolution?.districtEffects().power||0)+(g.greatWorks219?.power?.()||0);}
   function generation(){let value=annexGeneration();for(const b of g.world.buildings.values())if(done(b)&&online(b)&&b.def.powerGen){if((b.type==='generator'||b.def.generatorFuel)&&g.resources.fuel<=0||b.def.solar&&g.phase!=='calm')continue;value+=b.def.powerGen;}return value;}
-  function compute(dt=R.previewStep,available=undefined){reconcile();const consumers=[],modes=new Map(state.circuits.map(c=>[c.id,c.mode]));for(const b of g.world.buildings.values()){b.gridOffline=Boolean(done(b)&&b.def.powerUse&&!D.enabled(modes.get(b.id)||'on',g.phase));if(!done(b)||!b.def.powerUse)continue;
+  function compute(dt=R.previewStep,available=undefined){reconcile();const consumers=[],modes=new Map(state.circuits.map(c=>[c.id,c.mode]));for(const b of g.world.buildings.values()){b.gridOffline=Boolean(done(b)&&b.def.powerUse&&(!D.enabled(modes.get(b.id)||'on',g.phase)||g.cityLaws219?.cuts?.(b)));if(!done(b)||!b.def.powerUse)continue;
     if(b.gridOffline||!online(b)){b.powered=false;b.powerShare=0;continue;}
     consumers.push({id:b.id,need:b.def.powerUse,rank:C.powerPriority(b.def),priority:b.priority||2,partial:Boolean(b.def.production),light:b.def.urbanKind==='lamp'||b.type==='perimeterLight'});
    }

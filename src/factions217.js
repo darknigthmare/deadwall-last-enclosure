@@ -275,7 +275,13 @@
    if(!state.spotted||!free()||!feud())return;
    state.rep.rouleurs=R.factions.rouleurs.min;state.passes=0;state.entente=null;state.rally={stage:'none',wave:0};
   }
-  function tick(dt){if(!active()||!(dt>0)||g.state!=='playing'||g.gameOver)return;tickFeud();tickRoad();tickRelay();tickEntente();tickNoise();}
+  // Travail forcé des ralliés : aucun voisin libre ne fait plus confiance à D-17 tant que la loi dure.
+  function tickShun(){
+   const top=g.cityLaws219?.shunned?.();if(typeof top!=='number')return;
+   for(const id of IDS)if(id==='relais'||state.spotted&&free())state.rep[id]=Math.min(state.rep[id],top);
+   if(free()){state.entente=null;state.rally={stage:'none',wave:0};}
+  }
+  function tick(dt){if(!active()||!(dt>0)||g.state!=='playing'||g.gameOver)return;tickFeud();tickShun();tickRoad();tickRelay();tickEntente();tickNoise();}
   // --- Repaires : lus sur le monde, repérés en sortie seulement. ---
   const world=()=>{try{return g.frontier?.world?.()||null;}catch(error){return null;}};
   // Tirage par la graine (src/factions219.js) : une faction absente n'a ni repaire ni barrage ; rien ne dit au joueur qu'elle manque.
@@ -389,8 +395,8 @@
   }
   function rally(){
    const q=rallyQuote();if(!q.ok)return q;
-   if(!welcome('soldier',R.rally.members))return{ok:false,reason:'Aucune place libre près du dépôt pour les accueillir.'};
-   C.spend(g.resources,R.rally.cost);state.fate='rallied';state.rally={stage:'none',wave:0};state.passes=0;affair('rouleurs','rallied',R.rally.members);
+   const last=g.nextId;if(!welcome('soldier',R.rally.members))return{ok:false,reason:'Aucune place libre près du dépôt pour les accueillir.'};
+   g.cityLaws219?.enroll?.('rouleurs',last);C.spend(g.resources,R.rally.cost);state.fate='rallied';state.rally={stage:'none',wave:0};state.passes=0;affair('rouleurs','rallied',R.rally.members);
    g.notify?.('Les Rouleurs rejoignent D-17 : '+R.rally.members+' fusiliers de plus, '+bagText(R.rally.cost)+' pris au stock. Plus aucun barrage sur la route du retour ; leurs éclaireurs vendent toujours ce qu’ils voient.','good');
    g.audio?.ui?.();g.save(false);return{ok:true};
   }

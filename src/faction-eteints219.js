@@ -1,11 +1,12 @@
 /* Les Éteints (bible §4.3) : ils vivent sans lumière ni bruit. Ils abîment un générateur ou un éclairage isolé, jamais une personne.
-   La loi « extinction des feux » n'existe pas : l'accord se lit sur les faits, éclairages allumés la nuit et bruit de la cité. */
+   L'accord se lit sur les faits, éclairages allumés la nuit et bruit de la cité : circuits coupés à la main ou loi « extinction des
+   feux » (src/city-laws219.js), peu importe. Un accord conclu sous cette loi se rompt si on l'abroge : la cité redevient bruyante. */
 (function(root){'use strict';
  const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
  const A=need('DeadwallFactions219','./factions219.js'),E=need('DeadwallFactionCombat219','./faction-combat219.js'),C=need('DeadwallCore','./core.js');
  const works=g=>[...(g.world?.buildings?.values?.()||[])].filter(b=>!b.dead&&b.completed&&b.health>0);
  const lamp=b=>b.def.urbanKind==='lamp'||b.type==='perimeterLight';
- const night=(g,b)=>!['off','day'].includes(g.powerGrid?.circuitMode?.(b.id));
+ const night=(g,b)=>!g.cityLaws219?.inForce?.('lightsOut')&&!['off','day'].includes(g.powerGrid?.circuitMode?.(b.id));
  const noise=g=>Math.round(100*g.signature/Math.max(1,g.cityScore));
  function light(k){const lamps=works(k.g).filter(b=>lamp(b)&&b.def.powerUse);return{on:lamps.filter(b=>night(k.g,b)).length,max:Math.floor(lamps.length*k.r.lit)};}
  const loud=k=>k.s.mark>0&&noise(k.g)>k.s.mark*k.r.margin,dim=k=>{const l=light(k);return l.on<=l.max&&!loud(k);};

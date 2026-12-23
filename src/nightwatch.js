@@ -22,6 +22,7 @@
   function sources(limit=true){const key=[g.elapsed,g.world.navigationVersion,g.phase,g.resources.fuel>0].join(':');
    if(key!==revision){revision=key;staticSources=[];for(const b of g.world.buildings.values()){
     if(!live(b)||!b.completed||!b.powered||b.siegeOffline||b.territoryOffline||!b.def.light)continue;
+    if(g.cityLaws219?.darkens?.(b))continue;
     if(isBlackout()&&b.type!=='core'&&!b.def.powerUse&&!b.def.powerGen)continue;
     if((b.type==='generator'||b.def.generatorFuel)&&g.resources.fuel<=0)continue;
     staticSources.push({id:b.id,x:b.x,y:b.y,r:b.def.light,angle:(b.rotation||0)*Math.PI/2,half:b.def.beamHalfAngle||Math.PI});

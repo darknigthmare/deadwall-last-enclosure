@@ -134,7 +134,7 @@
    const playing=g.state==='playing';box.hidden=!playing;if(!playing)return false;
    const sig=signatureParts(g),effect=hordeEffect(C,g);
    write(sigTitle,String(whole(sig.total)));
-   write(sigEffect,effect.extra>0?'Vague '+effect.wave+' : +'+effect.percent+' % d’infectés, soit '+effect.extra+' de plus ('+effect.actual+' au lieu de '+effect.quiet+').':'Vague '+effect.wave+' : aucun infecté supplémentaire pour l’instant ('+effect.actual+').');
+   write(sigEffect,(effect.extra>0?'Vague '+effect.wave+' : +'+effect.percent+' % d’infectés, soit '+effect.extra+' de plus ('+effect.actual+' au lieu de '+effect.quiet+').':'Vague '+effect.wave+' : aucun infecté supplémentaire pour l’instant ('+effect.actual+').')+(whole(g.cityLaws219?.dimmed?.())?' Extinction des feux : '+whole(g.cityLaws219.dimmed())+' de signature en moins, déjà déduits.':''));
    const led=ledSentence(ledForecast(g));write(sigLed,led);sigLed.hidden=!led;
    // Ligne des fronts : créée au premier terrain qui en a ; une carte plate n'en reçoit jamais.
    const fronts=[frontsSentence(C,g),lineSentence(g)].filter(Boolean).join(' ');
