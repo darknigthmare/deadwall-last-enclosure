@@ -3,6 +3,7 @@
 - **Filière des corps** : fosse et bûcher posés sur la carte, maladie et moral par secteur avec contagion bornée, chaleur d'été, nouveau rôle de la Nécropole (nouvelles campagnes). Bûcher et amas en feu partagent le nouveau dessin d'incendie.
 - **Carte** : une seule carte de la cité à la région, en trois échelles, avec besoins, lieux et dangers connus.
 - **Gisements** : dans les nouvelles campagnes, ils se groupent selon le milieu (massifs, champs, barres rocheuses, casses). Quantités et départ inchangés.
+- **Codex** : 130 fiches de bâtiments et 148 fiches de zones, filtre « Utile maintenant », liens vers le catalogue, l'inspection et la carte. Panneau de construction de nouveau utilisable à 390 px.
 - **Habitants** : les passants de la cité prennent la figure animée des ouvriers, en toiles éteintes, au lieu d'une silhouette grise.
 - **Région** : l'épave de la Traîne-épave est un vrai obstacle ; abominations, trouvailles et lieux singuliers connus sont sur l'atlas et la minicarte ; chaque lieu singulier a son danger et peut engager une faction ; lieux singuliers aussi en monde sans bord. Un avant-poste ne se fonde plus tant que les infectés propres au lieu, nid compris, sont debout.
 - **Rempart colossal** : garnison au faîte, projecteurs alimentés par le réseau, silhouette visible en sortie. Les gardes de citadelle visent aussi les masses.

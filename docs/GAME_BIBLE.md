@@ -1858,6 +1858,8 @@ Trois rangs de lieux, pour que l'exploration ait des souvenirs :
 | **Remarquable** [LIVRÉ, première tranche] | Quelques-uns par canton | Hôpital, caserne, dépôt de carburant, silo, gare de triage, barrage, émetteur | Une chose que la cité ne fabrique pas encore : machine, plan, pièce de grand ouvrage, recrue qualifiée | Un **nid** : des infectés qui stagnent en masse |
 | **Singulier** [PROPOSITION] | Un par grande distance | Un lieu nommé, lié au récit ou à une faction | Une trace, une rencontre, une décision | Propre au lieu |
 
+**Codex des bâtiments et des zones [LIVRÉ], toutes campagnes.** Le Guide de survie décrit chaque bâtiment constructible (130 fiches) et chaque type de zone (148 fiches, dont 7 pour le monde sans bord). Les chiffres sont lus dans les règles à l'affichage ; seuls l'usage et le conseil de pose sont écrits. Une zone ne cite que les lieux déjà repérés. Le filtre « Utile maintenant » relie les besoins de la cité aux bâtiments accessibles à l'âge atteint et aux lieux qui fournissent la ressource manquante. « Construire » ouvre le catalogue sur le bâtiment ; le catalogue et l'inspection mènent à sa fiche. Textes provisoires (`src/codex-guide219-data.js`). Restent à faire : une fiche propre aux huit lieux `campaign205-*` ; les réserves des routes, ports, réseaux et quartiers, absentes du filtre.
+
 - Les 4 000 plans du codex servent de matière première ; il manque surtout
   des **lieux qui comptent**, pas des plans.
 - Un lieu remarquable se **voit de loin** (château d'eau, cheminée, pylône) :
