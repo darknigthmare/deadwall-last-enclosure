@@ -301,7 +301,7 @@
    if(tier===0&&active){slow+=(ms-slow)*.05;if(slow>F.giveUp&&++late>90)throw Error('cadence trop lente sur cet appareil');if(slow<=F.giveUp)late=0;}const s=governor.snapshot();tier=Math.min(ceiling,s.dpr>=1.5?1:0);}
   const cascade=(map,size)=>map&&map.w===size?map:(map&&release(map),target(size,size,{filter:gl.NEAREST,depth:true,clear:1}));
   function release(map){for(const [kind,o]of [['Framebuffer',map.fb],['Texture',map.t]]){const i=owned.findIndex(e=>e[1]===o);if(i>=0)owned.splice(i,1);gl['delete'+kind](o);}}
-  // `scene` : { view, yaw, pitch, width, height, statics, staticsChanged, boxes, dynamic, relief, floorAt, now }
+  // `scene` : { view, yaw, pitch, width, height, statics, staticsChanged, boxes, decor, dynamic, relief, floorAt, now }
   function render(g,scene){
    const a=A.read(g),t=F.tiers[tier],{view}=scene,eye=[view.x,view.y,view.z],still=!!g.settings?.reducedMotion,time=still?0:g.elapsed%600;
    if(scene.now!=null){if(lastMs!==null)observe(scene.now-lastMs,!g.paused);lastMs=scene.now;}
@@ -312,7 +312,7 @@
    if(scene.relief&&relief?.source!==scene.relief){relief={source:scene.relief,...chunkRelief(scene.relief,view)};uploaded=0;gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);gl.bufferData(gl.ARRAY_BUFFER,relief.data.byteLength,gl.STATIC_DRAW);}else if(!scene.relief)relief=null;
    let streamed=false;if(relief&&uploaded<relief.vertices){gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);let budget=F.terrainBudget;for(const c of relief.chunks){if(c.first<uploaded)continue;if(budget<F.terrainBudget&&c.count>budget)break;gl.bufferSubData(gl.ARRAY_BUFFER,c.first*24,relief.data.subarray(c.first*6,(c.first+c.count)*6));uploaded=c.first+c.count;budget-=c.count;streamed=true;if(budget<=0)break;}}
    const origin=[Math.round(view.x/8)*8-F.window/2,Math.round(view.y/8)*8-F.window/2],key=origin.join();
-   const moved=fieldAt!==key||fieldKey!==scene.relief;if(moved||scene.staticsChanged||!fieldInfo){fieldInfo=buildField(scene.boxes,scene.relief,origin);fieldAt=key;fieldKey=scene.relief;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,field);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,F.window,F.window,0,gl.RGBA,gl.UNSIGNED_BYTE,fieldInfo.data);}
+   const moved=fieldAt!==key||fieldKey!==scene.relief;if(moved||scene.staticsChanged||!fieldInfo){fieldInfo=buildField(scene.decor?scene.boxes.concat(scene.decor):scene.boxes,scene.relief,origin);fieldAt=key;fieldKey=scene.relief;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,field);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,F.window,F.window,0,gl.RGBA,gl.UNSIGNED_BYTE,fieldInfo.data);}
    paintDome(a,t.strips);
    const lamps=lampList(g,view,scene.floorAt);
    // Lumière indirecte : tout au premier passage, puis une tranche par image.
