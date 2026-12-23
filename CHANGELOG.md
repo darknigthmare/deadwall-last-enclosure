@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- **Eau de la cité** : les puits se posent sur la carte, la horde peut les abattre et ils se relèvent au dépôt. Loin de tout point d'eau, soins et cultures ne reçoivent que la moitié de leur eau (campagnes neuves). Le véhicule porte l'eau des citernes aux enclos de la région. Puits, citernes et château d'eau montrent leur niveau, avec le ciel, la pluie et le gel. Château d'eau redessiné. Les anciens puits gardent leur débit.
 - **Siège visible, finitions** : fumée des amas et bâtiments en feu, poussière des brèches et des murs frappés en vue de citadelle. L'invité voit les grimpeurs des remparts. Plus de flux affiché sans entrant, y compris après une reprise. Une unité tuée en hauteur laisse son corps au pied de l'accès (campagnes où les dépouilles sont actives). Révision d'image 221 : hôte et invités doivent avoir la même version.
 - **Siège visible** : franchissement des murs animé, flux aux brèches proportionné aux entrants, amas, feux, fissures et dépouilles en vue de citadelle. Coopération : l'invité voit feux, brèches et combats de factions.
 - Convois d'avant-poste en transit, visibles sur la carte, avec temps restant, pertes et arrêt sur route barrée.

@@ -443,7 +443,10 @@
    const from=entries.length,inside=(r,rise)=>!Number.isFinite(view?.left)||r.right>=view.left-8&&r.left<=view.right+8&&r.bottom+18>=view.top&&r.top-rise<=view.bottom;
    const push=(id,at,paint)=>entries.push({kind:'cityWater219',id:'water219:'+id,depth:at,order:entries.length,draw:c=>{c.save();try{paint(c);}catch(error){/* affichage facultatif */}finally{c.restore();}}});
    wellViews().forEach((v,i)=>{if(inside(v,40))push('well'+i,v.bottom,c=>paintWell(c,v,sky(),Water()));});
-   const t=tower();if(t?.done&&inside(t,t.height)&&sky())push('tower',t.bottom+.01,c=>Water().gauge(c,(t.left+t.right)/2-7,t.bottom-t.height+9,14,58,fullness(),sky()));
+   const t=tower();if(t?.done&&inside(t,t.height)&&sky())push('tower',t.bottom+.01,c=>{
+    const x=(t.left+t.right)/2,L=sky();
+    if(L.frozen){const w=t.right-t.left;for(const [k,o]of[[1,.4],[.93,.5],[.8,.6]]){c.fillStyle='rgba(238,245,248,'+o+')';oval(c,x,(t.top+t.bottom)/2-t.height-7,w*.55*k,w*.21*k);c.fill();}}
+    Water().gauge(c,x-7,t.bottom-t.height+9,14,58,fullness(),L);});
    for(const b of remote())if(inside(b,30))push('dry'+b.id,b.bottom+.02,c=>paintDry(c,b.x,b.top-12));
    if(entries.length>from)entries.sort((a,b)=>a.depth-b.depth||(a.order??0)-(b.order??0));
    return entries;

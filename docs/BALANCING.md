@@ -627,6 +627,8 @@ Objectifs d'âge (`C.AgeGoals218Rules`, présentation) : `perAge` 3, `shown` 3, 
 
 Eau de cité, suite (`C.CityWater219Rules`, nouvelles campagnes) : `care.perSecond` 0,01 (0,6/min par bâtiment de soins) ; `care.dryFactor` 0,5 ; `crops.perFood` 0,05 (ferme 0,42/s → 1,3/min) ; `crops.dryYield` 0,5 ; `crops.rationYield` 0,8 ; `well.perSecond` 0,06 (3,6/min ; pompe alimentée : 33) ; `well.caps` 1,1,2,2,3,3,4 (âges 4 à 10+) ; `well.cost` 60 pierre, 30 ferraille, 20 bois × rang ; `well.digSeconds` 120 ; `factorRange` 0,25–2. Un puits couvre une Ville naissante ; une cité de 300 habitants boit 72/min. Non éprouvé. Risques : réserve d'incendie fond plus vite ; Complexe nourricier boit 15/min ; cumul avec biome217 ; serres de citadelle ne boivent pas.
 
+`well` : 2 × 2 cases, à 40 cases du dépôt au plus, 800 points ; reconstruction au prix du premier puits (60 pierre, 30 ferraille, 20 bois), 120 s. `network` : portée 20 cases, part livrée 0,5 au-delà. `haul` : 40 d'eau au plus et la moitié du coffre ; versement en 6 s, véhicule à 8 m au plus de l'accès. Six rôdeurs abattent un puits en 11 s : à surveiller pour un puits hors des murs.
+
 **Blessures des compagnons** (`C.CompanionWounds219Rules`, nouvelles campagnes) : `marks` 3 ; `woundAssaults` 1 ; `careAssaults` 3 ; `careBuildings` clinic, hospital, regionalHospital ; `endurance` 100 ; `contact` 2 m ; `harmPerEnemy` 2,5/s ; `maxEnemies` 4 ; `recovery` 1/s ; `remainsKind` léa et malik → fusilier, samir → secouriste, inès → ingénieur. Aucune valeur ne touche points de vie, dégâts ni vagues. Non joué.
 
 **Rôles des géants** (`C.GiantRoles219Rules`) : `breaker.reach` 3200 px (100 m) ; `carrier.radius` 160 px (5 m), `carrier.extra` 1 (charge doublée) ; `colossus.minHeight`/`maxHeight` 12 et 24 m.

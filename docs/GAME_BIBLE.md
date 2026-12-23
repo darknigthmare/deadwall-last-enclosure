@@ -1063,7 +1063,7 @@ Restent à faire :
 - les débouchés cultures, élevage et clinique ;
 - l'unité commune avec les abreuvoirs et les tonneaux, qui restent des
   réserves séparées, reliées par le seau ;
-- puits, château d'eau et réseau ;
+- puits, château d'eau et réseau (livrés depuis) ;
 - le lien avec les saisons.
 
 Ces valeurs n'ont été éprouvées par aucune campagne humaine.
@@ -1158,17 +1158,23 @@ usages de l'eau », révélée à l'âge Ville.
 Écarts et réserves :
 
 - **L'élevage n'est pas un débouché automatique** : les enclos sont en région
-  et leur abreuvoir se remplit toujours au seau. Il est compté, pas alimenté.
-- **Le puits n'est pas un objet du monde** : ni dessiné, ni destructible, ni
-  cible de la horde.
+  (voir la quatrième tranche pour le transport de l'eau).
 - **Aucune migration de contenu** : les réserves s'échangeaient déjà à 1 pour
   1 ; seuls le compte commun et le retour du seau aux citernes sont nouveaux.
-- Château d'eau et réseau : non livrés ici. Lien avec les saisons : §7.10.
+- Lien avec les saisons : §7.10.
 - Campagnes existantes : inchangées, sauf décision au dépôt (§11.3, « Nouveautés »).
 - Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
-Restent à faire : élevage alimenté par les citernes ; puits comme objet du
-monde ; château d'eau et réseau.
+#### Quatrième tranche livrée **[LIVRÉ]** : l'eau a des lieux
+
+- **Puits posés sur la carte.** La place se choisit au clic depuis le dépôt et se paie à la pose. La horde abat un puits comme un grand ouvrage ; il cesse de verser, garde sa place et se relève. Les puits d'une ancienne sauvegarde gardent leur débit ; leur donner une place est gratuit et facultatif.
+- **Réseau, une seule règle** (campagnes neuves, ou suite de l'eau ouverte par « Nouveautés ») : à plus de 20 cases d'un puits debout, d'une citerne ou du château d'eau, une culture ou un bâtiment de soins ne reçoit que la moitié de son eau. L'eau non livrée reste aux citernes. Une goutte barrée marque le bâtiment.
+- **Élevage.** Rien ne se transporte à distance : au dépôt, le véhicule charge des bidons aux citernes et les vide dans l'abreuvoir, garé près de l'enclos. Véhicule détruit, eau perdue.
+- **L'eau se voit.** Citernes et château d'eau montrent leur niveau réel, les puits leur débit de saison, avec le ciel, la pluie et le gel, vus de dessus comme de la citadelle. Le château d'eau a sa silhouette propre : pieds de béton, conduite, cuve rivetée et dôme.
+
+Réserves : trajet complet vers un enclos non joué ; équilibrage jamais éprouvé en partie longue ; un puits réserve sa place mais n'arrête personne, comme les grands ouvrages.
+
+Restent à faire : transport de l'eau par un fourgon ou un avant-poste ; rupture visible d'un point du réseau.
 
 ### 7.4 Économie urbaine, énergie et signature **[LIVRÉ]**
 

@@ -201,3 +201,13 @@ test('réseaux 219 : dessin et fiches ne changent rien et ne tirent rien',()=>{
   const entries=g.depthEntries(view).filter(e=>/^greatWork21/.test(e.id));assert.equal(entries.length,5);for(const e of entries)e.draw(ctx);assert.ok(calls.includes('fillRect'));near(ctx.globalAlpha,1);
   W.overview();W.actions();W.line();assert.ok(snap(g)===before);assert.equal(JSON.stringify(g.random),rnd);
 });
+
+test('château d’eau : dessiné à chaque tranche et en chantier, sans rien écrire ni sortir une coordonnée invalide',()=>{
+  const heights=R.works.waterTower.site.heights.map(m=>m*16);
+  for(let steps=1;steps<=3;steps++)for(const building of steps<3?[false,true]:[false]){
+    const v=Object.freeze({id:'waterTower',left:320,top:320,right:416,bottom:416,steps,total:3,building,done:steps===3,height:heights[steps-1],next:steps<3?heights[steps]:null,share:building?.4:0,levels:Object.freeze(heights.slice(0,steps)),scarred:false});
+    let calls=0,highest=Infinity;
+    const ctx=new Proxy({globalAlpha:1},{get:(o,k)=>k in o?o[k]:(...a)=>{calls++;for(const n of a)if(typeof n==='number')assert.ok(Number.isFinite(n),String(k));if(k==='ellipse')highest=Math.min(highest,a[1]);},set:(o,k,x)=>{assert.ok(!/NaN|undefined/.test(String(x)),String(k)+' '+x);o[k]=x;return true;}});
+    assert.equal(G.paint(ctx,v),true);assert.ok(calls>100);if(steps===3)assert.ok(highest<368-heights[2]+10,'la cuve coiffe l’ouvrage');
+  }
+});
