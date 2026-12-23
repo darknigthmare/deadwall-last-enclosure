@@ -770,3 +770,7 @@ Rampe vivante mesurée en simulation, enceinte complète sans défenseur, 150 s 
 **Siège visible** (`SiegeView219Rules`, présentation seule)
 
 Relevé du siège toutes les 0,25 s ; chute 0,62 s, redressement 0,4 s ; brèche lue à 104 px, flux plein à 26 infectés ; FPS 1 300 boîtes (420 en qualité basse), portée 90 m ; image d'invité : 12 feux, 48 rampes, 12 brèches, 48 combattants, 12 visées et 12 tirs, 24 corps. Aucun effet sur dégâts, stocks ou hordes. Coût GPU réel non mesuré.
+
+Entrant réel : au moins 8 px/s vers l'intérieur, à moins de 104 px de l'ouverture et dans son couloir (marge 20 px), retenu 1,2 s de jeu ; flux plein à 26. Fumée et poussière (`SiegeView219Rules.smoke`) : 110 volumes par image, 34 en qualité légère, 40 en animations réduites ; 14 sources au plus, 6 en qualité légère. Image de l'invité : 24 grimpeurs, révision 221. Présentation seule.
+
+Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point libre au pied de l'accès. Les morts de citadelle, jusque-là sans corps, ajoutent des réanimations possibles (30 %) au pied des remparts : à surveiller en fin de partie.

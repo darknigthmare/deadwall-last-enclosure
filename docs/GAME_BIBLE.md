@@ -1117,7 +1117,7 @@ Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
 **Dépouilles [LIVRÉ]** : dans les nouvelles campagnes, les morts de soif
 laissent un corps dans les murs, avec le risque de réanimation ordinaire
-(§2.4). Le système vaut pour toute unité qui meurt au sol dans la cité
+(§2.4). Le système vaut pour toute unité qui meurt dans la cité
 (§8.7).
 
 Le moral tombe à zéro vers 7 à 8 min de pénurie, bien avant les premiers
@@ -3025,7 +3025,9 @@ logiciel.
 
 **Ce que l'on voit du siège [LIVRÉ]** (`src/siege-view219.js`). Un infecté qui franchit un mur le fait sous les yeux du joueur : il monte l'amas, passe la crête, bascule et retombe. Une brèche montre la presse réelle : sans entrant, pas de poussière. La vue de citadelle montre les mêmes amas, feux, fissures et dépouilles que la vue 2,5D. L'invité voit le siège de l'hôte et, chef de sortie, l'affrontement de région, sans rien y décider. Ces images lisent la simulation et ne la modifient jamais.
 
-Restent à faire : poussière et fumée en vue FPS ; grimpeurs des murs de citadelle chez l'invité ; l'engouffrement encore visible après une reprise de sauvegarde.
+La vue de citadelle montre aussi la fumée des amas et des bâtiments en feu, la poussière des brèches franchies et celle des murs frappés, éclairées par l'heure et penchées par le vent. Un entrant se reconnaît à son pas vers l'intérieur, jamais à sa seule présence : une brèche devant laquelle la horde est arrêtée ne poudroie pas, et une reprise de sauvegarde n'invente aucun flux. L'invité voit les grimpeurs des remparts à la hauteur où l'hôte les voit.
+
+Restent à faire : poussière des murs frappés et bâtiments en feu chez l'invité.
 
 #### Les murs colossaux
 
@@ -3186,7 +3188,7 @@ murs, chaleur, rôle propre de la Nécropole dans la filière.
 
 #### Dépouilles des unités **[LIVRÉ]**, nouvelles campagnes seulement
 
-- Toute unité qui meurt au sol dans la cité (combat, chute, soif, fièvre des
+- Toute unité qui meurt dans la cité (combat, chute, soif, fièvre des
   charniers) laisse une **dépouille** au point de chute. Un départ n'est pas
   une mort et ne laisse rien.
 - **Réanimation ordinaire** (§2.4) : 30 % des corps se relèvent, 75 à 150 s
@@ -3205,8 +3207,9 @@ murs, chaleur, rôle propre de la Nécropole dans la filière.
   `C.UnitRemains218Rules` (`src/core.js`), module `src/unit-remains218.js`,
   test `tests/unit-remains218.test.cjs`.
 
-Restent à faire : corps des unités
-tuées en hauteur ; corps en région et aux avant-postes. Ces valeurs n'ont été éprouvées par aucune
+- Une unité **tuée en hauteur** (étage ou escalier de citadelle) est descendue au pied de son support, à l'accès par où elle montait. Porteurs, Commandant et corps relevés n'agissent qu'au sol. Celle qui meurt de sa chute reste où elle s'est écrasée. Un mort laisse un corps, jamais deux.
+
+Restent à faire : corps en région et aux avant-postes. Ces valeurs n'ont été éprouvées par aucune
 campagne humaine.
 
 ### 8.8 Ce que la fin de jeu ne doit pas devenir

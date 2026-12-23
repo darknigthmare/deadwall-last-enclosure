@@ -1,6 +1,7 @@
 # 1.74.0 — Récupérateurs et eau de service
 
-- **Siège visible** : franchissement des murs animé, flux aux brèches proportionné aux entrants, amas, feux, fissures et dépouilles en vue de citadelle. Coopération : l'invité voit feux, brèches et combats de factions. Révision d'image 220 : hôte et invités doivent avoir la même version.
+- **Siège visible, finitions** : fumée des amas et bâtiments en feu, poussière des brèches et des murs frappés en vue de citadelle. L'invité voit les grimpeurs des remparts. Plus de flux affiché sans entrant, y compris après une reprise. Une unité tuée en hauteur laisse son corps au pied de l'accès (campagnes où les dépouilles sont actives). Révision d'image 221 : hôte et invités doivent avoir la même version.
+- **Siège visible** : franchissement des murs animé, flux aux brèches proportionné aux entrants, amas, feux, fissures et dépouilles en vue de citadelle. Coopération : l'invité voit feux, brèches et combats de factions.
 - Convois d'avant-poste en transit, visibles sur la carte, avec temps restant, pertes et arrêt sur route barrée.
 - Besoin « route coupée » pour les avant-postes et les quartiers : tronçon et remède nommés, portes fermées comprises.
 - Dépanneuse pour le véhicule laissé sans carburant en région.
