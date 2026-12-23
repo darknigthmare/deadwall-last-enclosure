@@ -4064,8 +4064,8 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   C.DepositLayout219Rules=(()=>{const g=(name,groups,from,to,long,wide)=>Object.freeze({name,groups,from,to,long,wide}),by=(name,beside,long,wide)=>Object.freeze({name,beside,long,wide}),f=Object.freeze;
    return f({version:1,spots:16,samples:24,edge:1850,families:f({
     forest:f({wood:g('massifs serrés',3,1000,1500,120,120),food:by('en lisière des massifs','wood',420,320),stone:g('affleurements écartés',3,1350,1900,200,130)}),
-    farmland:f({food:g('champs groupés',4,1300,1800,300,150),wood:g('haies et bosquets',6,950,1600,480,60),stone:g('tas d’épierrement',3,1350,1900,170,120)}),
-    wetland:f({food:g('fourrés de cueillette',3,1300,1800,360,140),wood:g('rideaux d’arbres',4,1100,1700,560,90),scrap:g('épaves regroupées au sec',3,1350,1900,360,240)}),
+    farmland:f({food:g('champs groupés',4,1150,1800,300,150),wood:g('haies et bosquets',6,950,1600,480,60),stone:g('tas d’épierrement',3,1350,1900,170,120)}),
+    wetland:f({food:g('fourrés de cueillette',3,1150,1800,360,140),wood:g('rideaux d’arbres',4,1100,1700,560,90),scrap:g('épaves regroupées au sec',3,1050,1400,360,240)}),
     highland:f({stone:g('barres rocheuses',4,1300,1800,380,100),wood:g('bosquets abrités',6,1250,1850,220,160)}),
     brownfield:f({scrap:g('casses',4,1150,1700,380,280),fuel:by('au milieu des casses','scrap',420,320),wood:g('bosquets à l’écart',5,1300,1900,240,190)})})});})();
   // Carte de D-17 (src/exploration-125.js, audit : scripts/audit-city-layout219.cjs). Dessin, toutes campagnes : `turnFactor` largeur d'une placette
