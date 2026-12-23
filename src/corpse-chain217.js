@@ -273,7 +273,7 @@
    const closed=gate();if(closed)return{ok:false,reason:closed};
    if(!placed())return{ok:false,reason:'Le bûcher de cette campagne reste au dépôt.'};
    if(state.pyre)return{ok:false,reason:'Éteignez d’abord le bûcher.'};
-   return atDepot()?{ok:true}:{ok:false,reason:DEPOT};
+   return ordered()?{ok:true}:{ok:false,reason:DEPOT};
   }
   function placePyre(gx,gy){
    const q=pyreQuote();if(!q.ok)return q;const r=settle('pyre',gx,gy);if(!r.ok)return r;
@@ -332,6 +332,8 @@
   }
   const handsFree=()=>Boolean(g.expansions.canAct()&&!g.expansions.busy('corpseChain217')&&!(g.player.reload>0)&&!g.selectedBuild&&!g.fieldcraft?.context?.().mounted&&!g.frontier?.position?.()?.active&&!g.player.regionAbsent&&!g.expeditions?.driving?.());
   function atDepot(){const core=g.core();return Boolean(handsFree()&&core&&g.workerCanWorkAt(g.player,core,R.reach));}
+  // Un lieu se décide au dépôt ; le geste en main, le Commandant marche jusqu'à la place, que la caméra ne montre pas toujours de là.
+  let inHand=false;const ordered=()=>inHand?handsFree():atDepot();
   const DEPOT='Décidez-le au dépôt de D-17, à pied et les mains libres.';
   function gate(){return !active()?'Cette campagne ne suit pas la filière des corps.':!open()?'La filière des corps viendra à l’âge '+START+'.':null;}
   function lightQuote(fuel){
@@ -364,7 +366,7 @@
    if(!crew())return{ok:false,reason:'Aucun ouvrier présent pour creuser.'};
    if((state.closed?.length||0)>=L219.pit.max)return{ok:false,reason:'Trop de fosses refermées autour de D-17 : leur sol sert de nouveau après '+L219.pit.rest+' assauts.'};
    if(!C.canAfford(g.resources,F.cost))return{ok:false,reason:'Stock insuffisant : il faut '+cost(F.cost)+'.'};
-   if(!atDepot())return{ok:false,reason:DEPOT};
+   if(!ordered())return{ok:false,reason:DEPOT};
    return{ok:true,cost:F.cost};
   }
   function openPit(gx,gy){
@@ -840,14 +842,14 @@
   function choose(kind){
    const q=kind==='pit'?pitQuote():pyreQuote();if(!q.ok)return q;
    g.rallyPlacement=false;g.selectedBuild=MODES[kind];g.wallStart=null;g.wallPreview=[];g.selectBuilding?.(null);g.refreshBuildMenu?.(true);
-   return{ok:true,message:'Choisissez la place '+(kind==='pit'?'de la fosse, hors des murs':'du bûcher')+' ; Échap pour renoncer.'};
+   return{ok:true,message:'Choisissez la place '+(kind==='pit'?'de la fosse, hors des murs':'du bûcher')+', en marchant s’il le faut ; Échap pour renoncer.'};
   }
   const lineWall=g.isLineWall;
   if(typeof lineWall==='function')g.isLineWall=function(def,...rest){return!def&&posing(this.selectedBuild)?false:lineWall.call(this,def,...rest);};
   const placeOne=g.placeOne;
   if(typeof placeOne==='function')g.placeOne=function(type,gx,gy,...rest){
    const kind=posing(type);if(!kind)return placeOne.call(this,type,gx,gy,...rest);
-   this.selectedBuild=null;const r=(kind==='pit'?openPit:placePyre)(...corner(kind,gx,gy));
+   this.selectedBuild=null;inHand=true;let r;try{r=(kind==='pit'?openPit:placePyre)(...corner(kind,gx,gy));}finally{inHand=false;}
    if(r.ok)this.cancelPlacement?.();else{this.selectedBuild=type;this.notify?.(r.reason,'danger');}return r.ok;
   };
   const placement=g.drawPlacement;

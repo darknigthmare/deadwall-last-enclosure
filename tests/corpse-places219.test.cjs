@@ -59,7 +59,8 @@ test('lieux 219 : la pose se fait sur la carte, par le geste du catalogue ; sans
   const {g,c}=city(),A=g.corpseChain217,action=id=>A.actions().find(a=>a.id===id);
   ok(action('open-pit').run());assert.equal(g.selectedBuild,'corpse219:pit');assert.equal(A.sites().pit,null,'rien avant le clic');assert.equal(g.isLineWall(undefined),false);
   assert.equal(g.placeOne(g.selectedBuild,c.x,c.y+8),false);assert.equal(g.selectedBuild,'corpse219:pit','le geste reste en main');
-  const [x,y]=out(c);assert.equal(g.placeOne(g.selectedBuild,x+2,y+1),true);assert.deepEqual(A.sites().pit,{gx:x,gy:y,hits:0});assert.equal(g.selectedBuild,null);
+  // Décidée au dépôt, la place se choisit en marchant ; sans ce geste, rien ne s’ordonne de loin.
+  const [x,y]=out(c),py=g.player.y;g.player.y+=14*TILE;assert.equal(g.placeOne(g.selectedBuild,x+2,y+1),true);assert.match(A.pyreQuote().reason,/au dépôt/);g.player.y=py;assert.deepEqual(A.sites().pit,{gx:x,gy:y,hits:0});assert.equal(g.selectedBuild,null);
   ok(action('place-pyre').run());assert.equal(g.placeOne(g.selectedBuild,c.x+3,c.y-2),true);assert.deepEqual(A.sites().pyre,{gx:c.x+2,gy:c.y-3,hits:0});
   assert.equal(action('place-pyre').label,'Déplacer le bûcher');ok(A.placePyre(c.x+1,c.y-3),'déplacé sur sa propre emprise');
   A.receive(20);ok(A.light('wood'));assert.match(A.placePyre(c.x,c.y+8).reason,/Éteignez/);
