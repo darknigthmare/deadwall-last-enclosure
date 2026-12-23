@@ -177,7 +177,8 @@
   function tick(dt){
    if(!active()||!(dt>0)||g.state!=='playing'||g.gameOver)return;
    let changed=false;
-   if(!state.drawn){state.drawn=draw(g.world.seed);state.factions=blanks(state.drawn);changed=true;}
+   // Le tirage découle de la graine : l'écrire ne justifie pas une sauvegarde dès la première image.
+   if(!state.drawn){state.drawn=draw(g.world.seed);state.factions=blanks(state.drawn);}
    if(g.phase==='calm')for(const id of trades(state.drawn)){const def=registry.get(id);if((def.roaming||state.factions[id].met)&&def.tick(ctx(id)))changed=true;}
    if(changed)g.save(false);
   }
