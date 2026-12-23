@@ -286,8 +286,11 @@
     if(n>0){state.reinfested[p.id]=extraOf(p.id)+n;back=n+' infectés de la migration s’installent dans le lieu.';}
     else back='Le lieu n’est plus tenu.';
    }
+   // Les défenseurs restent là où ils sont tombés, au pied du lieu (K33, src/unit-remains218.js), et leur nom entre au registre.
+   const dead=[];
+   for(let i=0;i<p.garrison;i++)try{const b=g.unitRemains218?.region?.lay({x:s.x,y:s.y,kind:'soldier',place:'à '+name,around:Math.hypot(s.w||0,s.h||0)/2});if(!b)break;dead.push(b.name);g.citizens218?.record?.({name:b.name,trade:'fusilier',fate:'perte'});}catch(error){break;}
    g.refreshMetrics?.(true);
-   g.notify?.('Avant-poste tombé : '+name+' ('+RANKS[rank].name+'). Une migration de '+Math.round(h.alive)+' infectés a submergé la garnison, qui tenait contre '+held+(fed(p)?'':' faute de ravitaillement')+'. '+p.garrison+' fusiliers tués ; la route n’est plus gardée, plus de convoi. '+back,'danger');
+   g.notify?.('Avant-poste tombé : '+name+' ('+RANKS[rank].name+'). Une migration de '+Math.round(h.alive)+' infectés a submergé la garnison, qui tenait contre '+held+(fed(p)?'':' faute de ravitaillement')+'. '+p.garrison+' fusiliers tués ; la route n’est plus gardée, plus de convoi. '+back+(dead.length?' Leurs corps sont restés sur place : '+dead.join(', ')+'.':''),'danger');
   }
   function watch(){
    loud=[];

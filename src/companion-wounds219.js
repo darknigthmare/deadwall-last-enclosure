@@ -73,10 +73,11 @@
    if(c.marks>=R.marks){
     c.status='dead';c.left=0;state.deaths=Math.min(MAX_COUNT,state.deaths+1);
     try{g.citizens218?.record?.({name:name(id),trade:PEOPLE[id].role,fate:'perte'});}catch(error){/* le registre ne bloque jamais une mort */}
-    // Mort dans la cité : dépouille ordinaire, au point de chute. Hors des murs, le corps n'est pas ramené.
+    // Mort dans la cité : dépouille ordinaire, au point de chute. Hors des murs (K33) : corps nommé, au lieu réel, à ramener.
     let body=null;
     if(where&&where.domain==='local'&&Number.isFinite(where.x)&&Number.isFinite(where.y))try{body=g.unitRemains218?.lay?.({kind:R.remainsKind[id],x:where.x,y:where.y})||null;}catch(error){body=null;}
-    g.notify?.('Décès de '+name(id)+' : une blessure grave de trop, après '+R.marks+' marques. Son nom entre au registre des pertes.'+(body?' Son corps reste dans la cité.':where&&where.domain==='local'?'':' Son corps est resté hors des murs.'),'danger');
+    else if(where&&where.domain==='region'&&Number.isFinite(where.x)&&Number.isFinite(where.y))try{body=g.unitRemains218?.region?.lay({x:where.x,y:where.y,z:where.z||0,inside:where.inside??null,kind:R.remainsKind[id],name:name(id)})||null;}catch(error){body=null;}
+    g.notify?.('Décès de '+name(id)+' : une blessure grave de trop, après '+R.marks+' marques. Son nom entre au registre des pertes.'+(body&&where.domain==='region'?' Son corps est resté '+body.place+' : il peut être ramené, ou se relever.':body?' Son corps reste dans la cité.':where&&where.domain==='local'?'':' Son corps est resté hors des murs.'),'danger');
     evacuate();g.save?.(false);return{ok:true,dead:true,marks:c.marks,remains:Boolean(body)};
    }
    c.marks++;c.status='wounded';c.left=R.woundAssaults;
@@ -138,7 +139,7 @@
    for(const id of IDS){
     const c=state.companions[id];if(c.status!=='fit'){c.strain=0;continue;}
     const body=field?.list.find(p=>p.id===id),n=body?pressed(body,field.foes,field.horde):0;
-    if(n>0){c.strain+=n*R.harmPerEnemy*dt;if(c.strain>=R.endurance-EPS)wound(id,{domain:'region'});}
+    if(n>0){c.strain+=n*R.harmPerEnemy*dt;if(c.strain>=R.endurance-EPS)wound(id,{domain:'region',x:body.x,y:body.y,z:body.z,inside:body.inside});}
     else if(c.strain>0)c.strain=Math.max(0,c.strain-R.recovery*dt);
    }
   }

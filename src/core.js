@@ -3920,6 +3920,12 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // `footSearch` (cases) : recherche d'un point libre au pied de l'accès, pour le corps d'une unité tuée en hauteur.
   C.UnitRemains218Rules=Object.freeze({chance:root.DeadwallCore.SuccessionRules.reanimationChance,minSeconds:root.DeadwallCore.SuccessionRules.reanimationMin,maxSeconds:root.DeadwallCore.SuccessionRules.reanimationMax,
    risenHealth:root.DeadwallCore.SuccessionRules.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45,footSearch:6});
+  // Dépouilles hors de la cité (K33, même module) : compagnon tué en sortie, garnison d'un avant-poste tombé. Chance, délai et
+  // santé d'un relevé sont ceux ci-dessus. Distances en mètres. `maxBodies` : au-delà, le plus ancien laissé au sol est oublié ;
+  // `loadSeconds`/`dropSeconds` : charger au véhicule, poser ; `speed` : marche avec un corps dans les bras ; `bodyLoad` : charge
+  // du véhicule qui vaut une place de corps, `maxCar` places au plus ; `walk` : un relevé ne marche qu'à cette distance du
+  // Commandant ; `ring` : recherche d'un sol libre autour d'un lieu ; `named` : rayon du lieu qui sert de repère.
+  C.RegionRemains219Rules=Object.freeze({version:1,maxBodies:24,reach:1.6,loadSeconds:2,dropSeconds:1,speed:.6,bodyLoad:20,maxCar:8,walk:100,named:120,ring:Object.freeze({gap:1.4,step:1.2,turns:16,rings:6})});
   // Habitants visibles et figures nommées (docs/GAME_BIBLE.md §7.4, src/citizens218.js), nouvelles campagnes seulement.
   // `figures` : habitants nommés à la fois, pris parmi les unités réelles de la cité ; `registerMax` : pertes gardées au
   // registre (le total reste compté au-delà). `drawn` : silhouettes de rue, simple dessin de la population réelle —

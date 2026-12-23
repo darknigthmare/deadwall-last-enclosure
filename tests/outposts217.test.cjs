@@ -613,12 +613,16 @@ test('avant-postes 217 v3 : chute déterministe — effectif contre garnison, mo
   const n=M.reinfestCount(w.seed,p.id,id);assert.deepEqual(saved(g).reinfested,{[p.id]:n});assert.equal(O.siteExtra(w,p),n);
   assert.equal(count(notes,'Avant-poste tombé : '),1);assert.match(notes.find(t=>t.includes('Avant-poste tombé')),new RegExp('Une migration de 200 infectés a submergé la garnison, qui tenait contre 120\\. 2 fusiliers tués ; la route n’est plus gardée, plus de convoi\\. '+n+' infectés de la migration s’installent dans le lieu\\.'));
   assert.match(row(g,'Tombés'),/\(Relais, vague \d+\)/);
+  // K33 : chaque défenseur laisse un corps nommé, dehors, sur sol libre, au pied du lieu ; relire n'en ajoute pas.
+  const s=site(g,p),dead=g.unitRemains218.region.bodies(),edge=Math.hypot(s.w,s.h)/2;assert.equal(dead.length,R.garrison);assert.equal(new Set(dead.map(b=>b.name)).size,R.garrison);
+  for(const b of dead){assert.deepEqual([b.kind,b.z,b.inside,b.at,b.hp],['soldier',0,null,'ground',0]);assert.equal(w.blocked(b.x,b.y,.3,0,null),false);assert.ok(Math.hypot(b.x-s.x,b.y-s.y)<edge+12);assert.ok(g.citizens218.losses().some(l=>l.name===b.name&&l.trade==='fusilier'));assert.ok(notes.some(t=>t.includes('Avant-poste tombé')&&t.includes(b.name)));}
+  assert.equal(O.watch(),false);assert.equal(g.unitRemains218.region.bodies().length,R.garrison);assert.equal(g.unitRemains218.count(),0,'aucun corps en double dans la cité');
   // Réinfestation : nouveaux occupants vivants du registre régional, à la suite des anciens ; le lieu n'est plus vidé.
   const base=w.threatCount(p);for(let i=0;i<base;i++)assert.equal(g.frontier.enemyHealth(p.id+':e'+i),0);
   for(let i=base;i<base+n;i++)assert.notEqual(g.frontier.enemyHealth(p.id+':e'+i),0,'occupant ramené '+i);
   assert.match(O.foundQuote(p.id).reason,/vidé de ses occupants/);
   // Sauvegarde : le validateur du registre régional admet ces occupants, pas un de plus ; les tuer rouvre le lieu.
-  assert.equal(g.restoreSave(copy(g.serialize())),true);assert.deepEqual(saved(g).reinfested,{[p.id]:n});
+  assert.equal(g.restoreSave(copy(g.serialize())),true);assert.deepEqual(saved(g).reinfested,{[p.id]:n});assert.deepEqual(g.unitRemains218.region.bodies(),dead,'mêmes corps après reprise');
   const forged=copy(g.serialize());forged.frontier.enemies[p.id+':e'+(base+n)]=0;forged.frontier.kills++;
   let refused=false;try{refused=g.restoreSave(forged)===false;}catch(error){refused=true;}assert.equal(refused,true,'occupant inexistant refusé');
   const d=copy(g.serialize());for(let i=base;i<base+n;i++)d.frontier.enemies[p.id+':e'+i]=0;d.frontier.kills=Object.values(d.frontier.enemies).filter(h=>h===0).length;

@@ -96,7 +96,7 @@ function install(g){if(g.worldOps131)return g.worldOps131;if(!g.expansions)retur
  }
  // G10 is an explicit additive migration. Its preview reads saved records,
  // never serializes the game, streams enemies or synchronizes their tracks.
- function territorialRecord160(){return{worldSeed:g.world.seed,frontier:g.frontier.expansionRecord160(),worldEvolution:g.worldEvolution?.snapshot(),nightGear:g.nightGear?.snapshot(),essentials:g.essentials?.snapshot(),succession133:{remains:g.succession133?.remains()||[]},expansions127:{modules:{survival:g.survivalPack?.snapshot(),world131:copy(state)}}};}
+ function territorialRecord160(){return{worldSeed:g.world.seed,frontier:g.frontier.expansionRecord160(),worldEvolution:g.worldEvolution?.snapshot(),nightGear:g.nightGear?.snapshot(),essentials:g.essentials?.snapshot(),succession133:{remains:g.succession133?.remains()||[]},regionRemains219:g.unitRemains218?.region?.bodies().filter(b=>b.at==='ground')||[],expansions127:{modules:{survival:g.survivalPack?.snapshot(),world131:copy(state)}}};}
  function prepareTerritories160(data){
   const f=data.frontier,key=data.worldSeed+':'+f.generation+':'+f.detailVersion+':'+(f.ecologyVersion??0)+':'+(f.hydrologyVersion??0)+':'+(f?.landscape189||'classic');
   if(!territories160||territories160.home!==g.world||territories160.key!==key){
@@ -120,6 +120,7 @@ function install(g){if(g.worldOps131)return g.worldOps131;if(!g.expansions)retur
   for(const effect of data.essentials?.effects||[])if(regionPoint(effect,.28))return'Un nouveau territoire recouvrirait un dispositif de terrain. Attendez sa fin sur place avant l’activation.';
   for(const job of Object.values(data.essentials?.jobs||{}))if(job.stage==='ground'&&regionPoint(job.point,.32))return'Un nouveau territoire recouvrirait un colis au sol. Récupérez ce chargement avant l’activation.';
   for(const remain of data.succession133?.remains||[])if(regionPoint(remain.point,.32)||regionPoint({...remain.point,x:remain.body.x,y:remain.body.y},.32))return'Un nouveau territoire recouvrirait un corps ou un sac conservé. Ces restes ne peuvent pas être déplacés par l’activation.';
+  for(const b of data.regionRemains219||[])if(pointConflict(b,.32))return'Un nouveau territoire recouvrirait le corps de '+b.name+'. Ramenez-le avant l’activation.';
   if(pointConflict(f,W.RULES.footRadius))return'Un nouveau territoire recouvrirait la dernière position régionale du commandant. Rejoignez un accès régional dégagé puis revenez au dépôt.';
   for(const[id,track]of Object.entries(f.tracks||{}))if(pointConflict({...track,inside:id.startsWith('N165_')?null:id.split(':')[0]},C.FrontierTacticsRules.enemyRadius))return'Un nouveau territoire recouvrirait un contact régional conservé. Éloignez ou neutralisez ce contact avant l’activation.';
   for(const animal of liveWildlife165(data,current))if(wildlifeConflict189(current,next,animal))return'Un nouveau territoire bloquerait un animal vivant. Éloignez-le avant l’activation.';

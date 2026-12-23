@@ -180,7 +180,7 @@
     .map(e=>[String(e.id),round1(e.x),round1(e.y),Math.round((e.a||0)*100),e.maxHealth>0?Math.round(clamp(e.hp/e.maxHealth,0,1)*100):Math.round(clamp(e.hp/65,0,1)*100),e.mode==='chase'?2:e.mode==='investigate'?1:0]);
    // Combat des factions (src/faction-combat219.js) dans la bulle de l'hôte : vu d'ici, jamais joué d'ici. Un ennemi hors de vue reste caché.
    const SF=C.SiegeView219Rules.frame,close=e=>Math.hypot(e.x-av.x,e.y-av.y),pick=(l,max)=>l.filter(e=>close(e)<=Fr.radius).sort((a,b)=>close(a)-close(b)).slice(0,max);
-   let fight=null,fallen=[];try{fight=g.factionCombat219?.view?.()||null;fallen=pick(g.factionCombat219?.bodies?.()||[],SF.maxFallen).map(b=>[b.id,round1(b.x),round1(b.y),b.hp>0?1:0]);}catch(error){}
+   let fight=null,fallen=[];try{fight=g.factionCombat219?.view?.()||null;fallen=pick([...(g.factionCombat219?.bodies?.()||[]),...(g.unitRemains218?.region?.bodies()||[]).filter(b=>b.z===0&&b.at==='ground')],SF.maxFallen).map(b=>[b.id,round1(b.x),round1(b.y),b.hp>0?1:0]);}catch(error){}
    const sees=e=>w.line(av,e,0,av.inside,null,.015),people=fight?pick(fight.people.filter(e=>e.hp>0&&(e.side==='nous'||sees(e))),SF.maxFighters):[];
    const fighters=people.map(e=>[e.id,e.side==='nous'?1:0,round1(e.x),round1(e.y),Math.round((e.a||0)*100),Math.round(clamp(e.hp/(e.max||1),0,1)*100)]),aims=people.filter(e=>e.at).slice(0,SF.maxLines).map(e=>[round1(e.x),round1(e.y),round1(e.at.x),round1(e.at.y),e.at.fixed?1:0]);
    const volley=fight?pick(fight.lines,SF.maxLines).map(l=>[round1(l.x),round1(l.y),round1(l.tx),round1(l.ty)]):[];

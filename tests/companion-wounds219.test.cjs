@@ -256,3 +256,13 @@ test('blessures 219 : interrompre une convalescence garde le reste d’indisponi
     set({marks:1,status:'wounded',left:1,strain:0,owed:1}),set({marks:1,status:'fit',left:0,strain:0,owed:1}),set({marks:1,status:'care',left:3,strain:0,owed:1,extra:1})])
     assert.throws(()=>W.validate(raw),/Blessures des compagnons 219/,JSON.stringify(raw));
 });
+
+test('blessures 219 : mort en sortie, le corps nommé reste au lieu réel, un seul, et la reprise n’en ajoute pas (K33)',()=>{
+  const g=sortie(campaign(['samir'])),c=state(g);c.companions.samir.marks=R.marks;c.falls=R.marks;g.expansions.get('companionWounds219').restore(c);
+  const notes=watch(g),s=body(g,'samir'),lost=g.citizens218.lost();assert.ok(Number.isFinite(s.x));assert.deepEqual(g.unitRemains218.region.bodies(),[]);
+  foes(g,Array.from({length:R.maxEnemies},(_,i)=>({id:'t'+i,hp:40,z:s.z,poi:null,x:s.x+i*.05,y:s.y})));run(g,R.endurance/(R.maxEnemies*R.harmPerEnemy)+.5);
+  assert.equal(api(g).status('samir'),'dead');const list=g.unitRemains218.region.bodies();assert.equal(list.length,1);
+  assert.deepEqual([list[0].name,list[0].kind,list[0].z,list[0].at],[C.WorldEvolution.RULES.companions.samir.name,R.remainsKind.samir,s.z,'ground']);assert.ok(Math.hypot(list[0].x-s.x,list[0].y-s.y)<8);
+  assert.ok(notes.some(n=>n.startsWith('Décès de Samir')&&n.includes('Son corps est resté '+list[0].place)));assert.equal(g.citizens218.lost(),lost+1);assert.equal(g.unitRemains218.count(),0);
+  run(g,5);assert.equal(g.unitRemains218.region.bodies().length,1);assert.equal(g.restoreSave(copy(g.serialize())),true);assert.deepEqual(g.unitRemains218.region.bodies().map(b=>b.id),[list[0].id]);
+});
