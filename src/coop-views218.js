@@ -22,16 +22,32 @@
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),lerp=(a,b,t)=>a+(b-a)*t,finite=Number.isFinite;
  const angleLerp=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
  const GUEST_MODULE='coop218',UNIT=C?.CityGeometry202?.presentation?.projectedHeightUnitsPerMetre||0,WORKS=C?.GreatWorks219Rules?.works,WALL=WORKS?.colossalRampart;
- // Rempart colossal de l'image, sous la forme que lisent ses peintres (src/great-works219.js).
- function rampartOf(cur){
-  const p=cur?.pan;if(!p||!WALL)return null;
-  const heights=WALL.site.heights,lift=n=>n*UNIT;
-  return{id:'colossalRampart',left:p.gx*TILE,top:p.gy*TILE,right:(p.gx+p.w)*TILE,bottom:(p.gy+p.h)*TILE,steps:p.steps,total:heights.length,building:p.share>=0,done:p.steps===heights.length,
-   height:p.steps?lift(heights[p.steps-1]):0,next:p.steps<heights.length?lift(heights[p.steps]):null,share:Math.max(0,p.share)/100,levels:heights.slice(0,p.steps).map(lift),scarred:p.scarred,stair:p.stair,lamps:p.lamps};
+ // Grands ouvrages de l'image, sous la forme que lisent leurs peintres (`silhouettes`, src/great-works217.js).
+ function volumeOf(id,p){
+  const heights=(WORKS?.[id]||C?.GreatWorks217Rules?.works?.[id])?.site.heights;if(!heights||!p)return null;const lift=n=>n*UNIT;
+  return{id,left:p.gx*TILE,top:p.gy*TILE,right:(p.gx+p.w)*TILE,bottom:(p.gy+p.h)*TILE,steps:p.steps,total:heights.length,building:p.share>=0,done:p.steps===heights.length,
+   height:p.steps?lift(heights[p.steps-1]):0,next:p.steps<heights.length?lift(heights[p.steps]):null,share:Math.max(0,p.share)/100,levels:heights.slice(0,p.steps).map(lift),scarred:p.scarred,wear:p.wear||0,...(p.lamps?{stair:p.stair,lamps:p.lamps}:{})};
  }
+ const rampartOf=cur=>volumeOf('colossalRampart',cur?.pan),worksOf=cur=>[rampartOf(cur),...(cur?.works||[]).map(p=>volumeOf(p.id,p))].filter(Boolean);
  // Faisceaux servis des projecteurs, et lampes que l'hôte dit allumées : mêmes champs que la garde de nuit (src/nightwatch.js).
  const beamsOf=cur=>{const v=rampartOf(cur);return v?v.lamps.filter(l=>l.lit).map((l,k)=>({id:'rempart-'+k,x:l.x,y:l.y,r:WALL.lamps.light,half:WALL.lamps.half,angle:l.angle,z:v.height/UNIT+2.4})):[];};
- const lampsOf=scene=>[...scene.buildings.values()].filter(b=>b.completed&&b.powered&&b.def?.light>0).map(b=>({id:b.id,x:b.x,y:b.y,r:b.def.light,angle:(b.rotation||0)*Math.PI/2,half:b.def.beamHalfAngle||Math.PI})).concat(beamsOf(scene.cur));
+ const lampsOf=scene=>[...scene.buildings.values()].filter(b=>b.completed&&b.powered&&b.def?.light>0).map(b=>({id:b.id,x:b.x,y:b.y,r:b.def.light,angle:(b.rotation||0)*Math.PI/2,half:b.def.beamHalfAngle||Math.PI})).concat(beamsOf(scene.cur),(scene.cur.places||[]).filter(v=>v.lit).map(v=>({id:'pyre219',x:v.x,y:v.y,r:C.CorpseChain217Rules.places.pyre.light,angle:0,half:Math.PI,fire:true})));
+ // Nuit de l'hôte : même voile percé que la garde de nuit (src/nightwatch.js), avec les seules lumières de l'image. `false` sans calque.
+ const CASTS=new WeakMap();
+ function paintNight(ctx,f,scene,options){
+  const N=root.DeadwallNightwatch,cur=scene.cur,opacity=cur.blackout===1?1:clamp(Number(cur.night)||0,0,1)*.72,W=f.width,H=f.height,zoom=f.camera.zoom;
+  const mask=N?.veil&&options.mask?.(W,H),m=mask?.getContext?.('2d');if(!m)return false;if(opacity<=.02)return true;
+  const at=(x,y)=>f.world.atCell(Math.floor(x/TILE),Math.floor(y/TILE)),far=l=>Math.hypot(l.x-f.camera.x,l.y-f.camera.y),fire=(b,r)=>b?[{id:b.id,x:b.x,y:b.y,r,angle:0,half:Math.PI,fire:true}]:[];
+  const lights=[...lampsOf(scene),...f.corpseChain217.fires().filter(l=>l.light>0).map(l=>({id:'heap-'+l.id,x:l.x,y:l.y,r:l.light,angle:0,half:Math.PI,fire:true})),...(cur.blazes||[]).flatMap(q=>fire(scene.buildings.get(q.id),110))].sort((a,b)=>far(a)-far(b)).slice(0,C.Urban.RULES.maxLights-1);
+  lights.push({id:'self',x:scene.self.x,y:scene.self.y,r:145,angle:0,half:Math.PI});
+  // Contours gardés tant que l'image est la même ; celui de l'invité le suit.
+  let casts=CASTS.get(cur);if(!casts)CASTS.set(cur,casts=new Map());
+  const polygon=l=>{if(l.id==='self')return N.cast(l,at);const key=l.id+':'+(l.fire?1:0);if(!casts.has(key))casts.set(key,N.cast(l,at));return casts.get(key);};
+  N.veil(m,lights,{width:W,height:H,opacity,zoom,sx:x=>(x-f.camera.x)*zoom+W/2,sy:y=>(y-f.camera.y)*zoom+H/2,polygon,soft:true});
+  ctx.save();try{ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.drawImage(mask,0,0,W,H);}finally{ctx.restore();}
+  return true;
+ }
+ const attemptNight=(...a)=>{try{return paintNight(...a);}catch(error){a[3].faults?.push(String(error?.message||error));return false;}};
 
  // Bâtiment d'affichage : mêmes accesseurs que le bâtiment de la partie (src/game.js), valeurs copiées de l'image.
  class Shown{
@@ -71,7 +87,7 @@
    const uBefore=new Map((prev?.units||[]).map(u=>[u.id,u])),actor=(id,make)=>keep(units,id,()=>({id,state:'guard',carry:0,maxCarry:1,supportActive:false,dead:false,radius:10,maxHealth:100,regionAbsent:false,...make}));
    for(const u of cur.units||[]){const p=uBefore.get(u.id),o=actor(u.id,{});o.kind=u.kind;o.x=p?lerp(p.x,u.x,t):u.x;o.y=p?lerp(p.y,u.y,t):u.y;o.facing=p?angleLerp(p.facing,u.facing,t):u.facing;o.health=Math.max(1,u.hp);}
    // Gens postés en hauteur (étages de citadelle, faîte du rempart) : hauteur simulée par l'hôte, interpolée.
-   const perches=new Map();for(const [id,p] of cur.posts||[]){if(!units.has(id))continue;const q=prev?.posts?.get?.(id),from=q?q.z:uBefore.has(id)?0:p.z;perches.set(id,{z:lerp(from,p.z,t),px:p.wall?UNIT:VR?.projectedHeight||0,depth:p.depth});}
+   const perches=new Map();for(const [id,p] of cur.posts||[]){if(!units.has(id))continue;const q=prev?.posts?.get?.(id),from=q?q.z:uBefore.has(id)?0:p.z;perches.set(id,{z:lerp(from,p.z,t),px:p.wall?UNIT:VR?.projectedHeight||0,depth:p.depth,site:buildings.has(p.site)?p.site:null});}
    const mBefore=new Map((prev?.mates||[]).map(m=>[m[0],m])),mates=[];
    for(const m of cur.mates||[]){const p=mBefore.get(m[0]),o=actor(-1000-m[0],{});Object.assign(o,{kind:'soldier',name:String(m[1]),x:p?lerp(p[2],m[2],t):m[2],y:p?lerp(p[3],m[3],t):m[3],facing:p?angleLerp(p[4],m[4],t):m[4],dead:Boolean(m[5]),health:m[5]?0:100,mate218:true});mates.push(o);}
    const me=actor(-999,{});Object.assign(me,{kind:'soldier',x:self.x,y:self.y,facing:finite(st.aim)?st.aim:self.a||0,dead:Boolean(cur.self?.dead),health:Math.max(cur.self?.dead?0:1,cur.self?.hp??100),maxHealth:cur.self?.max||100,self218:true});
@@ -125,7 +141,7 @@
   for(const b of scene.buildings.values())for(let x=0;x<b.w;x++)for(let y=0;y<b.h;y++)cells.set((b.gx+x)+':'+(b.gy+y),b);
   const ramp=b=>ramps?.get?.(b?.id)||0,bank=b=>banks?.get?.(b?.id)||0,lit=new Set((cur.fires||[]).map(f=>f.id));
   const fires=(cur.fires||[]).flatMap(f=>{const b=scene.buildings.get(f.id);return b&&cur.core&&proto?[proto.hearth(cur.core,b,f.load)]:[];});
-  return{atCell:(x,y)=>cells.get(x+':'+y)||null,own:{core:()=>cur.core||null,earthworks217:{rampBonus:bank},hordeMass219:{ramp,masses:()=>[]},siege:{snapshot:()=>({fires:cur.blazes||[]})},corpseChain217:{fires:()=>fires,alight:id=>lit.has(id)},fallbackOrder:{breachList:()=>cur.breaches||[]},
+  return{atCell:(x,y)=>cells.get(x+':'+y)||null,own:{core:()=>cur.core||null,earthworks217:{rampBonus:bank},hordeMass219:{ramp,masses:()=>[]},siege:{snapshot:()=>({fires:cur.blazes||[]})},corpseChain217:{fires:()=>fires,alight:id=>lit.has(id),views:()=>cur.places||[]},fallbackOrder:{breachList:()=>cur.breaches||[]},
    // Même question qu'au jeu : corps et vivants, moins ce qu'exige le talus ; un rempart de citadelle ne se franchit pas au sol.
    zombieCanClimb:(e,b)=>Boolean(b?.def?.wall&&!VR?.bases?.[b.type]&&(e.kind==='runner'||e.kind==='crawler')&&b.corpseLoad+ramp(b)-bank(b)>C.LINECARE_RULES.rampMin+e.id%(C.LINECARE_RULES.rampMax-C.LINECARE_RULES.rampMin+1))}};
  }
@@ -200,6 +216,8 @@
   const abords=planOf(cur),E=root.DeadwallExploration125;if(abords)tries(()=>E.drawRoadNetwork(ctx,abords.plan,view));
   const Decor=root.DeadwallQuarterDecor218,quarters=cur.quarters||[],heaped=new Set();
   if(Decor&&quarters.length)tries(()=>Decor.drawGround(ctx,{quarters},f,view));
+  const Chain=root.DeadwallCorpseChain217,places=(cur.places||[]).filter(v=>f.visible(v.x,v.y,160,view));
+  for(const v of places)if(v.kind!=='pyre')tries(()=>{ctx.save();try{Chain?.paintPit?.(ctx,v);}finally{ctx.restore();}});
   for(const q of cur.corpses||[])tries(()=>{if(f.visible(q.x,q.y,25,view))f.drawCorpse(ctx,q);});
   tries(()=>{paintHeaps(ctx,f,options.heaps);const crests=root.DeadwallCorpseHeaps217?.heaps?.(f,view)||[];for(const h of crests)if(h.state==='imminent'||h.state==='franchi')heaped.add(h.id);});
   const Siege=root.DeadwallSiegeView219;if(Siege)tries(()=>Siege.drawBreachGround(ctx,f));
@@ -214,7 +232,9 @@
   if(Siege)tries(()=>{for(const q of entries)if(q.kind===3&&q.entity&&!scene.poses?.has(q.entity.id))q.depth=Siege.depth(f,q.entity)??q.depth;entries.push(...Siege.airEntries(f,view));});
   const blazes=new Map((cur.blazes||[]).map(f=>[f.id,f]));
   const push=(depth,draw)=>entries.push({kind:9,id:0,depth,draw});
-  const pan=rampartOf(cur),Works=root.DeadwallGreatWorks219;if(pan&&Works?.paint)push(pan.bottom,()=>{ctx.save();try{Works.paint(ctx,pan);}finally{ctx.restore();}});
+  for(const v of places)if(v.kind==='pyre')push(v.bottom,()=>{ctx.save();try{Chain?.paintPyre?.(ctx,v,f.settings.reducedMotion?0:scene.elapsed,f);}finally{ctx.restore();}});
+  // Grands ouvrages : peintres de leurs propriétaires ; frappé, un ouvrage s'estompe comme chez l'hôte.
+  for(const v of worksOf(cur)){const paint=WORKS?.[v.id]?root.DeadwallGreatWorks219?.paint:options.game?.greatWorks217?.paintSilhouette;if(paint)push(v.bottom,()=>{ctx.save();try{if(v.wear>0)ctx.globalAlpha=.6;paint(ctx,v);}finally{ctx.restore();}});}
   if(Decor)for(const q of quarters)for(const p of q.pieces)push((p.y+p.h)*TILE,()=>Decor.drawPiece(ctx,p));
   if(abords){for(const {b,lived} of abords.houses)if(f.visible(b.x,b.y,Math.max(b.w,b.h),view))push(b.y+b.h/2,()=>E.drawBuildingShell134(ctx,b,lived));
    for(const s of abords.blocks)if(f.visible(s.x+s.w/2,s.y+s.h/2,Math.max(s.w,s.h),view))push(s.y+s.h,()=>{ctx.fillStyle=BLOCKS[s.kind]||'#6d6758';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.strokeStyle='#252b27';ctx.lineWidth=1.5;ctx.strokeRect(s.x,s.y,s.w,s.h);});}
@@ -241,9 +261,7 @@
   ctx.restore();
   // Pluie et nuit de l'hôte ; la lumière portée suit l'invité.
   tries(()=>f.drawRain?.(ctx));
-  tries(()=>{const lit=Object.create(f);lit.player=scene.self;f.drawNight?.call(lit,ctx);});
-  // Projecteurs du rempart : deux faisceaux au sol, la nuit seulement ; éteints chez l'hôte, éteints ici.
-  const beams=beamsOf(cur),gloom=clamp(Number(cur.night)||0,0,1);if(beams.length&&gloom>.05)tries(()=>{const z=f.camera.zoom;ctx.save();try{ctx.globalCompositeOperation='screen';for(const l of beams){const x=(l.x-f.camera.x)*z+W/2,y=(l.y-f.camera.y)*z+H/2,r=l.r*z,g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,232,178,'+(.34*gloom)+')');g.addColorStop(.6,'rgba(214,194,142,'+(.2*gloom)+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,l.angle-l.half,l.angle+l.half);ctx.closePath();ctx.fill();}}finally{ctx.restore();}});
+  if(!attemptNight(ctx,f,scene,options))tries(()=>{const lit=Object.create(f);lit.player=scene.self;f.drawNight?.call(lit,ctx);});
   // Amas en feu : au-dessus du voile de nuit, comme chez l'hôte.
   if(cur.fires?.length)tries(()=>{const z=f.camera.zoom;ctx.save();try{ctx.translate(W/2,H/2);ctx.scale(z,z);ctx.translate(-f.camera.x,-f.camera.y);root.DeadwallCorpseHeaps217?.drawFires?.(ctx,f);}finally{ctx.restore();}});
   return true;
@@ -266,13 +284,13 @@
   const siege=siegeOf(scene),world=worldOf(scene,options,{atCell:siege.atCell}),floor=world.terrain217?root.DeadwallTerrainFPS217?.elevation(world,scene.self.x,scene.self.y)||0:0;
   const eye=(VR?.eyeHeight)||1.7,camera={x:scene.self.x/TILE,y:scene.self.y/TILE,z:eye+floor};
   const q={m:{id:GUEST_MODULE,yaw:finite(options.aim)?options.aim:scene.self.facing,pitch:clamp(Number(options.pitch)||0,-1.2,1.2)},def:{range},b:null,s:null,level:0};
-  const presentation=Object.freeze({controlled:GUEST_MODULE,view:'fps',sites:[],giants:scene.giants,traces:[]}),flat=Object.freeze({z:0}),pan=rampartOf(cur),posted=scene.units.filter(u=>scene.perches?.has(u.id));
+  const presentation=Object.freeze({controlled:GUEST_MODULE,view:'fps',sites:[],giants:scene.giants,traces:[]}),flat=Object.freeze({z:0}),works=worksOf(cur),posted=scene.units.filter(u=>scene.perches?.has(u.id));
   const V=Object.freeze({presentation:()=>presentation,moduleRef:id=>id===GUEST_MODULE?q:null,muzzle:()=>camera,geometry:()=>boxes,pressure:()=>cur.piles||[],
    sightQuery:(origin,reach)=>e=>Boolean(e)&&!e.dead&&Math.hypot(e.x/TILE-origin.x,e.y/TILE-origin.y)<=reach,
    enemyPose:poseOf(scene),population:Object.freeze({pose:u=>scene.perches?.get(u?.id)||flat}),network:Object.freeze({presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]})});
   const night=clamp(Number(cur.night)||0,0,1);
   const quarters=cur.quarters||[],plan=world.terrain217&&quarters.length?(PLANS.get(quarters)||PLANS.set(quarters,{quarters}).get(quarters)):null;
-  return{...siege.own,vertical175:V,world,nightwatch:Object.freeze({sources:()=>lampsOf(scene)}),greatWorks219:Object.freeze({silhouettes:()=>pan?[pan]:[],stair:()=>pan?.stair||[],lampPosts:()=>pan?.lamps||[]}),quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
+  return{...siege.own,vertical175:V,world,dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5-night*.5,nightwatch:Object.freeze({sources:()=>lampsOf(scene),isBlackout:()=>cur.blackout===1}),greatWorks219:Object.freeze({silhouettes:()=>works,wear:id=>works.find(v=>v.id===id)?.wear||0,stair:()=>cur.pan?.stair||[],lampPosts:()=>cur.pan?.lamps||[]}),quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
    zombies:scene.zombies,units:[scene.host,...scene.mates,...posted].filter(u=>!u.dead).map(u=>u),elapsed:scene.elapsed,
    settings:{reducedMotion:Boolean(options.settings?.reducedMotion)},daylight:()=>1-night};
  }
@@ -282,17 +300,20 @@
   const scene=createScene(),game=options.game||null;
   let fps=null,fpsCanvas=null,fpsFailed=false,isoPaints=0,fpsPaints=0;
   const Heaps=root.DeadwallCorpseHeaps217,heaps=Heaps?.createStore?.(root.document?(w,h)=>{const c=root.document.createElement('canvas');c.width=w;c.height=h;return c;}:undefined)||null;
+  // Calque du voile de nuit, gardé d'une image à l'autre.
+  let veil=null;const layer=options.layer||(()=>root.document?.createElement?.('canvas')),mask=(w,h)=>{veil||=layer();if(veil&&(veil.width!==w||veil.height!==h)){veil.width=w;veil.height=h;}return veil;};
   const settings=()=>{try{return game?.settings||{};}catch(error){return{};}};
   function iso(ctx,st,o={}){
    const proto=o.proto||painterOf(game);if(!proto)return false;const s=scene.read({...st,aim:o.aim});if(!s)return false;
-   const ok=paintIso(ctx,s,{proto,width:o.width||ctx?.canvas?.width||1280,height:o.height||ctx?.canvas?.height||720,dpr:o.dpr,zoom:o.zoom,art:o.art??game?.art??null,settings:o.settings||settings(),faults:o.faults,game,heaps});
+   const ok=paintIso(ctx,s,{proto,width:o.width||ctx?.canvas?.width||1280,height:o.height||ctx?.canvas?.height||720,dpr:o.dpr,zoom:o.zoom,art:o.art??game?.art??null,settings:o.settings||settings(),faults:o.faults,game,heaps,mask});
    if(ok)isoPaints++;return ok;
   }
   function fpsView(canvas,st,o={}){
    const R=root.DeadwallVertical175Render;if(!canvas||!R?.createFPS)return false;
    if(fpsCanvas!==canvas){dispose();fpsCanvas=canvas;fpsFailed=false;}
    if(fps?.lost){try{fps.dispose();}catch(error){}fps=null;}
-   if(!fps&&!fpsFailed){try{fps=R.createFPS(canvas);}catch(error){fps=null;}if(!fps)fpsFailed=true;}
+   // Même rendu avancé que la citadelle de l'hôte (lampes, ciel de nuit), qui se retire seul s'il échoue.
+   if(!fps&&!fpsFailed){try{const L=root.DeadwallLumenFPS219,quality=settings().quality;fps=R.createFPS(canvas,quality==='low'||!L?null:gl=>L.create(gl,{quality}));}catch(error){fps=null;}if(!fps)fpsFailed=true;}
    if(!fps)return false;
    const s=scene.read({...st,aim:o.aim});if(!s)return false;
    let ok=false;try{ok=fps.draw(fpsFacade(s,{aim:o.aim,pitch:o.pitch,settings:o.settings||settings(),game}));}catch(error){ok=false;if(o.faults)o.faults.push(String(error?.stack||error));}

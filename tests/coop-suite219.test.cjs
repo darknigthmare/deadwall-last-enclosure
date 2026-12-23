@@ -88,8 +88,12 @@ test('Suite 219 budget : sur une image trop lourde, le décor ajouté cède avan
  for(let i=0;i<300;i++)g.world.nodes.push({id:9000000+i,type:'scrap',x:c.x+(i%20)*30,y:c.y+(i%15)*30,amount:9,maxAmount:10,radius:44,variant:2,renderSize:120,metric202:1,body202:{w:123.4,h:234.5}});
  const V=g.vertical175;g.vertical175=Object.freeze({...V,geometry:()=>Array.from({length:64},(_,i)=>({type:'deck',owner:c.id,x:100.5,y:100.5,z:12.5+i,w:20.5,h:20.5,d:10.5}))});
  for(let i=0;i<48;i++)g.units.push({id:8000000+i,kind:'worker',x:c.x,y:c.y,facing:1.234,health:50,maxHealth:100,dead:false});
+ // Fosses, bûcher et grands ouvrages au complet : leurs listes restent entières, le reste cède autour.
+ const cell=C.TILE,pits=Array.from({length:20},(_,i)=>({kind:i?'closed':'pit',left:(c.gx-10+i)*cell,top:c.gy*cell,right:(c.gx-6+i)*cell,bottom:(c.gy+3)*cell,digging:false,progress:1,fill:.5,wear:.25,text:'FOSSE 60/120'}));g.corpseChain217={...g.corpseChain217,views:()=>pits};
+ const giants=[...Object.entries(C.GreatWorks217Rules.works),...Object.entries(C.GreatWorks219Rules.works)].map(([id,w])=>({id,left:(c.gx-8)*cell,top:(c.gy-8)*cell,right:(c.gx-8+w.site.size[0])*cell,bottom:(c.gy-8+w.site.size[1])*cell,steps:1,building:true,share:.4,scarred:true}));g.greatWorks217={...g.greatWorks217,silhouettes:()=>giants.slice(0,2)};g.greatWorks219={...g.greatWorks219,silhouettes:()=>giants.slice(2)};
  const light=g.coopHost217.view(1),bytes=Buffer.byteLength(JSON.stringify(light));assert.ok(bytes<=R.relay.hostChars,String(bytes));console.log('# suite 219 image chargée : '+bytes+' octets, '+light.b.length+' bâtiments, '+light.z.length+' infectés, '+light.n.length+' gisements, '+light.corpses.length+' cadavres');
  assert.ok(light.b.length>=200&&light.z.length>=150,light.b.length+' bâtiments, '+light.z.length+' infectés');
+ assert.equal(light.places.length,SU.frame.maxPlaces);assert.equal(light.works.length,giants.length-1);assert.ok(light.pan.length);
  assert.ok(light.corpses.length<SU.frame.maxCorpses,'les cadavres cèdent les premiers');
  g.coopHost217.close();
 });
@@ -328,22 +332,66 @@ test('K40 garnison : rempart colossal, hauteur des fusiliers, escalier et projec
  g.greatWorks219={...g.greatWorks219,silhouettes:()=>[{id:'greatPower'},wall],stair:()=>Array.from({length:99},(_,i)=>({x:left+i,y:top,z:i/4})),lampPosts:()=>[{x:left+20,y:top+9,lit},{x:left+90,y:top+9,lit}],beams:()=>lit?[{angle:.5},{angle:.7}]:[]};
  g.vertical175=Object.freeze({...V,population:Object.freeze({...V.population,pose:u=>posts.has(u?.id)?{z:posts.get(u.id),site:c.id,px:U,depth:wall.bottom}:V.population.pose(u)})});
  const saved=stamp(g.serialize()),view=g.coopHost217.view(1);assert.equal(stamp(g.serialize()),saved);assert.ok(Buffer.byteLength(JSON.stringify(view))<=R.relay.hostChars);
- assert.equal(view.posts.length,C.CoopSuite219Rules.frame.maxPosts);assert.equal(view.stair.length,C.CoopSuite219Rules.frame.maxStair);assert.deepEqual(view.pan,[c.gx+4,c.gy+7,c.gx+4+w,c.gy+7+h,H.length,-1,1]);assert.ok(view.lamps.every(l=>l[2]===1));
- const size=Buffer.byteLength(JSON.stringify({posts:view.posts,pan:view.pan,stair:view.stair,lamps:view.lamps}));assert.ok(size<1200,String(size));console.log('# K40 rempart : '+size+' octets, listes pleines');
+ assert.equal(view.posts.length,C.CoopSuite219Rules.frame.maxPosts);assert.equal(view.stair.length,C.CoopSuite219Rules.frame.maxStair);assert.deepEqual(view.pan,[c.gx+4,c.gy+7,c.gx+4+w,c.gy+7+h,H.length,-1,1,0]);assert.ok(view.lamps.every(l=>l[2]===1));
+ const size=Buffer.byteLength(JSON.stringify({posts:view.posts,pan:view.pan,stair:view.stair,lamps:view.lamps}));assert.ok(size<1300,String(size));console.log('# K40 rempart : '+size+' octets, listes pleines');
  const cur=UI.decode(view),copy=JSON.stringify(cur),id=view.posts[1][0],scene=VW.createScene().read({prev:null,cur,t:1,self:cur.self});assert.equal(scene.perches.get(id).z,48);
  assert.equal(VW.createScene().read({prev:{...cur,posts:new Map([[id,{z:46,wall:true}]])},cur,t:.5,self:cur.self}).perches.get(id).z,47,'montée interpolée');
  const f=VW.fpsFacade(scene,{}),u=f.units.find(q=>q.id===id);assert.ok(u,'visible en FPS');assert.equal(f.vertical175.population.pose(u).z,48);assert.equal(f.greatWorks219.silhouettes()[0].height,H.at(-1)*U);
  assert.equal(f.nightwatch.sources(false).filter(l=>l.half===K.lamps.half&&l.z>H.at(-1)).length,2);
  // 2,5D : relevés d'autant de pixels que chez l'hôte, sans panne, tirage ni écriture ; de nuit, deux faisceaux.
- const paint=q=>{const {ctx,calls}=context(),faults=[];assert.equal(VW.createViews({game:g}).iso(ctx,{prev:null,cur:q,t:1,self:q.self},{width:1280,height:720,faults}),true);assert.deepEqual(faults,[]);return calls;};
+ let lastVeil=null;const paint=q=>{const {ctx,calls}=context(),faults=[],veil=context();lastVeil=veil.calls;assert.equal(VW.createViews({game:g,layer:()=>({width:0,height:0,getContext:()=>veil.ctx})}).iso(ctx,{prev:null,cur:q,t:1,self:q.self},{width:1280,height:720,faults}),true);assert.deepEqual(faults,[]);return calls;};
  const random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};try{assert.ok(paint(cur).translate.some(a=>a[0]===0&&Math.abs(a[1]+48*U)<1e-9));assert.equal(UI.paint(context().ctx,{prev:null,cur,t:1,self:cur.self,width:1280,height:720}),true);
-  const cones=q=>(paint(q).arc||[]).filter(a=>Math.abs(a[4]-a[3]-2*K.lamps.half)<1e-9).length;assert.equal(cones({...cur,night:1}),2);assert.equal(cones({...cur,night:0}),0);
+  const cones=q=>{paint(q);const wide=(lastVeil.arc||[]).map(a=>a[4]-a[3]),top=Math.max(...wide);return wide.filter(w=>top-w<1e-9).length;};assert.equal(cones({...cur,night:1}),2,'deux faisceaux aux bords fondus');assert.ok(lastVeil.arc.length>20);assert.equal(cones({...cur,night:0}),0);
   lit=false;posts=new Map();const off=UI.decode(g.coopHost217.view(1));assert.equal(off.posts.size,0);assert.equal(cones({...off,night:1}),0,'éteints chez l’hôte');}finally{Math.random=random;}
  assert.equal(draws,0);assert.equal(JSON.stringify(cur),copy);
  // Hors du rayon, rien n'est envoyé ; une forme fausse ne se dessine pas.
  wall.left+=1e5;wall.right+=1e5;const far=g.coopHost217.view(1);assert.equal('pan' in far,false);assert.equal(UI.decode(far).pan,null);
- for(const pan of ['x',[1,2],[0,0,w,h,99,0,0],[0,0,w+1,h,1,0,0],[0,0,w,h,1.5,0,0],[NaN,0,w,h,1,0,0]])assert.equal(UI.decode({v:2,self:{x:0,y:0},pan}).pan,null,JSON.stringify(pan));
- const bad=UI.decode({v:2,self:{x:0,y:0},pan:[0,0,h,w,2,50,0],posts:[[1,1e9,0,1],[2,-5,0,1],[3,'x',0,1],...Array.from({length:99},(_,i)=>[i+10,5,0,0])],stair:{},lamps:[[1,2,1,'x']]});
+ for(const pan of ['x',[1,2],[0,0,w,h,99,0,0,0],[0,0,w+1,h,1,0,0,0],[0,0,w,h,1.5,0,0,0],[NaN,0,w,h,1,0,0,0]])assert.equal(UI.decode({v:2,self:{x:0,y:0},pan}).pan,null,JSON.stringify(pan));
+ const bad=UI.decode({v:2,self:{x:0,y:0},pan:[0,0,h,w,2,50,0,0],posts:[[1,1e9,0,1,-1],[2,-5,0,1,-1],[3,'x',0,1,-1],...Array.from({length:99},(_,i)=>[i+10,5,0,0,-1])],stair:{},lamps:[[1,2,1,'x']]});
  assert.ok(bad.pan);assert.deepEqual([bad.pan.stair,bad.pan.lamps],[[],[]]);assert.equal(bad.posts.get(1).z,C.VerticalCitadel175.maxHeight);assert.equal(bad.posts.has(2),false);assert.ok(bad.posts.size<=C.CoopSuite219Rules.frame.maxPosts);
  g.coopHost217.close();
+});
+
+test('K40 lieux et ouvrages : fosse, bûcher, fosses refermées et grands ouvrages, bornés, relus et peints comme chez l’hôte',()=>{
+ const {g}=campaign();seat(g);const T=C.TILE,Q=C.CoopSuite219Rules.frame,c=g.core(),P=C.CorpseChain217Rules.places,Chain=require('../src/corpse-chain217.js'),Works=require('../src/great-works219.js');
+ const box=(kind,gx,gy)=>{const [w,h]=P[kind].size;return{left:gx*T,top:gy*T,right:(gx+w)*T,bottom:(gy+h)*T,x:(gx+w/2)*T,y:(gy+h/2)*T,seed:gx*31+gy};};let lit=true;
+ const host=()=>[...Array.from({length:20},(_,i)=>({kind:'closed',...box('pit',c.gx-20+(i%5)*5,c.gy-18+Math.floor(i/5)*4)})),{kind:'pit',...box('pit',c.gx+8,c.gy+6),digging:false,progress:1,fill:.5,wear:.25,text:'FOSSE 60/120'},{kind:'pyre',...box('pyre',c.gx-6,c.gy+6),lit,bodies:33.2,wear:0,text:'BÛCHER'}];
+ g.corpseChain217={...g.corpseChain217,views:host};
+ // Tous les ouvrages à la fois, dans le rayon : le pire cas de l'image.
+ const all=[[C.GreatWorks217Rules,'greatWorks217'],[C.GreatWorks219Rules,'greatWorks219']].flatMap(([R,own])=>Object.keys(R.works).map(id=>({R,own,id})));
+ const bulk=({R,id},i)=>{const [w,h]=R.works[id].site.size,n=R.works[id].site.heights.length,gx=c.gx-20+(i%4)*10,gy=c.gy-14+Math.floor(i/4)*8,steps=i%3?n:1;return{id,left:gx*T,top:gy*T,right:(gx+w)*T,bottom:(gy+h)*T,steps,building:steps<n,share:.4,scarred:i===3};};
+ const by=own=>all.map((o,i)=>({o,v:bulk(o,i)})).filter(q=>q.o.own===own).map(q=>q.v);
+ g.greatWorks217={...g.greatWorks217,silhouettes:()=>by('greatWorks217')};g.greatWorks219={...g.greatWorks219,silhouettes:()=>by('greatWorks219'),wear:id=>id==='greatDepot'?.5:0,stair:()=>Array.from({length:Q.maxStair},()=>({x:4000,y:4000,z:48})),lampPosts:()=>[],beams:()=>[]};
+ const saved=stamp(g.serialize()),view=g.coopHost217.view(1);assert.equal(stamp(g.serialize()),saved);
+ assert.equal(view.works.length,all.length-1);assert.ok(all.length<=Q.maxWorks);assert.equal(view.places.length,Q.maxPlaces);assert.deepEqual(view.places.slice(0,2).map(q=>q[0]),[2,1],'bûcher et fosse passent les premiers');
+ const size=Buffer.byteLength(JSON.stringify({wk:view.wk,works:view.works,places:view.places}));assert.ok(size<1500,String(size));assert.ok(Buffer.byteLength(JSON.stringify(view))<=R.relay.hostChars);console.log('# K40 lieux et ouvrages : '+size+' octets, listes pleines');
+ const cur=UI.decode(view),copy=JSON.stringify(cur),pyre=cur.places[0],pit=cur.places[1];assert.deepEqual([pyre.lit,pyre.bodies,pyre.text,pit.fill,pit.wear,pit.text],[true,34,'BÛCHER',.5,.25,'FOSSE 60/120']);assert.deepEqual([pit.left,pit.bottom,pit.seed],[host().at(-2).left,host().at(-2).bottom,host().at(-2).seed]);
+ // Mêmes boîtes à la première personne que chez l'hôte, à partir de la seule image.
+ const f=VW.fpsFacade(VW.createScene().read({prev:null,cur,t:1,self:cur.self}),{}),boxes=v=>Chain.fpsBoxes({world:{},corpseChain217:{views:()=>[v]}},null);
+ assert.deepEqual(boxes(f.corpseChain217.views()[1]),boxes(host().at(-2)));assert.ok(f.nightwatch.sources(false).some(l=>l.id==='pyre219'));assert.equal(f.greatWorks219.silhouettes().length,all.length);assert.equal(f.greatWorks219.wear('greatDepot'),.5);assert.ok(Works.fpsBoxes(f,null).length>all.length*3);
+ const draw=q=>{const {ctx,calls}=context(),faults=[];assert.equal(VW.createViews({game:g}).iso(ctx,{prev:null,cur:q,t:1,self:q.self},{width:1280,height:720,faults}),true);assert.deepEqual(faults,[]);return calls;};
+ const said=calls=>(calls.fillText||[]).map(a=>a[0]),random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};
+ try{assert.ok(['BÛCHER','FOSSE 60/120'].every(t=>said(draw(cur)).includes(t)));const top=context();assert.equal(UI.paint(top.ctx,{prev:null,cur,t:1,self:cur.self,width:1280,height:720}),true);assert.ok(said(top.calls).includes('BÛCHER'));assert.ok(said(top.calls).some(t=>t.startsWith(globalThis.DeadwallGreatWorks219.NAMES.greatPower)));}finally{Math.random=random;}
+ assert.equal(draws,0);assert.equal(JSON.stringify(cur),copy);
+ lit=false;const off=UI.decode(g.coopHost217.view(1));assert.equal(off.places[0].lit,false);assert.ok(!VW.fpsFacade(VW.createScene().read({prev:null,cur:off,t:1,self:off.self}),{}).nightwatch.sources(false).some(l=>l.id==='pyre219'),'bûcher éteint, lumière éteinte');
+ // Nuit noire : le voile de l'invité devient opaque, comme chez l'hôte.
+ const veilOf=q=>{const veil=context();VW.createViews({game:g,layer:()=>({width:0,height:0,getContext:()=>veil.ctx})}).iso(context().ctx,{prev:null,cur:q,t:1,self:q.self},{width:1280,height:720});return veil.calls;};
+ assert.equal(cur.blackout,undefined);g.nightwatch={...g.nightwatch,isBlackout:()=>true};const black=UI.decode(g.coopHost217.view(1));assert.equal(black.blackout,1);assert.ok(veilOf({...black,night:0}).drawImage===undefined&&veilOf({...black,night:0}).fillRect.length>0);assert.equal(veilOf({...cur,night:0}).fillRect,undefined);
+ // Formes fausses : ignorées une à une.
+ const row=[0,5,5,8,6,3,-1,0,0],bad=UI.decode({v:2,self:{x:0,y:0},wk:['greatPower','toString','colossalRampart'],works:[row,row,[1,...row.slice(1)],[2,5,5,16,1,1,0,0,0],[0,5,5,9,6,3,-1,0,0],[0,5,5,8,6,9,-1,0,0],'x',[0,NaN,5,8,6,3,-1,0,0]],places:[[1,5,5,0,500,0,0,'FOSSE'],[3,5,5,0,0,0,0,''],[1,5,5,0,0,0,0,7],[1,5.5,5,0,0,0,0,''],null,...Array.from({length:99},()=>[0,1,1,0,0,0,0,'x'.repeat(99)])]});
+ assert.deepEqual(bad.works.map(q=>q.id),['greatPower']);assert.equal(bad.places.length,Q.maxPlaces);assert.ok(bad.places.every(v=>v.text.length<=24));assert.deepEqual([UI.decode({v:2,self:{x:0,y:0}}).works,UI.decode({v:2,self:{x:0,y:0},places:{}}).places],[[],[]]);
+ g.coopHost217.close();
+});
+test('K40 hauteur : un poste de citadelle part du palier de son ouvrage, pas du sol sous ses pieds, chez l’invité comme chez l’hôte',()=>{
+ const TF=require('../src/terrain-fps217.js'),{g}=campaign(true);seat(g);const t=g.world.terrain217,N=t.tiles,c=g.core();let edge=null;
+ // Deux cases voisines à des paliers différents, au plus près du dépôt.
+ for(let r=1;r<N/2&&!edge;r++)for(let x=c.gx-r;x<=c.gx+r&&!edge;x++)for(const y of [c.gy-r,c.gy+r])if(x>0&&y>0&&x<N-1&&y<N&&t.levels[y*N+x]!==t.levels[y*N+x+1]){edge={gx:x,gy:y};break;}
+ assert.ok(edge,'relief de la campagne');
+ const b={id:900001,gx:edge.gx,gy:edge.gy},u={id:5,x:(edge.gx+1.5)*C.TILE,y:(edge.gy+.5)*C.TILE},world=g.world,sites=new Map([[b.id,b]]),host=TF.actorFloor(world,u,{z:6,site:b.id},sites);
+ assert.notEqual(host,TF.actorFloor(world,u,{z:6},sites),'sans l’ouvrage, le sol diffère');
+ const cur=UI.decode({v:2,self:{x:u.x,y:u.y},types:['house'],b:[[b.id,0,b.gx,b.gy,1,1,100,0,0]],ukinds:['soldier'],u:[[5,0,u.x,u.y,0,100]],posts:[[5,60,0,0,b.id]]}),f=VW.fpsFacade(VW.createScene().read({prev:null,cur,t:1,self:cur.self}),{}),pose=f.vertical175.population.pose(f.units.find(q=>q.id===5));
+ assert.equal(pose.z,6);assert.equal(TF.actorFloor(world,u,pose,f.world.buildings),host);
+ // L'hôte envoie bien l'ouvrage porteur.
+ const seen=g.coopHost217.view(1),m=g.units.find(q=>q.id===seen.u[0]?.[0])||g.createProtectedSurvivor('soldier',seen.self.x+40,seen.self.y),V=g.vertical175;g.vertical175=Object.freeze({...V,population:Object.freeze({...V.population,pose:q=>q?.id===m.id?{z:6,site:c.id}:V.population.pose(q)})});
+ assert.deepEqual(g.coopHost217.view(1).posts.find(q=>q[0]===m.id).slice(3),[0,c.id]);g.coopHost217.close();
 });

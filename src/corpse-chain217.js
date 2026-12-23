@@ -872,6 +872,6 @@
    restore:raw=>{state=validate(raw);announced=stage(state.exposure);clean();},reset:()=>{state=fresh();announced=0;clean();}});
   return api;
  }
- const api=Object.freeze({FUELS:Object.freeze([...FUELS]),initial,fresh,validate,fpsBoxes,stage,sickSlots,deathSlots,threshold,weatherFactor,install});root.DeadwallCorpseChain217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({FUELS:Object.freeze([...FUELS]),initial,fresh,validate,paintPit,paintPyre,fpsBoxes,stage,sickSlots,deathSlots,threshold,weatherFactor,install});root.DeadwallCorpseChain217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

@@ -165,16 +165,23 @@
    const trucks=attempt(()=>nearest(g.territories?.truckEntities?.(),av,Q.maxTrucks).map(t=>[round(t.x),round(t.y),+(t.angle||0).toFixed(2),t.phase==='outbound'?1:0,round(t.health)]),[]);
    // Plan des abords (routes, hameaux, stations) d'une carte plate : sa seule révision ; l'invité le refait depuis la graine.
    const X=g.exploration125,plan=!g.world.terrain217&&X?.generation===4&&X.plan?.seed===Number(g.world.seed)?X.plan.layoutRevision:0;
-   // Gens de la cité postés en hauteur, parmi ceux de l'image : hauteur (dm), rang de dessin, 1 au rempart colossal.
-   const posts=attempt(()=>{const P=V.population,out=[];for(const q of shownU){if(out.length>=Q.maxPosts)break;const p=P.pose(q);if(p?.z>0)out.push([q.id,round(p.z*10),round(p.depth??g.world.buildings.get(p.site)?.bottom??q.y),p.px?1:0]);}return out;},[]);
+   // Gens de la cité postés en hauteur, parmi ceux de l'image : hauteur (dm), rang de dessin, 1 au rempart colossal, ouvrage porteur.
+   const posts=attempt(()=>{const P=V.population,out=[];for(const q of shownU){if(out.length>=Q.maxPosts)break;const p=P.pose(q);if(p?.z>0)out.push([q.id,round(p.z*10),round(p.depth??g.world.buildings.get(p.site)?.bottom??q.y),p.px?1:0,p.site??-1]);}return out;},[]);
+   const within=v=>Math.hypot(av.x-clamp(av.x,v.left,v.right),av.y-clamp(av.y,v.top,v.bottom))<=F.radius,worn=v=>round((g.greatWorks219?.wear?.(v.id)||0)*100);
+   // Autres grands ouvrages, debout ou en chantier : ouvrage, emprise (cases), tranches, chantier, brèche, usure (centièmes).
+   const wk=[],works=attempt(()=>[g.greatWorks217,g.greatWorks219].flatMap(W=>W?.silhouettes?.()||[]).filter(v=>v.id!=='colossalRampart'&&within(v)).slice(0,Q.maxWorks)
+    .map(v=>[code(wk,v.id),...[v.left,v.top,v.right-v.left,v.bottom-v.top].map(n=>Math.round(n/TILE)),v.steps,v.building?round(v.share*100):-1,v.scarred?1:0,worn(v)]),[]);
+   // Fosse et bûcher d'abord, puis fosses refermées : genre, coin (cases), chantier ou feu, part faite ou remplie (millièmes), usure, corps, plaque.
+   const PLACES=['closed','pit','pyre'],places=attempt(()=>(g.corpseChain217?.views?.()||[]).filter(within).sort((a,b)=>PLACES.indexOf(b.kind)-PLACES.indexOf(a.kind)).slice(0,Q.maxPlaces)
+    .map(v=>[PLACES.indexOf(v.kind),Math.round(v.left/TILE),Math.round(v.top/TILE),v.digging||v.lit?1:0,round((v.digging?v.progress:v.fill||0)*1000),round((v.wear||0)*100),Math.ceil(v.bodies||0),String(v.text||'').slice(0,24)]),[]);
    // Rempart colossal : emprise (cases), tranches, chantier (centièmes, -1 sans chantier), brèche ; escalier de la garnison et projecteurs.
    const pan=attempt(()=>{const W=g.greatWorks219,v=W?.silhouettes?.().find(o=>o.id==='colossalRampart');if(!v)return{};
-    if(Math.hypot(av.x-clamp(av.x,v.left,v.right),av.y-clamp(av.y,v.top,v.bottom))>F.radius)return{};
+    if(!within(v))return{};
     const beams=W.beams();
-    return{pan:[v.left,v.top,v.right,v.bottom].map(n=>Math.round(n/TILE)).concat(v.steps,v.building?round(v.share*100):-1,v.scarred?1:0),
+    return{pan:[v.left,v.top,v.right,v.bottom].map(n=>Math.round(n/TILE)).concat(v.steps,v.building?round(v.share*100):-1,v.scarred?1:0,worn(v)),
      stair:W.stair().slice(0,Q.maxStair).map(p=>[round(p.x),round(p.y),round(p.z*10)]),lamps:W.lampPosts().slice(0,Q.maxLamps).map((p,k)=>[round(p.x),round(p.y),p.lit&&beams[k]?1:0,round((beams[k]?.angle||0)*100)])};},{});
    const c=core(),relief=g.world.terrain217?.digest;
-   return{gk,giants,piles,banks,hits,blazes,fires,ramps,breaches,flows,climbers,posts,...pan,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
+   return{gk,giants,piles,banks,hits,blazes,fires,ramps,breaches,flows,climbers,posts,...pan,wk,works,places,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
   }
   // Décor lent (gisements, cadavres, pièces de quartier) : une image sur `staticEvery` ; l'invité garde le précédent.
   function decor(av,code){
@@ -219,7 +226,8 @@
     host:{x:round(p.x),y:round(p.y),a:+(p.facing||0).toFixed(2),away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0,...waits()},
     self:{x:+av.x.toFixed(1),y:+av.y.toFixed(1),a:+av.facing.toFixed(2),hp:round(av.health),max:av.maxHealth,dead:av.dead?1:0,respawn:+av.respawn.toFixed(1),mag:av.carry.ammo,reload:+av.reload.toFixed(1),district:av.district,speed:A.speed},
     pings:pings.filter(q=>g.elapsed-q.at<F.pingSeconds).map(q=>[q.seat,round(q.x),round(q.y),+(g.elapsed-q.at).toFixed(1)]),districts};
-   if(V2)Object.assign(view,{seed:Number(g.world.seed)>>>0,e:+(Number(g.elapsed)||0).toFixed(2),w:+(Number(g.weather)||0).toFixed(2),ukinds,u,decks});
+   // Heure du jour (ciel et lumière de la vue FPS) et nuit noire : le voile de l'invité est celui de l'hôte.
+   if(V2)Object.assign(view,{dc:+(Number(g.dayClock)||0).toFixed(3),...(g.nightwatch?.isBlackout?.()?{blackout:1}:{}),seed:Number(g.world.seed)>>>0,e:+(Number(g.elapsed)||0).toFixed(2),w:+(Number(g.weather)||0).toFixed(2),ukinds,u,decks});
    Object.assign(view,extras(av,new Set(b.map(x=>x[0])),code,z.map(x=>realZ.get(x[0])).filter(Boolean),shownU));if(full)Object.assign(view,decor(av,code));
    // Budget du relais (octets) : le décor ajouté cède le premier (cadavres, gisements, quartiers), puis on retire d'abord les bâtiments, puis les corps les plus lointains.
    let text=JSON.stringify(view);
