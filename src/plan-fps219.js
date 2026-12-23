@@ -21,7 +21,8 @@
  // L'ombrage par orientation est celui du peintre FPS (`SHADES`) : le rendu avancé sait le retirer.
  class Pen{
   constructor(){this.data=new Float32Array(65536);this.length=0;this.field=[];this.lod=0;this.at(0,0,0,0);}
-  at(x,y,z=0,angle=0){this.x=x;this.y=y;this.z=z;this.c=Math.cos(angle);this.s=Math.sin(angle);return this;}
+  // Une face à 45° juste hésiterait, d'un pixel à l'autre, entre deux orientations dans le rendu avancé : on l'évite.
+  at(x,y,z=0,angle=0){this.x=x;this.y=y;this.z=z;if(Math.abs(Math.abs(Math.cos(angle))-Math.abs(Math.sin(angle)))<.05)angle+=.05;this.c=Math.cos(angle);this.s=Math.sin(angle);return this;}
   // Quatre coins (repère local) ; un côté supérieur réduit à un point donne un seul triangle.
   quad(p,tint){
    if(this.length+36>this.data.length){const next=new Float32Array(this.data.length*2);next.set(this.data);this.data=next;}
@@ -44,7 +45,7 @@
   }
   // Prisme vertical à `n` côtés, de rayon `r` en bas et `r2` en haut.
   drum(x,y,z,r,r2,d,tint,n=8,o={}){
-   const ring=(q,e)=>q?Array.from({length:n},(_,i)=>{const a=(i+.5)*Math.PI*2/n;return[x+Math.cos(a)*q,y+Math.sin(a)*q*(o.flat||1),e];}):Array.from({length:n},()=>[x,y,e]);
+   const ring=(q,e)=>q?Array.from({length:n},(_,i)=>{const a=(i+(n%8?.5:0))*Math.PI*2/n;return[x+Math.cos(a)*q,y+Math.sin(a)*q*(o.flat||1),e];}):Array.from({length:n},()=>[x,y,e]);
    this.solid(ring(r,z),ring(r2,z+d),tint,o.top===undefined?tint:o.top);
    if(r>=.35)this.field.push({box:{x:this.x+x*this.c-y*this.s-r,y:this.y+x*this.s+y*this.c-r,z:this.z+z,w:r*2,h:r*2,d:d*(r2<r?.7:1)},tint});
   }
@@ -79,13 +80,13 @@
   return ROOFS[family]?.[I.variantFor(b,{seed,floor:0},'roof:'+family,ROOFS[family].length)]||['gable',SLATE,{}];
  }
  function roof(p,w,h,z,[form,color,extra]){
-  const over=C.CityGeometry202.presentation.roofOverhangMetres,W=w+over*2,H=h+over*2,tint=ink(color),span=Math.min(H,9),rise={hip:.24,gable:.25,mansard:.26,low:.09,saw:.12,flat:0}[form]*span,edge=shade(tint,.7);
+  const over=C.CityGeometry202.presentation.roofOverhangMetres,W=w+over*2,H=h+over*2,tint=ink(color),span=Math.min(H,9),rise={hip:.24,gable:.25,mansard:.22,low:.09,saw:.12,flat:0}[form]*span,edge=shade(tint,.7);
   p.box(0,0,z,W,H,.16,edge,{top:tint});const base=z+.16;
   // Hauteur du toit au droit d'une ordonnée.
   const at=y=>form==='flat'?base:form==='mansard'?base+rise*Math.min(1,(1-Math.abs(y)*2/H)/.38):base+rise*Math.max(0,1-Math.abs(y)*2/H);
   if(form==='flat')for(const [x,y,a,b]of [[0,-H/2+.12,W,.24],[0,H/2-.12,W,.24],[-W/2+.12,0,.24,H-.48],[W/2-.12,0,.24,H-.48]])p.box(x,y,base,a,b,.35,shade(ink('#8b8577'),.95));
   else if(form==='saw')for(let i=0;i<4;i++)p.box(-W/2+(i+.5)*W/4,0,base,W/4,H,rise*1.6,tint,{tw:0,tx:W*.06});
-  else p.box(0,0,base,W,H,rise,tint,form==='hip'?{tw:Math.max(0,W-H),th:0}:form==='mansard'?{tw:W*.72,th:H*.62,top:shade(tint,1.1)}:{th:0});
+  else p.box(0,0,base,W,H,rise,tint,form==='hip'?{tw:Math.max(0,W-H),th:0}:form==='mansard'?{tw:W-rise*1.8,th:H*.62,top:shade(tint,1.1)}:{th:0});
   if(p.lod>1)return;
   if(form==='gable'||form==='low')p.box(0,0,base+rise-.06,W,.16,.14,shade(tint,.8));
   for(let i=0;i<(extra.c||0);i++){const x=extra.c>1?(i?1:-1)*w*.28:w*.24,y=-h*.08;p.box(x,y,at(y)-.5,.65,.6,1.5,ink(CHIMNEY));p.box(x,y,at(y)+1,.8,.75,.12,ink('#4a4038'));}
@@ -173,8 +174,8 @@
 
  // --- Véhicules ---------------------------------------------------------------------------------------------
  // L'avant regarde +x. `l` longueur, `w` largeur, en mètres : celles de l'emprise.
- function vehicle(p,kind,l,w,tint,{looted=false,dead=false}={}){
-  const paint=dead?shade(tint,.55):tint,glass=ink('#26302f'),tyre=ink('#1c1f1d'),dark=shade(paint,.62),heavy=['truck','utilityTruck','tanker','bus'].includes(kind),r=heavy?.5:.33;
+ function vehicle(p,kind,l,w,tint,{looted=false,dead=false,cab:cabTint=null}={}){
+  const paint=dead?shade(tint,.55):tint,glass=ink('#26302f'),tyre=ink('#1c1f1d'),dark=shade(paint,.62),heavy=['truck','utilityTruck','tanker','bus'].includes(kind),r=Math.min(heavy?.5:.33,l*.085);
   if(['skate','bike','motorcycle'].includes(kind)){
    if(kind==='skate'){p.box(0,0,.12,l,w*.7,.06,paint);return;}
    for(const x of [-.36,.36])p.box(l*x,0,0,.62,.09,.62,tyre);p.box(0,0,.5,l*.55,kind==='bike'?.06:w*.4,kind==='bike'?.1:.35,paint);p.box(-l*.12,0,.85,l*.2,.2,.08,ink('#2a2723'));p.box(l*.28,0,.95,.07,w*.85,.07,ink('#77756c'));return;
@@ -185,7 +186,7 @@
    p.box(0,0,base,l,w*.96,2.9-base,paint);p.box(0,0,1.45,l*.97,w*.975,.85,glass);if(p.lod<2)for(let i=1;i<8;i++)p.box(-l/2+l*i/8,0,1.45,.12,w*.985,.85,paint);
    p.box(l/2,0,1.2,.06,w*.8,1.2,glass);p.box(-l*.1,0,2.9,l*.18,w*.5,.2,shade(paint,.8));
   }else if(kind==='truck'||kind==='utilityTruck'||kind==='tanker'){
-   const cab=l*.26;p.box(l/2-cab/2,0,base,cab,w*.94,2.45-base,paint);p.box(l/2-cab/2+.05,0,1.5,cab*.96,w*.96,.6,glass);p.box(-cab/2,0,base,l-cab,w*.8,.35,dark);
+   const cab=l*.26;p.box(l/2-cab/2,0,base,cab,w*.94,2.45-base,cabTint?dead?shade(cabTint,.55):cabTint:paint);p.box(l/2-cab/2+.05,0,1.5,cab*.96,w*.96,.6,glass);p.box(-cab/2,0,base,l-cab,w*.8,.35,dark);
    if(kind==='tanker'){p.tube(-l/2+.1,l/2-cab-.15,1.75,Math.min(w*.42,1),ink('#a3a08c'));if(p.lod<2)p.box(-cab/2,0,2.65,.5,.5,.18,ink('#576854'));}
    else{const z=base+.35,bed=l-cab-.15,c=-l/2+bed/2;p.box(c,0,z,bed,w,.1,ink('#6f5f49'));for(const y of [-1,1])p.box(c,y*(w/2-.04),z,bed,.08,.65,dark);p.box(-l/2+.04,0,z,.08,w,.65,dark);p.box(l/2-cab-.2,0,z,.08,w,.95,dark);}
   }else if(kind==='van'||kind==='ambulance'){
@@ -252,7 +253,7 @@
   const kind=kindOf(n),A=root.DeadwallArt,frame=n.body202?A?.metricSceneryFrame202?.(n,{seed}):null,[w,h]=bodyOf(n,kind),k=i=>roll(n.id,i),near=p.lod===0,far=p.lod>1;
   if(KINDS.has(kind)){const skin=frame&&A.metricVehicleSkin202?.(frame,g.art),tint=ink(SKINS[skin?.atlas]||SKINS[kind+':props']||(skin?'#7e7267':{bus:SKINS.art139Bus,ambulance:SKINS.art140Van}[kind]||SKINS.art139Truck));
    // Emprise en hauteur : le véhicule est garé dans l'axe nord-sud.
-   if(h>w)p.at(p.x,p.y,p.z,-Math.PI/2);vehicle(p,kind,Math.max(w,h),Math.min(w,h),tint,{looted:!!n.depleted});return;}
+   if(h>w)p.at(p.x,p.y,p.z,-Math.PI/2);vehicle(p,kind,Math.max(w,h),Math.min(w,h),tint,{looted:!!n.depleted,cab:skin?.atlas==='art139Truck'?ink('#4f6489'):null});return;}
   if(kind==='ruinedHouse'||kind==='ruinedShop'||kind==='warehouseShell'){ruin(p,n,kind,w,h,frame,seed);return;}
   const wood=ink('#7d5b43');
   switch(kind){
@@ -272,7 +273,7 @@
     for(const [z,q]of [[1.5,.77],[3,.55],[4.4,.33]])for(const s of [-1,1]){p.box(0,s*b*q,z,a*2*q,.07,.07,metal);p.box(s*a*q,0,z,.07,b*2*q,.07,metal);}p.box(0,0,5.1,w*1.15,.12,.12,metal);p.box(0,0,H,.5,.5,.12,ink('#a4aa94'));return;}
    case'waterTank':{const r=Math.min(w,h)/2,H=2.8;p.drum(0,0,0,r,r,H,ink('#97806c'),far?8:12,{top:null});p.drum(0,0,H,r,r*.12,.45,ink('#a89a88'),far?8:12);if(!far){for(const z of [.5,1.5,2.5])p.drum(0,0,z,r+.03,r+.03,.09,ink('#6d5344'),12);p.box(r+.08,0,0,.06,.5,H,ink('#535f51'));}return;}
    case'container':{const tint=ink(['#737c70','#8b7d66','#6b7c80','#807b6b'][frame?.style??n.id%4]);p.box(0,0,0,w,h,2.59,tint,{top:shade(tint,1.08)});if(!far){const n2=near?12:6;for(let i=0;i<n2;i++)p.box(-w/2+w*(i+.5)/n2,0,.15,w/n2*.4,h+.08,2.3,shade(tint,.85),{top:null});for(const x of [-1,1])for(const y of [-1,1])p.box(x*(w/2-.05),y*(h/2-.05),0,.18,.18,2.63,shade(tint,.65));p.box(w/2+.03,0,.15,.05,.06,2.3,shade(tint,.55));}return;}
-   case'tent':{const cloth=ink('#7d7548');p.box(0,0,0,w,h,2,cloth,{tw:0});if(!far){p.box(0,h/2+.02,0,.75,.05,1.45,ink('#2a3c2e'),{tw:.08});p.box(0,0,1.97,.08,h+.2,.08,ink('#5a5136'));}return;}
+   case'tent':{const cloth=ink('#7d7548');p.box(0,0,0,w,h,1.7,cloth,{tw:0});if(!far){p.box(0,h/2+.02,0,.75,.05,1.35,ink('#2a3c2e'),{tw:.08});p.box(0,0,1.67,.08,h+.2,.08,ink('#5a5136'));}return;}
    case'concreteBarricade':p.box(0,0,0,w,h,1,ink('#9d9381'),{tw:w*.98,th:h*.35});return;
    default:p.box(0,0,0,w*.6,h*.6,.7,ink('#66705a'));
   }
@@ -316,7 +317,7 @@
   for(const o of g.garage219?.bays?.()||[]){const b=g.world.buildings.get(o.garage);h=Math.imul(h,31)+o.vehicle.id+(o.vehicle.health>0?1:0)+(b&&!b.dead?3:0)|0;}
   return h;
  }
- const kept=new WeakMap(),stats={builds:0,boxes:0,items:0,ms:0};let warned=false;
+ const kept=new WeakMap(),stats={builds:0,items:0,ms:0};let warned=false;
  // Maillage du décor : `{data,length,field}`, même objet tant que rien n'a changé.
  function decor(g,T,eye){
   try{
