@@ -3,6 +3,21 @@
  'use strict';const C=typeof module!=='undefined'&&module.exports?require('./core.js'):root.DeadwallCore,R=C.Urban.RULES;
  const live=b=>b&&!b.dead&&b.health>0,angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
  function scheduled(wave){return Number.isInteger(wave)&&wave>=R.blackoutFirst&&(wave-R.blackoutFirst)%R.blackoutEvery===0;}
+ // Contour éclairé d'une source, arrêté par ce que rend `at(x, y)` ; `reach` borne encore un rayon. En hauteur, rien ne l'arrête.
+ function cast(l,at,reach){
+  const p=l.half<Math.PI?[{x:l.x,y:l.y}]:[],n=l.half<Math.PI?32:R.lightRays;for(let i=0;i<=n;i++){const a=l.angle-l.half+2*l.half*i/n,cos=Math.cos(a),sin=Math.sin(a);let r=l.r;if(l.z>0){p.push({x:l.x+cos*r,y:l.y+sin*r});continue;}for(let k=R.lightStep;k<=l.r;k+=R.lightStep){const x=l.x+cos*k,y=l.y+sin*k,b=at(x,y);if(live(b)&&b.completed&&b.id!==l.id&&!(b.def.gate&&b.gateMode==='open')){r=k;break;}}if(reach)r=reach(r,cos,sin);p.push({x:l.x+cos*r,y:l.y+sin*r});}return p;
+ }
+ // Voile de nuit percé par les sources. `soft` : un faisceau en hauteur (`z`) s'éteint vers ses bords et avec la distance.
+ function veil(m,lights,{width,height,opacity,zoom,sx,sy,polygon,soft=false}){
+  m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';m.globalAlpha=1;m.clearRect(0,0,width,height);m.fillStyle='rgba(0,0,0,'+opacity+')';m.fillRect(0,0,width,height);
+  for(const l of lights){const x=sx(l.x),y=sy(l.y),r=l.r*zoom;if(x+r<0||y+r<0||x-r>width||y-r>height)continue;
+   if(soft&&l.z>0){
+    // Secteurs emboîtés : chacun ôte un peu du voile, le cœur les reçoit tous.
+    const n=14,grad=m.createRadialGradient(x,y,0,x,y,r);for(const [at,a]of[[0,.2],[.3,.17],[.6,.09],[.85,.025],[1,0]])grad.addColorStop(at,'rgba(0,0,0,'+a+')');
+    m.save();m.globalCompositeOperation='destination-out';m.fillStyle=grad;for(let k=0;k<n;k++){const half=l.half*(1.12-.85*k/(n-1));m.beginPath();m.moveTo(x,y);m.arc(x,y,r,l.angle-half,l.angle+half);m.closePath();m.fill();}m.restore();continue;
+   }
+   const p=polygon(l);m.save();m.beginPath();p.forEach((v,i)=>i?m.lineTo(sx(v.x),sy(v.y)):m.moveTo(sx(v.x),sy(v.y)));m.closePath();m.clip();m.globalCompositeOperation='destination-out';const grad=m.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,'rgba(0,0,0,1)');grad.addColorStop(.55,'rgba(0,0,0,.98)');grad.addColorStop(.76,'rgba(0,0,0,.8)');grad.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=grad;m.fillRect(x-r,y-r,r*2,r*2);m.restore();}
+ }
  function install(g){if(g.nightwatch)return g.nightwatch;let mask=null,maskStamp=null,polygonRevision=0,polygons=new Map(),revision='',staticSources=[],scenePlan=null,sceneWalls=[];
   function clearPolygons(){polygons.clear();polygonRevision++;maskStamp=null;}
   function syncScene(){
@@ -43,7 +58,7 @@
   function visible(point){return !isBlackout()||lit(point);}
   function target(x,y,range){if(!isBlackout())return g.nearestZombie(x,y,range);const ls=sources(false);let best=range*range,result=null;for(const z of g.nearbyZombies(x,y,range)){const d=(x-z.x)**2+(y-z.y)**2;if(live(z)&&d<best&&lit(z,ls)){result=z;best=d;}}return result;}
   function polygon(l){const mobile=l.id==='player'||l.id==='exp-headlights'||String(l.id).startsWith('gear-'),key=[l.id,g.world.navigationVersion,mobile?Math.round(l.x/3):l.x,mobile?Math.round(l.y/3):l.y,Math.round(l.angle*100),l.r,l.half].join(':');if(polygons.has(key))return polygons.get(key);
-   const p=l.half<Math.PI?[{x:l.x,y:l.y}]:[],n=l.half<Math.PI?32:R.lightRays;for(let i=0;i<=n;i++){const a=l.angle-l.half+2*l.half*i/n,cos=Math.cos(a),sin=Math.sin(a);let r=l.r;if(l.z>0){p.push({x:l.x+cos*r,y:l.y+sin*r});continue;}for(let k=R.lightStep;k<=l.r;k+=R.lightStep){const x=l.x+cos*k,y=l.y+sin*k,b=g.world.at(x,y);if(live(b)&&b.completed&&b.id!==l.id&&!(b.def.gate&&b.gateMode==='open')){r=k;break;}}r=Math.min(r,sceneDistance(l,{x:l.x+cos*r,y:l.y+sin*r}));p.push({x:l.x+cos*r,y:l.y+sin*r});}if(polygons.size>200)clearPolygons();polygons.set(key,p);return p;
+   const p=cast(l,(x,y)=>g.world.at(x,y),(r,cos,sin)=>Math.min(r,sceneDistance(l,{x:l.x+cos*r,y:l.y+sin*r})));if(polygons.size>200)clearPolygons();polygons.set(key,p);return p;
   }
   const normal=g.drawNight.bind(g);
   function draw(ctx){const blackout=isBlackout(),opacity=g.fieldcraft?g.fieldcraft.opacity(blackout?1:Math.max(0,Math.min(1,1-g.daylight()))*.72):(blackout?1:Math.max(0,Math.min(1,1-g.daylight()))*.72);if(opacity<=.02)return;if(!mask)mask=document.createElement('canvas');if(mask.width!==g.width||mask.height!==g.height){mask.width=g.width;mask.height=g.height;maskStamp=null;}syncScene();const m=mask.getContext('2d');
@@ -54,8 +69,7 @@
    // immediately invalidate the raster without reducing authoritative lights.
    const stamp=[g.world,g.world.navigationVersion,scenePlan,polygonRevision,opacity,g.width,g.height,g.camera.x,g.camera.y,zoom,g.frameShake?.x||0,g.frameShake?.y||0];for(let i=0;i<lights.length;i++){const l=lights[i];stamp.push(l.id,l.x,l.y,l.r,l.angle,l.half);}
    if(!maskStamp||stamp.length!==maskStamp.length||stamp.some((value,i)=>value!==maskStamp[i])){
-    m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';m.globalAlpha=1;m.clearRect(0,0,mask.width,mask.height);m.fillStyle='rgba(0,0,0,'+opacity+')';m.fillRect(0,0,mask.width,mask.height);
-    for(const l of lights){const x=sx(l.x),y=sy(l.y),r=l.r*zoom;if(x+r<0||y+r<0||x-r>g.width||y-r>g.height)continue;const p=polygon(l);m.save();m.beginPath();p.forEach((v,i)=>i?m.lineTo(sx(v.x),sy(v.y)):m.moveTo(sx(v.x),sy(v.y)));m.closePath();m.clip();m.globalCompositeOperation='destination-out';const grad=m.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,'rgba(0,0,0,1)');grad.addColorStop(.55,'rgba(0,0,0,.98)');grad.addColorStop(.76,'rgba(0,0,0,.8)');grad.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=grad;m.fillRect(x-r,y-r,r*2,r*2);m.restore();}
+    veil(m,lights,{width:mask.width,height:mask.height,opacity,zoom,sx,sy,polygon});
     maskStamp=stamp;
    }
    ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.drawImage(mask,0,0,g.width,g.height);ctx.restore();
@@ -68,5 +82,5 @@
   for(const n of ['startNew','restoreSave']){const old=g[n].bind(g);g[n]=(...args)=>{const r=old(...args);invalidate();clearPolygons();return r;};}
   const api={isBlackout,forecast,sources,lit,visible,target,invalidate,draw,mask:()=>mask};g.nightwatch=Object.freeze(api);return g.nightwatch;
  }
- const api={scheduled,install};root.DeadwallNightwatch=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api={scheduled,cast,veil,install};root.DeadwallNightwatch=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);
