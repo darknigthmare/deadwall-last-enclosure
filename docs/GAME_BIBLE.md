@@ -3245,7 +3245,7 @@ radio relaie les paliers de maladie pendant une sortie.
 - **Chaleur** : par temps sec d'été, les corps se dégradent plus vite au lieu de moins vite.
 - **La Nécropole** garde 240 corps au froid sans rendre malade et en met 6 par minute au tombeau, même pendant l'assaut, sans combustible ni terrain.
 
-Réserves : aucune partie longue jouée. Sur trois graines du banc, 11 vagues malades passent à 7 et 7 malades à 0. Dans un modèle à deux enceintes, une cité de 100 habitants qui néglige ses corps est malade 35 % du temps, contre 11 % avant ; bien tenue, elle ne l'est plus. L'invité ne voit ni la fosse ni le bûcher.
+Réserves : aucune partie longue jouée. Sur trois graines du banc, 11 vagues malades passent à 7 et 7 malades à 0. Dans un modèle à deux enceintes, une cité de 100 habitants qui néglige ses corps est malade 35 % du temps, contre 11 % avant ; bien tenue, elle ne l'est plus. Règle validée par l'utilisateur le 23 décembre 2026. L'invité ne voit ni la fosse ni le bûcher.
 
 #### Dépouilles des unités **[LIVRÉ]**, nouvelles campagnes seulement
 
