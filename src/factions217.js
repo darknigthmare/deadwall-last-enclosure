@@ -396,8 +396,9 @@
    const made=[];for(const s of spots(n)){const u=g.createProtectedSurvivor(kind,s.x,s.y);if(u)made.push(u);}
    if(made.length<n){g.units=g.units.filter(u=>!made.includes(u));return false;}
    if(!home)for(const u of made)g.cityLaws219?.arrive?.(u);
-   // `from` : faction ralliée dont ces personnes viennent, retenue par les lois de cité.
-   if(from)g.cityLaws219?.enroll?.(from,made);
+   // `from` : faction ralliée dont ces personnes viennent, retenue par les lois de cité ; une liste donne l'origine de chacun.
+   if(Array.isArray(from))from.forEach((id,i)=>{if(id&&made[i])g.cityLaws219?.enroll?.(id,[made[i]]);});
+   else if(from)g.cityLaws219?.enroll?.(from,made);
    g.refreshMetrics?.(true);return true;
   }
   const housed=n=>Number(g.population)+n<=Number(g.housing),shut=()=>g.cityLaws219?.closed?.()?{ok:false,reason:g.cityLaws219.CLOSED}:null;

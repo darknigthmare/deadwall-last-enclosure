@@ -364,7 +364,7 @@
     description:'Effet : '+TERMS[id].effect+'. Prix : '+TERMS[id].price+'.',disabled:!q.ok,reason:q.reason||'Effet dans '+C.formatTime(L.delaySeconds)+', hors assaut.',run:()=>change(id)};});
   }
   const api=Object.freeze({CLOSED,active,open,inForce,engaged:()=>engaged(state),quote,change,closed,arrive,refuse,execute,feud:()=>state.feud,objector:()=>state.objector,
-   halted:()=>armed()||dark(),dim,dimmed,darkens,cuts,forecast,enroll,pace,labours,shunned:()=>forced()?R.forcedLabour.standing:null,settles,steer,bitten:id=>state.bitten.some(b=>b.id===id),held:id=>state.held.find(h=>h.id===id)?.why||null,outside:()=>state.outside,tick,overview,actions,snapshot:()=>validate(state)});
+   halted:()=>armed()||dark(),dim,dimmed,darkens,cuts,forecast,enroll,from:id=>state.rallied?.find(r=>r.id===id)?.from||null,pace,labours,shunned:()=>forced()?R.forcedLabour.standing:null,settles,steer,bitten:id=>state.bitten.some(b=>b.id===id),held:id=>state.held.find(h=>h.id===id)?.why||null,outside:()=>state.outside,tick,overview,actions,snapshot:()=>validate(state)});
   g.cityLaws219=api;
   g.expansions.register({id:'cityLaws219',title:'Lois dures',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);},reset:()=>{state=fresh();}});
   return api;

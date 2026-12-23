@@ -12,16 +12,19 @@
  const C=need('DeadwallCore','./core.js'),A=need('DeadwallFactions219','./factions219.js'),G=need('DeadwallFrontierGeometry','./frontier-geometry.js'),U=need('DeadwallUnitRemains218','./unit-remains218.js'),Survey=need('DeadwallFrontierSurvey','./frontier-survey.js');
  const F=C.Factions219Rules,R=C.FactionCombat219Rules,S=C.SuccessionRules,T=C.FrontierTacticsRules,TEXT=A.TEXTS.combat,HP=C.SURVIVORS.soldier.health,MAX=1e6;
  const KEYS=['version','active','noise','serial','men','bodies'],BODY=['id','x','y','age','hp'];
- const initial=()=>({version:1,active:false,noise:0,serial:1,men:0,bodies:[]}),fresh=()=>({...initial(),active:true});
+ const POOL=C.Factions219Rules.pool,initial=()=>({version:1,active:false,noise:0,serial:1,men:0,bodies:[]}),fresh=()=>({...initial(),active:true});
  const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max,exact=(o,keys)=>Boolean(o)&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
  function validate(raw){
   if(raw===undefined)return initial();
   const bad=()=>{throw Error('Affrontements 219 invalides.');},real=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=max;
-  if(!exact(raw,KEYS)||raw.version!==1||typeof raw.active!=='boolean'||!int(raw.noise,0,MAX+R.noiseWaves)||!int(raw.serial,1,MAX)||!int(raw.men,0,R.section.men)||!Array.isArray(raw.bodies)||raw.bodies.length>R.bodies)bad();
+  // `crew` : factions d'où viennent les ralliés de la section dehors. Clé facultative, absente sans rallié.
+  const crew=raw?.crew,keys=crew===undefined?KEYS:[...KEYS,'crew'];
+  if(!exact(raw,keys)||raw.version!==1||typeof raw.active!=='boolean'||!int(raw.noise,0,MAX+R.noiseWaves)||!int(raw.serial,1,MAX)||!int(raw.men,0,R.section.men)||!Array.isArray(raw.bodies)||raw.bodies.length>R.bodies)bad();
   let last=0;
   const bodies=raw.bodies.map(b=>{if(!exact(b,BODY)||!int(b.id,last+1,raw.serial-1)||!real(b.x,1e9)||!real(b.y,1e9)||!real(b.age,S.reanimationMax)||b.age<0||!real(b.hp,S.health)||b.hp<0)bad();last=b.id;return{id:b.id,x:b.x,y:b.y,age:b.age,hp:b.hp};});
+  if(crew!==undefined&&(!Array.isArray(crew)||!crew.length||crew.length>raw.men||crew.some(id=>!POOL.includes(id))))bad();
   if(!raw.active&&(raw.noise||raw.men||bodies.length||raw.serial!==1))bad();
-  return{version:1,active:raw.active,noise:raw.noise,serial:raw.serial,men:raw.men,bodies};
+  return{version:1,active:raw.active,noise:raw.noise,serial:raw.serial,men:raw.men,bodies,...(crew?{crew:[...crew]}:{})};
  }
  // --- Champs, règles et actes communs aux factions armées, repris par chaque fichier faction-*219.js. ---
  const arms=()=>({war:false,down:0,destroyed:false,rallied:false,entente:0,asked:false});
@@ -108,19 +111,23 @@
   }
   function assault(k){
    const q=assaultQuote(k);if(!q.ok)return q;
-   const going=new Set(squad());
+   const going=new Set(squad()),origins=[...going].map(u=>g.cityLaws219?.from?.(u.id)||null),crew=origins.filter(Boolean);
    if(!start(k,R.section.men))return{ok:false,reason:'Aucun abord praticable pour la section.'};
-   C.spend(g.resources,R.section.cost);g.units=g.units.filter(u=>!going.has(u));state.men=R.section.men;g.refreshMetrics?.(true);g.save(false);return{ok:true};
+   C.spend(g.resources,R.section.cost);g.units=g.units.filter(u=>!going.has(u));state.men=R.section.men;
+   if(crew.length){state.crew=crew;for(const e of fight.people)if(e.side==='nous')e.from=origins[Number(e.id.split(':')[2])]||null;}
+   g.refreshMetrics?.(true);g.save(false);return{ok:true};
   }
   function take(k){
    const got=B.credit(k.r.cache);Object.assign(k.s,{destroyed:true,war:false,asked:false,entente:0});
    g.notify?.(TEXT.taken.replace('{sac}',k.bag(got)).replace('{qui}',k.name),'danger');g.audio?.ui?.();g.save(false);return{ok:true};
   }
   function lay(e){state.bodies.push({id:state.serial++,x:e.x,y:e.y,age:0,hp:0});if(state.bodies.length>R.bodies)walkers.delete(state.bodies.shift().id);}
+  // Un rallié tombé quitte la liste des origines ; les autres rentrent avec la leur.
+  function leave(from){const i=from?(state.crew||[]).indexOf(from):-1;if(i>=0)state.crew.splice(i,1);if(!state.crew?.length)delete state.crew;}
   function wound(e,amount){
    if(e.hp<=0)return;fight.quiet=0;e.hp-=amount;e.aim=0;if(e.hp>0)return;
    e.hp=0;lay(e);
-   if(e.side==='eux')fight.k.s.down++;else{state.men--;fight.men--;if(g.stats&&Number.isFinite(g.stats.unitsLost))g.stats.unitsLost++;}
+   if(e.side==='eux')fight.k.s.down++;else{state.men--;fight.men--;leave(e.from);if(g.stats&&Number.isFinite(g.stats.unitsLost))g.stats.unitsLost++;}
   }
   function noise(at){fight.quiet=0;const p={x:at.x,y:at.y,z:0,inside:null};g.frontier.signalAt?.(p,T.shotNoise.rifle);if(fight.moan<=0){fight.moan=1;g.worldEvolution.hear(p,R.alarm);}}
   function end(name){const{k,sent}=fight;fight=null;warned.delete(k.id);tell(name,k,name==='won'?'good':'normal');if(sent&&!state.men)tell('none',null,'danger');g.save(false);}
@@ -201,8 +208,8 @@
   }
   // Section au retour : elle rentre au dépôt dès que le contact est rompu.
   function homecoming(){
-   if(fight||!state.men)return;const n=state.men;if(!B.welcome('soldier',n,true))return;
-   state.men=0;tell('back',null,'good',{n,total:R.section.men});g.save(false);
+   if(fight||!state.men)return;const n=state.men;if(!B.welcome('soldier',n,true,state.crew||null))return;
+   state.men=0;delete state.crew;tell('back',null,'good',{n,total:R.section.men});g.save(false);
   }
   function update(dt){
    if(!active()||!(dt>0)||g.state!=='playing'||g.paused||g.gameOver||g.activeOverlay)return;

@@ -222,3 +222,20 @@ test('coopération : un chef de sortie assis pendant l’assaut n’ajoute ni pa
     assert.deepEqual(errors,[]);
   }finally{console.error=log;g.coopHost217.close();g.paused=false;}
 });
+
+test('K40 travail forcé : un rallié passé par une section garde son origine et retombe sous la loi',()=>{
+  const g=campaign({garde:{next:99}}),laws=()=>g.cityLaws219.snapshot().rallied;crowd(g);soldiers(g,6);
+  const L=g.cityLaws219,last=g.units.filter(u=>u.kind==='soldier').sort((a,b)=>b.id-a.id);L.enroll('rouleurs',[last[0]]);L.enroll('eteints',[last[2]]);
+  assert.equal(L.from(last[0].id),'rouleurs');assert.equal(L.from(last[1].id),null);
+  stand(g,'garde');rich(g);assert.equal(act(g,'garde-assault').ok,true,find(g,'garde-assault')?.reason);
+  assert.deepEqual(fight(g).crew,['rouleurs','eteints']);tick(g);assert.deepEqual(laws(),[],'partis : la cité ne les compte plus');
+  // Un mort quitte la liste, jamais plus d'origines que d'hommes, à chaque instant du combat.
+  let most=2;run(g,240,i=>{g.player.health=100;g.player.dead=false;const f=fight(g),n=(f.crew||[]).length;assert.ok(n<=f.men&&n<=most);if(f.men)most=n;});
+  assert.equal(g.factionCombat219.men(),0);assert.equal('crew' in fight(g),false);assert.equal(laws().length,most);
+  // Rentrée après une reprise de sauvegarde : trois hommes, dont deux ralliés.
+  const n=men(g);edit(g,m=>{m.factionCombat219.men=3;m.factionCombat219.crew=['garde','rouleurs'];m.cityLaws219.rallied=[];});
+  const home=()=>{for(let i=0;i<4;i++)g.factionCombat219.update(.05);};home();if(g.factionCombat219.men()){if(g.frontier.active()){g.frontier.leave?.();}home();}
+  assert.equal(men(g),n+3);assert.deepEqual(laws().map(r=>r.from+' '+r.kind),['garde soldier','rouleurs soldier']);
+  const good={...E.fresh(),men:2,crew:['garde']};assert.deepEqual(E.validate(good),good);
+  for(const crew of [[],['garde','garde','garde'],['personne'],'garde',null])assert.throws(()=>E.validate({...good,crew}),/Affrontements 219/,JSON.stringify(crew));
+});
