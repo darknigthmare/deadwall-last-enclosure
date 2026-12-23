@@ -816,7 +816,7 @@ Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point l
 
 ## Aménagement des lieux régionaux — 219
 
-`C.SiteDesign219Rules` : `detailVersion` 14 ; `front` 0,75 m libre devant un meuble ; `gap` 0,3 m au mur ; un meuble d'usage par `areaPerItem` 14 m² dans une pièce nue, au plus `maxPerRoom` 6 (`maxPerHall` 14 dans une grande salle) ; `apronReach` 16 m entre allée et place. Aucun effet sur les quantités fouillables. `C.WorldSites217Rules` passe en version 3, détail 14.
+`C.SiteDesign219Rules` : `detailVersion` 14 ; `front` 0,75 m libre devant un meuble ; `gap` 0,3 m au mur ; un meuble d'usage par `areaPerItem` 14 m² dans une pièce nue, au plus `maxPerRoom` 6 (`maxPerHall` 14 dans une grande salle) ; `apronReach` 16 m entre allée et place. Grandes pièces : `aisle` 1,2 m ; `composeArea` 36 m² ; `composeSide` 4,5 m ; `maxComposed` 144 meubles par pièce ; `maxGridCells` 450 000. Aucun effet sur les quantités fouillables. `C.WorldSites217Rules` passe en version 3, détail 14.
 
 ## Carte de D-17 — 219
 
