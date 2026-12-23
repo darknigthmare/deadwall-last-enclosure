@@ -2043,6 +2043,8 @@ Réserves : jamais joué en partie réelle. Le **placement** suit aussi le milie
 
 **Troisième tranche livrée [LIVRÉ] : le placement des gisements de D-17**, nouvelles campagnes au plan métrique seulement (`src/biome-nature219.js`, valeurs dans `C.DepositLayout219Rules`, test `tests/deposit-layout219.test.cjs`)
 
+**Carte de D-17 [LIVRÉ]** (`C.CityLayout219Rules`, audit `scripts/audit-city-layout219.cjs`, test `tests/city-layout219.test.cjs`). Elle se lit par l'usage. Une voie secondaire s'arrête au bord de la chaussée, une impasse finit en placette, chaque maison de hameau a son allée. Dans une campagne neuve au plan métrique, les ruines bordent les rues, les véhicules, postes et tentes tiennent le bord des voies, les réservoirs et conteneurs s'adossent à un point de service, les gravats et arbres calcinés à une ruine ; chaque décor cherche sa place d'usage à moins de 35 m de son lieu. Une carte trop pleine garde la place de la graine. Les anciennes campagnes gardent leur placement et reçoivent seulement le nouveau dessin des voies. Le quart nord-est reste la réserve de construction.
+
 | Famille | Gisements groupés |
 |---|---|
 | Forêt | Bois en massifs serrés, nourriture en lisière, pierre en affleurements écartés |
