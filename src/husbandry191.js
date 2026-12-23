@@ -239,6 +239,12 @@ function install(g){
    }else if(kind==='water-carried'){
     if(!g.siege?.transferFieldWater199||bucket()<=0||site.water>=R.stockCapacity)return bad('Apportez de l’eau dans le seau de service ; l’abreuvoir doit avoir de la place.');
     seconds=R.pourSeconds;
+   }else if(kind==='water-vehicle'){
+    // Bidons remplis aux citernes de D-17 (src/city-water219.js), apportés par la route.
+    const load=g.cityWater219?.haul?.(),car=pos().car;
+    if(!(load?.water>0)||site.water>=R.stockCapacity)return bad('Apportez des bidons pleins dans le véhicule ; l’abreuvoir doit avoir de la place.');
+    if(!car||car.id!==load.vehicle||distance(car,access(site))>load.reach||!world().line(access(site),car,0,pos().inside,null,.05))return bad('Garez le véhicule chargé à '+load.reach+' m au plus de l’accès sud, sans obstacle.');
+    seconds=load.seconds;
    }else if(kind==='repair'){
     if(site.health>=R.health)return bad('Clôture déjà intacte.');cost=R.repairCost;seconds=R.repairSeconds;
    }else if(kind==='breeding-off'){
@@ -292,6 +298,11 @@ function install(g){
    const n=Math.min(R.waterPortion,R.stockCapacity-p.water,bucket());
    if(!(n>0)||waterTransfer('pour',n)!==n)return bad('Transfert interrompu : aucune eau ajoutée à l’abreuvoir.');
    p.water+=n;
+  }
+  if(t.kind==='water-vehicle'){
+   const n=g.cityWater219?.unload?.(R.stockCapacity-p.water)||0;
+   if(!(n>0))return bad('Transfert interrompu : aucune eau ajoutée à l’abreuvoir.');
+   p.water=Math.min(R.stockCapacity,p.water+n);
   }
   if(t.kind.startsWith('pack-')&&productKinds.includes(t.kind.slice(5))){
    const kind=t.kind.slice(5),amount=Math.min(Products203.capacity,p[kind]),ageKey=productAgeKey(kind);
@@ -348,7 +359,7 @@ function install(g){
  }
  function step(dt){if(!conscious()){cancel();return;}if(g.paused||g.activeOverlay)return;if(!Number.isFinite(dt)||dt<=0)return;dt=Math.min(R.maxStep,dt);upkeep(dt);
   if(task){const t=task,q=quote(t.kind,t.id,t.target,true);if(!q.ok||t.world!==g.world||g.player.health<t.health||distance(pos(),t.origin)>R.moveTolerance||q.tool!==t.tool){cancel(q.reason);return;}
-   t.elapsed+=dt;if(t.tool)g.arsenal134.wearTool('butcher',dt);g.interactionText='Enclos · '+(t.kind.startsWith('pack-')?'Emballage':({build:'Construction',rebuild:'Reconstruction',capture:'Capture',water:'Abreuvement',care:'Soins',slaughter:'Préparation',cook:'Cuisson',tan:'Tannage',repair:'Réparation','fill-bucket':'Puisage','water-carried':'Versement','unpack-products':'Déchargement','pickup-products':'Reprise du colis'})[t.kind]||'Travail')+' · '+Math.floor(t.elapsed/t.seconds*100)+' %';
+   t.elapsed+=dt;if(t.tool)g.arsenal134.wearTool('butcher',dt);g.interactionText='Enclos · '+(t.kind.startsWith('pack-')?'Emballage':({build:'Construction',rebuild:'Reconstruction',capture:'Capture',water:'Abreuvement',care:'Soins',slaughter:'Préparation',cook:'Cuisson',tan:'Tannage',repair:'Réparation','fill-bucket':'Puisage','water-carried':'Versement','water-vehicle':'Versement des bidons','unpack-products':'Déchargement','pickup-products':'Reprise du colis'})[t.kind]||'Travail')+' · '+Math.floor(t.elapsed/t.seconds*100)+' %';
    if(t.elapsed+1e-7>=t.seconds){const final=quote(t.kind,t.id,t.target,true);if(!final.ok||final.tool!==t.tool){cancel(final.reason);return;}task=null;const result=commit(t);if(!result.ok)message=result.reason;}
   }
   soundLeft-=dt;if(soundLeft<=0){soundLeft=R.soundInterval;sound();}
@@ -385,13 +396,13 @@ function install(g){
   if(s.cargo203)offered.push(carryingProducts()?['drop-products',null,null,'Poser le colis de produits']:['pickup-products',null,null,'Reprendre le colis de produits au sol']);
   offered.push(s.behaviors?['behaviors-off',null,null,'Suspendre les comportements naturels']:['behaviors',null,null,'Activer la prédation locale et la défense du sanglier']);
   const p=s.pens.find(near);if(p){if(p.health<=0)offered.push(['rebuild',p.id,null,'Reconstruire cet enclos (10 bois, 6 ferraille)']);
-   for(const[k,label]of[['feed','Ajouter des rations'],['water','Puiser de l’eau douce à portée'],['water-carried','Verser l’eau transportée dans l’abreuvoir'],['repair','Réparer la clôture ('+R.repairCost.wood+' bois, '+R.repairCost.scrap+' ferraille)'],[p.breeding199===false?'breeding-on':'breeding-off',p.breeding199===false?'Autoriser les naissances':'Suspendre les naissances'],['cook','Cuire la viande (0,5 carburant)'],['tan','Tanner une peau (eau + 0,5 carburant)'],['lining','Réparer la clôture (2 cuirs)']])offered.push([k,p.id,null,label]);
+   for(const[k,label]of[['feed','Ajouter des rations'],['water','Puiser de l’eau douce à portée'],['water-carried','Verser l’eau transportée dans l’abreuvoir'],...(g.cityWater219?.haul?.()?.water>0?[['water-vehicle','Vider les bidons du véhicule dans l’abreuvoir']]:[]),['repair','Réparer la clôture ('+R.repairCost.wood+' bois, '+R.repairCost.scrap+' ferraille)'],[p.breeding199===false?'breeding-on':'breeding-off',p.breeding199===false?'Autoriser les naissances':'Suspendre les naissances'],['cook','Cuire la viande (0,5 carburant)'],['tan','Tanner une peau (eau + 0,5 carburant)'],['lining','Réparer la clôture (2 cuirs)']])offered.push([k,p.id,null,label]);
    for(const kind of productKinds)offered.push(['pack-'+kind,p.id,null,'Emballer : '+productName(kind)+' (2 bois, 1 ferraille)']);
    if(carryingProducts())offered.push(['unpack-products',p.id,null,'Livrer les produits à cet enclos']);
    for(const a of g.frontier.wildlife165().filter(a=>R.captive[a.species]&&distance(pos(),a)<R.captureReach+1).slice(0,4))offered.push(['capture',p.id,a.id,'Capturer : '+a.profile.name]);
    for(const a of held(p.id)){offered.push(['care',p.id,a.id,'Soigner '+Wild.species()[a.species].name+' #'+a.id+' ('+R.careCost.medicine+' médicament)']);offered.push(['release',p.id,a.id,'Libérer '+Wild.species()[a.species].name+' #'+a.id]);offered.push(['slaughter',p.id,a.id,'Transformer '+Wild.species()[a.species].name+' #'+a.id]);}
   }
-  return offered.map(([kind,id,target,label])=>{const q=quote(kind,id,target);return{id:kind+':'+id+':'+target,label,description:q.reason||(kind.startsWith('pack-')||['pickup-products','drop-products','unpack-products'].includes(kind)?'Un colis de 6 unités maximum, à pied au rez-de-chaussée régional, porte-module unique. Péremption conservée ; emballage payé au début, produits débités à la fin ; déchargement partiel possible. Posez le colis avant de quitter la région ou de conduire.':kind==='care'?'Soins sur place pendant '+R.careSeconds+' s, jusqu’à '+R.careHealth+' points. Médicament engagé au début, sans remboursement en cas d’interruption ; aucun soin des animaux morts.':kind==='fill-bucket'||kind==='water-carried'?'Eau de service non potable, seau commun de '+C.Siege.RULES.bucketCapacity+' unités ; la réserve est perdue à la mort du commandant.':kind.startsWith('breeding-')?'Le changement annule l’attente de naissance ; alimentation et soins restent nécessaires.':'Travail sur place. Les jeunes et les animaux non compatibles sont protégés.'),disabled:!q.ok,reason:q.reason||'',close:!!q.seconds,run:()=>begin(kind,id,target)};});
+  return offered.map(([kind,id,target,label])=>{const q=quote(kind,id,target);return{id:kind+':'+id+':'+target,label,description:q.reason||(kind.startsWith('pack-')||['pickup-products','drop-products','unpack-products'].includes(kind)?'Un colis de 6 unités maximum, à pied au rez-de-chaussée régional, porte-module unique. Péremption conservée ; emballage payé au début, produits débités à la fin ; déchargement partiel possible. Posez le colis avant de quitter la région ou de conduire.':kind==='care'?'Soins sur place pendant '+R.careSeconds+' s, jusqu’à '+R.careHealth+' points. Médicament engagé au début, sans remboursement en cas d’interruption ; aucun soin des animaux morts.':kind==='fill-bucket'||kind==='water-carried'?'Eau de service non potable, seau commun de '+C.Siege.RULES.bucketCapacity+' unités ; la réserve est perdue à la mort du commandant.':kind==='water-vehicle'?'Eau des citernes de D-17, sans perte : ce qui ne tient pas dans l’abreuvoir reste dans les bidons.':kind.startsWith('breeding-')?'Le changement annule l’attente de naissance ; alimentation et soins restent nécessaires.':'Travail sur place. Les jeunes et les animaux non compatibles sont protégés.'),disabled:!q.ok,reason:q.reason||'',close:!!q.seconds,run:()=>begin(kind,id,target)};});
  }
  const api=Object.freeze({begin,cancel,quote,step,carryingProducts,dropProductsOnDeath,movementFactor203:()=>carryingProducts()?Products203.speed:1,view,reports:()=>penReports(s),overview,actions,busy:()=>!!task,claimed,owns,solid,vehicleBlocked,lineClear,naturalIntent,access,
   healthFraction:id=>(s.animals.find(a=>a.source===id&&['held','stranded'].includes(a.status))?.health??0)/100,

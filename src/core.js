@@ -3946,10 +3946,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // permis à l'âge de départ de l'eau (C.CityWater215Rules.startAge), puis aux âges suivants (le dernier vaut au-delà) ;
   // le n-ième puits coûte n fois `cost` et demande `digSeconds`. `factorRange` : bornes d'un facteur saisonnier fourni
   // par un autre module. `pourReach` (pixels) : portée du dépôt ou d'une citerne pour y verser le seau.
+  // Puits du monde : `size` cases de côté, à `reach` cases du dépôt au plus, `health` points avant de tomber ; il se relève au
+  // prix du premier puits. `network` : à plus de `reach` cases d'un puits debout, d'une citerne ou du château d'eau, des soins ou
+  // une culture ne reçoivent que `share` de leur eau. `haul` : bidons du véhicule, `capacity` au plus et `trunk` de la contenance
+  // de son coffre ; chargés à `near` pixels de lui, vidés dans un abreuvoir à `reach` mètres en `seconds` secondes.
   C.CityWater219Rules=Object.freeze({version:1,
    care:Object.freeze({perSecond:.01,dryFactor:.5}),
    crops:Object.freeze({perFood:.05,dryYield:.5,rationYield:.8}),
-   well:Object.freeze({perSecond:.06,caps:Object.freeze([1,1,2,2,3,3,4]),cost:Object.freeze({stone:60,scrap:30,wood:20}),digSeconds:120}),
+   well:Object.freeze({perSecond:.06,caps:Object.freeze([1,1,2,2,3,3,4]),cost:Object.freeze({stone:60,scrap:30,wood:20}),digSeconds:120,size:2,reach:40,health:800}),
+   network:Object.freeze({reach:20,share:.5}),haul:Object.freeze({capacity:40,trunk:.5,near:70,reach:8,seconds:6}),
    factorRange:Object.freeze([.25,2]),pourReach:100});
   // Blessures des compagnons (GAME_BIBLE §2.7 ; src/companion-wounds219.js), nouvelles campagnes seulement.
   // `marks` : blessures graves survécues ; la suivante est mortelle. `woundAssaults` : assauts d'indisponibilité après une
