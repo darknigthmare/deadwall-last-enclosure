@@ -41,6 +41,7 @@
   const giants=rows(view.giants,SQ.maxGiants,7).map(e=>({id:e[0],kind:word(view.gk,e[1]),x:e[2],y:e[3],hp:clamp(e[4],0,100),yaw:e[5]/100,windup:e[6]?1:0})).filter(e=>Object.hasOwn(KIND,e.kind));
   const piles=rows(view.piles,SQ.maxPiles,3).filter(p=>p[1]>=0&&p[1]<=3).map(p=>({site:p[0],side:p[1],height:clamp(p[2],0,30)})),banks=new Map(rows(view.banks,SQ.maxBanks,2));
   const fires=rows(view.fires,SF.maxFires,2).map(f=>({id:f[0],load:clamp(f[1],0,400)})),ramps=new Map(rows(view.ramps,SF.maxRamps,2).map(r=>[r[0],clamp(r[1],0,400)]));
+  const hits=new Map(rows(view.hits,SF.maxHits,2).filter(r=>r[1]>0).map(r=>[r[0],clamp(r[1]/10,0,.5)])),blazes=rows(view.blazes,SF.maxBlazes,3).filter(f=>f[1]>0).map(f=>({id:f[0],heat:clamp(f[1],0,100),age:clamp(f[2],0,999)}));
   const flows=new Map(rows(view.flows,SF.maxBreaches,2).map(o=>[o[0],clamp(Math.round(o[1]),0,1e4)]));
   const climbers=new Map(rows(view.climbers,SF.maxClimbers,4).filter(p=>p[1]>0&&STAGES[p[2]]).map(p=>[p[0],{z:Math.min(p[1]/10,MAX_CLIMB),stage:STAGES[p[2]],site:p[3]}]));
   const breaches=rows(view.breaches,SF.maxBreaches,6).filter(o=>SIDES[o[1]]&&o[4]>=1&&o[5]>=1).map(o=>({id:o[0],side:SIDES[o[1]],cells:{x:o[2],y:o[3],width:Math.min(64,o[4]),height:Math.min(64,o[5])},count:flows.get(o[0])||0}));
@@ -53,7 +54,7 @@
    corpses:rows(view.corpses,SQ.maxCorpses,6).map(q=>({x:q[0],y:q[1],kind:word(view.ck,q[2]),rotation:q[3],scale:clamp(q[4],.2,4),age:Math.max(0,q[5])})),
    quarters:(Array.isArray(view.quarters)?view.quarters:[]).slice(0,8).filter(q=>Array.isArray(q)&&q.length===4&&Number.isFinite(q[0])&&Number.isFinite(q[1])).map(q=>({x:q[0],y:q[1],name:String(q[2]).slice(0,32),alleys:[],parcels:[],pieces:rows(q[3],SQ.maxPieces,6).map(p=>({kind:word(view.pk,p[0]),x:p[1],y:p[2],w:clamp(p[3],.5,60),h:clamp(p[4],.5,60),height:clamp(p[5],.5,60)}))})),
   }:{nodes:before?.nodes||[],corpses:before?.corpses||[],quarters:before?.quarters||[]};
-  return{giants,piles,banks,fires,ramps,breaches,climbers,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+  return{giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
  }
  // Lecture d'une image compacte (src/coop-host217.js) en objets d'affichage. Ne modifie pas l'image. `before` : la précédente.
  function decode(view,before=null){
@@ -103,6 +104,9 @@
   }
   ctx.globalAlpha=1;
   // Amas en feu et brèches ouvertes, lus chez l'hôte.
+  const blazing=new Set((cur.blazes||[]).map(f=>f.id));for(const b of cur.buildings){
+   if(blazing.has(b.id)){ctx.fillStyle='rgba(224,117,47,.55)';ctx.fillRect(b.gx*TILE+3,b.gy*TILE+3,b.w*TILE-6,b.h*TILE-6);ctx.strokeStyle='#f0913c';ctx.lineWidth=3;ctx.strokeRect(b.gx*TILE+1,b.gy*TILE+1,b.w*TILE-2,b.h*TILE-2);}
+   else if(cur.hits?.has?.(b.id)){ctx.strokeStyle='#c55349';ctx.lineWidth=3;ctx.strokeRect(b.gx*TILE-1,b.gy*TILE-1,b.w*TILE+2,b.h*TILE+2);}}
   const burning=new Set((cur.fires||[]).map(f=>f.id));for(const b of cur.buildings)if(burning.has(b.id)){const x=(b.gx+b.w/2)*TILE,y=(b.gy+b.h/2)*TILE;ctx.fillStyle='rgba(224,117,47,.35)';ctx.beginPath();ctx.arc(x,y,TILE*.85,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f0913c';ctx.beginPath();ctx.arc(x,y,TILE*.3,0,Math.PI*2);ctx.fill();}
   ctx.strokeStyle='#d2603f';ctx.lineWidth=3;ctx.setLineDash?.([6,5]);for(const o of cur.breaches||[])ctx.strokeRect(o.cells.x*TILE,o.cells.y*TILE,o.cells.width*TILE,o.cells.height*TILE);ctx.setLineDash?.([]);
   for(const m of cur.masses||[]){const [x,y,n]=m;ctx.fillStyle='rgba(160,60,50,.22)';ctx.beginPath();ctx.arc(x,y,Math.min(160,18+Math.sqrt(n)*9),0,Math.PI*2);ctx.fill();if(typeof ctx.fillText==='function'){ctx.fillStyle='rgba(235,170,150,.85)';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText(String(n),x,y+5);}}

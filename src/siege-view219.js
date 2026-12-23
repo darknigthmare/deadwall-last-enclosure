@@ -184,9 +184,27 @@
   }
   ctx.restore();return puffs+grit;
  }
+ // Mur frappé (`underAttack`, demi-seconde après chaque coup reçu) : bouffées et éclats au pied de sa face extérieure.
+ function drawHit(ctx,g,b,side){
+  const Q=K.hit,light=low(g),t=still(g)?.3:time(g),[nx,ny]=OUT[side]||[0,-1],w=b.right-b.left,h=b.bottom-b.top,power=clamp(b.underAttack*2,.3,1),puffs=light?Q.countLow:Q.count;
+  ctx.save();
+  for(let i=0;i<puffs;i++){
+   const k=((t/Q.life+hash(b.id,i,81))%1+1)%1,a=.1+.8*hash(b.id,i,82),x=b.x+nx*w/2+(nx?0:(a-.5)*w)+nx*(4+k*16),y=b.y+ny*h/2+(ny?0:(a-.5)*h)+ny*(4+k*16)-k*12,r=6+k*15,o=.5*power*Math.sin(Math.PI*Math.min(1,k+.12)),haze=ctx.createRadialGradient?.(x,y,0,x,y,r);if(!haze)break;
+   haze.addColorStop(0,'rgba(178,163,136,'+Math.max(0,o).toFixed(3)+')');haze.addColorStop(1,'rgba(160,146,120,0)');ctx.fillStyle=haze;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  for(let i=0,n=light?Q.gritLow:Q.grit;i<n;i++){
+   const k=((t*1.7+hash(b.id,i,83))%1+1)%1,a=.1+.8*hash(b.id,i,84),x=b.x+nx*(w/2+k*22)+(nx?0:(a-.5)*w),y=b.y+ny*(h/2+k*22)+(ny?0:(a-.5)*h)-Math.sin(Math.PI*k)*(7+hash(b.id,i,85)*8),s=1.4+hash(b.id,i,86)*1.8;
+   ctx.fillStyle=i%2?'rgba(92,82,66,.9)':'rgba(150,138,114,.9)';ctx.fillRect(x-s/2,y-s/2,s,s);
+  }
+  ctx.restore();return puffs;
+ }
  const seen=(o,v)=>!v||o.x+o.w+70>=v.left&&o.x-70<=v.right&&o.y+o.h+70>=v.top&&o.y-70<=v.bottom;
  // Entrées de la file de profondeur : le voile passe juste devant la première ligne des corps qui franchissent l'ouverture.
- const airEntries=(g,v)=>survey(g).breaches.filter(o=>o.count&&seen(o,v)).map(o=>({depth:o.y+o.h+10,id:o.id,kind:9,draw:ctx=>drawBreachAir(ctx,g,o)}));
+ function airEntries(g,v){
+  const S=survey(g),out=S.breaches.filter(o=>o.count&&seen(o,v)).map(o=>({depth:o.y+o.h+10,id:o.id,kind:9,draw:ctx=>drawBreachAir(ctx,g,o)}));
+  if(S.core)for(const b of g.world.buildings.values())if(b.underAttack>0&&!b.dead&&b.def?.wall&&seen({x:b.left,y:b.top,w:b.right-b.left,h:b.bottom-b.top},v)){const side=Field().direction(S.core,b);out.push({depth:b.bottom+(side==='south'?24:1),id:b.id,kind:9,draw:ctx=>drawHit(ctx,g,b,side)});}
+  return out;
+ }
 
  // ---- Vue de citadelle. Boîtes `{box,tint,pose}` triées du plus proche au plus lointain, sous un plafond unique.
  const FLESH=[[.38,.38,.31],[.43,.41,.34],[.34,.36,.29],[.45,.44,.37]],CLOTH=[[.25,.235,.205],[.285,.255,.22],[.235,.25,.21],[.32,.30,.26]];

@@ -151,6 +151,9 @@
    // Siège vu (src/siege-view219.js) : amas en feu, part vivante des amas, brèches ouvertes ; le reste se lit dans les murs et les corps.
    const SF=C.SiegeView219Rules.frame,wallsBy=fn=>[...shownB].map(id=>fn(g.world.buildings.get(id))).filter(Boolean);
    const fires=attempt(()=>nearest(g.corpseChain217?.fires?.(),av,SF.maxFires).filter(f=>shownB.has(f.id)).map(f=>[f.id,round(f.load)]),[]);
+   // Murs frappés (dixièmes de seconde restants) et bâtiments en feu (chaleur, âge) parmi les ouvrages déjà dans l'image (K33).
+   const hits=attempt(()=>nearest([...shownB].map(id=>g.world.buildings.get(id)).filter(b=>b?.def?.wall&&b.underAttack>0),av,SF.maxHits).map(b=>[b.id,Math.max(1,round(b.underAttack*10))]),[]);
+   const blazes=attempt(()=>nearest(g.siege.snapshot().fires.filter(f=>shownB.has(f.id)).map(f=>({f,x:g.world.buildings.get(f.id).x,y:g.world.buildings.get(f.id).y})),av,SF.maxBlazes).map(({f})=>[f.id,Math.ceil(f.heat),Math.min(999,round(f.age||0))]),[]);
    const ramps=attempt(()=>wallsBy(b=>{const n=b?.def?.wall?Number(g.hordeMass219?.ramp?.(b))||0:0;return n>0?[b.id,Math.round(n*10)/10]:null;}).slice(0,SF.maxRamps),[]);
    const breaches=attempt(()=>nearest((g.fallbackOrder?.breachList?.()||[]).map(o=>({o,x:(o.cells.x+o.cells.width/2)*TILE,y:(o.cells.y+o.cells.height/2)*TILE})),av,SF.maxBreaches).map(({o})=>[o.id,['north','east','south','west'].indexOf(o.side),o.cells.x,o.cells.y,o.cells.width,o.cells.height]),[]);
    // Entrants réels de chaque ouverture, tels que l'hôte les compte (K29) : l'invité ne les redevine pas de la présence.
@@ -163,7 +166,7 @@
    // Plan des abords (routes, hameaux, stations) d'une carte plate : sa seule révision ; l'invité le refait depuis la graine.
    const X=g.exploration125,plan=!g.world.terrain217&&X?.generation===4&&X.plan?.seed===Number(g.world.seed)?X.plan.layoutRevision:0;
    const c=core(),relief=g.world.terrain217?.digest;
-   return{gk,giants,piles,banks,fires,ramps,breaches,flows,climbers,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
+   return{gk,giants,piles,banks,hits,blazes,fires,ramps,breaches,flows,climbers,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
   }
   // Décor lent (gisements, cadavres, pièces de quartier) : une image sur `staticEvery` ; l'invité garde le précédent.
   function decor(av,code){

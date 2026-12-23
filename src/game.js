@@ -3788,7 +3788,7 @@
   for(const name of ['shootPlayer','melee','startReload'])if(typeof g[name]==='function')wrap(name,(original,...args)=>tool?false:original(...args));
   if(typeof g.drawBuilding==='function')wrap('drawBuilding',(original,ctx,b,...args)=>{const result=original(ctx,b,...args);drawFire(ctx,b);return result;});
   if(typeof g.drawUnit==='function')wrap('drawUnit',(original,ctx,u,...args)=>{const result=original(ctx,u,...args);if(engine.member(u.id)){ctx.save();ctx.fillStyle=dousing.has(u.id)?'#a6d6df':'#d6a16f';ctx.fillRect(u.x+9,u.y-8,6,8);ctx.restore();}return result;});
-  function drawFire(ctx,b){const f=engine.fire(b.id);if(!f||!live(b))return;const r=F.rect(b),width=Math.min(130,r.right-r.left),n=Math.min(7,Math.max(3,Math.ceil(width/20))),t=g.settings?.reducedMotion?0:g.elapsed;
+  function drawFire(ctx,b,f=engine.fire(b.id),at=g.elapsed){if(!f||!live(b))return;const r=F.rect(b),width=Math.min(130,r.right-r.left),n=Math.min(7,Math.max(3,Math.ceil(width/20))),t=g.settings?.reducedMotion?0:at;
     ctx.save();ctx.translate(b.x,b.y);for(let i=0;i<n;i++){const x=(i/(n-1)-.5)*width*.8,h=17+f.heat*.25+Math.sin(t*5+i*1.9)*5;ctx.fillStyle=i%2?'rgba(224,117,47,.84)':'rgba(245,172,76,.8)';ctx.beginPath();ctx.moveTo(x-9,6);ctx.quadraticCurveTo(x-14,-h*.55,x+Math.sin(t+i)*6,-h);ctx.quadraticCurveTo(x+12,-h*.4,x+8,6);ctx.fill();ctx.fillStyle='rgba(47,44,40,.34)';ctx.beginPath();ctx.ellipse(x+Math.sin(t*.6+i)*10,-h-15,14,20,0,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#ffe3b1';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('FEU · '+Math.ceil(f.heat),0,19);ctx.restore();
   }
   if(g.art?.drawBuilding){const prior=g.art.drawBuilding.bind(g.art);g.art.drawBuilding=(ctx,b,world)=>{
@@ -3812,6 +3812,8 @@
       vulnerable:bs.filter(b=>operational(b)&&b.def.wall&&(b.health/b.maxHealth<.35||b.corpseLoad+(g.hordeMass219?.ramp?.(b)||0)>15+(g.earthworks217?.rampBonus?.(b)||0))).length};}
   function assaultPattern(){ensure();const profile=engine.state.lastWave;return profile?.wave===g.wave?F.PROFILE_BY_ID[profile.id]?.frontPattern:undefined;}
   g.siege=Object.freeze({version:'1.3.0-candidate.1',playerDown:()=>{ensure();engine.playerDown();tool=false;},snapshot:()=>{reconcile();return engine.snapshot();},overview,assaultPattern,assign,release,toggleTool,selectBuilding,updateAssignedUnit,
+    // Même incendie peint chez l'invité (src/coop-views218.js) : foyer et heure lus dans l'image de l'hôte.
+    drawFire:(ctx,b,f,at)=>drawFire(ctx,b,f,at),
     carriedWater199:()=>ensure().state.playerWater,
     // Eau de cité : lecture de la réserve et puisage dans les citernes existantes.
     cityReserve215:()=>{reconcile();const tanks=engine.state.tanks;return{tanks:tanks.length,water:tanks.reduce((n,t)=>n+t.water,0),capacity:tanks.length*R.waterCapacity};},

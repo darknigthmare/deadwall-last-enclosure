@@ -3911,7 +3911,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Coopération, suite (réserves de C6.2 à C8) : révision de l'image exigée à l'entrée (un invité d'une autre révision est refusé,
   // jamais servi d'un état qu'il lirait mal) ; plafonds des éléments ajoutés à l'image (géants, gisements, cadavres, camions,
   // piles et talus, pièces de quartier) ; décor lent envoyé une image sur `staticEvery` ; écart entre deux signaux du chef de sortie.
-  C.CoopSuite219Rules=Object.freeze({version:1,revision:221,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
+  C.CoopSuite219Rules=Object.freeze({version:1,revision:222,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
    frame:Object.freeze({maxNodes:160,maxCorpses:120,maxGiants:6,maxTrucks:8,maxPiles:64,maxBanks:120,maxPieces:120})});
   // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte
   // dans la cité laisse un corps. Chance et délai sont ceux de la réanimation ordinaire (SuccessionRules), lus ici et
@@ -4542,7 +4542,9 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
    building:{count:16,life:9.5,rise:1.9,from:1.1,to:4.2,alpha:.9,tint:[.055,.053,.052]},
    breach:{count:16,life:2.8,rise:.6,from:.6,to:2.1,alpha:.55,tint:[.44,.375,.28]},
    impact:{count:4,life:.9,rise:.35,from:.2,to:.85,alpha:.55,tint:[.50,.45,.37]}},
-  // Image de l'invité : amas en feu, part vivante des amas, brèches ouvertes et leur flux, grimpeurs de citadelle ; en région, combattants, tirs et corps.
-  frame:{maxFires:12,maxRamps:48,maxBreaches:12,maxClimbers:24,maxFighters:48,maxLines:12,maxFallen:24}
+  // Mur frappé, vue de cité : `count` bouffées et `grit` éclats par ouvrage (`Low` en qualité légère), `life` secondes par bouffée.
+  hit:{count:5,countLow:2,grit:6,gritLow:2,life:.8},
+  // Image de l'invité : murs frappés et bâtiments en feu (K33), amas en feu, part vivante des amas, brèches ouvertes et leur flux, grimpeurs de citadelle ; en région, combattants, tirs et corps.
+  frame:{maxHits:32,maxBlazes:12,maxFires:12,maxRamps:48,maxBreaches:12,maxClimbers:24,maxFighters:48,maxLines:12,maxFallen:24}
  });
 })(globalThis);

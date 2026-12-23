@@ -48,7 +48,7 @@
    const cur=st?.cur;if(!cur)return null;
    const prev=st.prev,t=clamp(st.t??1,0,1),self=st.self||cur.self;
    const elapsed=finite(prev?.e)&&finite(cur.e)?lerp(prev.e,cur.e,t):Number(cur.e)||0;
-   for(const b of cur.buildings||[]){if(!C.CityGeometry202||!Object.hasOwn(C.BUILDINGS||{},b.type))continue;keep(buildings,b.id,()=>new Shown(b)).read(b);}
+   for(const b of cur.buildings||[]){if(!C.CityGeometry202||!Object.hasOwn(C.BUILDINGS||{},b.type))continue;keep(buildings,b.id,()=>new Shown(b)).read(b).underAttack=cur.hits?.get?.(b.id)||0;}
    sweep(buildings);
    const before=new Map((prev?.zombies||[]).map(z=>[z.id,z]));
    for(const z of cur.zombies||[]){
@@ -113,7 +113,7 @@
   for(const b of scene.buildings.values())for(let x=0;x<b.w;x++)for(let y=0;y<b.h;y++)cells.set((b.gx+x)+':'+(b.gy+y),b);
   const ramp=b=>ramps?.get?.(b?.id)||0,bank=b=>banks?.get?.(b?.id)||0,lit=new Set((cur.fires||[]).map(f=>f.id));
   const fires=(cur.fires||[]).flatMap(f=>{const b=scene.buildings.get(f.id);return b&&cur.core&&proto?[proto.hearth(cur.core,b,f.load)]:[];});
-  return{atCell:(x,y)=>cells.get(x+':'+y)||null,own:{core:()=>cur.core||null,earthworks217:{rampBonus:bank},hordeMass219:{ramp,masses:()=>[]},corpseChain217:{fires:()=>fires,alight:id=>lit.has(id)},fallbackOrder:{breachList:()=>cur.breaches||[]},
+  return{atCell:(x,y)=>cells.get(x+':'+y)||null,own:{core:()=>cur.core||null,earthworks217:{rampBonus:bank},hordeMass219:{ramp,masses:()=>[]},siege:{snapshot:()=>({fires:cur.blazes||[]})},corpseChain217:{fires:()=>fires,alight:id=>lit.has(id)},fallbackOrder:{breachList:()=>cur.breaches||[]},
    // Même question qu'au jeu : corps et vivants, moins ce qu'exige le talus ; un rempart de citadelle ne se franchit pas au sol.
    zombieCanClimb:(e,b)=>Boolean(b?.def?.wall&&!VR?.bases?.[b.type]&&(e.kind==='runner'||e.kind==='crawler')&&b.corpseLoad+ramp(b)-bank(b)>C.LINECARE_RULES.rampMin+e.id%(C.LINECARE_RULES.rampMax-C.LINECARE_RULES.rampMin+1))}};
  }
@@ -197,6 +197,7 @@
    for(const e of scene.zombies){const p=scene.poses?.get(e.id);if(p&&!there.has(e)&&f.visible(e.x,e.y-p.z*VR.projectedHeight,28,view))entries.push({kind:3,id:e.id,depth:e.y,entity:e});}
    for(const q of entries){const p=q.kind===3&&scene.poses?.get(q.entity?.id),b=p&&scene.buildings.get(p.site);if(b)q.depth=b.bottom+.05;}});
   if(Siege)tries(()=>{for(const q of entries)if(q.kind===3&&q.entity&&!scene.poses?.has(q.entity.id))q.depth=Siege.depth(f,q.entity)??q.depth;entries.push(...Siege.airEntries(f,view));});
+  const blazes=new Map((cur.blazes||[]).map(f=>[f.id,f]));
   const push=(depth,draw)=>entries.push({kind:9,id:0,depth,draw});
   if(Decor)for(const q of quarters)for(const p of q.pieces)push((p.y+p.h)*TILE,()=>Decor.drawPiece(ctx,p));
   if(abords){for(const {b,lived} of abords.houses)if(f.visible(b.x,b.y,Math.max(b.w,b.h),view))push(b.y+b.h/2,()=>E.drawBuildingShell134(ctx,b,lived));
@@ -208,7 +209,7 @@
   for(const entry of entries){
    if(entry.kind===0)tries(()=>f.drawNode(ctx,entry.entity));
    // Les anciennes marques de charge de l'art s'effacent : l'amas est déjà peint, sa crête repasse sur le mur.
-   else if(entry.kind===1)tries(()=>{const b=entry.entity,load=b.corpseLoad;b.corpseLoad=0;try{f.drawBuilding(ctx,b);}finally{b.corpseLoad=load;}drawDecks(ctx,b,scene.decks.get(b.id));if(heaped.has(b.id))paintHeaps(ctx,f,options.heaps,b);});
+   else if(entry.kind===1)tries(()=>{const b=entry.entity,load=b.corpseLoad;b.corpseLoad=0;try{f.drawBuilding(ctx,b);}finally{b.corpseLoad=load;}drawDecks(ctx,b,scene.decks.get(b.id));const blaze=blazes.get(b.id);if(blaze)options.game?.siege?.drawFire?.(ctx,b,blaze,scene.elapsed);if(heaped.has(b.id))paintHeaps(ctx,f,options.heaps,b);});
    else if(entry.kind===2)tries(()=>{f.drawUnit(ctx,entry.entity);const u=entry.entity;if(u.self218)label(ctx,u.x,u.y-30,'VOUS','#c9ef9f');else if(u.mate218)label(ctx,u.x,u.y-30,u.name,'#bfe3ee');});
    else if(entry.kind===3)tries(()=>{const lift=(scene.poses?.get(entry.entity.id)?.z||0)*(VR?.projectedHeight||0),draw=()=>{if(!lift)return f.drawZombie(ctx,entry.entity);ctx.save();try{ctx.translate(0,-lift);f.drawZombie(ctx,entry.entity);}finally{ctx.restore();}};if(Siege)Siege.drawActor(ctx,f,entry.entity,draw);else draw();});
    else if(entry.kind===4)tries(()=>{f.drawPlayer(ctx);label(ctx,scene.host.x,scene.host.y-40,'COMMANDANT','#e8cd84');});

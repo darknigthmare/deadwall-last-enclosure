@@ -47,7 +47,7 @@ function furnish(g){
 }
 
 test('Suite 219 règles : objet gelé, révision distincte du protocole, plafonds positifs',()=>{
- assert.ok(Object.isFrozen(SU)&&Object.isFrozen(SU.frame));assert.equal(SU.revision,221,'grimpeurs et entrants (K29)');assert.equal(C.CoopSession217Rules.protocol,217);
+ assert.ok(Object.isFrozen(SU)&&Object.isFrozen(SU.frame));assert.equal(SU.revision,222,'murs frappés et bâtiments en feu (K33)');assert.equal(C.CoopSession217Rules.protocol,217);
  for(const [k,v] of Object.entries(SU.frame))assert.ok(Number.isSafeInteger(v)&&v>0&&v<=200,k);
  assert.ok(SU.staticEvery>=1&&SU.staticEvery/R.frame.hz<=1,'décor lent rafraîchi au moins une fois par seconde');
 });
@@ -261,4 +261,35 @@ test('K27 région : section, vivants hostiles en vue, visées, tirs et morts dan
  assert.equal(Sortie.paint(plain.ctx,st(calm)),true);assert.equal(Sortie.paint(ctx,st(cur)),true);assert.ok(calls.arc.length>plain.calls.arc.length);
  assert.equal(Sortie.paint(context().ctx,st({...calm,fighters:'x',aims:[[1]],volley:[null],fallen:[[NaN,0,0,0]]})),true);
  g.coopHost217.close();
+});
+
+// ---- K33 : murs frappés et bâtiments en feu chez l'invité.
+test('K33 image : murs frappés et bâtiments en feu, plafonnés, relus, peints en 2,5D, de dessus et en FPS sans tirage ni écriture',()=>{
+ const {g}=campaign();seat(g);const {wall}=furnish(g),c=g.core(),bare=Buffer.byteLength(JSON.stringify(g.coopHost217.view(1)));
+ assert.deepEqual([g.coopHost217.view(1).hits,g.coopHost217.view(1).blazes],[[],[]]);
+ const B=c.constructor,homes=[];for(let r=6;r<30&&homes.length<20;r+=3)for(let k=-9;k<=9&&homes.length<20;k+=3){const b=new B(g.nextId++,'house',c.gx+k,c.gy+r,0,1);if(g.world.placement(b.def,b.gx,b.gy,0).valid){g.world.add(b);homes.push(b);}}
+ assert.ok(homes.length>SV.frame.maxBlazes);const lot=homes.map((b,i)=>({id:b.id,heat:40.2+i,age:i*3.4,spread:0,origin:'combat'}));
+ g.siege=Object.freeze({...g.siege,snapshot:()=>({fires:lot,tanks:[],crew:[]})});wall.underAttack=.43;
+ const saved=stamp(g.serialize()),view=g.coopHost217.view(1);assert.equal(stamp(g.serialize()),saved);
+ assert.deepEqual(view.hits,[[wall.id,4]]);assert.equal(view.blazes.length,SV.frame.maxBlazes);assert.ok(view.blazes.every(r=>r.length===3&&r.every(Number.isInteger)));
+ const full=Buffer.byteLength(JSON.stringify({hits:Array.from({length:SV.frame.maxHits},()=>[99999,5]),blazes:Array.from({length:SV.frame.maxBlazes},()=>[99999,100,999])}));
+ assert.ok(full<1000&&Buffer.byteLength(JSON.stringify(view))<=R.relay.hostChars);console.log('# suite 219 K33 : image '+bare+' octets avec listes vides ('+JSON.stringify({hits:[],blazes:[]}).length+' de clés), listes pleines '+full+' octets');
+ const cur=UI.decode(view),copy=JSON.stringify(cur),faults=[],{ctx,calls}=context(),random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};let f;
+ try{assert.equal(VW.createViews({game:g}).iso(ctx,{prev:null,cur,t:1,self:cur.self},{width:1280,height:720,faults}),true);
+  assert.equal(UI.paint(context().ctx,{prev:null,cur,t:1,self:cur.self,width:1280,height:720}),true);f=VW.fpsFacade(VW.createScene().read({prev:null,cur,t:1,self:cur.self}),{});}finally{Math.random=random;}
+ assert.deepEqual(faults,[]);assert.equal(draws,0);assert.equal(JSON.stringify(cur),copy);assert.equal(stamp(g.serialize()),saved);
+ assert.ok(calls.fillText.some(a=>/^FEU · /.test(a[0])),'incendie peint comme chez l’hôte');
+ assert.equal(f.world.buildings.get(wall.id).underAttack,.4);assert.ok(View.airEntries(f,null).some(q=>q.id===wall.id),'poussière en 2,5D');
+ const lit=f.world.buildings.get(cur.blazes[0].id),look=b=>({x:b.x/32,y:b.bottom/32+9,z:3,yaw:-Math.PI/2});
+ assert.ok(View.fpsBoxes(f,null,look(lit)).some(b=>b.tint[0]>1),'flammes en FPS');assert.ok(View.fpsSmoke(f,null,look(lit)).some(p=>p.tint===SV.smoke.building.tint),'fumée en FPS');
+ const face={x:wall.right/32+5,y:wall.y/32,z:2,yaw:Math.PI};assert.ok(View.fpsSmoke(f,null,face).some(p=>p.tint===SV.smoke.impact.tint),'poussière en FPS');
+ // Le coup passé et le feu éteint disparaissent avec l'image suivante : l'invité ne prolonge rien.
+ wall.underAttack=0;lot.length=0;const next=UI.decode(g.coopHost217.view(1)),scene=VW.createScene();scene.read({prev:null,cur,t:1,self:cur.self});
+ const later=VW.fpsFacade(scene.read({prev:cur,cur:next,t:1,self:next.self}),{});assert.equal(later.world.buildings.get(wall.id).underAttack,0);assert.deepEqual(later.siege.snapshot().fires,[]);
+ g.coopHost217.close();
+});
+test('K33 décodage : murs frappés et incendies mal formés ou trop nombreux ignorés',()=>{
+ const d=UI.decode({v:2,self:{x:0,y:0},hits:[[1,5],[2],['x',1],[3,1e9],[4,-2],[5,NaN]],blazes:[[1,50,3],[2,0,3],[3,1e9,-4],[4,5],null,...Array.from({length:99},(_,i)=>[i+10,5,1])]});
+ assert.deepEqual([...d.hits],[[1,.5],[3,.5]]);assert.deepEqual(d.blazes.slice(0,2),[{id:1,heat:50,age:3},{id:3,heat:100,age:0}]);assert.ok(d.blazes.length<=SV.frame.maxBlazes);
+ const old=UI.decode({v:2,self:{x:0,y:0},hits:'non',blazes:{}});assert.equal(old.hits.size,0);assert.deepEqual(old.blazes,[]);
 });
