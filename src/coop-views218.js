@@ -21,14 +21,24 @@
  const TILE=C?.TILE||32,VR=C?.VerticalCitadel175,RULES=C?.CoopViews217Rules,ENEMIES=C?.ENEMIES||{};
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),lerp=(a,b,t)=>a+(b-a)*t,finite=Number.isFinite;
  const angleLerp=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
- const GUEST_MODULE='coop218';
+ const GUEST_MODULE='coop218',UNIT=C?.CityGeometry202?.presentation?.projectedHeightUnitsPerMetre||0,WORKS=C?.GreatWorks219Rules?.works,WALL=WORKS?.colossalRampart;
+ // Rempart colossal de l'image, sous la forme que lisent ses peintres (src/great-works219.js).
+ function rampartOf(cur){
+  const p=cur?.pan;if(!p||!WALL)return null;
+  const heights=WALL.site.heights,lift=n=>n*UNIT;
+  return{id:'colossalRampart',left:p.gx*TILE,top:p.gy*TILE,right:(p.gx+p.w)*TILE,bottom:(p.gy+p.h)*TILE,steps:p.steps,total:heights.length,building:p.share>=0,done:p.steps===heights.length,
+   height:p.steps?lift(heights[p.steps-1]):0,next:p.steps<heights.length?lift(heights[p.steps]):null,share:Math.max(0,p.share)/100,levels:heights.slice(0,p.steps).map(lift),scarred:p.scarred,stair:p.stair,lamps:p.lamps};
+ }
+ // Faisceaux servis des projecteurs, et lampes que l'hôte dit allumées : mêmes champs que la garde de nuit (src/nightwatch.js).
+ const beamsOf=cur=>{const v=rampartOf(cur);return v?v.lamps.filter(l=>l.lit).map((l,k)=>({id:'rempart-'+k,x:l.x,y:l.y,r:WALL.lamps.light,half:WALL.lamps.half,angle:l.angle,z:v.height/UNIT+2.4})):[];};
+ const lampsOf=scene=>[...scene.buildings.values()].filter(b=>b.completed&&b.powered&&b.def?.light>0).map(b=>({id:b.id,x:b.x,y:b.y,r:b.def.light,angle:(b.rotation||0)*Math.PI/2,half:b.def.beamHalfAngle||Math.PI})).concat(beamsOf(scene.cur));
 
  // Bâtiment d'affichage : mêmes accesseurs que le bâtiment de la partie (src/game.js), valeurs copiées de l'image.
  class Shown{
   constructor(b){this.read(b);this.dead=false;this.turretAngle=-Math.PI/2;this.flash=0;this.powered=true;this.underAttack=0;this.selected=false;this.priority=2;}
   read(b){
    this.id=b.id;this.type=b.type;this.gx=b.gx;this.gy=b.gy;this.w=b.w;this.h=b.h;this.rotation=b.rotation|0;this.geometryVersion202=b.gv===1?1:0;
-   this.progress=b.flags&8?.5:1;this.gateMode=b.flags&4?'open':'auto';this.corpseLoad=b.corpses||0;this.hp=clamp(b.hp,0,100);return this;
+   this.progress=b.flags&8?.5:1;this.powered=!(b.flags&32);this.gateMode=b.flags&4?'open':'auto';this.corpseLoad=b.corpses||0;this.hp=clamp(b.hp,0,100);return this;
   }
   get def(){try{return C.CityGeometry202.definition(this.type,this.geometryVersion202);}catch(error){return null;}}
   get x(){return (this.gx+this.w/2)*TILE;}get y(){return (this.gy+this.h/2)*TILE;}
@@ -60,6 +70,8 @@
    const poses=new Map();for(const [id,p] of cur.climbers||[]){if(!zombies.has(id))continue;const q=prev?.climbers?.get?.(id),from=q?q.z:before.has(id)?0:p.z;poses.set(id,{z:lerp(from,p.z,t),site:p.site,level:-1,stage:p.stage,bridge:null});}
    const uBefore=new Map((prev?.units||[]).map(u=>[u.id,u])),actor=(id,make)=>keep(units,id,()=>({id,state:'guard',carry:0,maxCarry:1,supportActive:false,dead:false,radius:10,maxHealth:100,regionAbsent:false,...make}));
    for(const u of cur.units||[]){const p=uBefore.get(u.id),o=actor(u.id,{});o.kind=u.kind;o.x=p?lerp(p.x,u.x,t):u.x;o.y=p?lerp(p.y,u.y,t):u.y;o.facing=p?angleLerp(p.facing,u.facing,t):u.facing;o.health=Math.max(1,u.hp);}
+   // Gens postés en hauteur (étages de citadelle, faîte du rempart) : hauteur simulée par l'hôte, interpolée.
+   const perches=new Map();for(const [id,p] of cur.posts||[]){if(!units.has(id))continue;const q=prev?.posts?.get?.(id),from=q?q.z:uBefore.has(id)?0:p.z;perches.set(id,{z:lerp(from,p.z,t),px:p.wall?UNIT:VR?.projectedHeight||0,depth:p.depth});}
    const mBefore=new Map((prev?.mates||[]).map(m=>[m[0],m])),mates=[];
    for(const m of cur.mates||[]){const p=mBefore.get(m[0]),o=actor(-1000-m[0],{});Object.assign(o,{kind:'soldier',name:String(m[1]),x:p?lerp(p[2],m[2],t):m[2],y:p?lerp(p[3],m[3],t):m[3],facing:p?angleLerp(p[4],m[4],t):m[4],dead:Boolean(m[5]),health:m[5]?0:100,mate218:true});mates.push(o);}
    const me=actor(-999,{});Object.assign(me,{kind:'soldier',x:self.x,y:self.y,facing:finite(st.aim)?st.aim:self.a||0,dead:Boolean(cur.self?.dead),health:Math.max(cur.self?.dead?0:1,cur.self?.hp??100),maxHealth:cur.self?.max||100,self218:true});
@@ -72,7 +84,7 @@
    const gBefore=new Map((prev?.giants||[]).map(e=>[e.id,e])),giants=(cur.giants||[]).map(e=>{const p=gBefore.get(e.id);return Object.assign(keep(giantStore,e.id,()=>({})),e,{health:e.hp,x:p?lerp(p.x,e.x,t):e.x,y:p?lerp(p.y,e.y,t):e.y,yaw:p?angleLerp(p.yaw,e.yaw,t):e.yaw});});sweep(giantStore);
    const cBefore=prev?.cars?.[0],cars=(cur.cars||[]).map(v=>cBefore?{...v,x:lerp(cBefore.x,v.x,t),y:lerp(cBefore.y,v.y,t),a:angleLerp(cBefore.a,v.a,t)}:v);
    const decks=new Map();for(const d of cur.decks||[]){if(!decks.has(d.owner))decks.set(d.owner,[]);decks.get(d.owner).push(d);}
-   return{cur,prev,t,elapsed,poses,self:me,host,mates,buildings,zombies:[...zombies.values()],units:[...units.values()].filter(u=>!u.self218&&!u.mate218),decks,nodes:shownNodes,giants,cars};
+   return{cur,prev,t,elapsed,poses,perches,self:me,host,mates,buildings,zombies:[...zombies.values()],units:[...units.values()].filter(u=>!u.self218&&!u.mate218),decks,nodes:shownNodes,giants,cars};
   }
   return{read,buildings};
  }
@@ -196,9 +208,13 @@
   tries(()=>{const there=new Set(entries.filter(q=>q.kind===3).map(q=>q.entity));
    for(const e of scene.zombies){const p=scene.poses?.get(e.id);if(p&&!there.has(e)&&f.visible(e.x,e.y-p.z*VR.projectedHeight,28,view))entries.push({kind:3,id:e.id,depth:e.y,entity:e});}
    for(const q of entries){const p=q.kind===3&&scene.poses?.get(q.entity?.id),b=p&&scene.buildings.get(p.site);if(b)q.depth=b.bottom+.05;}});
+  // Garnison : à sa hauteur, devant l'ouvrage qui la porte, même quand le pied sort du cadre.
+  tries(()=>{const there=new Map(entries.filter(q=>q.kind===2).map(q=>[q.entity,q]));
+   for(const u of scene.units){const p=scene.perches?.get(u.id);if(!p)continue;const q=there.get(u);if(q)q.depth=p.depth+.05;else if(!u.dead&&f.visible(u.x,u.y-p.z*p.px,28,view))entries.push({kind:2,id:u.id,depth:p.depth+.05,entity:u});}});
   if(Siege)tries(()=>{for(const q of entries)if(q.kind===3&&q.entity&&!scene.poses?.has(q.entity.id))q.depth=Siege.depth(f,q.entity)??q.depth;entries.push(...Siege.airEntries(f,view));});
   const blazes=new Map((cur.blazes||[]).map(f=>[f.id,f]));
   const push=(depth,draw)=>entries.push({kind:9,id:0,depth,draw});
+  const pan=rampartOf(cur),Works=root.DeadwallGreatWorks219;if(pan&&Works?.paint)push(pan.bottom,()=>{ctx.save();try{Works.paint(ctx,pan);}finally{ctx.restore();}});
   if(Decor)for(const q of quarters)for(const p of q.pieces)push((p.y+p.h)*TILE,()=>Decor.drawPiece(ctx,p));
   if(abords){for(const {b,lived} of abords.houses)if(f.visible(b.x,b.y,Math.max(b.w,b.h),view))push(b.y+b.h/2,()=>E.drawBuildingShell134(ctx,b,lived));
    for(const s of abords.blocks)if(f.visible(s.x+s.w/2,s.y+s.h/2,Math.max(s.w,s.h),view))push(s.y+s.h,()=>{ctx.fillStyle=BLOCKS[s.kind]||'#6d6758';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.strokeStyle='#252b27';ctx.lineWidth=1.5;ctx.strokeRect(s.x,s.y,s.w,s.h);});}
@@ -210,7 +226,7 @@
    if(entry.kind===0)tries(()=>f.drawNode(ctx,entry.entity));
    // Les anciennes marques de charge de l'art s'effacent : l'amas est déjà peint, sa crête repasse sur le mur.
    else if(entry.kind===1)tries(()=>{const b=entry.entity,load=b.corpseLoad;b.corpseLoad=0;try{f.drawBuilding(ctx,b);}finally{b.corpseLoad=load;}drawDecks(ctx,b,scene.decks.get(b.id));const blaze=blazes.get(b.id);if(blaze)options.game?.siege?.drawFire?.(ctx,b,blaze,scene.elapsed);if(heaped.has(b.id))paintHeaps(ctx,f,options.heaps,b);});
-   else if(entry.kind===2)tries(()=>{f.drawUnit(ctx,entry.entity);const u=entry.entity;if(u.self218)label(ctx,u.x,u.y-30,'VOUS','#c9ef9f');else if(u.mate218)label(ctx,u.x,u.y-30,u.name,'#bfe3ee');});
+   else if(entry.kind===2)tries(()=>{const u=entry.entity,p=scene.perches?.get(u.id);if(p){ctx.save();try{ctx.translate(0,-p.z*p.px);f.drawUnit(ctx,u);}finally{ctx.restore();}return;}f.drawUnit(ctx,u);if(u.self218)label(ctx,u.x,u.y-30,'VOUS','#c9ef9f');else if(u.mate218)label(ctx,u.x,u.y-30,u.name,'#bfe3ee');});
    else if(entry.kind===3)tries(()=>{const lift=(scene.poses?.get(entry.entity.id)?.z||0)*(VR?.projectedHeight||0),draw=()=>{if(!lift)return f.drawZombie(ctx,entry.entity);ctx.save();try{ctx.translate(0,-lift);f.drawZombie(ctx,entry.entity);}finally{ctx.restore();}};if(Siege)Siege.drawActor(ctx,f,entry.entity,draw);else draw();});
    else if(entry.kind===4)tries(()=>{f.drawPlayer(ctx);label(ctx,scene.host.x,scene.host.y-40,'COMMANDANT','#e8cd84');});
    else if(entry.draw)tries(()=>entry.draw(ctx));
@@ -226,6 +242,8 @@
   // Pluie et nuit de l'hôte ; la lumière portée suit l'invité.
   tries(()=>f.drawRain?.(ctx));
   tries(()=>{const lit=Object.create(f);lit.player=scene.self;f.drawNight?.call(lit,ctx);});
+  // Projecteurs du rempart : deux faisceaux au sol, la nuit seulement ; éteints chez l'hôte, éteints ici.
+  const beams=beamsOf(cur),gloom=clamp(Number(cur.night)||0,0,1);if(beams.length&&gloom>.05)tries(()=>{const z=f.camera.zoom;ctx.save();try{ctx.globalCompositeOperation='screen';for(const l of beams){const x=(l.x-f.camera.x)*z+W/2,y=(l.y-f.camera.y)*z+H/2,r=l.r*z,g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,232,178,'+(.34*gloom)+')');g.addColorStop(.6,'rgba(214,194,142,'+(.2*gloom)+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,l.angle-l.half,l.angle+l.half);ctx.closePath();ctx.fill();}}finally{ctx.restore();}});
   // Amas en feu : au-dessus du voile de nuit, comme chez l'hôte.
   if(cur.fires?.length)tries(()=>{const z=f.camera.zoom;ctx.save();try{ctx.translate(W/2,H/2);ctx.scale(z,z);ctx.translate(-f.camera.x,-f.camera.y);root.DeadwallCorpseHeaps217?.drawFires?.(ctx,f);}finally{ctx.restore();}});
   return true;
@@ -248,14 +266,14 @@
   const siege=siegeOf(scene),world=worldOf(scene,options,{atCell:siege.atCell}),floor=world.terrain217?root.DeadwallTerrainFPS217?.elevation(world,scene.self.x,scene.self.y)||0:0;
   const eye=(VR?.eyeHeight)||1.7,camera={x:scene.self.x/TILE,y:scene.self.y/TILE,z:eye+floor};
   const q={m:{id:GUEST_MODULE,yaw:finite(options.aim)?options.aim:scene.self.facing,pitch:clamp(Number(options.pitch)||0,-1.2,1.2)},def:{range},b:null,s:null,level:0};
-  const presentation=Object.freeze({controlled:GUEST_MODULE,view:'fps',sites:[],giants:scene.giants,traces:[]}),flat=Object.freeze({z:0});
+  const presentation=Object.freeze({controlled:GUEST_MODULE,view:'fps',sites:[],giants:scene.giants,traces:[]}),flat=Object.freeze({z:0}),pan=rampartOf(cur),posted=scene.units.filter(u=>scene.perches?.has(u.id));
   const V=Object.freeze({presentation:()=>presentation,moduleRef:id=>id===GUEST_MODULE?q:null,muzzle:()=>camera,geometry:()=>boxes,pressure:()=>cur.piles||[],
    sightQuery:(origin,reach)=>e=>Boolean(e)&&!e.dead&&Math.hypot(e.x/TILE-origin.x,e.y/TILE-origin.y)<=reach,
-   enemyPose:poseOf(scene),population:Object.freeze({pose:()=>flat}),network:Object.freeze({presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]})});
+   enemyPose:poseOf(scene),population:Object.freeze({pose:u=>scene.perches?.get(u?.id)||flat}),network:Object.freeze({presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]})});
   const night=clamp(Number(cur.night)||0,0,1);
   const quarters=cur.quarters||[],plan=world.terrain217&&quarters.length?(PLANS.get(quarters)||PLANS.set(quarters,{quarters}).get(quarters)):null;
-  return{...siege.own,vertical175:V,world,quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
-   zombies:scene.zombies,units:[scene.host,...scene.mates].filter(u=>!u.dead).map(u=>u),elapsed:scene.elapsed,
+  return{...siege.own,vertical175:V,world,nightwatch:Object.freeze({sources:()=>lampsOf(scene)}),greatWorks219:Object.freeze({silhouettes:()=>pan?[pan]:[],stair:()=>pan?.stair||[],lampPosts:()=>pan?.lamps||[]}),quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
+   zombies:scene.zombies,units:[scene.host,...scene.mates,...posted].filter(u=>!u.dead).map(u=>u),elapsed:scene.elapsed,
    settings:{reducedMotion:Boolean(options.settings?.reducedMotion)},daylight:()=>1-night};
  }
 

@@ -35,6 +35,7 @@
  // Suite 219 : lignes de nombres d'une image, plafonnées comme chez l'hôte ; une ligne mal formée est ignorée.
  const SQ=C?.CoopSuite219Rules?.frame||{},SF=C?.SiegeView219Rules?.frame||{},SIDES=Object.freeze(['north','east','south','west']),KIND=C?.VerticalCitadel175?.siege?.kinds||{};
  const STAGES=C?.SiegeView219Rules?.stages||[],MAX_CLIMB=C?.VerticalCitadel175?.maxHeight||60;
+ const PAN=C?.GreatWorks219Rules?.works?.colossalRampart?.site;
  const rows=(list,max,size)=>(Array.isArray(list)?list:[]).filter(r=>Array.isArray(r)&&r.length===size&&r.every(Number.isFinite)).slice(0,max);
  const word=(list,i)=>String((Array.isArray(list)?list[i]:'')??'').slice(0,32);
  function extras(view,before){
@@ -44,6 +45,11 @@
   const hits=new Map(rows(view.hits,SF.maxHits,2).filter(r=>r[1]>0).map(r=>[r[0],clamp(r[1]/10,0,.5)])),blazes=rows(view.blazes,SF.maxBlazes,3).filter(f=>f[1]>0).map(f=>({id:f[0],heat:clamp(f[1],0,100),age:clamp(f[2],0,999)}));
   const flows=new Map(rows(view.flows,SF.maxBreaches,2).map(o=>[o[0],clamp(Math.round(o[1]),0,1e4)]));
   const climbers=new Map(rows(view.climbers,SF.maxClimbers,4).filter(p=>p[1]>0&&STAGES[p[2]]).map(p=>[p[0],{z:Math.min(p[1]/10,MAX_CLIMB),stage:STAGES[p[2]],site:p[3]}]));
+  const posts=new Map(rows(view.posts,SQ.maxPosts,4).filter(p=>p[1]>0).map(p=>[p[0],{z:Math.min(p[1]/10,MAX_CLIMB),depth:p[2],wall:p[3]===1}]));
+  // Rempart colossal : emprise droite de sa taille réelle, tranches connues ; sinon rien n'est dessiné.
+  const p=rows([view.pan],1,7)[0],[long,thick]=PAN?.size||[0,0],w=p?p[2]-p[0]:0,h=p?p[3]-p[1]:0;
+  const pan=p&&p.every(Number.isInteger)&&(w===long&&h===thick||w===thick&&h===long)&&p[4]>=0&&p[4]<=PAN.heights.length?{gx:p[0],gy:p[1],w,h,steps:p[4],share:clamp(p[5],-1,100),scarred:p[6]===1,
+   stair:rows(view.stair,SQ.maxStair,3).map(q=>({x:q[0],y:q[1],z:clamp(q[2]/10,0,MAX_CLIMB)})),lamps:rows(view.lamps,SQ.maxLamps,4).map(q=>({x:q[0],y:q[1],lit:q[2]===1,angle:q[3]/100}))}:null;
   const breaches=rows(view.breaches,SF.maxBreaches,6).filter(o=>SIDES[o[1]]&&o[4]>=1&&o[5]>=1).map(o=>({id:o[0],side:SIDES[o[1]],cells:{x:o[2],y:o[3],width:Math.min(64,o[4]),height:Math.min(64,o[5])},count:flows.get(o[0])||0}));
   const cars=(Array.isArray(view.cars)?view.cars:[]).slice(0,1).filter(v=>Array.isArray(v)&&v.length===10&&v.every((n,i)=>i===3?typeof n==='string':Number.isFinite(n))).map(v=>({x:v[0],y:v[1],a:v[2],type:v[3].slice(0,24),w:clamp(v[4],.1,30),h:clamp(v[5],.1,30),scale:clamp(v[6],.1,64),driving:Boolean(v[7]),hp:v[8],max:Math.max(1,v[9])}));
   const trucks=rows(view.trucks,SQ.maxTrucks,5).map(t=>({x:t[0],y:t[1],angle:t[2],phase:t[3]?'outbound':'returning',health:Math.max(0,t[4])}));
@@ -54,7 +60,7 @@
    corpses:rows(view.corpses,SQ.maxCorpses,6).map(q=>({x:q[0],y:q[1],kind:word(view.ck,q[2]),rotation:q[3],scale:clamp(q[4],.2,4),age:Math.max(0,q[5])})),
    quarters:(Array.isArray(view.quarters)?view.quarters:[]).slice(0,8).filter(q=>Array.isArray(q)&&q.length===4&&Number.isFinite(q[0])&&Number.isFinite(q[1])).map(q=>({x:q[0],y:q[1],name:String(q[2]).slice(0,32),alleys:[],parcels:[],pieces:rows(q[3],SQ.maxPieces,6).map(p=>({kind:word(view.pk,p[0]),x:p[1],y:p[2],w:clamp(p[3],.5,60),h:clamp(p[4],.5,60),height:clamp(p[5],.5,60)}))})),
   }:{nodes:before?.nodes||[],corpses:before?.corpses||[],quarters:before?.quarters||[]};
-  return{giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+  return{giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,posts,pan,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
  }
  // Lecture d'une image compacte (src/coop-host217.js) en objets d'affichage. Ne modifie pas l'image. `before` : la précédente.
  function decode(view,before=null){
@@ -103,6 +109,7 @@
    if(wall&&b.corpses>0){ctx.fillStyle='rgba(90,40,34,.85)';ctx.beginPath();ctx.arc(x+w/2,y+h/2,Math.min(TILE*.6,3+Math.sqrt(b.corpses)*1.6),0,Math.PI*2);ctx.fill();}
   }
   ctx.globalAlpha=1;
+  if(cur.pan){const q=cur.pan;ctx.strokeStyle='#d2a84a';ctx.lineWidth=4;ctx.strokeRect(q.gx*TILE-2,q.gy*TILE-2,q.w*TILE+4,q.h*TILE+4);for(const l of q.lamps){ctx.fillStyle=l.lit?'#fff2c4':'#4b4f4c';ctx.fillRect(l.x-5,l.y-5,10,10);}}
   // Amas en feu et brèches ouvertes, lus chez l'hôte.
   const blazing=new Set((cur.blazes||[]).map(f=>f.id));for(const b of cur.buildings){
    if(blazing.has(b.id)){ctx.fillStyle='rgba(224,117,47,.55)';ctx.fillRect(b.gx*TILE+3,b.gy*TILE+3,b.w*TILE-6,b.h*TILE-6);ctx.strokeStyle='#f0913c';ctx.lineWidth=3;ctx.strokeRect(b.gx*TILE+1,b.gy*TILE+1,b.w*TILE-2,b.h*TILE-2);}

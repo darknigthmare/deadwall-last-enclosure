@@ -121,7 +121,7 @@
    if(wildlifeWaterLine)w.wildlifeWaterLine=(a,b,r)=>wildlifeWaterLine(a,b,r)&&free(0,a,b,r);
   }
   // Pose de l'épave. Elle ne devient un obstacle que lorsque son emprise est libre : ni le Commandant, ni son véhicule,
-  // ni un infecté n'y reste pris.
+  // ni un infecté n'y reste pris ; un chef de sortie en session et ses contacts non plus (src/coop-sortie218.js).
   function settle(){
    dress();const w=state.wreck;hull=null;
    if(!state.decor||!w||w.status!=='slain'||!g.frontier?.worldReady?.())return;
@@ -131,6 +131,7 @@
     const v=g.worldEvolution?.vehicleProfile?.()||{w:4.8,h:2.03};
     if(on(f)||f.car&&G.obb(h,{...f.car,w:v.w,h:v.h})||(g.frontier.contacts?.()||[]).some(on)||(g.worldEvolution?.groupMembers?.()||[]).some(on))return;
    }
+   try{for(const s of g.coopHost217?.sorties?.()||[])if(on(s)||on(s.start)||(s.contacts||[]).some(on))return;}catch(error){/* session fermée */}
    hull=h;
   }
   // Relevé : abattue, arrivée, épave ; puis désignation d'une nouvelle abomination quand la place est libre.
@@ -365,7 +366,7 @@
     A.render=function(c,game,v,cam,...rest){const result=base.call(this,c,game,v,cam,...rest);if(game?.regionAbominations219)safe(()=>game.regionAbominations219.drawAtlas(c,cam));return result;};
    }
   }
-  const api=Object.freeze({active:()=>state.active,sync,dispersed,march,driveFactor,view,depthEntries,drawAtlas,drawMinimap,hull:()=>hull?{...hull}:null,clearQuote,clearWreck,overview,actions,
+  const api=Object.freeze({active:()=>state.active,sync,dispersed,march,driveFactor,view,depthEntries,drawAtlas,drawMinimap,hull:()=>hull?{...hull}:null,shell:()=>hullOf(state.wreck),clearQuote,clearWreck,overview,actions,
    leader:()=>state.leader?Object.freeze({...state.leader}):null,wreck:()=>state.wreck?Object.freeze({...state.wreck}):null,snapshot:()=>validate(state)});g.regionAbominations219=api;
   g.expansions.register({id:'regionAbominations219',title:'Abominations de région',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();try{settle();}catch(error){/* région absente */}},reset:()=>{state=fresh();forget();}});

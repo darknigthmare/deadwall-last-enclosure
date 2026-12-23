@@ -185,12 +185,14 @@
    const fighters=people.map(e=>[e.id,e.side==='nous'?1:0,round1(e.x),round1(e.y),Math.round((e.a||0)*100),Math.round(clamp(e.hp/(e.max||1),0,1)*100)]),aims=people.filter(e=>e.at).slice(0,SF.maxLines).map(e=>[round1(e.x),round1(e.y),round1(e.at.x),round1(e.at.y),e.at.fixed?1:0]);
    const volley=fight?pick(fight.lines,SF.maxLines).map(l=>[round1(l.x),round1(l.y),round1(l.tx),round1(l.ty)]):[];
    let hostPose=null,hostCar=null;try{const q=F.position(),v=q.car;if(v&&Math.hypot(v.x-av.x,v.y-av.y)<=Fr.radius*CAR_REACH){const p=g.worldEvolution?.vehicleProfile?.()||{w:4.6,h:1.85};hostCar=[round1(v.x),round1(v.y),+(v.a||0).toFixed(2),p.w,p.h];}if(q.active&&Math.hypot(q.x-av.x,q.y-av.y)<=Fr.radius*1.5)hostPose=[round1(q.x),round1(q.y),q.z||0];}catch(error){}
+   // Épave de la Traîne-épave (src/region-abominations219.js), à la place et sous le cap où elle arrête la marche.
+   let wreck=null;try{const h=g.regionAbominations219?.shell?.();if(h&&Math.hypot(h.x-av.x,h.y-av.y)<=Fr.radius+Math.hypot(h.w,h.h)/2)wreck=[round1(h.x),round1(h.y),+h.a.toFixed(3),h.w,h.h];}catch(error){}
    const bag={};for(const k of C.RESOURCE_KEYS)if(av.bag[k]>.05)bag[k]=round1(av.bag[k]);
    return{v:2,region:1,scale:Fr.scale,radius:Fr.radius,
     self:{x:round1(av.x),y:round1(av.y),a:+av.a.toFixed(2),hp:Math.round(av.health),max:av.maxHealth,dead:av.dead?1:0,respawn:+av.respawn.toFixed(1),mag:av.mag,reload:+av.reload.toFixed(1),speed:A.walk,inside:av.inside},
     bag,load:round1(C.bagTotal(av.bag)),cap:A.carry,search:searching?[searching.id,searching.name,searching.resource]:null,note,kills,
     home:h?[round1(h.minX),round1(h.minY),round1(h.maxX),round1(h.maxY)]:null,atHome:lastHome?1:0,
-    sites,enemies:list,shots:shots.map(s=>[round1(s.x),round1(s.y),round1(s.x2),round1(s.y2)]),regionHost:hostPose,...(hostCar?{hostCar}:{}),...(fighters.length?{fighters}:{}),...(aims.length?{aims}:{}),...(volley.length?{volley}:{}),...(fallen.length?{fallen}:{})};
+    sites,enemies:list,shots:shots.map(s=>[round1(s.x),round1(s.y),round1(s.x2),round1(s.y2)]),regionHost:hostPose,...(hostCar?{hostCar}:{}),...(wreck?{wreck}:{}),...(fighters.length?{fighters}:{}),...(aims.length?{aims}:{}),...(volley.length?{volley}:{}),...(fallen.length?{fallen}:{})};
   }
   function dispose(){if(disposed)return 0;disposed=true;const bag=carried();av.mag=0;for(const k of C.RESOURCE_KEYS)av.bag[k]=0;enemies.clear();shots.length=0;return pour(bag);}
   if(!place())return null;
@@ -221,6 +223,11 @@
    ctx.fillStyle=seen?'#3f4a45':'#2c332f';ctx.fillRect(-w/2,-h/2,w,h);ctx.strokeStyle=cur.search&&cur.search[0]===id?'#e7c86a':seen?'rgba(200,210,190,.55)':'rgba(120,130,120,.4)';ctx.lineWidth=(cur.search&&cur.search[0]===id?3:1.5)*lw;ctx.strokeRect(-w/2,-h/2,w,h);
    ctx.restore();
    if(typeof ctx.fillText==='function'){ctx.save();ctx.translate(+x||0,+y||0);ctx.scale(lw,lw);ctx.fillStyle=seen?'#dfe6d8':'#8e978a';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(seen?String(label)+(free>0?' · '+free:' · vide'):'?',0,4);ctx.restore();}
+  }
+  // Épave en travers de la route : un obstacle, dessiné sous les contacts.
+  if(Array.isArray(cur.wreck)&&cur.wreck.length===5&&cur.wreck.every(Number.isFinite)&&cur.wreck[3]>0&&cur.wreck[4]>0&&Math.max(cur.wreck[3],cur.wreck[4])<=40){
+   const [x,y,a,w,h]=cur.wreck;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#5a5348';ctx.fillRect(-w/2,-h/2,w,h);ctx.fillStyle='#7a6a4f';for(let k=0;k<4;k++)ctx.fillRect(-w/2+w*(k+.12)/4,-h*(k%2?.42:.3),w*.17,h*.72);
+   ctx.strokeStyle='#c9b98c';ctx.lineWidth=2*lw;ctx.strokeRect(-w/2,-h/2,w,h);ctx.rotate(-a);if(typeof ctx.fillText==='function'){ctx.scale(lw,lw);ctx.fillStyle='#e4d6ab';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('ÉPAVE',0,-Math.max(w,h)*scale/2-6);}ctx.restore();
   }
   const before=new Map((state.prev?.region&&Array.isArray(state.prev.enemies)?state.prev.enemies:[]).filter(Array.isArray).map(e=>[e[0],e]));
   for(const e of Array.isArray(cur.enemies)?cur.enemies:[]){

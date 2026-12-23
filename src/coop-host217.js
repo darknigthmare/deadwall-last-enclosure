@@ -143,7 +143,7 @@
   const nearest=(list,av,max)=>{const out=[];for(const q of list||[]){const d=Math.hypot(q.x-av.x,q.y-av.y);if(d<=F.radius)out.push([d,q]);}return out.sort((a,b)=>a[0]-b[0]).slice(0,max).map(o=>o[1]);};
   const attempt=(fn,fallback)=>{try{return fn()??fallback;}catch(error){return fallback;}};
   const STAGES=C.SiegeView219Rules.stages;
-  function extras(av,shownB,code,shownZ=[]){
+  function extras(av,shownB,code,shownZ=[],shownU=[]){
    const V=g.vertical175,gk=[],giants=attempt(()=>nearest((V?.presentation?.().giants||[]).filter(e=>e.health>0),av,Q.maxGiants).map(e=>[e.id,code(gk,e.kind),round(e.x),round(e.y),pct(e.health,C.VerticalCitadel175.siege.kinds[e.kind]?.health),round((e.yaw||0)*100),e.windup>0?1:0]),[]);
    const piles=attempt(()=>(V?.pressure?.()||[]).filter(p=>shownB.has(p.site)&&p.height>=.3).slice(0,Q.maxPiles).map(p=>[p.site,p.side,+p.height.toFixed(2)]),[]);
    // Talus : le seuil de franchissement relevé du mur, pour que l'amas de l'invité change d'état au même moment.
@@ -165,8 +165,16 @@
    const trucks=attempt(()=>nearest(g.territories?.truckEntities?.(),av,Q.maxTrucks).map(t=>[round(t.x),round(t.y),+(t.angle||0).toFixed(2),t.phase==='outbound'?1:0,round(t.health)]),[]);
    // Plan des abords (routes, hameaux, stations) d'une carte plate : sa seule révision ; l'invité le refait depuis la graine.
    const X=g.exploration125,plan=!g.world.terrain217&&X?.generation===4&&X.plan?.seed===Number(g.world.seed)?X.plan.layoutRevision:0;
+   // Gens de la cité postés en hauteur, parmi ceux de l'image : hauteur (dm), rang de dessin, 1 au rempart colossal.
+   const posts=attempt(()=>{const P=V.population,out=[];for(const q of shownU){if(out.length>=Q.maxPosts)break;const p=P.pose(q);if(p?.z>0)out.push([q.id,round(p.z*10),round(p.depth??g.world.buildings.get(p.site)?.bottom??q.y),p.px?1:0]);}return out;},[]);
+   // Rempart colossal : emprise (cases), tranches, chantier (centièmes, -1 sans chantier), brèche ; escalier de la garnison et projecteurs.
+   const pan=attempt(()=>{const W=g.greatWorks219,v=W?.silhouettes?.().find(o=>o.id==='colossalRampart');if(!v)return{};
+    if(Math.hypot(av.x-clamp(av.x,v.left,v.right),av.y-clamp(av.y,v.top,v.bottom))>F.radius)return{};
+    const beams=W.beams();
+    return{pan:[v.left,v.top,v.right,v.bottom].map(n=>Math.round(n/TILE)).concat(v.steps,v.building?round(v.share*100):-1,v.scarred?1:0),
+     stair:W.stair().slice(0,Q.maxStair).map(p=>[round(p.x),round(p.y),round(p.z*10)]),lamps:W.lampPosts().slice(0,Q.maxLamps).map((p,k)=>[round(p.x),round(p.y),p.lit&&beams[k]?1:0,round((beams[k]?.angle||0)*100)])};},{});
    const c=core(),relief=g.world.terrain217?.digest;
-   return{gk,giants,piles,banks,hits,blazes,fires,ramps,breaches,flows,climbers,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
+   return{gk,giants,piles,banks,hits,blazes,fires,ramps,breaches,flows,climbers,posts,...pan,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
   }
   // Décor lent (gisements, cadavres, pièces de quartier) : une image sur `staticEvery` ; l'invité garde le précédent.
   function decor(av,code){
@@ -183,14 +191,17 @@
    const base=S.shareView({wave:g.wave,phase:g.phase,phaseTime:g.phaseTime,resources:g.resources,buildings:near,zombies},av,{radius:F.radius});
    const types=[],kinds=[],code=(list,v)=>{let i=list.indexOf(v);if(i<0){i=list.length;list.push(v);}return i;};
    const T=root.DeadwallTactics||null;
+   // Sources de lumière telles que l'hôte les tient (courant, loi d'extinction, nuit noire, carburant) : une lampe absente est éteinte.
+   const lit=attempt(()=>new Set(g.nightwatch.sources(false).filter(l=>!l.fire).map(l=>l.id)),null);
+   const dark=(b,d)=>Boolean(b?.completed&&(d.light>0&&lit&&!lit.has(b.id)||d.powerUse&&(!b.powered||b.siegeOffline||b.territoryOffline||b.gridOffline||b.dayOffline)));
    let b=base.buildings.slice(0,F.maxBuildings).map(x=>{const real=g.world.buildings.get(x.id),d=real?.def||{};
-    const flags=(d.wall?1:0)|(d.gate?2:0)|(T?.openGate?.(real)?4:0)|(real&&!real.completed?8:0)|(x.type==='core'?16:0);
+    const flags=(d.wall?1:0)|(d.gate?2:0)|(T?.openGate?.(real)?4:0)|(real&&!real.completed?8:0)|(x.type==='core'?16:0)|(dark(real,d)?32:0);
     // C6.2 (v2) : rotation et révision de géométrie, lues par les peintres 2,5D et FPS de l'invité.
     return[x.id,code(types,x.type),x.gx,x.gy,real?.w||1,real?.h||1,real?.maxHealth>0?round(clamp(real.health/real.maxHealth,0,1)*100):100,flags,round(real?.corpseLoad||0),real?.rotation||0,real?.geometryVersion202||0];});
    let z=base.zombies.slice(0,F.maxZombies).map(x=>{const q=realZ.get(x.id);return[x.id,code(kinds,x.kind),round(x.x),round(x.y),round((q?.facing||0)*100),q?.maxHealth>0?round(clamp(q.health/q.maxHealth,0,1)*100):100];});
    // C6.2 : équipe de la cité (ouvriers, soldats) et étages de citadelle du rayon, pour les mêmes peintres.
-   const V2=C.CoopViews217Rules?.frame,ukinds=[],u=[];
-   for(const q of g.units||[]){if(!V2||u.length>=V2.maxUnits)break;if(q.dead||q.guest217||q.regionAbsent||Math.hypot(q.x-av.x,q.y-av.y)>F.radius)continue;u.push([q.id,code(ukinds,q.kind),round(q.x),round(q.y),round((q.facing||0)*100),q.maxHealth>0?round(clamp(q.health/q.maxHealth,0,1)*100):100]);}
+   const V2=C.CoopViews217Rules?.frame,ukinds=[],u=[],shownU=[];
+   for(const q of g.units||[]){if(!V2||u.length>=V2.maxUnits)break;if(q.dead||q.guest217||q.regionAbsent||Math.hypot(q.x-av.x,q.y-av.y)>F.radius)continue;shownU.push(q);u.push([q.id,code(ukinds,q.kind),round(q.x),round(q.y),round((q.facing||0)*100),q.maxHealth>0?round(clamp(q.health/q.maxHealth,0,1)*100):100]);}
    const decks=[],shownB=new Set(base.buildings.map(x=>x.id));
    if(V2)try{for(const box of g.vertical175?.geometry?.()||[]){if(decks.length>=V2.maxDecks)break;if(box.type==='structure'||!shownB.has(box.owner))continue;decks.push([box.owner,...[box.x,box.y,box.z,box.w,box.h,box.d].map(n=>Math.round(n*10)/10),box.type==='deck'?0:1]);}}catch(error){decks.length=0;}
    // Masses au-delà du rayon : comptes par carreau, sans position individuelle.
@@ -209,7 +220,7 @@
     self:{x:+av.x.toFixed(1),y:+av.y.toFixed(1),a:+av.facing.toFixed(2),hp:round(av.health),max:av.maxHealth,dead:av.dead?1:0,respawn:+av.respawn.toFixed(1),mag:av.carry.ammo,reload:+av.reload.toFixed(1),district:av.district,speed:A.speed},
     pings:pings.filter(q=>g.elapsed-q.at<F.pingSeconds).map(q=>[q.seat,round(q.x),round(q.y),+(g.elapsed-q.at).toFixed(1)]),districts};
    if(V2)Object.assign(view,{seed:Number(g.world.seed)>>>0,e:+(Number(g.elapsed)||0).toFixed(2),w:+(Number(g.weather)||0).toFixed(2),ukinds,u,decks});
-   Object.assign(view,extras(av,new Set(b.map(x=>x[0])),code,z.map(x=>realZ.get(x[0])).filter(Boolean)));if(full)Object.assign(view,decor(av,code));
+   Object.assign(view,extras(av,new Set(b.map(x=>x[0])),code,z.map(x=>realZ.get(x[0])).filter(Boolean),shownU));if(full)Object.assign(view,decor(av,code));
    // Budget du relais (octets) : le décor ajouté cède le premier (cadavres, gisements, quartiers), puis on retire d'abord les bâtiments, puis les corps les plus lointains.
    let text=JSON.stringify(view);
    for(const key of full?['corpses','n','quarters']:[])while(view[key].length&&bytes(text)>R.relay.hostChars-400){view[key]=view[key].slice(0,Math.floor(view[key].length/2));text=JSON.stringify(view);}

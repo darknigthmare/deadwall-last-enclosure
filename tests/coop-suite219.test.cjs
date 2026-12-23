@@ -308,3 +308,42 @@ test('incendie d’un bâtiment : plus de langues quand la chaleur monte, moins 
   assert.ok(paint(100)>paint(20));assert.ok(paint(100,{quality:'low'})<paint(100));assert.equal(paint(60),paint(60));
  }finally{if(was===undefined)delete globalThis.document;else globalThis.document=was;}
 });
+
+test('K40 lampes : éteinte chez l’hôte, éteinte chez l’invité — loi d’extinction ou courant coupé',()=>{
+ const {g}=campaign();seat(g);const c=g.core(),B=c.constructor;let lamp=null;
+ for(let r=4;r<20&&!lamp;r++){const b=new B(g.nextId++,'streetlight',c.gx+r,c.gy+6,0,1);if(g.world.placement(b.def,b.gx,b.gy,0).valid){b.health=b.def.health;g.world.add(b);lamp=b;}}
+ assert.ok(lamp);lamp.powered=true;let law=false;g.cityLaws219={...g.cityLaws219,darkens:b=>law&&b.id===lamp.id};
+ const seen=()=>{g.nightwatch.invalidate();const saved=stamp(g.serialize()),view=g.coopHost217.view(1);assert.equal(stamp(g.serialize()),saved);const cur=UI.decode(view),scene=VW.createScene().read({prev:null,cur,t:1,self:cur.self});return{b:scene.buildings.get(lamp.id),lit:VW.fpsFacade(scene,{}).nightwatch.sources(false).some(l=>l.id===lamp.id)};};
+ let s=seen();assert.equal(s.b.powered,true);assert.equal(s.lit,true);
+ law=true;s=seen();assert.equal(s.b.powered,false,'la loi l’éteint');assert.equal(s.lit,false);
+ law=false;lamp.powered=false;s=seen();assert.equal(s.b.powered,false,'sans courant');assert.equal(s.lit,false);
+ g.coopHost217.close();
+});
+test('K40 garnison : rempart colossal, hauteur des fusiliers, escalier et projecteurs, bornés, relus et peints à leur place',()=>{
+ const {g}=campaign();seat(g);const T=C.TILE,K=C.GreatWorks219Rules.works.colossalRampart,H=K.site.heights,[w,h]=K.site.size,c=g.core(),B=c.constructor;
+ g.units=[];for(let i=0;i<30;i++){const u=g.createProtectedSurvivor('soldier',c.x+40+(i%6)*24,c.y+80+Math.floor(i/6)*24);if(u)u.x=c.x+40+i*4;}
+ const men=g.units.slice();assert.ok(men.length>C.CoopSuite219Rules.frame.maxPosts);const left=(c.gx+4)*T,top=(c.gy+7)*T,V=g.vertical175,U=C.CityGeometry202.presentation.projectedHeightUnitsPerMetre;
+ // Ouvrage servi par son propriétaire (doublé) : l'hôte n'en envoie que ce que ses peintres montrent.
+ const wall={id:'colossalRampart',left,top,right:left+w*T,bottom:top+h*T,steps:H.length,building:false,share:0,scarred:true};let lit=true,posts=new Map(men.map((u,i)=>[u.id,i%2?48:12.5]));
+ g.greatWorks219={...g.greatWorks219,silhouettes:()=>[{id:'greatPower'},wall],stair:()=>Array.from({length:99},(_,i)=>({x:left+i,y:top,z:i/4})),lampPosts:()=>[{x:left+20,y:top+9,lit},{x:left+90,y:top+9,lit}],beams:()=>lit?[{angle:.5},{angle:.7}]:[]};
+ g.vertical175=Object.freeze({...V,population:Object.freeze({...V.population,pose:u=>posts.has(u?.id)?{z:posts.get(u.id),site:c.id,px:U,depth:wall.bottom}:V.population.pose(u)})});
+ const saved=stamp(g.serialize()),view=g.coopHost217.view(1);assert.equal(stamp(g.serialize()),saved);assert.ok(Buffer.byteLength(JSON.stringify(view))<=R.relay.hostChars);
+ assert.equal(view.posts.length,C.CoopSuite219Rules.frame.maxPosts);assert.equal(view.stair.length,C.CoopSuite219Rules.frame.maxStair);assert.deepEqual(view.pan,[c.gx+4,c.gy+7,c.gx+4+w,c.gy+7+h,H.length,-1,1]);assert.ok(view.lamps.every(l=>l[2]===1));
+ const size=Buffer.byteLength(JSON.stringify({posts:view.posts,pan:view.pan,stair:view.stair,lamps:view.lamps}));assert.ok(size<1200,String(size));console.log('# K40 rempart : '+size+' octets, listes pleines');
+ const cur=UI.decode(view),copy=JSON.stringify(cur),id=view.posts[1][0],scene=VW.createScene().read({prev:null,cur,t:1,self:cur.self});assert.equal(scene.perches.get(id).z,48);
+ assert.equal(VW.createScene().read({prev:{...cur,posts:new Map([[id,{z:46,wall:true}]])},cur,t:.5,self:cur.self}).perches.get(id).z,47,'montée interpolée');
+ const f=VW.fpsFacade(scene,{}),u=f.units.find(q=>q.id===id);assert.ok(u,'visible en FPS');assert.equal(f.vertical175.population.pose(u).z,48);assert.equal(f.greatWorks219.silhouettes()[0].height,H.at(-1)*U);
+ assert.equal(f.nightwatch.sources(false).filter(l=>l.half===K.lamps.half&&l.z>H.at(-1)).length,2);
+ // 2,5D : relevés d'autant de pixels que chez l'hôte, sans panne, tirage ni écriture ; de nuit, deux faisceaux.
+ const paint=q=>{const {ctx,calls}=context(),faults=[];assert.equal(VW.createViews({game:g}).iso(ctx,{prev:null,cur:q,t:1,self:q.self},{width:1280,height:720,faults}),true);assert.deepEqual(faults,[]);return calls;};
+ const random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};try{assert.ok(paint(cur).translate.some(a=>a[0]===0&&Math.abs(a[1]+48*U)<1e-9));assert.equal(UI.paint(context().ctx,{prev:null,cur,t:1,self:cur.self,width:1280,height:720}),true);
+  const cones=q=>(paint(q).arc||[]).filter(a=>Math.abs(a[4]-a[3]-2*K.lamps.half)<1e-9).length;assert.equal(cones({...cur,night:1}),2);assert.equal(cones({...cur,night:0}),0);
+  lit=false;posts=new Map();const off=UI.decode(g.coopHost217.view(1));assert.equal(off.posts.size,0);assert.equal(cones({...off,night:1}),0,'éteints chez l’hôte');}finally{Math.random=random;}
+ assert.equal(draws,0);assert.equal(JSON.stringify(cur),copy);
+ // Hors du rayon, rien n'est envoyé ; une forme fausse ne se dessine pas.
+ wall.left+=1e5;wall.right+=1e5;const far=g.coopHost217.view(1);assert.equal('pan' in far,false);assert.equal(UI.decode(far).pan,null);
+ for(const pan of ['x',[1,2],[0,0,w,h,99,0,0],[0,0,w+1,h,1,0,0],[0,0,w,h,1.5,0,0],[NaN,0,w,h,1,0,0]])assert.equal(UI.decode({v:2,self:{x:0,y:0},pan}).pan,null,JSON.stringify(pan));
+ const bad=UI.decode({v:2,self:{x:0,y:0},pan:[0,0,h,w,2,50,0],posts:[[1,1e9,0,1],[2,-5,0,1],[3,'x',0,1],...Array.from({length:99},(_,i)=>[i+10,5,0,0])],stair:{},lamps:[[1,2,1,'x']]});
+ assert.ok(bad.pan);assert.deepEqual([bad.pan.stair,bad.pan.lamps],[[],[]]);assert.equal(bad.posts.get(1).z,C.VerticalCitadel175.maxHeight);assert.equal(bad.posts.has(2),false);assert.ok(bad.posts.size<=C.CoopSuite219Rules.frame.maxPosts);
+ g.coopHost217.close();
+});
