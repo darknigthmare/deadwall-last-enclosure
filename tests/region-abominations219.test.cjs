@@ -25,7 +25,7 @@ const group=(id,kind,x,y,extra={})=>({id,kind,count:100,lost:0,fallen:[],contact
 
 test('abominations de région 219 : règles gelées, état validé strictement',()=>{
   assert.ok(Object.isFrozen(R)&&Object.isFrozen(W));
-  assert.deepEqual(copy(R),{version:1,minDistance:6000,hear:600,wreck:{firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8}});
+  assert.deepEqual(copy(R),{version:1,minDistance:6000,hear:600,gather:2000,ruin:{range:2000,speed:1,reach:120,warn:120,guard:400},wreck:{firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8}});
   assert.ok(R.minDistance>=6000,'Q14 : au moins 6 km de D-17');assert.ok(W.heavyFactor>0&&W.heavyFactor<1&&W.wreck<W.block);
   assert.deepEqual(M.validate(undefined),{version:1,active:false,leader:null,wreck:null});assert.deepEqual(M.fresh(),{version:1,active:true,leader:null,wreck:null});
   const leader={wave:16,group:'W0003',status:'roaming'},wreck={group:'W0007',status:'roaming',x:120.5,y:-40,since:10,done:0,overturned:false};
@@ -39,6 +39,10 @@ test('abominations de région 219 : règles gelées, état validé strictement',
     ...[{group:'épave'},{status:'boss'},{x:NaN},{y:Infinity},{x:'1'},{since:W.firstWave-1},{since:10.5},{done:-1},{done:3},{overturned:1},{status:'cleared',done:9},{status:'cleared',done:0},{load:99}].map(p=>({version:1,active:true,leader:null,wreck:{...wreck,...p}})),
     {version:1,active:true,leader:{...leader,group:'W0007'},wreck}];
   for(const raw of bad)assert.throws(()=>M.validate(raw),/Abominations de région 219/);
+  // Avant-poste visé : clé facultative, seulement tant qu'elle rôde.
+  const raided={version:1,active:true,leader:null,wreck:{...wreck,raid:{post:'P0004',left:R.ruin.warn}}};assert.deepEqual(M.validate(raided),raided);
+  for(const patch of [{status:'slain'},{raid:null},{raid:{post:'X1',left:3}},{raid:{post:'P0004',left:-1}},{raid:{post:'P0004',left:R.ruin.warn+1}},{raid:{post:'P0004'}},{raid:{post:'P0004',left:1,x:1}}])
+    assert.throws(()=>M.validate({...raided,wreck:{...raided.wreck,...patch}}),/Abominations de région 219/,JSON.stringify(patch));
 });
 
 test('abominations de région 219 : choix pur — jamais près de D-17, par hachage de la graine, sans tirage',()=>{
@@ -210,4 +214,54 @@ test('abominations de région 219 : `dispersed` est une lecture seule, même app
   assert.equal(g.regionAbominations219.dispersed(next),true);assert.equal(g.regionAbominations219.dispersed(next+L.every),false);assert.equal(JSON.stringify(saved(g)),state);
   assert.equal(g.regionAbominations219.leader().status,'roaming','le statut ne change qu’au relevé');
   g.regionAbominations219.sync();assert.equal(g.regionAbominations219.leader().status,'slain');assert.equal(g.regionAbominations219.dispersed(next),true);
+});
+
+const groups=g=>g.worldEvolution.snapshot().groups,alive=g=>groups(g).reduce((n,h)=>n+h.count-h.lost,0);
+const quiet=g=>{g.state='playing';g.paused=false;g.activeOverlay=null;g.zombies=[];g.phase='calm';g.phaseTime=1e6;};
+
+test('abominations de région 219 : la Meneuse agrège les hordes proches — effectif conservé, plafonné, hors de vue, vague ordinaire',()=>{
+  const g=campaign(),notes=watch(g),far=horde(g,-7000,0,150,'migrating'),a=horde(g,-7000,R.gather-200,100,'frenzied'),b=horde(g,-7000-R.gather+100,0,200,'migrating'),out=horde(g,-7000,-R.gather-300,90,'migrating');
+  // Des pertes et des blessés dans la horde qui la rejoint : rien ne guérit, rien ne se relève.
+  const d=g.serialize(),h=d.worldEvolution.groups.find(o=>o.id===a);h.fallen=[2,7];h.lost=2;h.injuries={5:20};h.wound=20;const other=d.worldEvolution.groups.find(o=>o.id===b);other.fallen=[0];other.lost=1;other.injuries={4:12};other.wound=12;assert.equal(g.restoreSave(d),true);
+  g.tide219.sync();const wave=g.tide219.horde().group;assert.notEqual(wave,undefined);
+  const M0=g.tide219;g.tide219={...M0,horde:()=>({wave:1,group:out})};
+  const sum=alive(g),random=JSON.stringify(g.serialize().randomState);
+  // Leader déterministe parmi les migrations lointaines : on impose la première pour le test.
+  const s=g.serialize();s.expansions127.modules.regionAbominations219.leader={wave:A.nextLed(g.wave+1,g.world.seed),group:far,status:'roaming'};assert.equal(g.restoreSave(s),true);
+  // Sous les yeux du Commandant : rien ne se confond.
+  const E=g.worldEvolution,back=sortie(g,{x:home(g).x-7000,y:home(g).y+20}),p={x:home(g).x-7000,y:home(g).y,z:0,a:0,mode:'idle',ttl:0,gx:0,gy:0,cool:0};
+  const v=g.serialize();back();v.worldEvolution.groups.find(o=>o.id===far).contacts={0:{...p,gx:p.x,gy:p.y}};assert.equal(g.restoreSave(v),true);
+  const seen=sortie(g,{x:p.x,y:p.y+20});assert.equal(E.groupMembers().length,1);g.regionAbominations219.sync();assert.equal(groups(g).length,4,'rien sous ses yeux');seen();
+  g.worldEvolution.snapshot();const clear=g.serialize();assert.equal(g.restoreSave(clear),true);
+  g.regionAbominations219.sync();assert.equal(alive(g),sum,'effectif total conservé');assert.equal(groups(g).length,3);
+  let H=groups(g).find(o=>o.id===far);assert.equal(H.count,248);assert.deepEqual(H.injuries,{150:20});assert.equal(g.worldEvolution.snapshot().departed.lost,2);
+  g.regionAbominations219.sync();H=groups(g).find(o=>o.id===far);assert.equal(H.count,C.WorldEvolution.RULES.maxGroup,'pleine');assert.equal(alive(g),sum);
+  const rest=groups(g).find(o=>o.id===b);assert.equal(rest.count-rest.lost,87);assert.equal(rest.lost,1);assert.deepEqual(rest.injuries,{0:12},'le blessé reste blessé');
+  g.regionAbominations219.sync();assert.equal(groups(g).find(o=>o.id===b).count,88);assert.equal(groups(g).find(o=>o.id===out).count,90,'trop loin, et migration de la vague');
+  assert.equal(count(notes,'La migration de la Meneuse grossit'),2);assert.equal(JSON.stringify(g.serialize().randomState),random,'aucun tirage');
+  g.tide219=M0;const data=copy(g.serialize());assert.equal(g.restoreSave(data),true);assert.deepEqual(g.serialize().worldEvolution,data.worldEvolution);
+});
+
+// Avant-poste sans ravitaillement simulé, au plus près de la règle des avant-postes.
+function target(g,at){const O=g.outposts217,ruined=[];let open=true;g.outposts217={...O,exposed:()=>open?[{id:'P0004',name:'Ferme',...at}]:[],ruin:id=>{ruined.push(id);open=false;return true;}};return{ruined,feed:()=>{open=false;}};}
+
+test('abominations de région 219 : la Traîne-épave ruine un avant-poste sans ravitaillement — annoncée deux fois, jamais sous la garde du Commandant',()=>{
+  const g=campaign(),notes=watch(g),h=home(g),at={x:h.x-7000,y:h.y};horde(g,-7000,900,90,'resting');g.wave=W.firstWave;
+  const post=target(g,at),S=()=>g.regionAbominations219.wreck();g.regionAbominations219.sync();g.regionAbominations219.sync();
+  assert.deepEqual(S().raid,{post:'P0004',left:R.ruin.warn});assert.equal(count(notes,'Une Traîne-épave marche sur l’avant-poste Ferme'),1);assert.match(g.regionAbominations219.overview().rows[1].value,/marche sur l’avant-poste Ferme/);
+  // Elle marche hors sortie, vers lui.
+  quiet(g);const from={...S()};for(let i=0;i<300;i++)g.update(.1);const moved=Math.hypot(S().x-from.x,S().y-from.y);assert.ok(moved>15&&moved<=31,'marche de '+moved+' m');assert.deepEqual(post.ruined,[]);
+  // Devant lui : deuxième annonce, puis le délai entier ; le Commandant sur place l'arrête.
+  const d=g.serialize();Object.assign(d.worldEvolution.groups[0],{x:at.x,y:at.y+R.ruin.reach-10,contacts:{}});assert.equal(g.restoreSave(d),true);
+  const back=sortie(g,{x:at.x+R.ruin.guard-5,y:at.y});for(let i=0;i<5;i++)g.regionAbominations219.sync(60);back();assert.deepEqual(post.ruined,[]);assert.equal(count(notes,'La Traîne-épave est devant'),0);
+  g.regionAbominations219.sync(1);assert.equal(count(notes,'La Traîne-épave est devant l’avant-poste Ferme'),1);assert.equal(g.regionAbominations219.march({id:S().group,x:at.x,y:at.y+100}).speed,0);
+  const half=copy(g.serialize());assert.equal(g.restoreSave(half),true);assert.equal(S().raid.left,R.ruin.warn-1);
+  g.regionAbominations219.sync(R.ruin.warn-2);assert.deepEqual(post.ruined,[]);g.regionAbominations219.sync(1);assert.deepEqual(post.ruined,['P0004']);assert.equal(S().raid,undefined);
+});
+
+test('abominations de région 219 : un avant-poste ravitaillé à temps, ou trop loin, ne craint rien',()=>{
+  const g=campaign(),notes=watch(g),h=home(g);horde(g,-7000,0,90,'resting');g.wave=W.firstWave;
+  target(g,{x:h.x-7000,y:h.y+R.ruin.range+5});g.regionAbominations219.sync();g.regionAbominations219.sync();assert.equal(g.regionAbominations219.wreck().raid,undefined);
+  const post=target(g,{x:h.x-7000,y:h.y+500});g.regionAbominations219.sync();assert.ok(g.regionAbominations219.wreck().raid);post.feed();g.regionAbominations219.sync(500);
+  assert.equal(g.regionAbominations219.wreck().raid,undefined);assert.deepEqual(post.ruined,[]);assert.equal(count(notes,'La Traîne-épave s’arrête'),1);assert.equal(g.regionAbominations219.march({id:g.regionAbominations219.wreck().group,x:0,y:0}),null);
 });

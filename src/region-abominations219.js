@@ -10,15 +10,19 @@
      vers elle à moins de `wreck.block` mètres est renversé (arrêt net, dégâts une fois) et un véhicule lourd ralenti.
      Abattue, son épave barre encore la route sur `wreck.wreck` mètres, jusqu'à ce que le Commandant la dégage à pied.
      On peut toujours s'en éloigner, la contourner hors de la route, ou l'attirer ailleurs : c'est elle qui barre.
-   Une abomination de région ne prend aucun lieu : seule une migration le fait (src/outposts217.js, inchangé).
+   - En marche, la migration de la Meneuse agrège les hordes proches, hors de vue du Commandant : effectif total conservé, au plus
+     une horde pleine. La vague qu'elle mène n'en grossit pas.
+   - Une Traîne-épave proche d'un avant-poste non ravitaillé marche sur lui. Annoncée au départ, puis à l'arrivée, elle le ruine
+     après `ruin.warn` secondes : il ne sert plus, sa garnison vit, il se relève au dépôt. Le ravitailler ou s'y tenir l'arrête.
+   Une abomination de région ne prend aucun lieu : seule une migration le fait (src/outposts217.js).
    Une campagne commencée avant cette règle n'en a aucune. */
 (function(root){'use strict';
  const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
  const C=need('DeadwallCore','./core.js'),A=need('DeadwallAbominations217','./abominations217.js');
- const R=C.RegionAbominations219Rules,W=R.wreck;
+ const R=C.RegionAbominations219Rules,W=R.wreck,RUIN=R.ruin;
  const KEYS=['version','active','leader','wreck'],LEADER_KEYS=['wave','group','status'],WRECK_KEYS=['group','status','x','y','since','done','overturned'];
  const LEADER_STATUS=['roaming','slain','arrived'],WRECK_STATUS=['roaming','slain','cleared'];
- const GROUP=/^W\d{4,9}$/,MAX_WAVE=1e7,MAX_COORD=1e9,CHECK_SECONDS=.5,HOME=4096;
+ const GROUP=/^W\d{4,9}$/,POST=/^P\d{4}$/,MAX_WAVE=1e7,MAX_COORD=1e9,CHECK_SECONDS=.5,HOME=4096;
  const COMPASS=Object.freeze(['à l’est','au sud-est','au sud','au sud-ouest','à l’ouest','au nord-ouest','au nord','au nord-est']);
  function initial(){return{version:1,active:false,leader:null,wreck:null};}
  function fresh(){return{version:1,active:true,leader:null,wreck:null};}
@@ -35,11 +39,13 @@
    leader={wave:l.wave,group:l.group,status:l.status};
   }
   if(raw.wreck!==null){
-   const w=raw.wreck;
+   const {raid,...w}=raw.wreck;
+   // Clé facultative : l'avant-poste qu'elle vise, et les secondes qui lui restent une fois l'abomination devant lui.
+   if(raid!==undefined&&(w.status!=='roaming'||!strict(raid,['post','left'])||typeof raid.post!=='string'||!POST.test(raid.post)||!Number.isFinite(raid.left)||raid.left<0||raid.left>RUIN.warn))fail();
    if(!raw.active||!strict(w,WRECK_KEYS)||typeof w.group!=='string'||!GROUP.test(w.group)||!WRECK_STATUS.includes(w.status)||!coord(w.x)||!coord(w.y)||!wave(w.since)||w.since<W.firstWave
     ||!Number.isInteger(w.done)||w.done<0||w.done>MAX_WAVE||typeof w.overturned!=='boolean'||(w.status==='cleared'?w.done<w.since:w.done!==0))fail();
    if(leader&&leader.group===w.group)fail();
-   wreck={group:w.group,status:w.status,x:w.x,y:w.y,since:w.since,done:w.done,overturned:w.overturned};
+   wreck={group:w.group,status:w.status,x:w.x,y:w.y,since:w.since,done:w.done,overturned:w.overturned,...(raid?{raid:{...raid}}:{})};
   }
   return{version:1,active:raw.active,leader,wreck};
  }
@@ -73,7 +79,7 @@
  function install(g,doc=root.document){
   if(g.regionAbominations219)return g.regionAbominations219;if(!g.expansions)throw Error('Installer les opérations avant les abominations de région 219.');
   let state=initial(),clock=-Infinity,heard=new Set(),drawn=[];
-  const forget=()=>{clock=-Infinity;heard=new Set();drawn=[];};
+  const forget=()=>{clock=-Infinity;heard=new Set();drawn=[];way=null;};
   const playing=()=>g.state==='playing'&&!g.gameOver&&Boolean(g.world);
   const seed=()=>g.world?.seed??0;
   const say=(message,tone)=>g.notify?.(message,tone);
@@ -83,7 +89,7 @@
   const led=()=>Boolean(g.abominations217?.active?.());
   const vehicleHealth=()=>{try{return Number(g.worldEvolution?.vehicleProfile?.()?.health)||Infinity;}catch(error){return Infinity;}};
   // Relevé : abattue, arrivée, épave ; puis désignation d'une nouvelle abomination quand la place est libre.
-  function sync(){
+  function sync(dt=0){
    if(!state.active||!playing()){drawn=[];return;}
    const list=groups(),at=home(),now=Math.floor(Number(g.wave)||1);
    let l=state.leader;
@@ -94,6 +100,7 @@
     else if(now>=l.wave){l.status='arrived';say('La Meneuse a quitté la région : elle rassemble aux abords de D-17 pour la vague '+l.wave+'.','danger');}
    }
    if(l&&now>l.wave)state.leader=l=null;
+   if(l?.status==='roaming')gather(list,list.find(o=>o.id===l.group));
    if(!l&&led()&&list.length){
     const next=A.nextLed(now+1,seed());
     const h=next===null?null:choose(list,at,'migrating',seed(),'meneuse:'+next,state.wreck?.group||null);
@@ -108,6 +115,7 @@
     if(!h)state.wreck=w=null;
     else if(fallen(h)||alive(h)<=0){w.status='slain';say('Traîne-épave abattue : son épave de tôle et de câbles barre encore la route. Dégagez-la à pied.','normal');}
     else{const p=spot(h);if(coord(p.x)&&coord(p.y)){w.x=p.x;w.y=p.y;}}
+    if(w)raid(w,dt);
    }
    if(w&&w.status==='cleared'&&now>=w.done+W.every)state.wreck=w=null;
    if(!w&&now>=W.firstWave&&list.length){
@@ -119,6 +127,42 @@
    }
    // Repères gardés pour le dessin : le peintre ne relit pas les hordes à chaque image.
    drawn=view();near();
+  }
+  // La Meneuse en marche : la horde la plus proche rejoint sa migration, sauf celle de la vague et celle de la Traîne-épave.
+  function gather(list,h){
+   const taken=[h.id,state.wreck?.group,g.tide219?.horde?.()?.group],far=o=>Math.hypot(o.x-h.x,o.y-h.y);
+   const o=list.filter(o=>GROUP.test(o.id)&&!taken.includes(o.id)&&alive(o)>0&&far(o)<=R.gather).sort((a,b)=>far(a)-far(b)||(a.id<b.id?-1:1))[0];
+   const n=o&&g.tide219?.active?.()&&g.worldEvolution.absorb?.(h.id,o.id)||0;
+   if(n)say('La migration de la Meneuse grossit : une horde voisine la rejoint, '+(alive(h)+n)+' infectés en marche.','danger');
+  }
+  const exposed=()=>{try{return g.outposts217?.exposed?.()||[];}catch(error){return[];}};
+  // La Traîne-épave et un avant-poste sans ravitaillement : annonce au départ, annonce à l'arrivée, puis le délai.
+  function raid(w,dt){
+   const apart=p=>Math.hypot(p.x-w.x,p.y-w.y),list=exposed();
+   if(w.raid&&!list.some(p=>p.id===w.raid.post)){delete w.raid;say('La Traîne-épave s’arrête : l’avant-poste qu’elle visait n’est plus à sa merci.','good');}
+   if(!w.raid){
+    const p=list.filter(p=>apart(p)<=RUIN.range).sort((a,b)=>apart(a)-apart(b)||(a.id<b.id?-1:1))[0];
+    if(p){w.raid={post:p.id,left:RUIN.warn};say('Une Traîne-épave marche sur l’avant-poste '+p.name+', sans ravitaillement, à '+Math.round(apart(p)/10)*10+' m. Ravitaillez la garnison, allez-y ou abattez-la : sinon elle le ruinera.','danger');}
+    return;
+   }
+   const p=list.find(p=>p.id===w.raid.post);if(apart(p)>RUIN.reach)return;
+   const f=position();if(f?.active&&Math.hypot(p.x-f.x,p.y-f.y)<=RUIN.guard)return;
+   if(w.raid.left===RUIN.warn)say('La Traîne-épave est devant l’avant-poste '+p.name+' : il sera ruiné dans '+RUIN.warn+' s s’il n’est ni ravitaillé ni défendu.','danger');
+   w.raid.left=Math.max(0,w.raid.left-dt);
+   if(!w.raid.left){delete w.raid;g.outposts217.ruin(p.id);}
+  }
+  // Route de l'avant-poste visé à la Traîne-épave, cherchée une fois ; sans route, cap direct.
+  let way=null;
+  function wayTo(p,h){
+   const key=p.id+h.id,Roads=root.DeadwallRoads219,Routing=root.DeadwallFrontierRouting,from={x:h.x,y:h.y};
+   if(way?.key!==key){way={key,path:null};try{way.path=Routing.route(g.frontier.world(),{x:p.x,y:p.y},{drive:{a:from,b:from}}).path;}catch(error){/* aucune route */}}
+   return way.path&&Roads?.upstream(h,[way.path],Infinity,25)||p;
+  }
+  // Demandé par le pas des hordes régionales : marche de la Traîne-épave vers l'avant-poste visé ; `null` sinon.
+  function march(h){
+   const w=state.active?state.wreck:null;if(!w?.raid||w.group!==h?.id)return null;
+   const p=exposed().find(p=>p.id===w.raid.post);if(!p)return null;
+   const to=wayTo(p,h);return{a:Math.atan2(to.y-h.y,to.x-h.x),speed:Math.hypot(p.x-w.x,p.y-w.y)<=RUIN.reach?0:RUIN.speed};
   }
   // En sortie : on l'entend de loin, et un véhicule léger qui lui roule dessus est renversé, une fois.
   function near(){
@@ -182,7 +226,7 @@
   function wreckLine(){
    const w=state.wreck;if(!w)return(Number(g.wave)||1)<W.firstWave?'Aucune avant la vague '+W.firstWave+'.':'Aucune en vue.';
    const b=bearing(home(),w);
-   if(w.status==='roaming')return'Elle barre une route '+b.where+' de D-17, à '+b.text+(w.overturned?' ; elle a déjà renversé votre véhicule':'')+'.';
+   if(w.status==='roaming')return'Elle barre une route '+b.where+' de D-17, à '+b.text+(w.overturned?' ; elle a déjà renversé votre véhicule':'')+'.'+(w.raid?' Elle marche sur l’avant-poste '+(exposed().find(p=>p.id===w.raid.post)?.name||'voisin')+(w.raid.left<RUIN.warn?' : ruiné dans '+Math.ceil(w.raid.left)+' s.':'.'):'');
    if(w.status==='slain')return'Abattue : son épave barre encore la route '+b.where+' de D-17, à '+b.text+'. À dégager à pied.';
    return'Épave dégagée à la vague '+w.done+'. Pas d’autre Traîne-épave avant la vague '+(w.done+W.every)+'.';
   }
@@ -190,12 +234,13 @@
    if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : aucune abomination ne rôde en région. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[
     {label:'Meneuse de région',value:'Sans objet.'},{label:'Traîne-épave de région',value:'Sans objet.'}]};
    const km=(R.minDistance/1000).toLocaleString('fr-FR');
-   return{summary:'Deux abominations rôdent parfois en région, au milieu d’une horde sauvage, jamais à moins de '+km+' km de D-17. On les voit et on les entend de loin : on choisit de les affronter. Elles ont les points de vie d’un infecté ordinaire ; ce qui les entoure est le danger.',rows:[
+   return{summary:'Deux abominations rôdent parfois en région, au milieu d’une horde sauvage, désignées à plus de '+km+' km de D-17. On les voit et on les entend de loin : on choisit de les affronter. Elles ont les points de vie d’un infecté ordinaire ; ce qui les entoure est le danger.',rows:[
     {label:'Meneuse de région',value:leaderLine()},
     {label:'Traîne-épave de région',value:wreckLine()},
-    {label:'Règle de la Meneuse',value:'Elle marche au centre d’une migration lointaine et mène la prochaine vague menée. Abattue en région avant le calme de cette vague : la migration se disperse, la vague reste ordinaire, sans Meneuse au bord de la carte ni surcroît d’effectif.'},
+    {label:'Règle de la Meneuse',value:'Elle marche au centre d’une migration lointaine et mène la prochaine vague menée. Abattue en région avant le calme de cette vague : la migration se disperse, la vague reste ordinaire, sans Meneuse au bord de la carte ni surcroît d’effectif. En route, les hordes à moins de '+(R.gather/1000).toLocaleString('fr-FR')+' km la rejoignent, jusqu’à '+C.WorldEvolution.RULES.maxGroup+' infectés.'},
     {label:'Règle de la Traîne-épave',value:'À partir de la vague '+W.firstWave+', une seule à la fois, dans un attroupement arrêté sur une route. À moins de '+W.block+' m, un véhicule léger qui roule vers elle est renversé (arrêt net, '+W.overturn+' de dégâts une fois) ; un véhicule lourd est ralenti. Abattue, son épave barre encore '+W.wreck+' m de route jusqu’à ce que vous la dégagiez à pied.'},
-    {label:'Ce qu’elles ne font pas',value:'Elles ne prennent aucun lieu ni avant-poste : seule une migration le fait.'}]};
+    {label:'Ce qu’elles ne font pas',value:'Elles ne prennent aucun lieu ni avant-poste : seule une migration le fait.'},
+    {label:'Avant-postes',value:'Une Traîne-épave à moins de '+RUIN.range/1000+' km d’un avant-poste non ravitaillé marche sur lui et le ruine. Vous êtes prévenu à son départ, puis '+RUIN.warn+' s avant. Un avant-poste ruiné se relève au dépôt.'}]};
   }
   function actions(){
    const w=state.wreck;if(!state.active||!w||w.status!=='slain')return[];
@@ -204,8 +249,8 @@
   }
   const update=g.update;
   if(typeof update==='function')g.update=function(dt,...rest){
-   const result=update.call(this,dt,...rest),now=Number(g.elapsed)||0;
-   if(now<clock||now-clock>=CHECK_SECONDS){clock=now;if(!g.paused&&!g.activeOverlay)try{sync();}catch(error){/* région absente */}}
+   const result=update.call(this,dt,...rest),now=Number(g.elapsed)||0,since=now-clock;
+   if(since<0||since>=CHECK_SECONDS){clock=now;if(!g.paused&&!g.activeOverlay)try{sync(since>0&&Number.isFinite(since)?since:0);}catch(error){/* région absente */}}
    return result;
   };
   // Présentation en sortie : cercle sobre et nom sur place ; hors champ, un repère au bord de l'écran avec la distance.
@@ -233,7 +278,7 @@
    const render=g.render;
    if(typeof render==='function')g.render=function(...args){const result=render.apply(g,args);try{drawRegion();}catch(error){/* un affichage facultatif ne bloque jamais le jeu */}return result;};
   }
-  const api=Object.freeze({active:()=>state.active,sync,dispersed,driveFactor,view,clearQuote,clearWreck,overview,actions,
+  const api=Object.freeze({active:()=>state.active,sync,dispersed,march,driveFactor,view,clearQuote,clearWreck,overview,actions,
    leader:()=>state.leader?Object.freeze({...state.leader}):null,wreck:()=>state.wreck?Object.freeze({...state.wreck}):null,snapshot:()=>validate(state)});g.regionAbominations219=api;
   g.expansions.register({id:'regionAbominations219',title:'Abominations de région',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});

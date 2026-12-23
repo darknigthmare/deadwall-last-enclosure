@@ -23,7 +23,7 @@ const build=(g,type,n,done=true)=>{for(let i=0;i<n;i++)g.world.buildings.set(9e5
 
 test('marée 219 : règles gelées, état validé strictement, module branché',()=>{
   const frozen=o=>{assert.ok(Object.isFrozen(o));for(const v of Object.values(o))if(v&&typeof v==='object')frozen(v);};frozen(R);
-  assert.deepEqual(copy(R),{version:1,cap:20,guard:{types:['watchtower','concreteWatch150'],seconds:2,posts:3},lea:4,outpost:{seconds:3,posts:2},spotted:5,migration:{minDistance:900,sight:550,watch:900,road:.5,cull:.15,floor:8}});
+  assert.deepEqual(copy(R),{version:1,cap:20,guard:{types:['watchtower','concreteWatch150'],seconds:2,posts:3},lea:4,outpost:{seconds:3,posts:2},spotted:5,migration:{minDistance:900,sight:550,watch:900,road:.5,speed:1.4,halt:400,cull:.15,floor:8}});
   for(const t of R.guard.types)assert.ok(C.BUILDINGS[t],t);
   assert.deepEqual(M.validate(undefined),{version:1,active:false,horde:null,warning:null});
   const horde={wave:3,group:'W0003',lost:4,by:'commander',side:'north',cut:0},warning={wave:3,gain:9,span:19},good={version:1,active:true,horde,warning};
@@ -46,7 +46,8 @@ test('marée 219 : calculs purs — gain plafonné, choix par hachage, retrait b
   const picks=new Set();
   for(const seed of [0,1,42,17117,4294967295])for(let wave=1;wave<9;wave++){const p=M.choose(list,at,seed,wave);assert.ok(['W0001','W0004'].includes(p.id));assert.equal(M.choose(list.slice().reverse(),at,seed,wave).id,p.id);picks.add(p.id);}
   assert.equal(picks.size,2);assert.equal(M.choose(list,at,1,1,'W0001').id,'W0004');assert.equal(M.choose([],at,1,1),null);
-  assert.equal(M.cutOf(500,200),30);assert.equal(M.cutOf(5,200),5);assert.equal(M.cutOf(50,9),1);assert.equal(M.cutOf(50,8),0);assert.equal(M.cutOf(0,200),0);
+  // Même part : 10 % de la migration tombée, 10 % de la vague en moins ; jamais plus de `cull`, jamais sous `floor`.
+  assert.equal(M.cutOf(20,200,60),6);assert.equal(M.cutOf(20,200,900),90);assert.equal(M.cutOf(200,200,200),30);assert.equal(M.cutOf(5,200,200),5);assert.equal(M.cutOf(50,60,9),1);assert.equal(M.cutOf(50,60,8),0);assert.equal(M.cutOf(0,200,200),0);assert.equal(M.cutOf(1,0,200),0);
   // Une route qui s'éloigne est prise à rebours : le cap rapproche toujours de D-17.
   for(let i=0;i<24;i++){const a=i*Math.PI/12,road={a:{x:0,y:0},b:{x:Math.cos(a),y:Math.sin(a)}};assert.ok(Math.cos(M.heading({x:1000,y:0},at,road)-Math.PI)>.7);}
   assert.ok(Math.abs(Math.cos(M.heading({x:1000,y:0},at,null))+1)<1e-9);
@@ -82,7 +83,7 @@ test('marée 219 : la migration désignée, repérée, change le préavis et le 
   const h=home(g);let back=sortie(g,{x:h.x+100,y:h.y-3000+G.sight+5});g.tide219.sync();assert.equal(g.tide219.horde().by,null,'trop loin');back();
   back=sortie(g,{x:h.x+100,y:h.y-3000+G.sight-5});g.tide219.sync();back();
   assert.equal(g.tide219.horde().by,'commander');assert.equal(g.tide219.horde().side,'north');assert.equal(said(notes,'Vous voyez la migration au nord').length,1);assert.match(notes.at(-1),/frappera d’abord par le nord/);
-  g.tide219.sync();assert.equal(said(notes,'Vous voyez').length,1);assert.deepEqual(g.tide219.mark(),{x:h.x+100,y:h.y-3000,wave:1});
+  g.tide219.sync();assert.equal(said(notes,'Vous voyez').length,1);assert.deepEqual(g.tide219.mark(),{x:h.x+100,y:h.y-3000,wave:1,size:g.tide219.carried()});
   assert.equal(JSON.stringify(g.worldEvolution.snapshot().groups),before,'aucune horde touchée');assert.equal(g.random.state,random,'aucun tirage');
   const data=copy(g.serialize());assert.equal(g.restoreSave(data),true);assert.deepEqual(saved(g),data.expansions127.modules.tide219);
   // Même tirage et même nombre de fronts que le moteur ; le côté de la migration passe en tête (premier échelon).
@@ -100,8 +101,9 @@ test('marée 219 : un avant-poste ravitaillé repère aussi, et ce qui tombe en 
   posts(g,[post(h.x+3000,h.y+100+G.watch-10,false)]);g.tide219.sync();assert.equal(g.tide219.horde().by,null);
   posts(g,[post(h.x+3000,h.y+100+G.watch-10)]);g.tide219.sync();assert.equal(g.tide219.horde().by,'outpost');assert.equal(g.tide219.horde().side,'east');assert.equal(said(notes,'Ferme signale par radio').length,1);
   const plan=()=>{g.phase='warning';g.prepareWave();return g.wavePlan;};
-  const whole=plan().total;fell(g,2);const less=plan();assert.equal(less.total,whole-Math.min(2,M.cutOf(2,whole)));assert.equal(Object.values(less.composition).reduce((a,b)=>a+b,0),less.total);
-  g.wave=12;g.phase='calm';g.tide219.sync();const big=plan().total;fell(g,150);const cut=plan();assert.equal(cut.total,big-M.cutOf(148,big));assert.ok(cut.total>=Math.ceil(big*(1-G.cull)));
+  const whole=plan().total;g.phase='calm';assert.equal(g.tide219.carried(),whole,'la migration affiche l’effectif de la vague');
+  fell(g,20);const less=plan();assert.equal(less.total,whole-M.cutOf(20,200,whole));assert.ok(less.total<whole);g.phase='calm';assert.equal(g.tide219.carried(),less.total);assert.equal(Object.values(less.composition).reduce((a,b)=>a+b,0),less.total);
+  g.wave=12;g.phase='calm';g.tide219.sync();const big=plan().total;fell(g,150);const cut=plan();assert.equal(cut.total,big-M.cutOf(130,180,big));assert.ok(cut.total>=Math.ceil(big*(1-G.cull)));
   alert(g);assert.equal(said(notes,'Migration entamée en région').length,1);assert.equal(g.tide219.horde().cut,big-g.wavePlan.total);assert.equal(g.restoreSave(copy(g.serialize())),true);
 });
 
@@ -130,14 +132,82 @@ test('marée 219 : en sortie, la migration marche vers D-17 ; une route gardée 
   run(10);assert.ok(asked>0);assert.equal(used,0,'la route gardée prime');g.roads219=roads;run(10);assert.ok(used>0);
 });
 
-test('marée 219 : ancienne campagne inactive, terrain sans changement de côté, fiche en lecture seule',()=>{
+test('marée 219 : ancienne campagne inactive, fiche en lecture seule',()=>{
   const g=campaign(),notes=watch(g),old=copy(g.serialize());delete old.expansions127.modules.tide219;assert.equal(g.restoreSave(old),true);
   hordes(g,[[0,-3000]]);const d=copy(g.serialize());delete d.expansions127.modules.tide219;g.restoreSave(d);build(g,'watchtower',3);
   g.tide219.sync();assert.deepEqual(saved(g),M.initial());assert.equal(g.tide219.steer({id:'W0001',x:0,y:0,a:.5}),.5);
   alert(g);assert.equal(said(notes,'Préavis gagné').length,0);assert.equal(g.tide219.warningSpan(),0);assert.match(g.tide219.overview().summary,/avant cette règle/);
-  const t=campaign(true);if(t.world.terrain217?.sides){
-    hordes(t,[[0,-3000]]);const back=sortie(t,{x:home(t).x,y:home(t).y-3000});t.tide219.sync();back();assert.equal(t.tide219.horde().by,'commander');
-    t.phase='warning';t.prepareWave();for(const f of t.fronts)assert.ok(C.OpenSiege217.open(t.world.terrain217.sides).includes(f));assert.match(t.tide219.overview().rows[2].value,/dépend du terrain/);
-  }
+  const t=campaign(true);
   const before=JSON.stringify(t.serialize().expansions127);t.tide219.overview();assert.equal(JSON.stringify(t.serialize().expansions127),before);assert.deepEqual(t.tide219.actions(),[]);
+});
+
+const O=C.OpenSiege217,regional=g=>g.worldEvolution.snapshot(),sizes=g=>regional(g).groups.map(h=>[h.id,h.count-h.lost]);
+const DISTANCES={north:[0,-3000],east:[3000,0],south:[0,3000],west:[-3000,0]};
+const quiet=g=>{g.state='playing';g.paused=false;g.activeOverlay=null;g.zombies=[];g.phase='calm';g.phaseTime=1e6;};
+const total=plan=>Object.values(plan.composition).reduce((a,b)=>a+b,0);
+
+test('marée 219 : sur cité de terrain, le premier front est celui de la migration s’il est ouvert, sinon rien ne change',()=>{
+  const open12=()=>{const {g}=bootDocument134();g.startNew('standard','17117','classic','balanced',true,undefined,true);g.campaignIntro132?.skip?.();return g;};
+  const g=open12(),sides=g.world.terrain217.sides,open=O.open(sides);assert.ok(sides&&open.length);let tried=0;
+  for(const side of O.SIDES||Object.keys(DISTANCES)){
+    hordes(g,[DISTANCES[side]]);const back=sortie(g,{x:home(g).x+DISTANCES[side][0],y:home(g).y+DISTANCES[side][1]});g.wave++;g.phase='calm';g.tide219.sync();back();
+    assert.equal(g.tide219.horde().side,side);const state=g.random.state;g.phase='warning';g.prepareWave();const got=g.fronts.slice(),after=g.random.state;
+    // Le moteur seul, au même tirage.
+    const tide=g.serialize();delete tide.expansions127.modules.tide219;const twin=open12();twin.restoreSave(tide);twin.random.state=state;twin.phase='warning';twin.prepareWave();
+    assert.equal(twin.random.state,after,'aucun tirage ajouté');assert.equal(got.length,twin.fronts.length);assert.equal(new Set(got).size,got.length);assert.ok(got.every(f=>open.includes(f)));
+    if(open.includes(side)){
+      tried++;assert.equal(got[0],side);assert.deepEqual([...g.openSiegeState217().fronts],got);
+      const shares=g.openSiegeState217().shares;assert.deepEqual({...shares},{...O.shares(got,sides)});assert.ok(Math.abs(Object.values(shares).reduce((a,b)=>a+b,0)-1)<1e-9);
+      g.openSiege217=null;assert.deepEqual({...g.openSiegeState217().shares},{...shares},'même répartition après reprise');
+    }else{assert.deepEqual(got,twin.fronts);g.phase='calm';assert.match(g.tide219.overview().rows[2].value,/dépend du terrain/);}
+  }
+  assert.ok(tried>0);
+});
+
+test('marée 219 : à l’assaut la migration quitte la région, sans horde ni infecté en trop ; reprise au milieu',()=>{
+  const g=campaign(),notes=watch(g);hordes(g,[[100,-3000,200],[2500,0,90,'resting']]);fell(g,20);g.wave=6;
+  // Désignée après ces pertes : elles étaient antérieures et ne comptent pas.
+  g.tide219.sync();assert.equal(g.tide219.horde().lost,20);const whole=(()=>{g.phase='warning';g.prepareWave();return g.wavePlan.total;})();
+  fell(g,29);g.prepareWave();assert.equal(g.wavePlan.total,whole-M.cutOf(9,180,whole));
+  // Alerte : elle marche encore, et ce qui tombe jusqu'à l'assaut compte.
+  assert.equal(g.restoreSave(copy(g.serialize())),true);assert.equal(sizes(g).length,2);fell(g,47);
+  g.phase='assault';g.phaseTime=0;g.startAssault();
+  assert.deepEqual(sizes(g),[['W0002',90]],'partie, et elle seule');assert.deepEqual(regional(g).departed,{owed:1,lost:47},'les pertes infligées restent comptées');
+  const n=whole-M.cutOf(27,180,whole);assert.equal(g.wavePlan.total,n);assert.equal(total(g.wavePlan),n);assert.equal(g.remainingAssault,n,'la file est la vague, ni plus ni moins');
+  assert.equal(g.dayworks.snapshot().night.total,n);assert.ok(n>=Math.max(G.floor,Math.ceil(whole*(1-G.cull))));
+  const data=copy(g.serialize());assert.equal(g.restoreSave(data),true);assert.deepEqual(g.serialize().worldEvolution,data.worldEvolution);assert.deepEqual(saved(g),data.expansions127.modules.tide219);
+  g.tide219.sync();assert.equal(g.tide219.mark(),null);assert.match(g.tide219.overview().rows[2].value,/a quitté la région/);assert.equal(sizes(g).length,1);
+  // Non repérée, aucune annonce ne trahit sa position.
+  assert.equal(said(notes,'La migration est devant').length,0);
+});
+
+test('marée 219 : sous les yeux du Commandant, la migration ne disparaît pas ; elle part dès qu’il la perd de vue',()=>{
+  const g=campaign(),notes=watch(g);hordes(g,[[100,-3000,200],[0,3000]]);g.wave=9;const h=home(g),at={x:h.x+100,y:h.y-3000};
+  const see=()=>{const d=g.serialize();d.worldEvolution.groups[0].contacts=Object.fromEntries([0,1,2,5].map(i=>[i,{x:at.x+i,y:at.y,z:0,a:0,mode:'idle',ttl:0,gx:at.x+i,gy:at.y,cool:0}]));assert.equal(g.restoreSave(d),true);};
+  see();let back=sortie(g,{x:at.x+30,y:at.y});g.regionAbominations219={...g.regionAbominations219,leader:()=>({wave:9,group:'W0001',status:'arrived'})};g.tide219.sync();assert.equal(g.tide219.horde().by,'commander');
+  const shown=g.worldEvolution.groupMembers().map(e=>e.id);assert.equal(shown.length,4);g.phase='warning';g.prepareWave();const whole=g.wavePlan.total;g.phase='assault';g.startAssault();
+  assert.equal(g.wavePlan.total,whole,'regarder ne réduit pas la vague');assert.equal(sizes(g).length,2);assert.deepEqual(g.worldEvolution.groupMembers().map(e=>e.id),shown);
+  g.tide219.sync();assert.equal(sizes(g).length,2,'toujours là tant qu’on la voit');assert.equal(g.tide219.mark(),null);assert.match(said(notes,'La migration est devant D-17')[0],/arrière-garde/);back();
+  assert.equal(g.restoreSave(copy(g.serialize())),true);
+  back=sortie(g,{x:at.x+900,y:at.y});g.tide219.sync();back();assert.deepEqual(sizes(g).map(r=>r[0]),['W0002']);assert.equal(regional(g).departed.owed,1);g.tide219.sync();assert.equal(regional(g).departed.owed,1,'une seule fois');
+  assert.equal(g.wavePlan.total,whole);
+});
+
+test('marée 219 : hors sortie, la migration marche à allure d’homme ; ni pause, ni dossier ouvert ; les autres attendent',()=>{
+  const g=campaign();hordes(g,[[3000,300],[-3000,0,200,'frenzied'],[0,3000]]);g.tide219.sync();const id=g.tide219.horde().group;quiet(g);
+  const spot=()=>regional(g).groups.map(h=>[h.id,h.x,h.y]),run=n=>{for(let i=0;i<n;i++)g.worldEvolution&&g.update(.1);};
+  const from=spot();g.paused=true;run(30);assert.deepEqual(spot(),from,'pause');g.paused=false;g.activeOverlay='codex';run(30);assert.deepEqual(spot(),from,'dossier ouvert');g.activeOverlay=null;
+  run(200);const to=spot();let walked=0;for(const [i,p] of to.entries()){const d=Math.hypot(p[1]-from[i][1],p[2]-from[i][2]);if(p[0]===id)walked=d;else assert.equal(d,0,p[0]);}
+  assert.ok(walked>G.speed*10&&walked<=G.speed*20.5,'marche de '+walked+' m en 20 s');assert.equal(regional(g).groups.length,3);
+  // Elle attend l'assaut à `halt` mètres.
+  const h=home(g);assert.equal(g.tide219.pace({id,x:h.x+G.halt,y:h.y}),0);assert.equal(g.tide219.pace({id,x:h.x+G.halt+1,y:h.y}),G.speed);assert.equal(g.tide219.pace({id:'W0099',x:0,y:0}),null);
+});
+
+test('marée 219 : la place d’une migration partie revient à une migration, une seule ; région vidée jamais repeuplée d’un coup',()=>{
+  const g=campaign();hordes(g,[[0,3000]]);g.tide219.sync();g.phase='assault';g.startAssault();assert.deepEqual(sizes(g),[]);assert.equal(regional(g).departed.owed,1);
+  const d=copy(g.serialize());d.worldEvolution.nextHorde=d.worldEvolution.clock+1.5;assert.equal(g.restoreSave(d),true);quiet(g);g.wave=2;
+  for(let i=0;i<60;i++)g.update(.1);
+  const E=regional(g);assert.equal(E.groups.length,1);assert.equal(E.groups[0].kind,'migrating');assert.equal(E.departed.owed,0);assert.equal(E.groups[0].id,'W0002');
+  const e=copy(g.serialize());e.worldEvolution.nextHorde=e.worldEvolution.clock+.5;assert.equal(g.restoreSave(e),true);quiet(g);for(let i=0;i<60;i++)g.update(.1);assert.equal(regional(g).groups.length,1,'pas une de plus hors sortie');
+  for(const bad of [{owed:-1,lost:0},{owed:18,lost:0},{owed:0},{owed:0,lost:.5},{owed:0,lost:0,x:1}]){const b=copy(e);b.worldEvolution.departed=bad;assert.throws(()=>g.restoreSave(b),JSON.stringify(bad));}
 });

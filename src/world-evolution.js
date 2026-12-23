@@ -6,17 +6,21 @@ const outside217=(w,x,y,pad)=>w.outside?w.outside(x,y,pad):x<pad||y<pad||x>w.siz
  * (la cité pour les hordes initiales, le commandant ensuite), puis le segment de son tracé par le même hachage. Région finie :
  * `w.roads[h % longueur]`, comme avant. */
 const road217=(w,h,x,y,G,id,k)=>{if(!w.unbounded)return w.roads[h%w.roads.length];const r=w.pickRoad(h,x,y),p=r?.points;if(!p||p.length<2)return null;const j=G.hash(id,k,'segment')%(p.length-1);return{a:p[j],b:p[j+1]};};
-function install(g){if(g.worldEvolution)return g.worldEvolution;const C=root.DeadwallCore,S=C.WorldEvolution,R=S.RULES,G=root.DeadwallFrontierGeometry,K=C.RegionContactRules,Survey=root.DeadwallFrontierSurvey;const contactRuntime=new Map();let campaignTimer=0,contacts=[],state=S.initial(),pending=null,pendingGeneration217,worldRef=g.world,notice='',hitCd=0;const wrap=(n,fn)=>{const old=g[n].bind(g);g[n]=(...a)=>fn(old,...a);},world=()=>g.frontier.world(),alive=h=>h.count-h.lost;
-function ensure(){if(worldRef!==g.world){worldRef=g.world;state=S.normalize(pending||undefined,pendingGeneration217);pending=null;pendingGeneration217=undefined;rt.clear();contacts=[];contactRuntime.clear();}return state;}
+function install(g){if(g.worldEvolution)return g.worldEvolution;const C=root.DeadwallCore,S=C.WorldEvolution,R=S.RULES,G=root.DeadwallFrontierGeometry,K=C.RegionContactRules,Survey=root.DeadwallFrontierSurvey;const contactRuntime=new Map();let campaignTimer=0,awayTimer=0,contacts=[],state=S.initial(),pending=null,pendingGeneration217,worldRef=g.world,notice='',hitCd=0;const wrap=(n,fn)=>{const old=g[n].bind(g);g[n]=(...a)=>fn(old,...a);},world=()=>g.frontier.world(),alive=h=>h.count-h.lost;
+function ensure(){if(worldRef!==g.world){worldRef=g.world;state=S.normalize(pending||undefined,pendingGeneration217);pending=null;pendingGeneration217=undefined;rt.clear();contacts=[];contactRuntime.clear();awayTimer=0;}return state;}
+/* Point d'où la région se repeuple : le commandant en sortie, D-17 sinon. */
+const here=()=>{const f=g.frontier.position(),h=world().home;return f.active?f:{x:h?.x??4096,y:h?.y??4096};};
 function enableWorld4(){ensure();const f=g.frontier.snapshot();if(f.generation>=4)return true;if(f.generation!==3||f.active||f.seen.length||Object.keys(f.taken).length||!g.canIssueCommand())return false;const d=g.serialize();d.frontier={...d.frontier,generation:4};pending=state;g.restoreSave(d);notice='Monde étendu 1.23 activé.';g.save(false);return true;}
-function spawnInitial(){if(g.frontier.position().generation<4||state.groups.length)return;const w=world();for(let i=0;i<12;i++){for(let k=0;k<60;k++){const id='W'+String(state.serial).padStart(4,'0'),r=road217(w,G.hash(w.seed,id,k),w.home?.x??4096,w.home?.y??4096,G,id,k);if(!r)continue;const t=(G.hash(id,k,'t')%8001+1000)/10000,x=r.a.x+(r.b.x-r.a.x)*t,y=r.a.y+(r.b.y-r.a.y)*t;if(Math.hypot(x-(w.home?.x??4096),y-(w.home?.y??4096))<R.homeExclusion+220)continue;state.groups.push({id,kind:['resting','migrating','frenzied'][G.hash(id,'kind')%3],count:80+G.hash(id,'count')%281,lost:0,wound:0,fallen:[],injuries:{},contacts:{},x,y,a:Math.atan2(r.b.y-r.a.y,r.b.x-r.a.x)+(G.hash(id,'dir')%2?0:Math.PI),seen:false});state.serial++;break;}}state.nextHorde=state.clock+R.eventMin+G.hash(w.seed,'next')%(R.eventMax-R.eventMin+1);}
+function spawnInitial(){if(g.frontier.position().generation<4||state.groups.length||state.departed)return;const w=world();for(let i=0;i<12;i++){for(let k=0;k<60;k++){const id='W'+String(state.serial).padStart(4,'0'),r=road217(w,G.hash(w.seed,id,k),w.home?.x??4096,w.home?.y??4096,G,id,k);if(!r)continue;const t=(G.hash(id,k,'t')%8001+1000)/10000,x=r.a.x+(r.b.x-r.a.x)*t,y=r.a.y+(r.b.y-r.a.y)*t;if(Math.hypot(x-(w.home?.x??4096),y-(w.home?.y??4096))<R.homeExclusion+220)continue;state.groups.push({id,kind:['resting','migrating','frenzied'][G.hash(id,'kind')%3],count:80+G.hash(id,'count')%281,lost:0,wound:0,fallen:[],injuries:{},contacts:{},x,y,a:Math.atan2(r.b.y-r.a.y,r.b.x-r.a.x)+(G.hash(id,'dir')%2?0:Math.PI),seen:false});state.serial++;break;}}state.nextHorde=state.clock+R.eventMin+G.hash(w.seed,'next')%(R.eventMax-R.eventMin+1);}
 /* Gradient de distance du monde sans bord (T7.2, C.WorldGradient219Rules) : bande du commandant, absente en région finie, dans un
  * canton gardé d'une révision sans gradient et sous 2 km. Hordes plus nombreuses et plus souvent en marche, jamais plus résistantes. */
-const band219=()=>{const f=g.frontier.position(),b=world().gradientAt?.(f.x,f.y);return b?.horde>0?b:null;};
+const band219=()=>{const f=here(),b=world().gradientAt?.(f.x,f.y);return b?.horde>0?b:null;};
 /* Limite de groupes atteinte : la horde intacte la plus lointaine cède sa place. Une horde entamée n'est jamais retirée. */
-function giveWay(f){const H=C.WorldGradient219Rules.hordes;if(state.serial>=H.serial)return null;let far=null,fd=H.leash;for(const h of state.groups){const d=Math.hypot(h.x-f.x,h.y-f.y);if(!h.lost&&!h.wound&&d>fd){far=h;fd=d;}}return far;}
-function spawnLater(){const band=band219(),w=world(),f=g.frontier.position(),leaving=state.groups.length>=R.groupLimit?band&&giveWay(f):null;if(state.groups.length>=R.groupLimit&&!leaving)return;for(let k=0;k<70;k++){const id='W'+String(state.serial).padStart(4,'0'),r=road217(w,G.hash(w.seed,id,k),f.x,f.y,G,id,k);if(!r)continue;const t=(G.hash(id,k,'t')%10001)/10000,x=r.a.x+(r.b.x-r.a.x)*t,y=r.a.y+(r.b.y-r.a.y)*t;if(Math.hypot(x-f.x,y-f.y)<900||Math.hypot(x-(w.home?.x??4096),y-(w.home?.y??4096))<R.homeExclusion+160)continue;if(leaving)state.groups.splice(state.groups.indexOf(leaving),1);let kind=['resting','migrating','frenzied'][G.hash(id,'kind')%3],count=70+G.hash(id,'count')%291;
+function giveWay(f){const H=C.WorldGradient219Rules.hordes;if(state.serial>=H.serial)return null;let far=null,fd=H.leash;for(const h of state.groups){const d=Math.hypot(h.x-f.x,h.y-f.y);if(!h.lost&&!h.wound&&d>fd&&g.tide219?.pace?.(h)==null){far=h;fd=d;}}return far;}
+function spawnLater(){const band=band219(),w=world(),f=here(),owed=state.departed?.owed>0,leaving=state.groups.length>=R.groupLimit?band&&giveWay(f):null;if(state.groups.length>=R.groupLimit&&!leaving||state.serial>=C.WorldGradient219Rules.hordes.serial)return;for(let k=0;k<70;k++){const id='W'+String(state.serial).padStart(4,'0'),r=road217(w,G.hash(w.seed,id,k),f.x,f.y,G,id,k);if(!r)continue;const t=(G.hash(id,k,'t')%10001)/10000,x=r.a.x+(r.b.x-r.a.x)*t,y=r.a.y+(r.b.y-r.a.y)*t;if(Math.hypot(x-f.x,y-f.y)<900||Math.hypot(x-(w.home?.x??4096),y-(w.home?.y??4096))<R.homeExclusion+160)continue;if(leaving)state.groups.splice(state.groups.indexOf(leaving),1);let kind=['resting','migrating','frenzied'][G.hash(id,'kind')%3],count=70+G.hash(id,'count')%291;
 if(band){count+=Math.round((R.maxGroup-count)*band.horde);if(kind==='resting'&&G.hash(id,'roam219')%100<band.roam*100)kind='migrating';}
+/* K30 : la place d'une migration partie avec la vague revient à une migration. */
+if(owed){kind='migrating';state.departed.owed--;}
 state.groups.push({id,kind,count,lost:0,wound:0,fallen:[],injuries:{},contacts:{},x,y,a:Math.atan2(r.b.y-r.a.y,r.b.x-r.a.x),seen:false});state.serial++;notice='Une horde sauvage a été signalée au loin.';return;}}
 function surface(f){if(f.generation<4)return{key:'asphalt',...R.surfaces.asphalt};if(f.z!==0)return{key:'floor',...R.surfaces.floor};const w=world(),r=w.nearestRoad(f);if((r&&r.d<r.road.width/2+1)||w.drivewayAt?.(f.x,f.y,1))return{key:'asphalt',...R.surfaces.asphalt};if(w.nearPOI(f.x,f.y,15).some(p=>f.x>p.reserve.l&&f.x<p.reserve.r&&f.y>p.reserve.t&&f.y<p.reserve.b))return{key:'gravel',...R.surfaces.gravel};if(w.generation>=6&&(w.biomeAt||root.DeadwallBiomes135)){const sample=w.ecologyVersion===1?w.biomeAt?.(f.x,f.y):root.DeadwallBiomes135?.sample(w.seed,f.x,f.y,true,{generation:w.generation}),key=sample?.surface||sample?.definition?.surface||sample?.def?.surface;if(R.surfaces[key])return{key,...R.surfaces[key]};}const n=G.noise(w.seed^4451,f.x,f.y,160);return n<.16?{key:'mud',...R.surfaces.mud}:n>.64?{key:'forest',...R.surfaces.forest}:{key:'grass',...R.surfaces.grass};}
 function posture(){ensure();return{key:state.posture,...R.postures[state.posture]};}function setPosture(k){ensure();if(!Object.hasOwn(R.postures,k))return false;state.posture=k;return true;}function cyclePosture(){ensure();if(!g.frontier.active()||g.frontier.snapshot().car?.driving)return false;state.posture=state.posture==='stand'?'crouch':state.posture==='crouch'?'prone':'stand';g.save(false);return true;}
@@ -79,20 +83,54 @@ function groupMovementClear(w,a,b){
  const radius=C.FrontierTacticsRules.enemyRadius;
  return !w.blocked(b.x,b.y,radius,0,null)&&(w.hydrologyVersion!==1||w.movementLine(a,b,0,null,null,radius));
 }
-function stepGroups(dt){
- spawnInitial();const w=world(),f=g.frontier.position();state.clock+=dt;
+function arrivals(dt){
+ const w=world();state.clock+=dt;
  if(state.clock>=state.nextHorde){spawnLater();state.nextHorde=state.clock+(R.eventMin+G.hash(w.seed,state.serial,'next')%(R.eventMax-R.eventMin+1))*(band219()?.pace??1);}
+}
+function stepGroups(dt){
+ spawnInitial();const w=world(),f=g.frontier.position();arrivals(dt);
  hitCd=Math.max(0,hitCd-dt);
- for(const h of state.groups){
-  if(!alive(h))continue;const dist=Math.hypot(h.x-f.x,h.y-f.y);if(dist<550)h.seen=true;const rule=R.behaviours[h.kind];
-  if(rule.speed){
+ for(const h of state.groups){if(!alive(h))continue;if(Math.hypot(h.x-f.x,h.y-f.y)<550)h.seen=true;stepGroup(h,w,dt);}
+}
+/* Hors sortie (K30) : seules marchent la migration d'une vague, celle de la Meneuse et la Traîne-épave qui vise un avant-poste ;
+ * la région ne se repeuple que des migrations parties. Un pas par seconde de jeu : ni pause, ni dossier ouvert. */
+function stepAway(dt){
+ awayTimer+=dt;if(awayTimer<1)return;const t=awayTimer;awayTimer=0;
+ for(const h of state.groups)if(alive(h)&&(g.tide219?.pace?.(h)||g.regionAbominations219?.march?.(h)))stepGroup(h,world(),t);
+ if(state.departed?.owed>0)arrivals(t);
+}
+/* La horde part avec la vague : elle quitte la région, sauf si le Commandant l'a sous les yeux. Sa place attend une migration. */
+function depart(id){
+ ensure();const i=state.groups.findIndex(h=>h.id===id),h=state.groups[i];if(!h||!alive(h)||groupMembers().some(e=>e.group===h))return false;
+ state.groups.splice(i,1);const D=state.departed||(state.departed={owed:0,lost:0});D.owed++;D.lost+=h.lost;return true;
+}
+/* Une horde en rejoint une autre, hors de vue : effectif total conservé, au plus `maxGroup` par horde, les blessés en dernier. */
+function absorb(id,other){
+ ensure();const h=state.groups.find(h=>h.id===id),o=state.groups.find(h=>h.id===other);
+ if(!h||!o||h===o||!alive(h)||groupMembers().some(e=>e.group===h||e.group===o))return 0;
+ const n=Math.min(alive(o),R.maxGroup-h.count);if(n<=0)return 0;
+ const left=alive(o)-n,hurt=Object.values(o.injuries),gone=hurt.splice(0,Math.max(0,hurt.length-left));
+ gone.forEach((v,i)=>h.injuries[h.count+i]=v);h.count+=n;wound(h);
+ if(left){o.count=left+o.lost;o.fallen=Array.from({length:o.lost},(_,i)=>left+i);o.injuries={...hurt};o.contacts={};wound(o);}
+ else{state.groups.splice(state.groups.indexOf(o),1);(state.departed||(state.departed={owed:0,lost:0})).lost+=o.lost;}
+ return n;
+}
+const DETOUR=[.7,-.7,1.4,-1.4,2.1,-2.1];
+function stepGroup(h,w,dt){
+  const rule=R.behaviours[h.kind],raid=h.kind==='resting'?g.regionAbominations219?.march?.(h):null,speed=raid?raid.speed:g.tide219?.pace?.(h)??rule.speed;
+  if(raid)h.a=raid.a;
+  if(speed){
    // O9 : loin de toute route d'un monde sans bord, la horde garde son cap.
-   const nr=w.nearestRoad(h),ra=nr?Math.atan2(nr.road.b.y-nr.road.a.y,nr.road.b.x-nr.road.a.x):h.a,blend=h.kind==='migrating'?.86:.45;
-   h.a=Math.atan2(Math.sin(h.a)*(1-blend)+Math.sin(ra)*blend,Math.cos(h.a)*(1-blend)+Math.cos(ra)*blend);
+   if(!raid){const nr=w.nearestRoad(h),ra=nr?Math.atan2(nr.road.b.y-nr.road.a.y,nr.road.b.x-nr.road.a.x):h.a,blend=h.kind==='migrating'?.86:.45;
+   h.a=Math.atan2(Math.sin(h.a)*(1-blend)+Math.sin(ra)*blend,Math.cos(h.a)*(1-blend)+Math.cos(ra)*blend);}
    if(h.kind==='migrating'){const led=g.roads219?.guide?.(h)??h.a;h.a=led!==h.a?led:g.tide219?.steer?.(h)??h.a;}
    if(h.kind==='frenzied')h.a+=(G.hash(h.id,Math.floor(state.clock))%2001-1000)/9000;
-   let nx=h.x+Math.cos(h.a)*rule.speed*dt,ny=h.y+Math.sin(h.a)*rule.speed*dt;
-   if(Math.hypot(nx-(w.home?.x??4096),ny-(w.home?.y??4096))<R.homeExclusion){h.a=Math.atan2(h.y-(w.home?.y??4096),h.x-(w.home?.x??4096));nx=h.x+Math.cos(h.a)*rule.speed*dt;ny=h.y+Math.sin(h.a)*rule.speed*dt;}
+   let nx=h.x+Math.cos(h.a)*speed*dt,ny=h.y+Math.sin(h.a)*speed*dt;
+   if(Math.hypot(nx-(w.home?.x??4096),ny-(w.home?.y??4096))<R.homeExclusion){h.a=Math.atan2(h.y-(w.home?.y??4096),h.x-(w.home?.x??4096));nx=h.x+Math.cos(h.a)*speed*dt;ny=h.y+Math.sin(h.a)*speed*dt;}
+   // Arrêtée par un obstacle, une horde en marche vers un but le contourne : premier cap libre, du plus proche au plus écarté.
+   if((raid||g.tide219?.pace?.(h))&&w.hydrologyVersion===1&&!groupMovementClear(w,h,{x:nx,y:ny}))for(const turn of DETOUR){
+    const a=h.a+turn,p={x:h.x+Math.cos(a)*speed*dt,y:h.y+Math.sin(a)*speed*dt};if(groupMovementClear(w,h,p)){h.a=a;nx=p.x;ny=p.y;break;}
+   }
    if(outside217(w,nx,ny,45))h.a+=Math.PI;
    // Historical macro centres keep their old migration. Surface-water regions
    // share the individual contact's collision disc and physical segment.
@@ -106,7 +144,6 @@ function stepGroups(dt){
    }
   }
   if(alive(h)>30){const p=w.nearPOI(h.x,h.y,16).find(p=>h.x>p.reserve.l&&h.x<p.reserve.r&&h.y>p.reserve.t&&h.y<p.reserve.b);if(p){const old=state.structures[p.id]??1,rate=(h.kind==='frenzied'?2:h.kind==='migrating'?1:.35)*alive(h)*.00003;state.structures[p.id]=Math.max(0,old-rate*dt);}}
- }
 }
 const DPOS={east:{x:4270,y:4096,a:0},west:{x:3922,y:4096,a:Math.PI},north:{x:4096,y:3922,a:-Math.PI/2},south:{x:4096,y:4270,a:Math.PI/2},outer:{x:4235,y:4235,a:.75}};
 let districtGeometry=null;
@@ -187,9 +224,9 @@ function companionStep(dt,f){
   g.companionsPack?.record(c.id,p);
  }
 }
-function campaignStep(){const discovered=g.frontier.discoveries(),seen=discovered.length,towns=new Set(discovered.map(id=>siteOf217(world(),id)?.town).filter(Boolean)).size,annex=Object.values(state.districts).some(d=>d.level),kills=state.groups.reduce((n,h)=>n+h.lost,0),done=[seen>=20,towns>=3,annex,kills>=20,state.fleet.active!=='break',state.companions.length>0,Object.values(state.districts).reduce((n,d)=>n+d.buildings.filter(b=>b.progress>=1).length,0)>=10];while(state.campaign.chapter<R.campaign.length&&done[state.campaign.chapter]){state.campaign.flags.push(R.campaign[state.campaign.chapter].id);state.campaign.chapter++;}}
-function update(dt){ensure();if(!g.frontier.active()){rt.clear();contacts=[];contactRuntime.clear();}if(g.frontier.active()&&g.frontier.position().generation>=4){const f=g.frontier.position();stepGroups(dt);if(f.z===0)stepContacts(dt,f);else contacts=[];companionStep(dt,f);campaignTimer-=dt;if(campaignTimer<=0){campaignStep();campaignTimer=1;}}if(g.phase==='calm')for(const d of Object.values(state.districts))for(const b of d.buildings)if(b.progress<1)b.progress=Math.min(1,b.progress+dt/25);const e=districtEffects();state.civil.morale=Math.max(0,Math.min(100,50+Math.min(20,g.resources.food/20)+e.housing*.5));state.civil.safety=Math.max(0,Math.min(100,45+e.power*2+Object.values(state.districts).reduce((n,d)=>n+d.buildings.filter(b=>b.progress>=1).length*2,0)));}
+function campaignStep(){const discovered=g.frontier.discoveries(),seen=discovered.length,towns=new Set(discovered.map(id=>siteOf217(world(),id)?.town).filter(Boolean)).size,annex=Object.values(state.districts).some(d=>d.level),kills=state.groups.reduce((n,h)=>n+h.lost,state.departed?.lost||0),done=[seen>=20,towns>=3,annex,kills>=20,state.fleet.active!=='break',state.companions.length>0,Object.values(state.districts).reduce((n,d)=>n+d.buildings.filter(b=>b.progress>=1).length,0)>=10];while(state.campaign.chapter<R.campaign.length&&done[state.campaign.chapter]){state.campaign.flags.push(R.campaign[state.campaign.chapter].id);state.campaign.chapter++;}}
+function update(dt){ensure();if(!g.frontier.active()){rt.clear();contacts=[];contactRuntime.clear();}if(g.frontier.active()&&g.frontier.position().generation>=4){const f=g.frontier.position();stepGroups(dt);if(f.z===0)stepContacts(dt,f);else contacts=[];companionStep(dt,f);campaignTimer-=dt;if(campaignTimer<=0){campaignStep();campaignTimer=1;}}else if(state.groups.length||state.departed)stepAway(dt);if(g.phase==='calm')for(const d of Object.values(state.districts))for(const b of d.buildings)if(b.progress<1)b.progress=Math.min(1,b.progress+dt/25);const e=districtEffects();state.civil.morale=Math.max(0,Math.min(100,50+Math.min(20,g.resources.food/20)+e.housing*.5));state.civil.safety=Math.max(0,Math.min(100,45+e.power*2+Object.values(state.districts).reduce((n,d)=>n+d.buildings.filter(b=>b.progress>=1).length*2,0)));}
 function overview(){ensure();const f=g.frontier.position();return{posture:posture(),surface:f.active?surface(f):null,groups:state.groups.map(h=>({...h,alive:alive(h)})),visibleGroups:state.groups.filter(h=>h.seen).map(h=>({...h,alive:alive(h)})),districts:districts(),fleet:{...state.fleet,selectedProfile:R.vehicles[state.fleet.selected],activeProfile:vehicleProfile()},companions:state.companions.map(c=>({...c,...R.companions[c.id],...(rt.get(c.id)||{})})),campaign:{...state.campaign,next:R.campaign[state.campaign.chapter]||null},civil:{...state.civil},notice};}
-const api={enableWorld4,overview,posture,setPosture,cyclePosture,surface,hear,hitPoint,hitContact,groupMembers,groupRadius,structureIntegrity,structureDestroyed,districtBlocked,districtLineClear,previewDistrictClaim,claimDistrict,previewDistrictBuild,buildDistrict,districtEffects,vehicleProfile,selectVehicle,activateSelected,assignCompanion,removeCompanion,snapshot:()=>S.normalize(state,g.frontier.position().generation)};g.worldEvolution=Object.freeze(api);
+const api={enableWorld4,overview,posture,setPosture,cyclePosture,surface,hear,hitPoint,hitContact,groupMembers,groupRadius,depart,absorb,structureIntegrity,structureDestroyed,districtBlocked,districtLineClear,previewDistrictClaim,claimDistrict,previewDistrictBuild,buildDistrict,districtEffects,vehicleProfile,selectVehicle,activateSelected,assignCompanion,removeCompanion,snapshot:()=>S.normalize(state,g.frontier.position().generation)};g.worldEvolution=Object.freeze(api);
 wrap('serialize',(old,...a)=>{ensure();return{...old(...a),worldEvolution:S.normalize(state,g.frontier.position().generation)};});wrap('restoreSave',(old,raw)=>{const d=root.DeadwallSave.validate(raw);pending=d.worldEvolution;pendingGeneration217=d.frontier?.generation;try{return old(d);}finally{ensure();pending=null;}});wrap('startNew',(old,...a)=>{const before=g.world,r=old(...a);if(g.world!==before){pending=null;ensure();state=S.initial();contacts=[];contactRuntime.clear();}return r;});wrap('update',(old,dt)=>{const r=old(dt);if(g.state==='playing'&&!g.paused&&!g.gameOver&&!g.activeOverlay)update(Math.min(.1,dt));return r;});wrap('refreshMetrics',(old,...a)=>{const r=old(...a),e=districtEffects();g.housing+=e.housing;g.storage+=e.storage;return r;});return g.worldEvolution;}
 const api={install};root.DeadwallWorldEvolution=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;})(globalThis);

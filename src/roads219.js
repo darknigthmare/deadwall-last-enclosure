@@ -85,6 +85,15 @@
  function push(heap,v){let i=heap.length;heap.push(v);while(i){const p=(i-1)>>1;if(!before(v,heap[p]))break;heap[i]=heap[p];i=p;}heap[i]=v;}
  function pop(heap){const first=heap[0],v=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&before(heap[j+1],heap[j]))j++;if(!before(heap[j],v))break;heap[i]=heap[j];i=j;}heap[i]=v;}return first;}
 
+ // Point visé par une horde : `ahead` mètres plus loin sur le tracé le plus proche (à `reach` mètres au plus), en remontant vers D-17, d'où part chaque tracé.
+ function upstream(h,paths,reach,ahead){
+  let best=null;
+  for(const path of paths)for(let i=1;i<path.length;i++){const q=G.nearest(h,path[i-1],path[i]);if(q.d<=reach&&(!best||q.d<best.d))best={d:q.d,x:q.x,y:q.y,i,path};}
+  if(!best)return null;
+  let at={x:best.x,y:best.y},left=ahead;
+  for(let i=best.i-1;i>=0&&left>0;i--){const p=best.path[i],d=Math.hypot(p.x-at.x,p.y-at.y);if(d>left){at={x:at.x+(p.x-at.x)*left/d,y:at.y+(p.y-at.y)*left/d};left=0;}else{at=p;left-=d;}}
+  return at;
+ }
  function install(g,doc){
   if(g.roads219)return g.roads219;if(!g.expansions)throw Error('Installer les opérations avant les routes 219.');
   let state=initial(),books=new WeakMap(),facts=null,trace=null,clocks={survey:0,refresh:0,trace:0,fire:0,haul:0},told={notice:-1,wear:0,car:null},slow=false,tug=null,tugFrom=null,said=new Set(),landed=new WeakMap();
@@ -170,12 +179,7 @@
   function guide(h){
    const w=active()?world():null,home=w?.home;if(!home||!Number.isFinite(h?.a))return h?.a;
    const away=Math.hypot(h.x-home.x,h.y-home.y);if(away<LURE.stop||away>LURE.range)return h.a;
-   let best=null;
-   for(const l of seenFacts().lines)for(let i=1;i<l.path.length;i++){const q=G.nearest(h,l.path[i-1],l.path[i]);if(q.d<=LURE.reach&&(!best||q.d<best.d))best={d:q.d,x:q.x,y:q.y,i,path:l.path};}
-   if(!best)return h.a;
-   // Point visé : `ahead` mètres plus loin sur la route, en remontant vers D-17 (le tracé part de D-17).
-   let at={x:best.x,y:best.y},left=LURE.ahead;
-   for(let i=best.i-1;i>=0&&left>0;i--){const p=best.path[i],d=Math.hypot(p.x-at.x,p.y-at.y);if(d>left){at={x:at.x+(p.x-at.x)*left/d,y:at.y+(p.y-at.y)*left/d};left=0;}else{at=p;left-=d;}}
+   const at=upstream(h,seenFacts().lines.map(l=>l.path),LURE.reach,LURE.ahead);if(!at)return h.a;
    const to=Math.atan2(at.y-h.y,at.x-h.x),k=LURE.pull;
    return Math.atan2(Math.sin(h.a)*(1-k)+Math.sin(to)*k,Math.cos(h.a)*(1-k)+Math.cos(to)*k);
   }
@@ -576,6 +580,6 @@
   g.expansions.register({id:'roads219',title:'Routes et véhicules',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;
  }
- const api=Object.freeze({STATES,NAMES,initial,fresh,validate,hasBit,setBit,wearFactor,install});root.DeadwallRoads219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({upstream,STATES,NAMES,initial,fresh,validate,hasBit,setBit,wearFactor,install});root.DeadwallRoads219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);
