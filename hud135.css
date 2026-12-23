@@ -78,7 +78,7 @@
  #hud.hud135 .hud135-left{grid-column:1;grid-row:1/3}#hud.hud135 .hud135-center{grid-column:2;grid-row:2}
  #hud.hud135 .hud135-right{grid-column:2;grid-row:1;display:flex;flex-direction:row;flex-wrap:wrap;width:100%;gap:4px;max-height:min(30dvh,200px)}
  #hud.hud135 .hud135-right>.hud135-drawer{flex:1 1 40%}#hud.hud135 .hud135-right>.hud135-drawer[open]{flex-basis:100%;order:2}
- #hud.hud135[data-build=true] .hud135-main{grid-template-columns:minmax(190px,68%) minmax(0,1fr)}#hud.hud135[data-build=true] .hud135-right{display:none}#hud.hud135[data-build=true] .hud135-center{grid-row:1/3}
+ #hud.hud135[data-build=true] .hud135-main,#hud.hud135[data-build=true] .hud135-main:has(.hud135-right details[open]){grid-template-columns:minmax(190px,68%) minmax(0,1fr)}#hud.hud135[data-build=true] .hud135-right{display:none}#hud.hud135[data-build=true] .hud135-center{grid-row:1/3}
 }
 
 /* The live wave/time readout stays outside the optional situation dossier. */
