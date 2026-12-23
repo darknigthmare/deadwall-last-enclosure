@@ -30,7 +30,7 @@ const entries=[
     "variants": "Port cargo ; petit port de pêche ; terminal passagers ; port industriel abandonné.",
     "interactions": "Réseau routier, eau future, logistique, récupération lourde et éclairage.",
     "qa": "Tester chaque allée de conteneurs, les bords et la cohérence du plan routier jusqu’aux portes.",
-    "source": "Conception ; aucun biome portuaire généré actuellement."
+    "source": "Conception du port complet. Des sites portuaires existent depuis la génération 10 (contexte « port ») ; le port marchand continu, ses navires et ses grues restent à faire."
   },
   {
     "id": "mine",
