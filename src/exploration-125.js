@@ -773,6 +773,16 @@
     ctx.stroke(); ctx.setLineDash([]); ctx.restore();
   }
 
+  function doorPaths219(plan) {
+    const u=C?.TILE||32,out=[];
+    for(const settlement of plan.settlements||[])for(const building of settlement.buildings){
+      const top=building.y-building.h/2,bottom=building.y+building.h/2,edge=settlement.street.y1-settlement.street.width/2,south=bottom<=edge;
+      const doorX=south?clamp(building.rearDoorX??building.x,building.x-building.w/2+18,building.x+building.w/2-18):building.x,y=south?bottom:settlement.street.y1+settlement.street.width/2,h=south?edge-bottom:top-y;
+      const l=Math.min(settlement.street.x1,settlement.street.x2),r=Math.max(settlement.street.x1,settlement.street.x2);
+      if(settlement.street.y1===settlement.street.y2&&h>0)out.push(rect(clamp(doorX,l+u/2,r-u/2)-u/2,y,u,h,'door-path',{building:building.id}));
+    }
+    return out;
+  }
   const paintedRoads136 = new WeakMap();
   function roadPaint136(plan, kit) {
     const previous=paintedRoads136.get(plan);
@@ -2019,5 +2029,5 @@
     return true;
   }
 
-  return Object.freeze({ packMetricScenery202, findMetricSceneryBoundaryPlot202, obstacleFootprint202, projectedBuildingBounds202, roadFootprint202, createBuildingShellCache155, drawCachedBuildingShell155, drawBuildingShell134, drawRoadNetwork, firstObstruction134, physicalSolids134, orientedSolid134, buildingProjection134, VERSION, WORLD_CODEX, INVENTORY_SHAPES, INVENTORY_STACKS, VEHICLE_KINDS, createRoadNetwork, createFeaturePlan, circleIntersectsRect, rectsOverlap, buildingFootprint, createSpatialIndex, querySpatialIndexRect, querySpatialIndexCircle, edgeTransition, packInventory, isVehicleNode, roadContains, surfaceAt, postureMultiplier, stationFurniture, normalizeExplorationSave, applyExplorationState, wildHordeDelay, patchWorldPlacement, installCollision, install });
+  return Object.freeze({ ensureRuntimeLoot, roadPaint136, doorPaths219, packMetricScenery202, findMetricSceneryBoundaryPlot202, obstacleFootprint202, projectedBuildingBounds202, roadFootprint202, createBuildingShellCache155, drawCachedBuildingShell155, drawBuildingShell134, drawRoadNetwork, firstObstruction134, physicalSolids134, orientedSolid134, buildingProjection134, VERSION, WORLD_CODEX, INVENTORY_SHAPES, INVENTORY_STACKS, VEHICLE_KINDS, createRoadNetwork, createFeaturePlan, circleIntersectsRect, rectsOverlap, buildingFootprint, createSpatialIndex, querySpatialIndexRect, querySpatialIndexCircle, edgeTransition, packInventory, isVehicleNode, roadContains, surfaceAt, postureMultiplier, stationFurniture, normalizeExplorationSave, applyExplorationState, wildHordeDelay, patchWorldPlacement, installCollision, install });
 });
