@@ -199,7 +199,7 @@
    if(target){
     u.state='idle';u.facing=Math.atan2(target.y-u.y,target.x-u.x);
     if(u.fireCooldown<=0&&(!g.citadel||g.citadel.canFire(1))){
-     u.fireCooldown=R.conscription.cooldown/(g.balance217?.effort?.()??1);g.resources.ammo-=1;
+     u.fireCooldown=R.conscription.cooldown/(g.balance217?.effort?.()??1);g.resources.ammo-=1;g.stats.garrisonAmmo+=1;
      g.fireFriendly(u.x,u.y,u.facing,R.conscription.damage,C.SQUAD_RULES.projectileRange,'#ffe0a0');g.recordActorAction159?.(u,'shoot',R.conscription.cooldown);
     }
     return true;

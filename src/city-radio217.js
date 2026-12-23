@@ -407,6 +407,8 @@
   }
   function setDistrictOrder(rank,id){
    const q=districtQuote(rank,id);if(!q.ok)return q;
+   // Une fois par vague et par décision : le Commandant qui change d'avis en plein assaut est encore suivi.
+   state().done[rank]=null;
    state().districts[rank]=id==='general'?null:id;
    notice='Consigne de '+the(nameOf(rank))+' : '+postureText(rank).toLowerCase()+'.';
    g.notify?.(notice+' '+postureHint(rank,id),id==='sacrifice'?'danger':'normal');

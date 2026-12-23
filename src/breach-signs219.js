@@ -1,5 +1,7 @@
 // Signes avant-coureurs d'une brèche (docs/GAME_BIBLE.md §8.6) : fissures sur les pans menacés, poids de l'amas,
 // abomination en approche.
+// La carte propose aussi les trois décisions du district menacé : ce sont les actions de src/breach217.js, qui posent la
+// consigne du district (src/city-radio217.js), avec les effets chiffrés de src/sectors219.js.
 // Présentation seulement : ce module lit les pans relevés par src/breach217.js, la charge de corps des ouvrages et les
 // abominations déjà présentes. Il ne modifie aucun stock, aucun ouvrage, aucune règle, aucun tirage, aucune sauvegarde.
 // Sans pan menacé (ou sur une campagne d'avant la règle des pans), il ne dessine et n'annonce rien.
@@ -68,7 +70,7 @@
  function install(g,doc=root.document){
   if(!g||g.breachSigns219)return false;
   const C=core(),R=C.BreachSigns219Rules;
-  let clock=-Infinity,list=[],ids=new Set(),node=null,title=null,text=null,shown=null,quietUntil=null;
+  let clock=-Infinity,list=[],ids=new Set(),node=null,title=null,text=null,choices=null,shown=null,choiceKey='',quietUntil=null;
   const heavyTold=new Set(),approachTold=new Set();
   const reset=()=>{clock=-Infinity;list=[];ids=new Set();shown=null;quietUntil=null;heavyTold.clear();approachTold.clear();};
   const playing=()=>g.state==='playing'&&!g.gameOver&&Boolean(g.world);
@@ -84,6 +86,29 @@
    }
    heavyTold.clear();for(const k of heavy)heavyTold.add(k);approachTold.clear();for(const k of approach)approachTold.add(k);
   }
+  // Décisions : un bouton par action offerte par la règle des pans. Un DOM factice sans écouteur n'en reçoit pas.
+  const IDS=[['hold','Tenir'],['evacuate','Évacuer'],['sacrifice','Sacrifier']],buttons=new Map();
+  function decide(){
+   const rule=list.length?g.breach217:null,offers=new Map((rule?.actions?.()||[]).map(a=>[a.id,a])),targets=offers.size?rule.districts():[];
+   const rows=targets.flatMap(d=>IDS.filter(([id])=>offers.has('decide-'+d.rank+'-'+id)).map(([id,label])=>({d,id,label,key:'decide-'+d.rank+'-'+id})));
+   const key=rows.map(r=>r.key+r.d.side).join();choices.hidden=!rows.length;
+   if(key!==choiceKey){
+    choiceKey=key;buttons.clear();choices.replaceChildren();let rank=0;
+    for(const r of rows){
+     if(r.d.rank!==rank){rank=r.d.rank;const head=doc.createElement('strong');head.textContent=r.d.name+', mur '+SIDES[r.d.side]+' : votre décision';choices.appendChild(head);}
+     const button=doc.createElement('button'),label=doc.createElement('span'),effect=doc.createElement('small');button.type='button';button.id='breachSigns219-'+r.key;label.textContent=r.label.toUpperCase();
+     button.appendChild(label);button.appendChild(effect);button.addEventListener('click',()=>{const a=g.breach217.actions().find(o=>o.id===r.key);if(a&&!a.disabled){a.run();render();}});
+     choices.appendChild(button);buttons.set(r.key,{button,effect});
+    }
+    const note=doc.createElement('p');note.className='siege-readout-note';choices.appendChild(note);buttons.set('note',{effect:note});
+   }
+   const write=(n,value)=>{if(n.textContent!==value)n.textContent=value;};
+   for(const r of rows){
+    const {button,effect}=buttons.get(r.key),offer=offers.get(r.key),held=g.cityRadio217.districtOrder(r.d.rank)===r.id;
+    write(effect,g.sectors219?.stakes?.(r.d.rank,r.id)||offer.description);button.disabled=offer.disabled;button.title=offer.reason;button.setAttribute('aria-pressed',String(held));
+   }
+   if(rows.length)write(buttons.get('note').effect,g.phase==='warning'||g.phase==='assault'?'La décision devient la consigne du district et s’applique aussitôt, sauf si un repli est déjà en cours.':'La décision devient la consigne du district. Elle s’appliquera dès l’alerte si le mur menace encore.');
+  }
   function render(){
    refresh();
    if(!doc?.createElement||!doc.getElementById)return false;
@@ -93,12 +118,14 @@
     node=doc.createElement('section');node.id='breachSigns219Readout';node.className='siege-readout';node.setAttribute?.('aria-label','Signes de brèche');
     const card=doc.createElement('article');card.className='siege-readout-card';
     const small=doc.createElement('small');small.textContent='SIGNES DE BRÈCHE';title=doc.createElement('h3');title.id='breachSigns219Title';text=doc.createElement('p');text.id='breachSigns219Line';text.className='siege-readout-note';
-    if(card.append)card.append(small,title,text);else[small,title,text].forEach(n=>card.appendChild(n));node.appendChild(card);
+    choices=doc.createElement('div');choices.id='breachSigns219Choices';choices.className='breach-decision';choices.setAttribute?.('role','group');choices.setAttribute?.('aria-label','Décision pour le district menacé');
+    if(card.append)card.append(small,title,text,choices);else[small,title,text,choices].forEach(n=>card.appendChild(n));node.appendChild(card);
     const box=doc.getElementById('siegeReadout');
     if(box&&box.parentNode===host&&typeof host.insertBefore==='function')host.insertBefore(node,box.nextSibling||null);else host.appendChild(node);
    }
    node.hidden=!value;
    if(value!==shown){shown=value;title.textContent=list.length>1?list.length+' pans menacent de céder':list.length?'Le mur '+list[0].name+' menace de céder':'Aucun pan menacé';text.textContent=value;}
+   decide();
    return true;
   }
   // Fissures : dans la file de profondeur, juste après l'ouvrage concerné.

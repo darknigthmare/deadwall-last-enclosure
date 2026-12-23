@@ -186,7 +186,7 @@
    for(const d of districts())for(const [id,label]of DECISIONS){
     if(id==='sacrifice'&&veiled)continue;
     const q=radio.districtQuote(d.rank,id);
-    list.push({id:'decide-'+d.rank+'-'+id,label:label+' : '+d.name.toLowerCase()+' (mur '+SIDES[d.side]+')',description:radio.postureHint(d.rank,id),
+    list.push({id:'decide-'+d.rank+'-'+id,label:label+' : '+d.name.toLowerCase()+' (mur '+SIDES[d.side]+')',description:[g.sectors219?.stakes?.(d.rank,id),radio.postureHint(d.rank,id)].filter(Boolean).join(' '),
      disabled:!q.ok,reason:q.reason||'Devient la consigne de ce district ; la cité l’applique seule si le pan cède.',run:()=>radio.setDistrictOrder(d.rank,id)});
    }
    return list;

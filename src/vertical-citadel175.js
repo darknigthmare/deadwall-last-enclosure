@@ -431,7 +431,7 @@
       for(const e of [...g.zombies,...state.giants,...(g.hordeMass219?.near(origin.x*R.tile,origin.y*R.tile,def.range*R.tile)||[])]){if(!live(e))continue;const p=at(e),distance=Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z);if(distance>def.range)continue;let index=candidates.findIndex(v=>v.distance>distance);if(index<0)index=candidates.length;if(index>=R.targetCandidates)continue;candidates.splice(index,0,{e,distance});if(candidates.length>R.targetCandidates)candidates.pop();}
       enemy=candidates.find(v=>visible(v.e))?.e;autoTargets.set(m.id,enemy);
      }
-     if(live(enemy)&&m.cooldown<=0&&!m.overheated){const a=S.lookAt(origin,at(enemy));m.yaw=a.yaw;m.pitch=clamp(a.pitch,-1.45,1.1);shoot(q);}
+     if(live(enemy)&&m.cooldown<=0&&!m.overheated){const a=S.lookAt(origin,at(enemy));m.yaw=a.yaw;m.pitch=clamp(a.pitch,-1.45,1.1);if(shoot(q))g.stats.turretAmmo+=def.ammoPerShot;}
     }
    }}
    if(scanClock<=0)scanClock=R.scanInterval;for(let i=traces.length-1;i>=0;i--){traces[i].life-=delta;if(traces[i].life<=0)traces.splice(i,1);}giantStep(delta);

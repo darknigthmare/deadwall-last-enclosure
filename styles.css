@@ -113,6 +113,13 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .siege-readout-empty h3 { font-size: 11px; font-weight: 400; line-height: 1.5; color: var(--muted); }
 .siege-readout-card p { margin: 6px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .siege-readout-card .siege-readout-effect { color: var(--accent, #d2a84a); }
+.breach-decision { display: grid; gap: 6px; margin-top: 10px; }
+.breach-decision[hidden] { display: none; }
+.breach-decision strong { font-size: 12px; }
+.breach-decision button { padding: 8px 10px; min-height: 44px; text-align: left; overflow-wrap: anywhere; }
+.breach-decision button[aria-pressed="true"] { border-left-width: 4px; }
+.breach-decision span { display: block; font-size: 11px; letter-spacing: .04em; }
+.breach-decision .siege-readout-note, .breach-decision button small { display: block; margin-top: 3px; font-size: 11px; line-height: 1.45; letter-spacing: 0; }
 .siege-readout-card dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 8px 0 0; font-size: 11px; }
 .siege-readout-card dt { color: var(--muted); }
 .siege-readout-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; color: var(--text, #e9d9af); }

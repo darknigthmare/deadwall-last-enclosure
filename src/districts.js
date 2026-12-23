@@ -211,7 +211,7 @@
     }
     const held=line(),locked=order.status().mode==='everyone';
     for(const node of buttons){const pressed=String(Number(node.dataset.rank)===held?.rank);if(node.getAttribute('aria-pressed')!==pressed)node.setAttribute('aria-pressed',pressed);node.disabled=locked;}
-    write(lineNote,held?'Le repli général verrouillera '+many(held.gates.length,'porte','portes')+' : '+held.name.toLowerCase()+'. Tout le monde rentre vers le centre ; rien n’est fermé tant que quelqu’un est au-delà de cette ligne.'+(locked?' Levez le repli pour changer de ligne.':'')+(g.districtCommand219?.fallbackNote?.()?' '+g.districtCommand219.fallbackNote():''):'');
+    write(lineNote,held?'Le repli général verrouillera '+many(held.gates.length,'porte','portes')+' : '+held.name.toLowerCase()+(g.sectors219?.shelter?.()?'. Tout le monde s’y replie : habitants aux logements de cette enceinte, sections près de ses portes ; rien':'. Tout le monde rentre vers le centre ; rien')+' n’est fermé tant que quelqu’un est au-delà de cette ligne.'+(locked?' Levez le repli pour changer de ligne.':'')+(g.districtCommand219?.fallbackNote?.()?' '+g.districtCommand219.fallbackNote():''):'');
    };
    const updateUI=g.updateUI;if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);refresh();return result;};
   }

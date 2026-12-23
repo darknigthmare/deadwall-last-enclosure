@@ -184,3 +184,102 @@ test('secteurs 219 : ancienne campagne inchangée, fiche en lecture seule',()=>{
   assert.ok(live.g.sectors219.overview().rows.length>=5);live.g.sectors219.actions();live.g.updateUI();
   assert.equal(JSON.stringify(live.g.serialize().expansions127),before);assert.equal(live.g.random.state,rng);
 });
+
+// ——— Repli dans l'enceinte choisie ———
+const closedGates=k=>[k.inner.gate,k.outer.gate].map(b=>k.g.world.buildings.get(b.id)).filter(b=>T.gateMode(b)==='closed').length;
+const zoneAt=(g,rank)=>g.districts.rings()[rank-1];
+// Marche réelle : le pas des équipiers, puis le relevé du repli. Aucune porte de la ligne ne se ferme sur un retardataire.
+function march(k,seconds,rank){
+  const {g}=k;
+  for(let t=0;t<seconds&&!g.fallbackOrder.status().sealed;t+=.05){
+    g.elapsed+=.05;g.updateUnits(.05);
+    if(Math.round(t*20)%10===0){g.fallbackOrder.tick();const ring=zoneAt(g,rank);if(ring.gates.some(b=>T.gateMode(b)==='closed'))assert.ok(g.units.every(u=>u.dead||ring.contains(u)),'verrouillé avec quelqu’un dehors');}
+  }
+  return g.fallbackOrder.status().sealed;
+}
+function scatter(k){
+  const {g,c}=k,soldiers=g.units.filter(u=>u.kind==='soldier'),others=g.units.filter(u=>u.kind!=='soldier');
+  while(others.length<4){const u=g.createProtectedSurvivor('worker',g.core().x,g.core().bottom+40);assert.ok(u);others.push(u);}
+  if(!soldiers.length){const u=g.createProtectedSurvivor('soldier',g.core().x,g.core().bottom+40);assert.ok(u);soldiers.push(u);}
+  const north={x:(c.x+1)*C.TILE,y:(c.y-16)*C.TILE};
+  [...others,...soldiers].forEach((u,i)=>{u.x=north.x+(i%4)*20;u.y=north.y+Math.floor(i/4)*20;u.navigation=null;});
+  return{soldiers,others};
+}
+
+test('repli 219 : habitants aux logements de l’enceinte choisie, sections près de ses portes, verrouillée après le dernier passage',()=>{
+  const k=city(),{g,house,outer}=k,{soldiers,others}=scatter(k),stock=g.world.buildings.size;step(g,.5);
+  assert.equal(g.sectors219.shelter(),true);assert.equal(g.districts.setLine(2),true);assert.equal(g.fallbackOrder.everyone(),true);
+  const spots=others.map(u=>g.fallbackOrder.refuge(u));assert.ok(spots.some(r=>r.x===house.x&&r.y===house.y),'la maison du district sert d’abri');
+  assert.equal(g.getSquadSummary()[0].retreatTarget.type,'enclosure');
+  assert.equal(march(k,120,2),true,'tout le monde est entré');assert.equal(T.gateMode(outer.gate),'closed');assert.equal(T.gateMode(k.inner.gate),'auto');
+  for(let i=0;i<600;i++){g.elapsed+=.05;g.updateUnits(.05);}
+  assert.ok(others.some(u=>Math.hypot(u.x-house.x,u.y-house.y)<=C.WORKER_RULES.retreatRadius),'un habitant est à la maison');
+  const ring=zoneAt(g,2),near=g.districts.rings()[0];for(const u of soldiers){assert.ok(ring.contains(u)&&!near.contains(u),'la section reste dans le secteur');assert.ok(Math.hypot(u.x-outer.gate.x,u.y-outer.gate.y)<C.TILE*8,'près de la porte');}
+  assert.equal(g.world.buildings.size,stock);assert.equal(g.fallbackOrder.standDown(),true);assert.equal(T.gateMode(outer.gate),'auto');assert.equal(g.fallbackOrder.refuge(others[0]),null);
+});
+
+test('repli 219 : une porte que le Commandant tenait fermée se rouvre pour les retardataires, puis se referme ; sauvegarde au milieu',()=>{
+  const k=city(),{g,outer,inner}=k;scatter(k);assert.equal(g.setGateMode('closed',outer.gate),true);assert.equal(g.setGateMode('closed',inner.gate),true);
+  assert.equal(g.districts.setLine(2),true);g.fallbackOrder.everyone();g.fallbackOrder.tick();
+  assert.equal(T.gateMode(outer.gate),'auto','personne n’est enfermé dehors');assert.equal(T.gateMode(inner.gate),'closed','la ligne intérieure ne gêne personne');
+  for(let i=0;i<60;i++){g.elapsed+=.05;g.updateUnits(.05);}
+  const data=copy(g.serialize());assert.deepEqual(data.expansions127.modules.fallback217.reopened,[outer.gate.id]);assert.equal(data.expansions127.modules.fallback217.line,2);
+  assert.equal(g.restoreSave(data),true);assert.deepEqual(copy(g.serialize()).expansions127.modules.fallback217,data.expansions127.modules.fallback217);
+  assert.equal(g.fallbackOrder.status().mode,'everyone');assert.equal(march(k,120,2),true);
+  const door=g.world.buildings.get(outer.gate.id);assert.equal(T.gateMode(door),'closed');assert.equal(Object.hasOwn(g.fallbackOrder.snapshot(),'reopened'),false);
+  // Quelqu'un reste dehors après le verrouillage : la porte se rouvre pour lui.
+  const late=g.units.find(u=>!u.dead);late.x=door.x;late.y=door.y-C.TILE*4;late.navigation=null;g.fallbackOrder.tick();assert.equal(T.gateMode(door),'auto');assert.equal(g.fallbackOrder.status().sealed,false);
+  assert.equal(march(k,60,2),true);g.fallbackOrder.standDown();assert.equal(T.gateMode(door),'closed','la porte du Commandant reste comme il l’avait laissée');
+  const V=Fallback.validate,ok=data.expansions127.modules.fallback217;for(const bad of [{...ok,reopened:[]},{...ok,reopened:[1,1]},{...ok,reopened:['1']},{...ok,mode:'fighters'}])assert.throws(()=>V(bad),/Repli 217/);
+});
+
+test('repli 219 : l’enceinte tombe, le repli passe derrière celle encore fermée, même après reprise',()=>{
+  const k=city(),{g,outer,inner,house}=k,notes=watch(g);scatter(k);g.districts.setLine(2);g.fallbackOrder.everyone();assert.equal(march(k,120,2),true);
+  assault(g);fell(g,outer.wall);step(g,1);
+  assert.equal(notes.filter(t=>/^Enceinte tombée : le repli passe derrière l’enceinte intérieure/.test(t)).length,1);
+  assert.ok(g.units.filter(u=>u.kind!=='soldier').every(u=>{const r=g.fallbackOrder.refuge(u);return zoneAt(g,1).contains(r)&&r.x!==house.x;}),'plus d’abri dans le secteur ouvert');
+  assert.equal(closedGates(k)<=1,true);const data=copy(g.serialize());assert.equal(data.expansions127.modules.fallback217.line,1);assert.equal(g.restoreSave(data),true);
+  assert.equal(march(k,120,1),true);assert.equal(T.gateMode(g.world.buildings.get(inner.gate.id)),'closed');
+});
+
+test('repli 219 : une campagne d’avant la règle rentre toujours au centre',()=>{
+  const k=city(),{g}=k,data=copy(g.serialize());assert.equal(data.expansions127.modules.sectors219.shelter,true);delete data.expansions127.modules.sectors219.shelter;
+  assert.equal(g.restoreSave(data),true);assert.equal(g.sectors219.active(),true);assert.equal(g.sectors219.shelter(),false);assert.equal(Object.hasOwn(saved(g),'shelter'),false);
+  g.districts.setLine(2);g.fallbackOrder.everyone();assert.equal(g.fallbackOrder.refuge(g.units[0]),null);assert.equal(g.getSquadSummary()[0].retreatTarget.type,'core');
+  assert.throws(()=>M.validate({...M.initial(),shelter:true}),/Secteurs 219/);assert.throws(()=>M.validate({...M.fresh(),shelter:1}),/Secteurs 219/);
+});
+
+test('décision 219 : les effets annoncés sont ceux que la règle applique',()=>{
+  for(const chosen of [false,true]){
+    const k=city(),{g}=k;step(g,1);const before=copy(g.resources),morale=g.morale,f=g.sectors219.forecast(2),frozen=JSON.stringify(g.serialize().expansions127);
+    const texts=['hold','evacuate','sacrifice'].map(id=>g.sectors219.stakes(2,id));assert.equal(JSON.stringify(g.serialize().expansions127),frozen,'lecture seule');
+    assert.match(texts[0],/moral −8, 3 bâtiments arrêtés/);assert.match(texts[1],/dans l’enceinte intérieure, puis 1 porte est verrouillée/);assert.match(texts[2],/perdus au lieu de .*moral −3 au lieu de −8/);
+    if(chosen){g.phase='warning';assert.equal(g.sectors219.sacrifice(2).ok,true);}else assert.equal(g.sectors219.lose(2),true);
+    const cost=chosen?f.given:f.lost;assert.equal(morale-g.morale,cost.morale);for(const key of C.RESOURCE_KEYS)assert.ok(Math.abs(before[key]-g.resources[key]-(cost.resources[key]||0))<=.51,key);
+    assert.equal(g.sectors219.forecast(2),null);
+  }
+  const {g}=city();step(g,1);assert.match(g.sectors219.stakes(1,'hold'),/ne reste que le centre/);assert.equal(g.sectors219.stakes(1,'sacrifice'),'');assert.equal(g.sectors219.stakes(4,'hold'),'');
+});
+
+test('décision 219 : la carte des signes de brèche propose les trois ordres existants, chiffrés, et la consigne s’applique',()=>{
+  const k=city(),{g,doc,outer,c}=k;require('../src/breach-signs219.js').install(g,doc);step(g,1);
+  const south=outer.placed.filter(b=>b.gy===outer.wall.gy&&b.gx>=c.x&&b.gx<c.x+C.Breach217Rules.minLength);for(const b of south)b.health=b.maxHealth*.1;
+  step(g,1);g.phase='warning';g.breachSigns219.render();
+  const box=doc.getElementById('breachSigns219Choices'),button=id=>doc.getElementById('breachSigns219-decide-2-'+id);assert.equal(box.hidden,false);
+  for(const id of ['hold','evacuate','sacrifice'])assert.equal(button(id).children[1].textContent,g.sectors219.stakes(2,id));
+  button('hold').click();assert.equal(g.cityRadio217.districtOrder(2),'hold');assert.equal(button('hold').getAttribute('aria-pressed'),'true');step(g,1);assert.equal(g.fallbackOrder.status().mode,null);
+  button('evacuate').click();step(g,1);assert.equal(g.fallbackOrder.status().mode,'everyone','changer d’avis dans la même vague est suivi');assert.equal(g.districts.lineRank(),1);
+  for(const b of south)b.health=b.maxHealth;step(g,1);g.breachSigns219.render();assert.equal(box.hidden,true);
+});
+
+test('brèche nommée 219 : des ouvrages voisins tombés ensemble n’en font qu’une dans l’état des secteurs, même en angle et après reprise',()=>{
+  const k=city(),{g,outer}=k,notes=watch(g);assault(g);
+  const x=Math.max(...outer.placed.map(b=>b.gx)),y=Math.max(...outer.placed.map(b=>b.gy));
+  const angle=outer.placed.filter(b=>b.gx===x&&b.gy>y-3||b.gy===y&&b.gx>x-3);assert.equal(angle.length,5);
+  for(const b of angle)fell(g,b);step(g,5);
+  assert.equal(g.fallbackOrder.breachList().length,5);assert.equal(g.fallbackOrder.sectors().reduce((n,s)=>n+s.breaches,0),1);assert.equal(g.sectors219.status(2).breaches,1);assert.equal(notes.filter(t=>/^Brèche au /.test(t)).length,1);
+  const data=copy(g.serialize());assert.equal(g.restoreSave(data),true);step(g,1);assert.equal(g.sectors219.status(2).breaches,1);assert.equal(notes.filter(t=>/^Brèche au /.test(t)).length,1);
+  // Une rupture au nord, à l'opposé, porte son propre nom.
+  const live=[...g.world.buildings.values()].filter(b=>b.gy===Math.min(...outer.placed.map(o=>o.gy))&&b.type==='woodWall');fell(g,live[6]);step(g,1);assert.equal(g.sectors219.status(2).breaches,2);
+  for(const b of angle)put(g,'woodWall',b.gx,b.gy);step(g,1);assert.equal(g.sectors219.status(2).breaches,1);
+});

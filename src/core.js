@@ -472,7 +472,7 @@
     composition.walker = total - assigned;
     return { wave, total, fronts: Math.min(4, 1 + Math.floor((wave - 1) / 3)), spawnInterval: clamp(0.52 - wave * 0.012, 0.07, 0.52), composition };
   }
-  function createStats() { return { kills: 0, shots: 0, headshots: 0, gathered: 0, buildingsPlaced: 0, buildingsLost: 0, unitsLost: 0, wavesSurvived: 0, crisesResolved: 0, playSeconds: 0, peakPopulation: 0, peakBuildings: 0 }; }
+  function createStats() { return { kills: 0, shots: 0, garrisonAmmo: 0, turretAmmo: 0, headshots: 0, gathered: 0, buildingsPlaced: 0, buildingsLost: 0, unitsLost: 0, wavesSurvived: 0, crisesResolved: 0, playSeconds: 0, peakPopulation: 0, peakBuildings: 0 }; }
 
   class Random {
     constructor(seed = Date.now()) { this.state = seed >>> 0; }
@@ -1435,7 +1435,9 @@
   const fail=label=>{throw new Error('Registre de la cité invalide : '+label+'.');};
   const ACTIVE=Object.freeze(['follow','hold','return']);
   const METRICS=Object.freeze(['kills','unitsLost','buildingsLost','shots','rescued','escortLosses','ignitions','extinguished']);
-  function counters(raw={}) { if(!object(raw))fail('compteurs');return Object.fromEntries(METRICS.map(k=>{const v=raw[k]??0;if(!num(v))fail('compteur '+k);return[k,v];})); }
+  // Munitions de la garnison (équipiers, tourelles) : facultatives, un bilan plus ancien n'en porte pas.
+  const SPENT=Object.freeze(['garrisonAmmo','turretAmmo']);
+  function counters(raw={}) { if(!object(raw))fail('compteurs');return Object.fromEntries([...METRICS,...SPENT.filter(k=>raw[k]!==undefined)].map(k=>{const v=raw[k]??0;if(!num(v))fail('compteur '+k);return[k,v];})); }
   function create(){return {version:1,calls:CALLS.map(c=>({id:c.id,seen:false,status:'waiting',unitId:null,citizenId:null})),suspended:[],reserve:0,
     stances:['mobile','mobile','mobile'],recallAtDusk:false,baseline:null,history:[],events:[],stats:{rescued:0,escortLosses:0}};}
   function normalize(raw){
@@ -1486,7 +1488,7 @@
     suspend(id,value,at=0){if(!int(id,1,0x7ffffffe)||typeof value!=='boolean')return false;const i=this.state.suspended.indexOf(id);if(value&&i===-1){if(this.state.suspended.length>=RULES.maxSuspended)return false;this.state.suspended.push(id);this.log('suspend',id,at);}else if(!value&&i!==-1){this.state.suspended.splice(i,1);this.log('resume',id,at);}return true;}
     beginNight(wave,at,metrics,partial=false){if(!int(wave,1)||!num(at,0,1e12)||this.state.history.some(h=>h.wave===wave)||this.state.baseline?.wave===wave)return false;this.state.baseline={wave,at,partial:partial===true,metrics:counters(metrics)};return true;}
     endNight(wave,at,metrics,outcome='secured'){const b=this.state.baseline;if(!b||b.wave!==wave||!num(at,b.at,1e12)||!['secured','fallen'].includes(outcome))return false;
-      const now=counters(metrics),delta=Object.fromEntries(METRICS.map(k=>[k,Math.max(0,now[k]-b.metrics[k])]));this.state.history.push({wave,seconds:at-b.at,outcome,partial:b.partial,metrics:delta});if(this.state.history.length>RULES.maxHistory)this.state.history.shift();this.state.baseline=null;return true;}
+      const now=counters(metrics),delta=Object.fromEntries(Object.keys(now).map(k=>[k,Math.max(0,now[k]-(b.metrics[k]??0))]));this.state.history.push({wave,seconds:at-b.at,outcome,partial:b.partial,metrics:delta});if(this.state.history.length>RULES.maxHistory)this.state.history.shift();this.state.baseline=null;return true;}
   }
   function install(C){if(!C||C.Citadel)return;for(const [id,b]of Object.entries(BUILDINGS)){if(Object.hasOwn(C.BUILDINGS,id))throw Error('Construction en conflit : '+id);C.BUILDINGS[id]=b;}
     const old=C.migrateSaveData;C.migrateSaveData=raw=>{if(!object(raw))return null;if(raw.version===7){if(raw.citadel===undefined)fail('registre v7 absent');const state=normalize(raw.citadel),base=old({...raw,version:6});return base?{...base,version:7,citadel:state}:null;}if(![1,2,3,4,5,6].includes(raw.version))return null;const base=old(raw);return base?{...base,version:7,citadel:create()}:null;};

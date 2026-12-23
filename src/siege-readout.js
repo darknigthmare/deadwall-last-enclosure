@@ -93,7 +93,9 @@
    ['Infectés éliminés',whole(m.kills)],
    ['Équipiers perdus',whole(m.unitsLost)],
    ['Structures perdues',whole(m.buildingsLost)],
-   ['Tirs du commandant',whole(m.shots)]
+   ['Tirs du commandant',whole(m.shots)],
+   // Munitions comptées au tir par le moteur ; une nuit plus ancienne ne les a pas relevées.
+   ...(m.garrisonAmmo===undefined?[]:[['Munitions des équipiers',whole(m.garrisonAmmo)],['Munitions des tourelles',whole(m.turretAmmo)]])
   ];
  }
  // Bilan des secteurs de la même nuit, lu chez leur propriétaire.
