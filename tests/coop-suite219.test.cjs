@@ -293,3 +293,13 @@ test('K33 décodage : murs frappés et incendies mal formés ou trop nombreux ig
  assert.deepEqual([...d.hits],[[1,.5],[3,.5]]);assert.deepEqual(d.blazes.slice(0,2),[{id:1,heat:50,age:3},{id:3,heat:100,age:0}]);assert.ok(d.blazes.length<=SV.frame.maxBlazes);
  const old=UI.decode({v:2,self:{x:0,y:0},hits:'non',blazes:{}});assert.equal(old.hits.size,0);assert.deepEqual(old.blazes,[]);
 });
+
+test('incendie d’un bâtiment : plus de langues quand la chaleur monte, moins en qualité légère, lecture seule',()=>{
+ const V=require('../src/siege-view219.js'),was=globalThis.document,gradient={addColorStop(){}};
+ const surface=()=>new Proxy({n:0,createRadialGradient:()=>gradient,drawImage(){this.n++;}},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const paint=(heat,settings={})=>{const c=surface(),b=Object.freeze({id:7,left:0,top:0,right:80,bottom:64});assert.equal(V.drawBlaze(c,{settings},b,Object.freeze({heat}),3),true);return c.n;};
+ globalThis.document={createElement:()=>({getContext:()=>surface()})};
+ try{
+  assert.ok(paint(100)>paint(20));assert.ok(paint(100,{quality:'low'})<paint(100));assert.equal(paint(60),paint(60));
+ }finally{if(was===undefined)delete globalThis.document;else globalThis.document=was;}
+});

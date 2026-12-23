@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- **Bâtiments en feu** : langues de feu montantes, fumée poussée par le vent réel, braises et lueur remplacent les formes plates en vue de cité, chez l'hôte et chez l'invité.
 - **Morts hors de la cité, vue de l'invité** : un compagnon tué en sortie et les défenseurs d'un avant-poste tombé laissent un corps nommé, à ramener à D-17 (campagnes où les dépouilles sont actives). L'invité voit la poussière des murs frappés et les bâtiments en feu. Révision d'image 222 : hôte et invités doivent avoir la même version.
 - **Deux lois de cité de plus** (nouvelles campagnes) : extinction des feux, qui réduit la vague contre une nuit sans production et une visée plus courte ; travail forcé des ralliés, payé en moral, fuites, sabotages et confiance des voisins.
 - **Repli et brèches** : le repli général se fait dans l'enceinte choisie, habitants aux logements et sections près des portes (nouvelles campagnes). Quand un mur menace, la carte propose tenir, évacuer ou sacrifier, effets chiffrés. Une rupture porte un seul nom. Le bilan de nuit compte les munitions des équipiers et des tourelles.

@@ -4550,6 +4550,9 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
    impact:{count:4,life:.9,rise:.35,from:.2,to:.85,alpha:.55,tint:[.50,.45,.37]}},
   // Mur frappé, vue de cité : `count` bouffées et `grit` éclats par ouvrage (`Low` en qualité légère), `life` secondes par bouffée.
   hit:{count:5,countLow:2,grit:6,gritLow:2,life:.8},
+  // Bâtiment en feu, vue de cité : langues de feu, volumes de fumée et braises (`Low` en qualité légère) ; `life` et `smokeLife` en
+  // secondes, `smokeRise` et `maxWidth` en pixels, `wind` : dérive en pixels par unité du vent réel.
+  blaze:{flames:38,flamesLow:14,smoke:9,smokeLow:3,embers:10,embersLow:0,life:.85,smokeLife:3.6,smokeRise:92,maxWidth:130,wind:.5},
   // Image de l'invité : murs frappés et bâtiments en feu (K33), amas en feu, part vivante des amas, brèches ouvertes et leur flux, grimpeurs de citadelle ; en région, combattants, tirs et corps.
   frame:{maxHits:32,maxBlazes:12,maxFires:12,maxRamps:48,maxBreaches:12,maxClimbers:24,maxFighters:48,maxLines:12,maxFallen:24}
  });

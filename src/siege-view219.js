@@ -200,6 +200,46 @@
  }
  const seen=(o,v)=>!v||o.x+o.w+70>=v.left&&o.x-70<=v.right&&o.y+o.h+70>=v.top&&o.y-70<=v.bottom;
  // Entrées de la file de profondeur : le voile passe juste devant la première ligne des corps qui franchissent l'ouverture.
+ // Motifs ronds du feu, peints une seule fois puis étirés : une langue ne coûte qu'une copie d'image.
+ let motifs=null;
+ function sprites(){
+  if(motifs)return motifs;const doc=root.document;if(!doc?.createElement)return null;
+  const make=stops=>{const c=doc.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);for(const [o,color]of stops)q.addColorStop(o,color);x.fillStyle=q;x.fillRect(0,0,64,64);return c;};
+  return motifs=attempt(()=>({hot:make([[0,'rgba(255,196,104,1)'],[.4,'rgba(244,116,28,.8)'],[1,'rgba(210,58,10,0)']]),cool:make([[0,'rgba(255,150,52,1)'],[.5,'rgba(222,72,18,.62)'],[1,'rgba(120,20,4,0)']]),
+   smoke:make([[0,'rgba(74,66,59,1)'],[.55,'rgba(66,61,57,.6)'],[1,'rgba(58,54,50,0)']]),glow:make([[0,'rgba(255,128,38,1)'],[1,'rgba(190,60,10,0)']])}),null);
+ }
+ // Bâtiment en feu, vue de cité. `f` : foyer du moteur (chaleur 0 à 100), `at` : heure lue. Fumée derrière, lueur au sol, langues de
+ // feu montantes qui s'affinent et rougissent, braises. Sans page (tests), rend faux : l'appelant garde son dessin.
+ function drawBlaze(ctx,g,b,f,at){
+  const Q=K.blaze,light=low(g),t=still(g)?.4:Number(at)||0,w=Math.min(Q.maxWidth,b.right-b.left),h=Math.min(Q.maxWidth,b.bottom-b.top),power=clamp(f.heat/100,.15,1),cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;
+  const wind=attempt(()=>lib('DeadwallAtmosphere219','./atmosphere219.js').read(g).wind,35)*Q.wind,frac=v=>(v%1+1)%1;
+  const M=sprites();if(!M||!ctx.drawImage)return false;
+  const puff=(x,y,r,image,alpha,sx=1,sy=1)=>{ctx.globalAlpha=clamp(alpha,0,1);ctx.drawImage(image,x-r*sx,y-r*sy,r*sx*2,r*sy*2);};
+  const smoke=(count,salt,alpha)=>{for(let i=0;i<count;i++){
+   const k=frac(t/Q.smokeLife+hash(b.id,i,salt)),x=cx+(hash(b.id,i,salt+1)-.5)*w*.6+wind*k*k+Math.sin(t*.5+i*2.1)*6*k,y=cy-h*.2-k*Q.smokeRise*(.6+power*.4),r=(9+k*30)*(.7+power*.4),o=alpha*power*Math.sin(Math.PI*Math.min(1,k*.9+.08));
+   puff(x,y,r,M.smoke,o);}};
+  ctx.save();
+  smoke(light?Q.smokeLow:Q.smoke,91,.85);
+  ctx.globalCompositeOperation='lighter';
+  const flick=.86+.14*Math.sin(t*9.7+b.id)*Math.sin(t*6.1+b.id*2);
+  puff(cx,cy+h*.12,w*.95,M.glow,.34*power*flick,1,.62);
+  const n=Math.max(4,Math.round((light?Q.flamesLow:Q.flames)*(.45+.55*power)*Math.min(1.4,w/80)));
+  for(let i=0;i<n;i++){
+   const life=Q.life*(.75+.5*hash(b.id,i,95)),k=frac(t/life+hash(b.id,i,96)),a=hash(b.id,i,97)-.5,lift=(34+58*power)*(.55+.75*hash(b.id,i,98))*(1-Math.abs(a)*.7);
+   const x=cx+a*w*.82*(1-k*.3)+wind*.35*k*k+Math.sin(t*6+i*1.7)*3.2*k,y=cy+h*(.06-.42*hash(b.id,i,99))-k*lift,r=(6.5+6.5*power)*(1-k*.7)*Math.min(1,.45+k*3),o=.46*Math.min(1,k*5)*(1-k)**.7;
+   puff(x,y,r,k<.34?M.hot:M.cool,o,.62,1.9);
+  }
+  ctx.globalAlpha=1;
+  for(let i=0,e=light?Q.embersLow:Q.embers;i<e;i++){
+   const k=frac(t/2.3+hash(b.id,i,101)),x=cx+(hash(b.id,i,102)-.5)*w*.7+wind*.8*k*k+Math.sin(t*3+i*4)*5*k,y=cy-k*(58+44*power)*(.6+.6*hash(b.id,i,103)),o=(1-k)*power;
+   ctx.fillStyle='rgba(255,'+Math.round(170-80*k)+',70,'+o.toFixed(3)+')';ctx.fillRect(x-.8,y-.8,1.6,1.6);
+  }
+  ctx.globalCompositeOperation='source-over';
+  smoke(light?1:3,111,.3);ctx.globalAlpha=1;
+  // Chaleur du foyer, sous le bâtiment : lisible sans couvrir les flammes.
+  ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(16,14,12,.85)';ctx.fillStyle='#ffd9a0';const label='FEU · '+Math.ceil(f.heat);ctx.strokeText?.(label,cx,b.bottom+11);ctx.fillText(label,cx,b.bottom+11);
+  ctx.restore();return true;
+ }
  function airEntries(g,v){
   const S=survey(g),out=S.breaches.filter(o=>o.count&&seen(o,v)).map(o=>({depth:o.y+o.h+10,id:o.id,kind:9,draw:ctx=>drawBreachAir(ctx,g,o)}));
   if(S.core)for(const b of g.world.buildings.values())if(b.underAttack>0&&!b.dead&&b.def?.wall&&seen({x:b.left,y:b.top,w:b.right-b.left,h:b.bottom-b.top},v)){const side=Field().direction(S.core,b);out.push({depth:b.bottom+(side==='south'?24:1),id:b.id,kind:9,draw:ctx=>drawHit(ctx,g,b,side)});}
@@ -355,5 +395,5 @@
   g.siegeView219=Object.freeze({pose:e=>pose(g,e),breaches:()=>survey(g).breaches.map(({told,...o})=>o),boxes:cam=>fpsBoxes(g,g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,cam)});
   return true;
  }
- return Object.freeze({install,pose,look,depth,drawActor,drawBreachGround,airEntries,fpsBoxes,fpsSmoke,smokeMesh,drawSmoke,SMOKE_VS,tilt,survey,hearth,hash});
+ return Object.freeze({install,pose,look,depth,drawActor,drawBreachGround,drawBlaze,airEntries,fpsBoxes,fpsSmoke,smokeMesh,drawSmoke,SMOKE_VS,tilt,survey,hearth,hash});
 });
