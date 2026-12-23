@@ -25,6 +25,9 @@
      Annoncé, et relayé par la radio de cité (city-radio217) quand le Commandant est à portée.
    - Ruine (K30) : une Traîne-épave de région ruine un avant-poste non ravitaillé (src/region-abominations219.js décide et annonce).
      Il ne garde plus rien, n'envoie ni ne relaie rien et retombe au rang Relais ; sa garnison vit. Il se relève au dépôt.
+   - Travaux de terrain (K37) : fossé puis talus autour du lieu. Ils ajoutent à ce que tient la garnison ; une migration tenue
+     éboule le fossé, que la garnison recreuse. Même règle de chute, un nombre plus grand.
+   - Corvée d'eau (K37) : près d'une eau douce, le fourgon peut porter de l'eau aux citernes à la place du butin.
    - État v3. Un état v2 est converti (rang Relais, aucun chantier, aucune chute) ; un état v1 passe par la conversion v2 :
      l'avant-poste garde son lieu et repart sur le butin réel restant.
    - Radio : hors de portée de D-17 et de tout avant-poste, la radio de cité se tait (crochet lu par city-radio217).
@@ -34,12 +37,19 @@
 (function(root){'use strict';
  const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
  const C=need('DeadwallCore','./core.js'),Routing=need('DeadwallFrontierRouting','./frontier-routing.js'),G=need('DeadwallFrontierGeometry','./frontier-geometry.js');
- const R=C.Outposts217Rules,CONVOY=R.convoy,UPKEEP=R.upkeep,RANKS=R.ranks,TOP=RANKS.length-1,FALL=R.fall;
+ const R=C.Outposts217Rules,CONVOY=R.convoy,LAND=R.terrain,UPKEEP=R.upkeep,RANKS=R.ranks,TOP=RANKS.length-1,FALL=R.fall;
  const ID=/^P\d{4}$/,GROUP=/^W\d{4}$/,KEYS=['version','active','posts','fallen','reinfested'],KEYS_V2=['version','active','posts'];
  const POST_V2=['id','garrison','founded','convoy','hauled','note','sent'],POST=[...POST_V2,'rank','work'],WORK=['rank','left'],FALLEN=['id','wave','by','rank'];
- const NOTES=['held','delivered','nofuel','full','empty','unfed','cut','ruined'],MAX_WAVE=1e6,MAX_POSTS=R.limits.posts,MAX_HAULED=R.limits.hauled,OFFERS=6;
+ const NOTES=['held','delivered','nofuel','full','empty','unfed','cut','ruined','water'],LANDKEYS=['ditch','bank','fill','by'],MAX_WAVE=1e6,MAX_POSTS=R.limits.posts,MAX_HAULED=R.limits.hauled,OFFERS=6;
  // Réglages techniques, sans effet sur l'équilibrage : cadence du relevé des hordes, borne des lieux réinfestés.
- const CHECK_SECONDS=.25,MAX_SITES=4096;
+ const CHECK_SECONDS=.25,MAX_SITES=4096,MAX_BY=16;
+ // Travaux : `ditch` et `bank` sont les secondes qui restent (0 : fait ; `bank` null : pas commandé), `fill` l'éboulement, `by` les
+ // migrations tenues qui passent en ce moment : elles l'éboulent en partant.
+ function validLand(t){
+  if(!exact(t,LANDKEYS)||![[t.ditch,LAND.ditch.seconds],[t.fill,LAND.capacity]].every(([v,max])=>typeof v==='number'&&v>=0&&v<=max)||t.bank!==null&&!(typeof t.bank==='number'&&t.bank>=0&&t.bank<=LAND.bank.seconds)
+   ||t.ditch>0&&(t.bank!==null||t.fill>0)||!Array.isArray(t.by)||t.by.length>MAX_BY||new Set(t.by).size!==t.by.length||t.by.some(id=>typeof id!=='string'||!GROUP.test(id)))return null;
+  return{ditch:t.ditch,bank:t.bank,fill:t.fill,by:[...t.by]};
+ }
  // Bornes de l'état v1, gardées pour valider puis convertir une sauvegarde de la première tranche.
  const V1=Object.freeze({notes:Object.freeze(['held','delivered','nofuel','full','empty']),posts:3,hold:160,lot:16});
  const SIDE=Object.freeze({east:'est',west:'ouest',north:'nord',south:'sud'});
@@ -55,7 +65,12 @@
   const v=raw.version,old=v===1,notes=old?V1.notes:NOTES,each=old?V1.hold:MAX_HAULED;
   if(raw.posts.length>(old?V1.posts:MAX_POSTS)||!raw.active&&raw.posts.length)bad();
   const seen=full?.frontier?.seen,ledger=full?.frontier?.enemies,taken=full?.frontier?.taken;
-  const posts=raw.posts.map((p,i)=>{
+  const posts=raw.posts.map((row,i)=>{
+   // `terrain` et `water` n'existent que si le joueur les a commandés : un état d'avant K37 reste valide.
+   if(!plain(row))bad();
+   const {terrain,water,...p}=v===3?row:{...row},extra={};
+   if(Object.hasOwn(row,'terrain')){if(v!==3||!(extra.terrain=validLand(terrain)))bad();}
+   if(Object.hasOwn(row,'water')){if(v!==3||water!==true)bad();extra.water=true;}
    if(!exact(p,v===3?POST:POST_V2))bad();
    // v3 : rang et chantier en cours ; un état v1 ou v2 n'en a pas et repart au rang Relais.
    let rank=0,work=null;
@@ -76,7 +91,7 @@
    if(old)return{id:p.id,garrison:p.garrison,founded:p.founded,convoy:p.convoy,hauled:C.makeBag(),note:'held',sent:0,rank:0,work:null};
    // v2 et v3 : tout ce qu'un convoi a rapporté a été écrit dans les prélèvements du lieu, dans la même sauvegarde.
    if(taken&&typeof taken==='object'){let sum=0;for(const id of Object.keys(taken))if(id.startsWith(p.id+':')&&Number.isFinite(taken[id]))sum+=taken[id];if(C.bagTotal(hauled)>sum+1e-6)bad();}
-   return{id:p.id,garrison:p.garrison,founded:p.founded,convoy:p.convoy,hauled,note:p.note,sent:p.sent,rank,work};
+   return{id:p.id,garrison:p.garrison,founded:p.founded,convoy:p.convoy,hauled,note:p.note,sent:p.sent,rank,work,...extra};
   });
   // Chutes (journal borné, dans l'ordre des vagues) et occupants ramenés dans des lieux ordinaires : v3 seulement.
   const fallen=[],reinfested={};
@@ -98,7 +113,9 @@
  // Effectif qu'une migration donnée installe dans un lieu donné : fonction pure (hachage), jamais un tirage.
  const reinfestCount=(seed,site,group)=>FALL.reinfest.min+G.hash(seed,site,group,'outpost217')%(FALL.reinfest.max-FALL.reinfest.min+1);
  // Ce que tient une garnison : fusiliers × perRifle × solidité du rang, moitié (unfed) si elle n'est pas ravitaillée.
- const holds=(garrison,rank,fed)=>Math.round(garrison*FALL.perRifle*RANKS[rank].hold*(fed?1:FALL.unfed));
+ const holds=(garrison,rank,fed,land)=>Math.round(garrison*FALL.perRifle*RANKS[rank].hold*(1+landBonus(land))*(fed?1:FALL.unfed));
+ // Part ajoutée par les travaux : le fossé achevé à proportion de ce qui n'est pas éboulé, puis le talus achevé.
+ const landBonus=t=>!t||t.ditch>0?0:LAND.ditch.hold*(1-t.fill/LAND.capacity)+(t.bank===0?LAND.bank.hold:0);
  // Ouverture : âge minimal seulement (indice de C.CITY_TIERS). Au-delà, aucun plafond par âge.
  const open=age=>Number.isInteger(age)&&age>=R.startAge;
  // Côté de D-17 par lequel une direction sort : axe dominant, est et sud positifs comme à l'écran.
@@ -138,7 +155,7 @@
   }
   const post=id=>state.posts.find(p=>p.id===id)||null;
   const fed=p=>p.note!=='unfed'&&p.note!=='ruined';
-  const defence=p=>holds(p.garrison,p.rank,fed(p));
+  const defence=p=>holds(p.garrison,p.rank,fed(p),p.terrain);
   // Butin réel du lieu, lu chez son propriétaire : `free` est prenable, `locked` attend une clé, un scellé ou un arrêt de groupe.
   const NO_STOCK=()=>({free:C.makeBag(),locked:C.makeBag()});
   const stockOf=id=>{try{return g.frontier.siteStock?.(id)||NO_STOCK();}catch(error){return NO_STOCK();}};
@@ -224,7 +241,7 @@
    if(!active())return{ok:false,reason:NONE};
    const p=post(id);if(!p)return{ok:false,reason:'Aucun avant-poste sur ce lieu.'};
    if(p.rank>=TOP)return{ok:false,reason:'Rang le plus haut atteint : '+RANKS[TOP].name+'.'};
-   if(p.work)return{ok:false,reason:'Chantier en cours : rang '+RANKS[p.work.rank].name+' dans '+seconds(p.work.left)+'.'};
+   const site0=underway(p);if(site0)return{ok:false,reason:site0};
    if(p.note==='ruined')return{ok:false,reason:'Avant-poste ruiné : relevez-le d’abord au dépôt.'};
    if(!fed(p))return{ok:false,reason:'Garnison non ravitaillée : rien ne monte par une route qui n’est plus gardée.'};
    const s=site(id);if(!onSite(id))return{ok:false,reason:'Le chantier se décide sur place, en sortie, à '+metres(reachOf(s))+' au plus de '+title(s)+'.'};
@@ -239,9 +256,37 @@
    g.notify?.('Chantier ouvert à '+title(site(id))+' : rang '+next.name+'. '+bagText(next.cost)+' partent du dépôt par la route gardée ; la garnison bâtit pendant '+seconds(next.seconds)+', tant qu’elle est ravitaillée.','good');
    g.audio?.ui?.();g.save?.(false);return{ok:true};
   }
+  // --- Travaux de terrain (K37) : fossé, puis talus fait de sa terre, menés par la garnison. ---
+  const LANDNAME={ditch:'fossé',bank:'talus'},digging=p=>!p.terrain?null:p.terrain.ditch>0?'ditch':p.terrain.bank>0?'bank':null;
+  function underway(p){
+   if(p.work)return'Chantier en cours : rang '+RANKS[p.work.rank].name+' dans '+seconds(p.work.left)+'.';
+   const kind=digging(p);return kind?'Chantier en cours : '+LANDNAME[kind]+' dans '+seconds(p.terrain[kind])+'.':'';
+  }
+  const nextLand=p=>!p.terrain?'ditch':p.terrain.bank===null?'bank':null;
+  function terrainQuote(id){
+   if(!active())return{ok:false,reason:NONE};
+   const p=post(id);if(!p)return{ok:false,reason:'Aucun avant-poste sur ce lieu.'};
+   const busy=underway(p),kind=nextLand(p);if(busy)return{ok:false,reason:busy};
+   if(!kind)return{ok:false,reason:'Fossé et talus sont faits.'};
+   if(!fed(p))return{ok:false,reason:p.note==='ruined'?'Avant-poste ruiné : relevez-le d’abord au dépôt.':'Garnison non ravitaillée : personne ne creuse.'};
+   if(!onSite(id))return{ok:false,reason:'Le chantier se décide sur place, en sortie, à '+metres(reachOf(site(id)))+' au plus de '+title(site(id))+'.'};
+   return C.canAfford(g.resources,LAND[kind].cost)?{ok:true,kind}:{ok:false,reason:'Stock du dépôt insuffisant : '+bagText(LAND[kind].cost)+' requis.'};
+  }
+  function earthwork(id){
+   const q=terrainQuote(id);if(!q.ok)return q;
+   const p=post(id),plan=LAND[q.kind];C.spend(g.resources,plan.cost);
+   if(q.kind==='ditch')p.terrain={ditch:plan.seconds,bank:null,fill:0,by:[]};else p.terrain.bank=plan.seconds;
+   g.notify?.('Chantier ouvert à '+title(site(id))+' : '+LANDNAME[q.kind]+'. '+bagText(plan.cost)+' partent du dépôt ; la garnison creuse pendant '+seconds(plan.seconds)+', tant qu’elle est ravitaillée.','good');
+   g.audio?.ui?.();g.save?.(false);return{ok:true};
+  }
   function works(dt){
    let changed=false;
    for(const p of state.posts){
+    const kind=fed(p)&&!p.work?digging(p):null;
+    if(kind){
+     p.terrain[kind]=Math.max(0,p.terrain[kind]-dt);
+     if(!(p.terrain[kind]>1e-9)){p.terrain[kind]=0;changed=true;g.notify?.(title(site(p.id))+' : '+LANDNAME[kind]+' achevé. La garnison tient contre '+defence(p)+' infectés.','good');}
+    }else if(p.terrain?.fill>0&&fed(p))p.terrain.fill=Math.max(0,p.terrain.fill-LAND.clear*dt);
     if(!p.work||!fed(p))continue;
     p.work.left-=dt;if(p.work.left>1e-9)continue;
     p.rank=p.work.rank;p.work=null;changed=true;
@@ -292,6 +337,12 @@
    g.refreshMetrics?.(true);
    g.notify?.('Avant-poste tombé : '+name+' ('+RANKS[rank].name+'). Une migration de '+Math.round(h.alive)+' infectés a submergé la garnison, qui tenait contre '+held+(fed(p)?'':' faute de ravitaillement')+'. '+p.garrison+' fusiliers tués ; la route n’est plus gardée, plus de convoi. '+back+(dead.length?' Leurs corps sont restés sur place : '+dead.join(', ')+'.':''),'danger');
   }
+  // Le fossé s'éboule quand une migration tenue s'éloigne : elle ne profite pas elle-même de la brèche qu'elle ouvre.
+  function crumble(p,list,near){
+   const t=p.terrain,here=near.filter(h=>h.alive<=defence(p)||t.by.includes(h.id)).map(h=>h.id).slice(0,MAX_BY),gone=t.by.filter(id=>!near.some(h=>h.id===id));
+   for(const id of gone)t.fill=Math.min(LAND.capacity,t.fill+(list.find(h=>h.id===id)?.alive||0)*LAND.share);
+   const changed=here.join()!==t.by.join();t.by=here;return changed;
+  }
   function watch(){
    loud=[];
    if(!g.frontier.active?.()||!state.posts.length)return false;
@@ -303,6 +354,7 @@
     if(list.some(h=>h.kind!=='resting'&&Math.hypot(h.x-s.x,h.y-s.y)<RANKS[p.rank].signature*1.6))loud.push(p.id);
     if(f&&Math.hypot(s.x-f.x,s.y-f.y)<=FALL.unseen)continue;
     const near=list.filter(h=>h.kind==='migrating'&&Math.hypot(h.x-s.x,h.y-s.y)<=FALL.range).sort((a,b)=>b.alive-a.alive||(a.id<b.id?-1:1));
+    if(p.terrain?.ditch===0)changed=crumble(p,list,near)||changed;
     if(!near.length)continue;
     const h=near[0];
     if(h.alive>defence(p)){fall(p,h,s);loud=loud.filter(id=>id!==p.id);changed=true;continue;}
@@ -318,6 +370,42 @@
    let n=0;for(const id of loud){const p=post(id),s=site(id);if(p&&s){E.hear({x:s.x,y:s.y,z:0,inside:null},RANKS[p.rank].signature);n++;}}
    return n;
   }
+  // --- Corvée d'eau (K37) : eau douce régionale proche, portée aux citernes par le fourgon du convoi. ---
+  // Distance (m) du lieu à la première eau douce, `Infinity` au-delà de la portée ; lue une fois par monde.
+  function freshAt(id){
+   const b=book();b.fresh??=new Map();if(b.fresh.has(id))return b.fresh.get(id);
+   const p=site(id),r=R.water.reach;let best=Infinity;
+   for(const f of p&&world().hydrology?.featuresIn?.({x:p.x-r,y:p.y-r,w:2*r,h:2*r})||[]){
+    if(f.salinity!=='fresh'&&f.salinity!==0)continue;
+    const line=f.shape==='line',n=f.points.length-(line?1:0);
+    for(let i=0;i<n;i++)best=Math.min(best,Math.max(0,G.nearest(p,f.points[i],f.points[(i+1)%f.points.length]).d-(line?f.width/2:0)));
+   }
+   if(best>r)best=Infinity;b.fresh.set(id,best);return best;
+  }
+  const waterOpen=()=>g.cityWater219?.active?.()===true&&g.seasons219?.riverFrozen?.()!==true;
+  const waterLoad=p=>RANKS[p.rank].lot*(g.greatWorks219?.convoyLot?.()??1)*R.water.perLot;
+  function waterQuote(id){
+   if(!active())return{ok:false,reason:NONE};
+   const p=post(id);if(!p)return{ok:false,reason:'Aucun avant-poste sur ce lieu.'};
+   if(!(freshAt(id)<Infinity))return{ok:false,reason:'Aucune eau douce à moins de '+metres(R.water.reach)+' de ce lieu.'};
+   if(g.cityWater219?.active?.()!==true)return{ok:false,reason:'Cette campagne ne suit pas l’eau de cité.'};
+   return p.note!=='ruined'&&(atDepot()||onSite(id))?{ok:true}:{ok:false,reason:p.note==='ruined'?'Avant-poste ruiné : relevez-le d’abord au dépôt.':'Décidez-le au dépôt de D-17 ou sur place.'};
+  }
+  function toggleWater(id){
+   const q=waterQuote(id);if(!q.ok)return q;const p=post(id);
+   if(p.water)delete p.water;else p.water=true;
+   g.notify?.(title(site(id))+' : le prochain convoi portera '+(p.water?'de l’eau aux citernes':'le butin du lieu')+'.');g.audio?.ui?.();g.save?.(false);return{ok:true};
+  }
+  // L'eau part comme un lot : même carburant, même route, mêmes pertes. Rien ne part sans place aux citernes.
+  function sendWater(p,name){
+   const r=g.siege?.cityReserve215?.()||{water:0,capacity:0},n=Math.min(waterLoad(p),r.capacity-r.water);
+   if(!(g.resources.fuel>=CONVOY.fuel)){p.note='nofuel';g.notify?.('Convoi de '+name+' resté sur place : il faut '+CONVOY.fuel+' carburant au dépôt pour le faire rouler.','danger');return true;}
+   if(!(n>1e-9)){p.note='full';g.notify?.('Convoi d’eau de '+name+' resté sur place : '+(r.capacity>0?'citernes pleines.':'aucune citerne à D-17.'));return true;}
+   g.resources.fuel-=CONVOY.fuel;p.note='water';
+   if(g.roads219?.active?.()===true){const away=g.roads219.depart(p.id,{},n);g.notify?.('Convoi d’eau de '+name+' parti avec '+amount(n)+' d’eau, '+CONVOY.fuel+' carburant brûlé : à D-17 dans environ '+seconds(away)+'.','good');}
+   else g.notify?.('Convoi d’eau de '+name+' arrivé : '+amount(g.siege?.supplyCityWater219?.(n)||0)+' d’eau aux citernes, '+CONVOY.fuel+' carburant brûlé.','good');
+   return true;
+  }
   // Convoi : une ligne par avant-poste et par intervalle, en phase calme. Livre au dépôt, paie en carburant.
   function tickPost(p,w){
    if(w<p.convoy+CONVOY.everyWaves)return false;
@@ -330,6 +418,7 @@
    // Route barrée (src/roads219.js) : rien ne part, rien n'est pris au lieu ; la garnison, elle, a été nourrie.
    const barred=g.roads219?.barred?.(p.id);
    if(barred){p.note='cut';if(was!=='cut')g.notify?.('Convoi de '+name+' resté sur place : route coupée, '+barred.section+'. '+barred.remedy,'danger');return true;}
+   if(p.water&&waterOpen())return sendWater(p,name);
    const stock=stockOf(p.id),left=stock.free;
    if(!(C.bagTotal(left)>1e-9)){p.note='empty';if(was!=='empty')g.notify?.('Convoi : il ne reste rien à prendre à '+name+(C.bagTotal(stock.locked)>1e-9?' hors ce qui est sous clé ('+bagText(stock.locked)+')':'')+'. Plus de convoi tant que rien n’y est ouvert ; la garnison garde toujours la route.');return true;}
    if(!(g.resources.fuel>=CONVOY.fuel)){p.note='nofuel';g.notify?.('Convoi de '+name+' resté sur place : il faut '+CONVOY.fuel+' carburant au dépôt pour le faire rouler.','danger');return true;}
@@ -391,12 +480,18 @@
    return out;
   }
   const NOTE_TEXT={held:()=>'premier convoi à la prochaine accalmie',delivered:p=>'dernier convoi : '+amount(p.sent)+' unités'+(g.greatWorks219?.convoyLot?.()>1&&p.sent>=RANKS[p.rank].lot?' ou plus (gare de convois)':'')+(g.roads219?.active?.()?' parties':' livrées')+' (vague '+p.convoy+')',
-   nofuel:p=>'convoi resté sur place faute de carburant (vague '+p.convoy+')',full:p=>'convoi resté sur place, dépôt plein (vague '+p.convoy+')',empty:()=>'plus rien à prendre, plus de convoi',
+   nofuel:p=>'convoi resté sur place faute de carburant (vague '+p.convoy+')',full:p=>'convoi resté sur place, '+(p.water?'pas de place aux citernes':'dépôt plein')+' (vague '+p.convoy+')',water:p=>'dernier convoi : eau pour les citernes (vague '+p.convoy+')',empty:()=>'plus rien à prendre, plus de convoi',
    cut:p=>'convoi resté sur place, route coupée (vague '+p.convoy+')',unfed:p=>'garnison non ravitaillée (vague '+p.convoy+'), pas de convoi',ruined:()=>'ruiné : à relever au dépôt, ni radio ni convoi'};
   function line(p){
    const r=routeOf(p.id),stock=stockOf(p.id),left=stock.free,locked=C.bagTotal(stock.locked)>1e-9?' (sous clé : '+bagText(stock.locked)+')':'';
    return RANKS[p.rank].name+' · '+p.garrison+' fusiliers en garnison · route '+(r?(fed(p)?'gardée':'non gardée')+' côté '+SIDE[r.side]+', '+metres(r.metres):'coupée')+' · reste sur place : '+(C.bagTotal(left)>1e-9?bagText(left):'rien')+locked+' · '+NOTE_TEXT[p.note](p)+'.'
-    +' Tient contre une migration de '+defence(p)+' infectés'+(fed(p)?'':' (moitié, faute de ravitaillement)')+'.'+(p.work?' Chantier : rang '+RANKS[p.work.rank].name+' dans '+seconds(p.work.left)+(fed(p)?'':', suspendu')+'.':'');
+    +' Tient contre une migration de '+defence(p)+' infectés'+(fed(p)?'':' (moitié, faute de ravitaillement)')+'.'+(p.work?' Chantier : rang '+RANKS[p.work.rank].name+' dans '+seconds(p.work.left)+(fed(p)?'':', suspendu')+'.':'')+landText(p)+(p.water?' Corvée d’eau : '+amount(waterLoad(p))+' par convoi'+(waterOpen()?'':', suspendue par le gel')+'.':'');
+  }
+  const percent=n=>Math.round(n*100)+' %';
+  function landText(p){
+   const t=p.terrain,kind=digging(p);if(!t)return'';
+   if(kind)return' '+LANDNAME[kind].replace(/^./,c=>c.toUpperCase())+' dans '+seconds(t[kind])+(fed(p)?'':', suspendu')+'.';
+   return' Fossé'+(t.bank===0?' et talus':'')+' : +'+percent(landBonus(t))+' de tenue'+(t.fill>0?', fossé éboulé à '+percent(t.fill/LAND.capacity):'')+'.';
   }
   function candidates(){
    const w=world(),out=[];
@@ -414,6 +509,8 @@
     {label:'Convoi',value:(CONVOY.everyWaves>1?'Toutes les '+CONVOY.everyWaves+' vagues':'À chaque vague')+', en phase calme : '+CONVOY.lot+' unités au plus du butin réel du lieu (plus selon le rang), contre '+CONVOY.fuel+' carburant du dépôt. Ce que vous y avez pris à la main n’y est plus ; ce qui est sous clé reste sur place.'},
     {label:'Rangs',value:RANKS.map((r,i)=>r.name+(i?' (sur place, '+bagText(r.cost)+' du dépôt, '+seconds(r.seconds)+' de chantier)':' (à l’établissement)')+' : '+effects(i)).join(' — ')+'. Un chantier ne progresse que si la garnison est ravitaillée.'},
     {label:'Chute',value:'Une migration qui passe à '+metres(FALL.range)+' d’un avant-poste, hors de vue du Commandant, le fait tomber si elle compte plus d’infectés que la garnison n’en tient (moitié faute de ravitaillement). Les fusiliers sont tués, la route n’est plus gardée et le lieu se réinfeste.'},
+    {label:'Travaux de terrain',value:'Sur place, un à la fois : fossé ('+bagText(LAND.ditch.cost)+', '+seconds(LAND.ditch.seconds)+', +'+percent(LAND.ditch.hold)+' de tenue), puis talus ('+bagText(LAND.bank.cost)+', '+seconds(LAND.bank.seconds)+', +'+percent(LAND.bank.hold)+'). Chaque migration tenue éboule le fossé ; la garnison ravitaillée le recreuse.'},
+    {label:'Corvée d’eau',value:'Un avant-poste à moins de '+metres(R.water.reach)+' d’une eau douce peut envoyer de l’eau aux citernes à la place du butin, pour le même carburant. Rien ne part par temps de gel : le butin reprend.'},
     {label:'Signature',value:'En sortie, chaque avant-poste fait du bruit : les migrations et les meutes qui l’entendent obliquent vers lui. Il les détourne de leur route… et s’expose à elles.'},
     {label:'Radio',value:'Portée : '+metres(homeRadio())+' autour de D-17, et autour de chaque avant-poste selon son rang ('+RANKS.map(r=>r.name+' '+metres(r.radio)).join(', ')+'). Au-delà, silence.'});
    if(state.fallen.length)rows.push({label:'Tombés',value:state.fallen.slice(-3).reverse().map(f=>title(site(f.id))+' ('+RANKS[f.rank].name+', vague '+f.wave+')').join(' · ')+'.'});
@@ -424,7 +521,9 @@
    const out=[];
    for(const p of state.posts){if(p.note==='ruined'){const q=rebuildQuote(p.id);out.push({id:'rebuild-'+p.id,label:'Relever l’avant-poste : '+title(site(p.id)),description:bagText(R.rebuild)+' pris au dépôt. Il repart au rang '+RANKS[0].name+' : route gardée, radio et convoi reprennent.',disabled:!q.ok,reason:q.reason||'L’avant-poste est relevé.',run:()=>rebuild(p.id)});}
     const q=abandonQuote(p.id);out.push({id:'abandon-'+p.id,label:'Abandonner l’avant-poste : '+title(site(p.id)),description:p.garrison+' fusiliers rentrent à D-17. La route n’est plus gardée, les convois cessent, le coût d’établissement est perdu.',disabled:!q.ok,reason:q.reason||'Les hommes sont rendus à la cité.',run:()=>abandon(p.id)});
-    if(p.rank<TOP){const r=rankQuote(p.id),next=RANKS[p.rank+1];out.push({id:'rank-'+p.id,label:'Monter au rang '+next.name+' : '+title(site(p.id)),description:'Sur place : '+bagText(next.cost)+' du dépôt, '+seconds(next.seconds)+' de chantier. Ensuite : '+effects(p.rank+1)+'.',disabled:!r.ok,reason:r.reason||'La garnison bâtit tant qu’elle est ravitaillée.',run:()=>rankUp(p.id)});}}
+    if(p.rank<TOP){const r=rankQuote(p.id),next=RANKS[p.rank+1];out.push({id:'rank-'+p.id,label:'Monter au rang '+next.name+' : '+title(site(p.id)),description:'Sur place : '+bagText(next.cost)+' du dépôt, '+seconds(next.seconds)+' de chantier. Ensuite : '+effects(p.rank+1)+'.',disabled:!r.ok,reason:r.reason||'La garnison bâtit tant qu’elle est ravitaillée.',run:()=>rankUp(p.id)});}
+    const kind=nextLand(p);if(kind&&!digging(p)){const t=terrainQuote(p.id);out.push({id:'terrain-'+p.id,label:(kind==='ditch'?'Creuser un fossé : ':'Dresser un talus : ')+title(site(p.id)),description:'Sur place : '+bagText(LAND[kind].cost)+' du dépôt, '+seconds(LAND[kind].seconds)+' de chantier. +'+percent(LAND[kind].hold)+' de tenue pour la garnison.',disabled:!t.ok,reason:t.reason||'La garnison creuse tant qu’elle est ravitaillée.',run:()=>earthwork(p.id)});}
+    if(freshAt(p.id)<Infinity){const w=waterQuote(p.id);out.push({id:'water-'+p.id,label:(p.water?'Reprendre le butin : ':'Envoyer de l’eau : ')+title(site(p.id)),description:p.water?'Le convoi reprend le butin du lieu.':'Le convoi porte '+amount(waterLoad(p))+' d’eau aux citernes à la place du butin, pour '+CONVOY.fuel+' carburant.',disabled:!w.ok,reason:w.reason||'Au prochain convoi.',run:()=>toggleWater(p.id)});}}
    if(open(age())&&state.posts.length<MAX_POSTS)for(const p of candidates()){const q=foundQuote(p.id);
     out.push({id:'found-'+p.id,label:'Établir un avant-poste : '+title(p),description:'Coût : '+R.garrison+' fusiliers et '+bagText(R.cost)+', puis '+bagText(UPKEEP)+' par vague. Butin du lieu : '+stockText(stockOf(p.id))+'.'+(q.route?' Route de '+metres(q.route.metres)+', côté '+SIDE[q.route.side]+' de D-17.':''),disabled:!q.ok,reason:q.reason||'La route devient gardée ; un convoi rentre à chaque accalmie.',run:()=>found(p.id)});}
    return out;
@@ -443,6 +542,40 @@
    if(text){c.font='bold 12px system-ui, sans-serif';c.textAlign='center';const w=Math.min(width||Infinity,(c.measureText?.(text)?.width||text.length*7)+10),left=Math.max(4,Math.min((width||Infinity)-w-4,x-w/2));
     c.fillStyle='rgba(12,24,18,.86)';c.fillRect(left,y+3,w,17);c.fillStyle=COLOR;c.fillText(text,left+w/2,y+16,w-6);}
    c.restore();
+  }
+  // Tracé des travaux autour du lieu, ouvert devant son accès et coupé par ce qui est déjà bâti ; calculé une fois par monde.
+  function outline(id,pad){
+   const b=book(),key=id+':'+pad;b.lines??=new Map();if(b.lines.has(key))return b.lines.get(key);
+   const s=site(id),w=world(),drive=w.connectionFor?.(s)||s.drive,x=s.w/2+pad,y=s.h/2+pad,out=[];let run=null;
+   const corners=[[-x,-y],[x,-y],[x,y],[-x,y],[-x,-y]];
+   for(let i=1;i<corners.length;i++){
+    const [ax,ay]=corners[i-1],[bx,by]=corners[i],n=Math.ceil(Math.hypot(bx-ax,by-ay)/1.5);
+    for(let k=0;k<n;k++){
+     const u=ax+(bx-ax)*k/n,v=ay+(by-ay)*k/n,q={x:s.x+u*Math.cos(s.a||0)-v*Math.sin(s.a||0),y:s.y+u*Math.sin(s.a||0)+v*Math.cos(s.a||0)};
+     if(drive&&G.nearest(q,drive.a,drive.b).d<5||w.blocked(q.x,q.y,.6,0,null)||(near=>near&&near.d<near.road.width/2+1.5)(w.nearestRoad(q))){run=null;continue;}
+     if(!run)out.push(run=[]);run.push(q);
+    }
+   }
+   b.lines.set(key,out);return out;
+  }
+  function trace(c,runs,from,to,layers){
+   const total=runs.reduce((n,r)=>n+r.length,0);let at=0;c.lineJoin=c.lineCap='round';
+   for(const run of runs){
+    const part=run.filter((_,i)=>at+i>=from*total&&at+i<to*total);at+=run.length;if(part.length<2)continue;
+    for(const [width,color,dy]of layers){c.strokeStyle=color;c.lineWidth=width;c.beginPath();part.forEach((q,i)=>i?c.lineTo(q.x,q.y+dy):c.moveTo(q.x,q.y+dy));c.stroke();}
+   }
+  }
+  // Sol de la région, sous les acteurs (src/frontier-art.js) : fossé creusé à son avancement, partie éboulée, talus.
+  function drawGround(c,view){
+   if(!active())return;
+   for(const p of state.posts){
+    const t=p.terrain,s=t&&site(p.id),r=s?Math.max(s.w,s.h)+12:0;if(!s||view&&(s.x+r<view.l||s.x-r>view.r||s.y+r<view.t||s.y-r>view.b))continue;
+    const cut=1-t.ditch/LAND.ditch.seconds,fallen=t.fill/LAND.capacity;c.save();
+    trace(c,outline(p.id,6),0,cut*(1-fallen),[[3.4,'#6b5637',-.1],[2.4,'#2b2118',0],[1.3,'#17120d',.25]]);
+    trace(c,outline(p.id,6),cut*(1-fallen),cut,[[3.2,'#6b5637',0],[1.8,'#574529',.1]]);
+    if(t.bank!==null)trace(c,outline(p.id,3.2),0,1-t.bank/LAND.bank.seconds,[[2.2,'#4a3a25',.35],[1.9,'#7a6340',0],[.8,'#9c8560',-.4]]);
+    c.restore();
+   }
   }
   const tag=r=>RANKS[r.rank].name.toUpperCase()+' · '+r.name;
   function drawAtlas(c,cam){
@@ -470,8 +603,8 @@
     A.render=function(c,game,v,cam,...rest){const result=base.call(this,c,game,v,cam,...rest);if(game?.outposts217)safe(()=>game.outposts217.drawAtlas(c,cam));return result;};
    }
   }
-  const api=Object.freeze({active:()=>state.active,open:()=>open(age()),posts:()=>state.posts.map(p=>({...p,hauled:{...p.hauled},work:p.work?{...p.work}:null,name:title(site(p.id)),left:leftOf(p),holds:defence(p)})),candidates:()=>active()?candidates().map(p=>p.id):[],
-   stock:id=>active()&&site(id)?stockOf(id):null,foundQuote,found,abandonQuote,abandon,exposed,ruin,rebuildQuote,rebuild,rankQuote,rankUp,tick,watch,signal,loud:()=>[...loud],guards,guardsGate,roads,roadTo,radioInRange,radioFacts,
+  const api=Object.freeze({active:()=>state.active,open:()=>open(age()),posts:()=>state.posts.map(p=>({...p,hauled:{...p.hauled},work:p.work?{...p.work}:null,...(p.terrain?{terrain:{...p.terrain,by:[...p.terrain.by]}}:{}),name:title(site(p.id)),left:leftOf(p),holds:defence(p)})),candidates:()=>active()?candidates().map(p=>p.id):[],
+   stock:id=>active()&&site(id)?stockOf(id):null,foundQuote,found,abandonQuote,abandon,exposed,ruin,rebuildQuote,rebuild,rankQuote,rankUp,terrainQuote,earthwork,waterQuote,toggleWater,freshAt,drawGround,tick,watch,signal,loud:()=>[...loud],guards,guardsGate,roads,roadTo,radioInRange,radioFacts,
    siteExtra:(w,p)=>p&&typeof p.id==='string'?extraOf(p.id):0,fallen:()=>state.fallen.map(f=>({...f})),overview,actions,drawAtlas,drawRegion,snapshot:()=>validate(state)});g.outposts217=api;
   g.expansions.register({id:'outposts217',title:'Avant-postes',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
