@@ -77,8 +77,8 @@ test('lieux 219 : la fosse ralentit avec le trajet, s’arrête près de la hord
   const wave=g.wave;assert.deepEqual(A.sites().closed,[{gx:x,gy:y,wave}]);assert.match(g.world.placement(C.BUILDINGS.house,x,y,0).reason,/Fosse refermée/);assert.match(A.openPit(x,y).reason,/refermée/);
   g.wave=wave+L.pit.rest;run(g,1);assert.deepEqual(A.sites().closed,[]);assert.equal(g.world.placement(C.BUILDINGS.woodWall,x,y,0).valid,true,'le sol sert de nouveau');
   // Loin : plus lent.
-  g.world.nodes=[];const spots=[];for(let k=L.reach-4;k>20&&!spots.length;k--)for(const [dx,dy]of[[k,0],[-k,0],[0,k],[0,-k]])if(!spots.length&&A.siteQuote('pit',C.grid(core.x)+dx,C.grid(core.y)+dy).ok)spots.push([C.grid(core.x)+dx,C.grid(core.y)+dy]);
-  ok(A.openPit(...spots[0]));run(g,F.digSeconds);run(g,10);assert.ok(A.pit().fill<10*F.perSecond*.95&&A.pit().fill>=10*F.perSecond*L.pit.farPace-1e-6,String(A.pit().fill));assert.match(row(g,'Fosse'),/à cause du trajet/);
+  let far=null;for(let dy=L.reach-4;dy>24&&!far;dy--)for(let dx=-40;dx<=40&&!far;dx++){const at=[C.grid(core.x)+dx,C.grid(core.y)+dy];if(A.siteQuote('pit',...at).ok)far=at;}
+  ok(A.openPit(...far));run(g,F.digSeconds);run(g,10);assert.ok(A.pit().fill<10*F.perSecond*.95&&A.pit().fill>=10*F.perSecond*L.pit.farPace-1e-6,String(A.pit().fill));assert.match(row(g,'Fosse'),/à cause du trajet/);
 });
 
 test('lieux 219 : la horde éventre la fosse ouverte et disperse le bûcher allumé, par la règle des ouvrages ; aucun corps ne disparaît',()=>{
