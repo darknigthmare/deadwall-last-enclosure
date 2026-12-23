@@ -103,10 +103,10 @@
   }
   // --- Travail forcé des ralliés. ---
   const rallied=()=>(state.rallied||[]).map(r=>({r,u:unit(r.id)})).filter(e=>live(e.u)),forced=()=>inForce('forcedLabour');
-  // Arrivée d'une faction ralliée : numéros à partir de `last`.
-  function enroll(from,last){
+  // Personnes d'une faction qui vient de se rallier.
+  function enroll(from,units){
    if(!active()||!state.rallied||!FACTIONS.includes(from))return;
-   for(const u of g.units)if(u.id>=last&&live(u)&&['worker','soldier'].includes(u.kind)&&state.rallied.length<MAX_RALLIED&&!state.rallied.some(r=>r.id===u.id))state.rallied.push({id:u.id,from,kind:u.kind});
+   for(const u of units)if(live(u)&&['worker','soldier'].includes(u.kind)&&state.rallied.length<MAX_RALLIED&&!state.rallied.some(r=>r.id===u.id))state.rallied.push({id:u.id,from,kind:u.kind});
   }
   const busy=u=>assigned(u)||u.regionAbsent||Boolean(held(u));
   // Outils ou fusil : le métier suit la loi, jamais pendant l'assaut ni en cours d'affectation. La part de santé est gardée.

@@ -44,7 +44,7 @@
  const many=(n,one,more)=>n+' '+(n>1?more:one),whom=r=>r.rally.kind==='soldier'?many(r.rally.members,'fusilier','fusiliers'):many(r.rally.members,'ouvrier','ouvriers');
  const RALLY=(k,why)=>k.deal({id:'rally',label:'Accueillir '+k.name+' à D-17',description:whom(k.r)+' de plus, contre '+k.bag(k.r.rally.cost)+' et '+k.r.rally.members+' logements. Leur lieu garde la route de son côté. Définitif.',cost:k.r.rally.cost,note:'Ils l’ont demandé.',
   why:()=>why?.()||(k.g.cityLaws219?.closed?.()?k.g.cityLaws219.CLOSED:k.g.population+k.r.rally.members>k.g.housing?'Logements insuffisants : '+k.r.rally.members+' places libres requises.':k.g.factions217.places(k.r.rally.members)?'':'Aucune place libre près du dépôt pour les accueillir.'),
-  done(){const last=k.g.nextId;if(k.g.factions217.welcome(k.r.rally.kind,k.r.rally.members))k.g.cityLaws219?.enroll?.(k.id,last);Object.assign(k.s,{rallied:true,asked:false,entente:0});k.g.refreshMetrics?.(true);k.say('home','good');}});
+  done(){k.g.factions217.welcome(k.r.rally.kind,k.r.rally.members,false,k.id);Object.assign(k.s,{rallied:true,asked:false,entente:0});k.g.refreshMetrics?.(true);k.say('home','good');}});
  const TRUCE=k=>k.deal({id:'truce',label:'Demander une trêve : '+k.name,description:'Coût : '+k.bag(F.truce)+'. Ils ne tirent plus les premiers. Les morts des deux côtés restent au registre.',cost:F.truce,note:'Une issue sans tir.',
   done(){k.s.war=false;k.s.rep=Math.max(k.r.rep[0],-1);k.g.notify?.(TEXT.truce.replace('{qui}',k.name));}});
  // Actes sur place, en sortie : assaut, puis lieu vidé une fois la défense tombée ou partie.

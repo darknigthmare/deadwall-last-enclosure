@@ -377,10 +377,12 @@
    }
    return out;
   }
-  function welcome(kind,n,home=false){
+  function welcome(kind,n,home=false,from=null){
    const made=[];for(const s of spots(n)){const u=g.createProtectedSurvivor(kind,s.x,s.y);if(u)made.push(u);}
    if(made.length<n){g.units=g.units.filter(u=>!made.includes(u));return false;}
    if(!home)for(const u of made)g.cityLaws219?.arrive?.(u);
+   // `from` : faction ralliée dont ces personnes viennent, retenue par les lois de cité.
+   if(from)g.cityLaws219?.enroll?.(from,made);
    g.refreshMetrics?.(true);return true;
   }
   const housed=n=>Number(g.population)+n<=Number(g.housing),shut=()=>g.cityLaws219?.closed?.()?{ok:false,reason:g.cityLaws219.CLOSED}:null;
@@ -395,8 +397,8 @@
   }
   function rally(){
    const q=rallyQuote();if(!q.ok)return q;
-   const last=g.nextId;if(!welcome('soldier',R.rally.members))return{ok:false,reason:'Aucune place libre près du dépôt pour les accueillir.'};
-   g.cityLaws219?.enroll?.('rouleurs',last);C.spend(g.resources,R.rally.cost);state.fate='rallied';state.rally={stage:'none',wave:0};state.passes=0;affair('rouleurs','rallied',R.rally.members);
+   if(!welcome('soldier',R.rally.members,false,'rouleurs'))return{ok:false,reason:'Aucune place libre près du dépôt pour les accueillir.'};
+   C.spend(g.resources,R.rally.cost);state.fate='rallied';state.rally={stage:'none',wave:0};state.passes=0;affair('rouleurs','rallied',R.rally.members);
    g.notify?.('Les Rouleurs rejoignent D-17 : '+R.rally.members+' fusiliers de plus, '+bagText(R.rally.cost)+' pris au stock. Plus aucun barrage sur la route du retour ; leurs éclaireurs vendent toujours ce qu’ils voient.','good');
    g.audio?.ui?.();g.save(false);return{ok:true};
   }

@@ -173,7 +173,7 @@ test('justice : un barrage sur deux prévenu, Rouleurs hostiles pour de bon, com
 // --- Troisième tranche : extinction des feux, travail forcé des ralliés. ---
 const build=(g,type,dx,dy)=>{const c=g.core(),b=new c.constructor(g.nextId++,type,c.gx+dx,c.gy+dy,0,1);b.health=b.def.health;assert.notEqual(g.world.add(b),false,type);return b;};
 // Quatre fusiliers de la Garde entrent par le chemin ordinaire du ralliement.
-function guards(g){room(g);const last=g.nextId;assert.equal(g.factions217.welcome('soldier',4),true);g.cityLaws219.enroll('garde',last);return g.units.filter(u=>u.id>=last);}
+function guards(g){room(g);const last=g.nextId;assert.equal(g.factions217.welcome('soldier',4,false,'garde'),true);return g.units.filter(u=>u.id>=last);}
 
 test('lois 219, suite : règles gelées, textes provisoires, état v2 strict, campagne v1 gardée telle quelle',()=>{
   assert.equal(R.drafts.provisoire,true);assert.deepEqual(Object.keys(R.drafts),['provisoire','lightsOut','forcedLabour']);
