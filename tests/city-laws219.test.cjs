@@ -23,7 +23,7 @@ const room=g=>{const c=g.core(),B=c.constructor;for(let i=0;i<12;i++){const b=ne
 
 test('lois 219 : règles gelées, textes validés, état strict',()=>{
   const frozen=o=>{assert.ok(Object.isFrozen(o));for(const v of Object.values(o))if(v&&typeof v==='object')frozen(v);};frozen(R);
-  assert.equal(Object.hasOwn(R.faces,'provisoire'),false,'textes validés');assert.equal(Object.keys(R.faces).length,6);
+  assert.equal(Object.hasOwn(R.faces,'provisoire'),false,'textes validés');assert.equal(Object.keys(R.faces).length,8);
   assert.ok(R.conscription.damage/R.conscription.cooldown<C.SQUAD_RULES.damage/C.SQUAD_RULES.fireCooldown,'un ouvrier armé vaut moins qu’un fusilier');
   assert.ok(R.quarantine.seconds>R.arrivals.seconds,'le mordu meurt pendant l’isolement, pas après');
   assert.equal(R.justice.objectors.length,Object.keys(C.WorldEvolution.RULES.companions).length);
