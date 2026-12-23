@@ -825,3 +825,7 @@ Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point l
 ## Volumes du plan en vue FPS — 219
 
 `C.PlanFps219Rules`, présentation seule. Détail complet jusqu'à 45 m, moyen jusqu'à 90 m, petits objets jusqu'à 75 m ; en qualité basse 16, 45 et 30 m. Le maillage est refait quand l'œil se déplace de 8 m ou quand le monde change. Aucune de ces valeurs n'entre dans la simulation ni dans la sauvegarde.
+
+## Images de coopération et sols ouverts — 219
+
+Présentation seule. `C.CoopSuite219Rules.land` : 256 fossés, 256 talus, 8 puits, 32 citernes, 8 fuites, 24 bâtiments à sec, 48 bâtiments trop loin de l'eau, 36 véhicules garés. `C.CoopSuite219Rules.region` : 3 avant-postes, 160 points par ligne, 6 lieux singuliers, 420 caractères de trace, 96 obstacles. Le second décor part une image sur 8, jamais avec le premier ; plafond de 30 000 octets et révision 222 inchangés. `C.OpenGround219Rules` : évasement de 7 m, accotement de 0,7 m, berge de 1,1 m, accès dessiné jusqu'à 120 m. Aucune de ces valeurs n'entre dans la simulation ni dans la sauvegarde.

@@ -1,6 +1,9 @@
 # 1.74.0 — Récupérateurs et eau de service
 
 - **Vue FPS de la cité** : maisons, arrière-cours, stations, ruines, clôtures, épaves, réservoirs, conteneurs, tentes, pylônes, lampadaires, arbres et gisements apparaissent aux mêmes places, orientations et dimensions que sur la carte. Les véhicules rentrés se voient à la porte du garage, le véhicule en service là où il est garé. La qualité basse simplifie ces volumes. Aucun effet sur le tir, les collisions ou la sauvegarde.
+- **Coopération, eau et terrain** : l'invité voit les puits, le niveau des citernes, les fuites, les véhicules au garage, les fossés et les talus. En sortie, il voit les travaux d'avant-poste, les lieux singuliers et leurs traces. Sa vue FPS montre les maisons, stations, clôtures, arbres et véhicules aux mêmes places que chez l'hôte.
+- **Faisceaux de nuit** : plus de bandes entre deux projecteurs, et un voile environ quatre fois moins coûteux dans nos mesures.
+- **Territoires ouverts** : voies raccordées, abords, berges, quais et voies ferrées dessinés au sol, et trois accès isolés rejoignent la route. Toutes les campagnes, sans effet sur le butin ni les parcours.
 - **Filière des corps** : fosse et bûcher posés sur la carte, maladie et moral par secteur avec contagion bornée, chaleur d'été, nouveau rôle de la Nécropole (nouvelles campagnes). Bûcher et amas en feu partagent le nouveau dessin d'incendie.
 - **Carte** : une seule carte de la cité à la région, en trois échelles, avec besoins, lieux et dangers connus.
 - **Gisements** : dans les nouvelles campagnes, ils se groupent selon le milieu (massifs, champs, barres rocheuses, casses). Quantités et départ inchangés.
