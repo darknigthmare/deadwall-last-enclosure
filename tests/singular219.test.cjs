@@ -166,7 +166,7 @@ test('lieux singuliers 219 : repères dessinés sans rien modifier ; module bran
 });
 
 test('lieux singuliers 219 : à chaque lieu son danger, dit par sa trace, fait d’infectés ordinaires ou de contraintes',()=>{
-  const T=R.threats;assert.equal(T.provisoire,true,'textes à valider');assert.deepEqual(Object.keys(T).filter(k=>k!=='provisoire').sort(),R.places.list.map(p=>p.id).sort());
+  const T=R.threats;assert.equal(Object.hasOwn(T,'provisoire'),false,'textes validés');assert.deepEqual(Object.keys(T).sort(),R.places.list.map(p=>p.id).sort());
   const rules=new Set();
   for(const p of R.places.list){
     const t=T[p.id];assert.ok(Object.isFrozen(t)&&t.sign.length>20&&t.sign.length<=160,p.id);assert.ok(Object.keys(t).every(k=>['sign','guests','noise','closed'].includes(k)),p.id+' : ni points de vie ni dégât');

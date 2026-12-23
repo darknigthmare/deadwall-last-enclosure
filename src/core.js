@@ -4097,7 +4097,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // `minArea` m², jamais un lieu remarquable. Vu de loin à `sight`, repéré en sortie à `spot`, décision prise sur place à
   // `reach` mètres, une seule fois. `places` : table des textes validés — nom, lien (récit ou faction), trace,
   // rencontre, et une décision à deux issues ; `effect` : moral de la cité et, au plus, un lot chargé dans le sac.
-  // `threats` : danger propre au lieu, dit par sa trace (`sign`, textes provisoires) — `guests` : infectés ordinaires de plus
+  // `threats` : danger propre au lieu, dit par sa trace (`sign`, textes validés) — `guests` : infectés ordinaires de plus
   // sur place ; `noise` (mètres) : portée du bruit de la décision ; `closed` (mètres) : approche fermée aux véhicules tant
   // que la décision n'est pas prise. Jamais de points de vie. `close` (mètres) : infecté en vue qui interdit de décider.
   // `regard` : crans de relation avec la faction liée, par issue. `open` : monde sans bord — un lieu par histoire, à `first`
@@ -4107,7 +4107,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    const p=(id,name,link,trace,encounter,question,a,b)=>Object.freeze({id,name,link,trace,encounter,question,options:Object.freeze([a,b])});
    const t=(sign,rule)=>Object.freeze({sign,...rule});
    return Object.freeze({version:1,close:5.5,regard:Object.freeze({a:-1,b:1}),open:Object.freeze({first:5000,step:1600,jitter:800}),
-    threats:Object.freeze({provisoire:true,
+    threats:Object.freeze({
      registre:t('Devant le mur, la file n’a jamais été dissoute : ceux qui attendaient leur tour sont encore debout.',{guests:6}),
      infirmerie:t('Personne n’a évacué les salles : les derniers malades y sont restés.',{guests:8}),
      'relais-muet':t('Des pas tournent en rond autour de l’antenne. Le groupe est bruyant : dès qu’on y touche, on l’entend de loin.',{guests:3,noise:300}),

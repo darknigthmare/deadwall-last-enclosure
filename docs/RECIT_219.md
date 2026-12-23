@@ -89,9 +89,9 @@ Validés le 22 décembre 2026, avec quatre règles : le Préau prend un peu de n
 
 Les annonces des voisins sont dans `DeadwallFactions219.TEXTS` ; la table reste marquée `provisoire` jusqu'à la relecture de toutes ses phrases.
 
-## Dangers des lieux singuliers — PROVISOIRE, à valider
+## Dangers des lieux singuliers — validés le 23 décembre 2026
 
-Dans `C.Singular219Rules.threats` (`provisoire: true`). Une trace par lieu, dite au repérage.
+Dans `C.Singular219Rules.threats`. Une trace par lieu, dite au repérage.
 
 - Registre : « Devant le mur, la file n'a jamais été dissoute : ceux qui attendaient leur tour sont encore debout. »
 - Infirmerie : « Personne n'a évacué les salles : les derniers malades y sont restés. »
