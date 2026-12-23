@@ -785,12 +785,13 @@
     return out;
   }
 
-  // Bouts de voie (219) : placette au fond de chaque impasse de quartier, angle plein aux coins de la rocade métrique.
+  // Bouts de voie (219) : placette au fond de chaque impasse de quartier, bout rond (donc angle plein) des autres voies libres.
+  const roundEnd219=r=>r.axis==='line'&&r.surface!=='concrete'&&r.className!=='arterial';
   function roadEnds219(plan) {
     const all=[...plan.roads,...(plan.settlements||[]).flatMap(s=>[s.street,s.connector].filter(Boolean))],out=[];
     for(const {street}of plan.settlements||[])for(const [x,y]of [[street.x1,street.y1],[street.x2,street.y2]])
       if(!all.some(r=>r!==street&&roadContains(r,x,y)))out.push({kind:'turn',x,y,width:Math.round(street.width*C.CityLayout219Rules.turnFactor),road:street});
-    for(const road of plan.roads)if(road.className==='collector'&&road.axis==='line')out.push({kind:'corner',x:road.x1,y:road.y1,width:road.width,road});
+    for(const road of plan.roads)if(roundEnd219(road))for(const [x,y]of [[road.x1,road.y1],[road.x2,road.y2]])out.push({kind:'corner',x,y,width:road.width,road});
     return out;
   }
 
@@ -809,7 +810,7 @@
     const segments=sources.map((r,index)=>{
       const a=r.axis==='h'?{x:0,y:r.y}:r.axis==='v'?{x:r.x,y:0}:{x:r.x1,y:r.y1};
       const b=r.axis==='h'?{x:r.length,y:r.y}:r.axis==='v'?{x:r.x,y:r.length}:{x:r.x2,y:r.y2};
-      return{id:r.id||'local-access-'+index,a:{x:a.x/32,y:a.y/32},b:{x:b.x/32,y:b.y/32},width:r.width/32,markings:r.lanes>1,lineCap:r.axis==='line'&&r.surface!=='concrete'&&r.className!=='arterial'?'round':'butt',...named(r),...(materials[r.surface]?{roadClass:'frontage'}:{})};
+      return{id:r.id||'local-access-'+index,a:{x:a.x/32,y:a.y/32},b:{x:b.x/32,y:b.y/32},width:r.width/32,markings:r.lanes>1,lineCap:roundEnd219(r)?'round':'butt',...named(r),...(materials[r.surface]?{roadClass:'frontage'}:{})};
     });
     segments.unshift(...walks,...paths);segments.push(...turns);
     // Only the immutable paint adapters and junction spans are cached. Campaign
@@ -1209,6 +1210,41 @@
 
   function removeRuntimeLoot(game){if(game?.world?.nodes)game.world.nodes=game.world.nodes.filter(node=>!node.__exploration125Loot);}
 
+  // Placement 1 (219), la même marque que les gisements : seule une campagne neuve au plan métrique la porte.
+  // Hauteur dessinée d'un décor debout, en unités : elle couvre le sol au nord de son emprise, donc rien d'utile n'y va.
+  function rise219(node){const p=C.CityGeometry202.presentation;return (C.CityLayout219Rules.storeys[node.sceneryKind]||0)*p.storeyHeightMetres*p.projectedHeightUnitsPerMetre;}
+  function placed219(game,plan){return plan.layoutRevision===4&&Boolean(game.exploration125?.depositLayout);}
+  // Terrain tenu libre par le dessin des voies : seuils de portes, placettes, bouts ronds des voies.
+  function reserved219(plan){return [...doorPaths219(plan),...roadEnds219(plan).map(e=>rect(e.x-e.width/2,e.y-e.width/2,e.width,e.width,'road-end'))];}
+  // Place d'usage de chaque décor (219) : ruines en front de rue, véhicules et lampadaires au bord des voies, réservoirs et
+  // conteneurs contre un point de service, gravats et arbres calcinés contre une ruine, postes et tentes au bord des voies.
+  // Aucun tirage : la place retenue est la première libre en partant du lieu dont le décor porte l'identité. Rien à portée
+  // `reach` : le décor garde le rangement de la graine, pour rester dans son lieu. Rend une fonction nœud → point|null.
+  function sceneryPlaces219(plan,sites,placement,placed) {
+    const R=C.CityLayout219Rules,{reserve,fits,margin}=placement,c=plan.worldSize/2,hosts=[],near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    const roads=[...plan.roads.filter(r=>r.className!=='access'),...plan.settlements.map(s=>s.street)];
+    // Les réserves de construction comptent déjà un mètre : on se cale sur elles, pas sur les murs.
+    const workshops=plan.settlements.flatMap(s=>s.buildings).filter(b=>b.type==='workshop').map(b=>b.id),service=plan.buildExclusions.filter(b=>b.kind==='station-reserve'||workshops.includes(b.building));
+    const focus=new Map(sites.map(site=>[site.id,site]));
+    // Points au bord d'une voie, des deux côtés ; `front` : la façade (sud) donne sur la voie.
+    const along=(box,step)=>roads.flatMap(road=>{
+      const flat=road.y1===road.y2,out=[],from=flat?Math.min(road.x1,road.x2):Math.min(road.y1,road.y2),to=flat?Math.max(road.x1,road.x2):Math.max(road.y1,road.y2),half=road.width/2+margin+.02;
+      for(let t=Math.ceil(from/step)*step;t<=to;t+=step)out.push(...flat?[{x:t,y:road.y1-half-box.y-box.h,front:true},{x:t,y:road.y1+half-box.y,back:true}]:[{x:road.x1-half-box.x-box.w,y:t},{x:road.x1+half-box.x,y:t}]);
+      return out;
+    });
+    const around=(list,box,step)=>list.flatMap(h=>{const out=[],g=margin+.02;
+      for(let x=h.x-box.w;x<=h.x+h.w+box.w;x+=step)out.push({x:x-box.x,y:h.y-g-box.y-box.h},{x:x-box.x,y:h.y+h.h+g-box.y});
+      for(let y=h.y-box.h;y<=h.y+h.h+box.h;y+=step)out.push({x:h.x-g-box.x-box.w,y:y-box.y},{x:h.x+h.w+g-box.x,y:y-box.y});
+      return out;});
+    return Object.assign(node=>{
+      const kind=node.sceneryKind,ruin=R.ruins.includes(kind),box=reserve({...node,x:0,y:0}),at=focus.get(node.siteId)||node;
+      const list=R.beside.ruin.includes(kind)?around(hosts,box,R.step):R.beside.service.includes(kind)?around(service,box,R.step):along(box,kind==='powerPylon'?R.pylonStep:R.step);
+      const cost=p=>near(p,at)+(p.back&&rise219(node)?R.backCost:ruin&&!p.front?R.sideCost:0);
+      const ranked=list.filter(p=>near(p,{x:c,y:c})>=R.centreClear&&near(p,at)<=R.reach).map(p=>({x:Math.round(p.x*100)/100,y:Math.round(p.y*100)/100,cost:cost(p)})).sort((a,b)=>a.cost-b.cost||a.x-b.x||a.y-b.y);
+      return ranked.find(p=>fits(node,p.x,p.y,placed))||null;
+    },{host:node=>{if(R.ruins.includes(node.sceneryKind))hosts.push(reserve(node));if(R.service.includes(node.sceneryKind))service.push(reserve(node));}});
+  }
+
   // Shared physical geometry for initial packing and the later access cleanup.
   // Callers create this context only for the explicit metric campaign profile.
   function createMetricSceneryPlacement202(game,plan,{occupied=[],settlementProjection=false,clearance=null}={}) {
@@ -1216,12 +1252,12 @@
     // réserves des hameaux gardent leur mètre déclaré (`declared`), jamais compté deux fois.
     const field=game.fieldcraft,u=C.TILE||32,declared=C.CityGeometry202.localParcels.clearanceMetres*u,margin=clearance??declared;
     const bounds=node=>{const b=field?.reserveRect?.(node);if(b)return {x:b.l,y:b.t,w:b.r-b.l,h:b.b-b.t};const size=node.renderSize||node.radius*2.65;return {x:node.x-size/2,y:node.y-size/2,w:size,h:size};};
-    const reserve=node=>{const b=bounds(node);if(!['ruinedHouse','ruinedShop','warehouseShell'].includes(node.sceneryKind))return b;const p=C.CityGeometry202.presentation,h=p.storeyHeightMetres*p.projectedHeightUnitsPerMetre,o=p.roofOverhangMetres*u;return {x:b.x-o,y:b.y-h-o,w:b.w+o*2,h:b.h+h+o*2};};
+    const tall=placed219(game,plan),reserve=node=>{const b=bounds(node);if(!['ruinedHouse','ruinedShop','warehouseShell'].includes(node.sceneryKind)){const h=tall?rise219(node):0;return h?{...b,y:b.y-h,h:b.h+h}:b;}const p=C.CityGeometry202.presentation,h=p.storeyHeightMetres*p.projectedHeightUnitsPerMetre,o=p.roofOverhangMetres*u;return {x:b.x-o,y:b.y-h-o,w:b.w+o*2,h:b.h+h+o*2};};
     // Settlement build reservations already include the declared one-metre
     // clearance. Recover their full projected roof/facade before applying that
     // clearance once; construction reservations and colliders remain untouched.
     const exclusions=settlementProjection?plan.buildExclusions.map(a=>a.kind==='settlement-reserve'?{...a,x:a.x+declared,y:a.y+declared,w:a.w-declared*2,h:a.h-declared*2}:a):plan.buildExclusions;
-    const fixtures=[...[...game.world.buildings.values()].filter(b=>!b.dead).map(b=>({x:b.left,y:b.top,w:b.right-b.left,h:b.bottom-b.top})),...(game.expeditions?.sites?.()||C.Expeditions?.SITES||[]).map(p=>bounds({...p,renderSize:90})),...(game.dayworks?.snapshot().sites||[]).map(p=>bounds({...p,renderSize:50})),...(game.world.sites||[]).map(p=>bounds({...p,renderSize:96})),...exclusions,...plan.buildableDistricts202,...physicalSolids134(plan)];
+    const fixtures=[...[...game.world.buildings.values()].filter(b=>!b.dead).map(b=>({x:b.left,y:b.top,w:b.right-b.left,h:b.bottom-b.top})),...(game.expeditions?.sites?.()||C.Expeditions?.SITES||[]).map(p=>bounds({...p,renderSize:90})),...(game.dayworks?.snapshot().sites||[]).map(p=>bounds({...p,renderSize:50})),...(game.world.sites||[]).map(p=>bounds({...p,renderSize:96})),...exclusions,...plan.buildableDistricts202,...physicalSolids134(plan),...(placed219(game,plan)?reserved219(plan):[])];
     // Terrain G12 (O6b, hors jeu) : la parcelle reste sur un palier, à sec et hors rampe ; carte plate : aucun test de plus.
     const terrain=game.world?.terrain217?b=>game.world.footprintClear217(b.x,b.y,b.w,b.h):null;
     const fits=(node,x,y,placed=occupied)=>{const b=reserve({...node,x,y}),padded={x:b.x-margin,y:b.y-margin,w:b.w+margin*2,h:b.h+margin*2};return b.x>=38&&b.y>=38&&b.x+b.w<=plan.worldSize-38&&b.y+b.h<=plan.worldSize-38&&!roadFootprint202(plan,b,margin)&&!fixtures.some(a=>rectsOverlap(a,padded))&&!placed.some(a=>rectsOverlap(a,padded))&&(!terrain||terrain(b));};
@@ -1297,6 +1333,9 @@
     }
   }
 
+  // Place de la graine de chaque décor, le temps d'une création : reprise telle quelle si la carte saturée perd la marque.
+  const seedPlaces219=new WeakMap();
+  function forgetPlaces219(game){game.exploration125.depositLayout=undefined;for(const n of game.world.nodes){const seed=seedPlaces219.get(n);if(seed){n.x=seed.x;n.y=seed.y;}}}
   function packMetricScenery202(game,plan,savedAmounts) {
     if(plan.layoutRevision!==4)return;
     prepareMetricScenery202(game,plan.layoutRevision);
@@ -1334,7 +1373,10 @@
       }
       return null;
     };
+    const place219=placed219(game,plan)?sceneryPlaces219(plan,game.world.sites||[],placement,placed):null;
+    if(place219)for(const node of scenery)seedPlaces219.set(node,{x:node.x,y:node.y});
     for(const node of scenery){
+      const spot=place219?.(node);if(spot){node.x=spot.x;node.y=spot.y;}
       if(!fits(node,node.x,node.y)){
         const origin={x:node.x,y:node.y};let found=false;
         for(let ring=1;ring<=120&&!found;ring++)for(let direction=0;direction<32;direction++){
@@ -1346,6 +1388,8 @@
           const point=findMetricSceneryBoundaryPlot202(reserve({...node,x:0,y:0}),plan.worldSize,[...fixtures,...placed,...roadGeometry202(plan).bounds],C.CityGeometry202.localParcels.clearanceMetres*u,(x,y)=>fits(node,x,y));
           if(point){node.x=point.x;node.y=point.y;found=true;}
         }
+        // Carte trop pleine pour les places d'usage : elle garde celle de la graine et perd la marque.
+        if(!found&&place219){forgetPlaces219(game);packMetricScenery202(game,plan,savedAmounts);return;}
         if(!found){
           // Individually lawful nearest plots can fragment the remaining space.
           // Only this failed branch retries a compact boundary layout, with the
@@ -1364,7 +1408,7 @@
           throw Error(`Décor métrique sans parcelle libre : ${node.id} · seed ${plan.seed} · ${node.sceneryKind} · ${node.body202?.w??node.renderSize}×${node.body202?.h??node.renderSize}`);
         }
       }
-      placed.push(reserve(node));
+      placed.push(reserve(node));place219?.host(node);
     }
   }
 
@@ -1387,13 +1431,16 @@
     }
     const field=game.fieldcraft, roads=[...plan.roads,...plan.settlements.flatMap(s=>[s.street,s.connector].filter(Boolean))],placed=[];
     const fixtures=[...[...game.world.buildings.values()].filter(b=>!b.dead),...(game.expeditions?.sites?.()||C?.Expeditions?.SITES||[]).map(p=>({...p,renderSize:90})),...(game.dayworks?.snapshot().sites||[]).map(p=>({...p,renderSize:50})),...(game.world.sites||[]).map(p=>({...p,renderSize:96})),...game.world.nodes.filter(n=>n.sceneryKind||n.__exploration125Loot)];
+    // Emprises relevées une fois (rien ne bouge pendant le rangement) : mêmes réponses, sans les relire à chaque essai.
+    const bodies=new Map(),bodyOf=o=>{let b=bodies.get(o);if(!b)bodies.set(o,b=(field.reserveRect||field.rect)(o));return b;};
+    const shapes=new Map(),shapeOf=n=>{let b=shapes.get(n);if(b===undefined)shapes.set(n,b=(field?.reserveRect||field?.rect)?.({...n,x:0,y:0})||null);return b;};
+    const closedBy=()=>createSpatialIndex([...protectedBoxes,...plan.buildExclusions,...(plan.layoutRevision===4?plan.buildableDistricts202:[])]);let closed=closedBy();
     const fits=(n,x,y)=>{
       const r=n.radius*1.86+(rules.roadCanopyMargin??12), starter=starters.has(n.id), distance=Math.hypot(x-center,y-center);
       if(x<r+40||y<r+40||x>plan.worldSize-r-40||y>plan.worldSize-r-40||distance<270||(!starter&&distance<inner)||roads.some(road=>roadContains(road,x,y,r)))return false;
-      if(protectedBoxes.some(box=>circleIntersectsRect(x,y,r,box))||plan.buildExclusions.some(box=>circleIntersectsRect(x,y,r,box)))return false;
-      if(plan.layoutRevision===4&&plan.buildableDistricts202.some(box=>circleIntersectsRect(x,y,r,box)))return false;
-      if(placed.some(other=>Math.hypot(x-other.x,y-other.y)<Math.max(spacing,n.radius+other.radius+24)))return false;
-      const box=(field?.reserveRect||field?.rect)?.({...n,x,y});if(plan.layoutRevision===4&&box){const metric={x:box.l,y:box.t,w:box.r-box.l,h:box.b-box.t};if(roadFootprint202(plan,metric,12)||[...protectedBoxes,...plan.buildExclusions,...plan.buildableDistricts202].some(a=>rectsOverlap(metric,a)))return false;}if(box&&placed.some(other=>field.overlap(box,(field.reserveRect||field.rect)(other),12)))return false;return !fixtures.some(other=>box?field.overlap(box,(field.reserveRect||field.rect)(other),12):Math.hypot(x-other.x,y-other.y)<r+(other.radius||40));
+      if(querySpatialIndexCircle(closed,x,y,r).length)return false;
+      if(placed.some(other=>{const dx=x-other.x,dy=y-other.y,gap=Math.max(spacing,n.radius+other.radius+24);return dx<gap&&dx>-gap&&dy<gap&&dy>-gap&&Math.hypot(dx,dy)<gap;}))return false;
+      const at=shapeOf(n),box=at&&{l:x+at.l,t:y+at.t,r:x+at.r,b:y+at.b};if(plan.layoutRevision===4&&box){const metric={x:box.l,y:box.t,w:box.r-box.l,h:box.b-box.t};if(roadFootprint202(plan,metric,12)||querySpatialIndexRect(closed,metric).length)return false;}if(box&&placed.some(other=>field.overlap(box,bodyOf(other),12)))return false;return !fixtures.some(other=>box?field.overlap(box,bodyOf(other),12):Math.hypot(x-other.x,y-other.y)<r+(other.radius||40));
     };
     // Historical revisions pack every identity. In a metric fresh campaign,
     // deposits removed by the existing density rule have no physical body and
@@ -1419,7 +1466,8 @@
     if(layout219){
       const origins=natural.map(n=>[n,n.x,n.y,n.__exploration125RoadRelocated]),free=nodes=>pack(nodes)===null;
       if(free(packingOrder.filter(n=>starters.has(n.id)))&&globalThis.DeadwallBiomeNature219.group(layout219,packingOrder.filter(n=>!starters.has(n.id)),plan.seed,center,fits,free)){game.world.__terrain133Prepared=true;return;}
-      game.exploration125.depositLayout=undefined;
+      forgetPlaces219(game);protectedBoxes=protectedBoxes.filter(box=>!box.layout219);
+      packMetricScenery202(game,plan,savedAmounts);bodies.clear();closed=closedBy();
       placed.length=0;for(const [n,x,y,moved]of origins){n.x=x;n.y=y;if(moved)n.__exploration125RoadRelocated=moved;else delete n.__exploration125RoadRelocated;}
     }
     const node=pack(packingOrder);
@@ -1458,8 +1506,12 @@
     const protectedBoxes=[...(plan.solids||[])].filter(box=>['settlement-building','house','station-wall','station-furniture','terrain-prop'].includes(box.kind));
     for(const station of plan.stations)protectedBoxes.push(rect(station.x-station.w/2-12,station.y-station.h/2-12,station.w+24,station.h+24,'station-floor'));
     packMetricScenery202(game,plan,savedAmounts);
-    spaceTerrainResources133(game,plan,protectedBoxes,savedAmounts);
-    clearNaturalRoadResources(game,plan,protectedBoxes);
+    // Placement 1 (219) : ni gisement dans une épave, ni devant une porte, ni caché derrière un mur de ruine, une guérite ou un pylône.
+    const own219=()=>{if(!placed219(game,plan)||savedAmounts instanceof Map)return protectedBoxes;
+      const roof=C.CityGeometry202.presentation.roofOverhangMetres*(C.TILE||32);
+      return [...protectedBoxes,...[...physicalSolids134(plan).filter(box=>['wreck','road-prop'].includes(box.kind)),...reserved219(plan),...game.world.nodes.filter(n=>n.body202&&rise219(n)).map(n=>{const wall=rise219(n)+roof;return rect(n.x-n.body202.w/2,n.y-n.body202.h/2-wall,n.body202.w,wall,'scenery-wall');})].map(box=>({...box,layout219:true}))];};
+    spaceTerrainResources133(game,plan,own219(),savedAmounts);
+    clearNaturalRoadResources(game,plan,own219());
     for(const node of game.world.nodes){if(node.__exploration125Loot||node.depleted)continue;if(protectedBoxes.some(box=>circleIntersectsRect(node.x,node.y,Math.max(5,node.radius*.5),box))){node.amount=0;node.depleted=true;node.__exploration125Covered=true;}}
   }
 

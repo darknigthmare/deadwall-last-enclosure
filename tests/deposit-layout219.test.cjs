@@ -49,8 +49,11 @@ test('219 gisements : campagne neuve groupée, stocks et départs inchangés, re
  start(g,'17117','balanced');const layout=copy(g.exploration125.depositLayout);
  assert.deepEqual(layout,{version:1,family:g.biomeNature219.snapshot().deposits},'la famille du placement est celle de la richesse');
  assert.deepEqual(stock(g),old.stock,'mêmes gisements, mêmes types, mêmes quantités');assert.notDeepEqual(places(g),old.places);
- assert.deepEqual(nearest(),starters,'les deux gisements de départ de chaque type n’ont pas bougé');
- assert.deepEqual(g.world.nodes.filter(n=>n.sceneryKind).map(n=>[n.id,n.x,n.y]),old.places.filter(([id])=>g.world.nodes.find(n=>n.id===id)?.sceneryKind),'le décor ne bouge pas');
+ // Le décor range avec la même marque et libère ou prend un peu de terrain autour d'eux : quelques mètres au plus.
+ const ids=rows=>rows.map(r=>r.map(q=>q[1]).sort((x,y)=>x-y)),now=nearest();assert.deepEqual(ids(now),ids(starters),'les deux gisements de départ de chaque type sont les mêmes');
+ now.forEach((r,t)=>r.forEach((q,i)=>assert.ok(q[0]<=starters[t][i][0]+128,TYPES[t]+' reste au départ : '+starters[t][i][0]+' → '+q[0])));
+ // Le décor suit la même marque : mêmes pièces (contrôlées par `stock`), places d'usage (tests/city-layout219.test.cjs).
+ assert.ok(g.world.nodes.filter(n=>n.sceneryKind).every(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)));
  assert.ok(packed(g,'stone')>old.packed+.1,'pierre en affleurements : '+old.packed+' → '+packed(g,'stone'));
  const X=require('../src/exploration-125.js'),plan=g.exploration125.plan;
  for(const n of live(g)){assert.ok(!plan.roads.some(r=>X.roadContains(r,n.x,n.y,n.radius)),n.id+' hors des routes');assert.ok(n.x>40&&n.y>40&&n.x<4056&&n.y<4056);}

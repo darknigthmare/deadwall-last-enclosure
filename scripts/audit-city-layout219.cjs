@@ -19,7 +19,8 @@ function audit(g){
  const STOREYS={ruinedHouse:1,ruinedShop:1,warehouseShell:1,guardBooth:1,powerPylon:2,streetLamp:1.5,concreteBarricade:1/3},roofs=nodes.filter(e=>STOREYS[e.n.sceneryKind]).map(e=>{const h=storey*STOREYS[e.n.sceneryKind];return{e,b:{...e.b,y:e.b.y-h,h}};});
  const count=list=>nodes.filter(e=>list.some(b=>hit(e.b,b))).length;
  let pairs=0;for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(hit(nodes[i].b,nodes[j].b))pairs++;
- const result={chaussee:count(ways),parvis:count(aprons),cloture:count(fences),batiment:count(built),epave:count(wrecks),mobilier:count(benches),acces:count(doors),
+ const corners=X.roadEnds219(plan).map(e=>({x:e.x-e.width/2,y:e.y-e.width/2,w:e.width,h:e.width}));
+ const result={chaussee:count(ways),angles:count(corners),parvis:count(aprons),cloture:count(fences),batiment:count(built),epave:count(wrecks),mobilier:count(benches),acces:count(doors),
   murSurVoie:roofs.filter(r=>[...ways,...aprons].some(w=>hit(r.b,w))).length,
   derriereMur:nodes.filter(e=>roofs.some(r=>r.e!==e&&hit(e.b,r.b))).length,entreEux:pairs};
  // Places d'usage : à moins de 3 m d'une voie, d'une ruine, d'un point de service ou d'un poste, selon l'objet.
