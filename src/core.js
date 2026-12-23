@@ -4510,6 +4510,15 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   breach:{reach:104,lane:20,pace:8,hold:1.2,forget:3,full:26,dust:14,dustLow:6,grit:18,gritLow:7,rubble:7,lean:.3,max:12},
   // Vue de citadelle, distances en mètres. `boxes` : plafond par image, partagé du plus proche au plus lointain.
   fps:{boxes:1300,boxesLow:420,share:.45,range:90,near:28,mid:52,walls:18,wallsLow:6,heaps:40,heapsLow:14,bodies:11,crest:3,flames:9,remains:24,remainsLow:8,glow:.3},
+  // Fumée et poussière de la vue de citadelle : `max` volumes par image (les plus proches gardés), `maxLow` en qualité légère,
+  // `maxStill` en animations réduites ; `sources` au plus par image. Chaque sorte : `count` volumes par foyer, brèche ou
+  // ouvrage, `life` durée (s de jeu), `rise` montée (m/s), `from`/`to` rayons (m), `alpha` opacité, `tint` couleur propre.
+  // `wind` : part du vent réel (`atmosphere219`), en m/s par unité ; `heat` : chaleur d'un incendie qui donne la fumée pleine.
+  smoke:{max:110,maxLow:34,maxStill:40,sources:14,sourcesLow:6,wind:.022,heat:60,
+   fire:{count:15,life:9,rise:1.7,from:.65,to:3.4,alpha:.84,tint:[.085,.08,.076]},
+   building:{count:16,life:9.5,rise:1.9,from:1.1,to:4.2,alpha:.9,tint:[.055,.053,.052]},
+   breach:{count:16,life:2.8,rise:.6,from:.6,to:2.1,alpha:.55,tint:[.44,.375,.28]},
+   impact:{count:4,life:.9,rise:.35,from:.2,to:.85,alpha:.55,tint:[.50,.45,.37]}},
   // Image de l'invité : amas en feu, part vivante des amas, brèches ouvertes et leur flux, grimpeurs de citadelle ; en région, combattants, tirs et corps.
   frame:{maxFires:12,maxRamps:48,maxBreaches:12,maxClimbers:24,maxFighters:48,maxLines:12,maxFallen:24}
  });

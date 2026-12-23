@@ -407,3 +407,35 @@ test('K29 engouffrement : un infecté arrêté, sortant, longeant le mur ou relu
   assert.equal(move(0,12).n,8,'le flux revient avec le premier pas');g.elapsed+=VK.breach.hold+.1;assert.deepEqual(see(),none,'et s’éteint avec lui');
   assert.ok(!JSON.stringify(g.serialize()).includes('siegeView'));
 });
+test('K29 fumée et poussière en vue de citadelle : sources réelles, bornées, triées, portées par le vent, figées et allégées',()=>{
+  const {g}=campaign(),walls=enclose(g),b=walls.north,cam={x:b.x/TILE,y:b.top/TILE-14,z:9,yaw:Math.PI/2,pitch:-.2},Q=VK.smoke,see=()=>View.fpsSmoke(g,null,cam),depth=p=>(p.y-cam.y)*Math.cos(cam.pitch)+(p.z-cam.z)*Math.sin(cam.pitch);
+  View.install(g);for(const w of walls.placed)w.corpseLoad=0;g.elapsed+=20;const save=()=>JSON.stringify({...g.serialize(),timestamp:0});assert.deepEqual(see(),[],'rien au calme');
+  // Amas en feu : une colonne qui part de l’amas, monte, s’élargit et s’efface.
+  b.corpseLoad=30;g.elapsed+=1;const fire={...View.hearth(g.core(),b,30),age:99};g.corpseChain217=Object.freeze({...g.corpseChain217,fires:()=>[fire],alight:id=>id===b.id});
+  const before=save(),random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};const smoke=see();Math.random=random;assert.equal(draws,0);assert.equal(save(),before);
+  assert.ok(smoke.length>6&&smoke.length<=Q.fire.count);assert.deepEqual(see(),smoke,'même instant, même fumée');assert.ok(smoke.every(p=>Object.values(p).flat().every(Number.isFinite)&&p.a>0&&p.a<=1&&p.r>0));
+  for(let i=1;i<smoke.length;i++)assert.ok(depth(smoke[i-1])>=depth(smoke[i])-1e-9,'du plus lointain au plus proche');
+  const top=smoke.reduce((a,p)=>p.z>a.z?p:a),low=smoke.reduce((a,p)=>p.z<a.z?p:a);assert.ok(top.z>low.z+4&&top.r>low.r&&low.glow>0&&top.glow===0);
+  g.elapsed+=.4;assert.notDeepEqual(see(),smoke);assert.equal(View.fpsSmoke(g,null,{...cam,yaw:-Math.PI/2,y:cam.y-40}).length,0,'rien derrière l’œil');
+  fire.age=1;assert.ok(see().length<smoke.length&&see().every(p=>p.z<low.z+4),'un feu tout juste allumé n’a pas encore sa colonne');fire.age=99;
+  // Le vent réel penche la colonne.
+  const A=globalThis.DeadwallAtmosphere219,lean=wind=>{globalThis.DeadwallAtmosphere219={...A,read:()=>({wind})};try{return Math.max(...see().map(p=>p.x))-b.x/TILE;}finally{globalThis.DeadwallAtmosphere219=A;}};assert.ok(lean(140)>lean(20)+4);
+  // Bâtiment en feu, mur frappé, brèche : la source éteinte, plus rien.
+  g.corpseChain217=Object.freeze({...g.corpseChain217,fires:()=>[],alight:()=>false});assert.equal(see().length,0);
+  g.siege=Object.freeze({...g.siege,snapshot:()=>({fires:[{id:walls.placed[0].id,heat:60,age:60}]})});assert.ok(see().length>0);assert.ok(View.fpsBoxes(g,null,cam).some(o=>o.tint[0]>1),'flammes en toiture');g.siege=Object.freeze({...g.siege,snapshot:()=>({fires:[]})});
+  b.underAttack=.5;const hit=see();assert.ok(hit.length>0&&hit.length<=Q.impact.count&&hit.every(p=>p.y<b.top/TILE+.6),'face extérieure');b.underAttack=0;assert.equal(see().length,0);
+  g.fallbackOrder={breachList:()=>[{id:900,side:'north',name:'m',cells:{x:b.gx,y:b.gy,width:1,height:1}}]};g.zombies.length=0;for(let i=0;i<30;i++)g.zombies.push({id:i,kind:'walker',x:b.x+i%5,y:b.top-30,health:1,radius:10,facing:1});
+  g.elapsed+=1;assert.equal(see().length,0,'arrêtés devant la brèche : pas de poussière');for(const z of g.zombies)z.y+=14;g.elapsed+=.5;assert.ok(see().length>0);g.elapsed+=VK.breach.hold+.1;assert.equal(see().length,0);
+  // Tout brûle et tout est frappé : plafonds, qualité légère, animations réduites.
+  g.corpseChain217=Object.freeze({...g.corpseChain217,fires:()=>walls.placed.map(w=>({...View.hearth(g.core(),w,30),age:99}))});for(const w of walls.placed)w.underAttack=.5;
+  assert.ok(see().length>60&&see().length<=Q.max);g.settings.quality='low';assert.ok(see().length>0&&see().length<=Q.maxLow);g.settings.quality='auto';
+  g.settings.reducedMotion=true;const still=see();assert.ok(still.length>0&&still.length<=Q.maxStill);g.elapsed+=2;assert.deepEqual(see(),still);g.settings.reducedMotion=false;
+});
+test('K29 fumée : maillage commun et état graphique rendu après le tracé ; lumière prise une fois par volume',()=>{
+  const p={x:1,y:2,z:3,r:2,a:.5,tint:[.1,.2,.3],glow:.4,seed:.6,floor:0},d=View.smokeMesh([p,{...p,sun:.25,lamp:[1,2,3]}]);assert.equal(d.length,2*6*17);assert.deepEqual([...d.slice(13,17)],[1,0,0,0]);assert.deepEqual([...d.slice(6*17+13,6*17+17)],[.25,1,2,3]);
+  const calls=[],gl=new Proxy({},{get:(t,k)=>k===k.toUpperCase()?k:(...a)=>{calls.push([k,...a]);return k==='getAttribLocation'?['centre','disc','color','trait','lit'].indexOf(a[1]):undefined;}});View.drawSmoke(gl,{},{},d);
+  const at=(...w)=>calls.findIndex(c=>w.every((v,i)=>c[i]===v)),draw=at('drawArrays','TRIANGLES',0,12);assert.ok(at('depthMask',false)<draw&&at('enable','BLEND')<draw&&draw<at('disable','BLEND')&&draw<at('depthMask',true));assert.equal(calls.filter(c=>c[0]==='enableVertexAttribArray').length,5);assert.equal(calls.filter(c=>c[0]==='disableVertexAttribArray').length,5);
+  const L=require('../src/lumen-fps219.js'),A=globalThis.DeadwallAtmosphere219,noon=A.sample({seed:1,dayClock:.5}),open=L.buildField([],null,[-64,-64]),wall=L.buildField([{box:{x:-60,y:-60,z:0,w:120,h:120,d:40},tint:[.5,.5,.5]}],null,[-64,-64]),q={x:0,y:0,z:2,r:1};
+  assert.ok(L.sunAt(open,noon,q)>.1);assert.equal(L.sunAt(wall,noon,q),0,'sous l’ouvrage : pas de soleil');
+  const lamp={pos:[4,0,2,10],color:[1,.5,.2],cone:[1,0,-2]};assert.ok(L.lampAt([lamp],q)[0]>L.lampAt([lamp],q)[2]);assert.deepEqual(L.lampAt([lamp],{...q,x:30}),[0,0,0]);assert.deepEqual(L.lampAt([{...lamp,cone:[1,0,.9]}],q),[0,0,0],'derrière le projecteur');
+});

@@ -247,6 +247,8 @@
    spot(b.x+OUT[side][0]*b.w*TILE/2,b.y+OUT[side][1]*b.h*TILE/2,'amas',(out,d)=>{const face=faceOf(b,side),floor=T?T.siteFloor(W,b):0,n=d<F.near?Math.min(40,Math.round(face.w*4)):d<F.mid?Math.round(face.w*1.5):0,N=C.VerticalSiege176.pressureSteps;
     for(let i=0;i<n;i++){const s=Math.floor(hash(b.id*4+p.side,i,37)*N),k=hash(b.id*4+p.side,i,38),r=apron*(N-s)/N-.3;lying(out,face.ox+face.tx*face.w*hash(b.id*4+p.side,i,39)+face.nx*r,face.oy+face.ty*face.w*hash(b.id*4+p.side,i,39)+face.ny*r,floor+(s+1)*p.height/N,k*6.3,1,k,false);}
     const f=fires.get(b.id);if(f)flames(out,g,f,face,apron,p.height,floor,d);});}
+  // Bâtiment en feu (registre des incendies) : flammes sur la toiture ; sa fumée est peinte à part (`fpsSmoke`).
+  for(const f of attempt(()=>g.siege.snapshot().fires,[])){const b=W.buildings.get(f.id);if(b&&!b.dead)spot(b.x,b.y,'feu',(out,d)=>flames(out,g,{id:f.id,load:f.heat/4},{ox:b.gx+b.w*.15,oy:b.gy+b.h*.85,tx:1,ty:0,nx:0,ny:-1,w:b.w*.7},b.h*.7,.1,(T?T.siteFloor(W,b):0)+heightOf(b),d));}
   for(const o of S.breaches)spot(o.x+o.w/2,o.y+o.h/2,'breche',(out,d)=>{
    const n=Math.min(60,Math.round(Math.max(o.w,o.h)/TILE)*(d<F.near?7:3)),flat=o.w>=o.h&&o.side!=='west'&&o.side!=='east';
    for(let i=0;i<n;i++){const x=(flat?o.x+o.w*hash(o.id,i,61):o.x+o.w/2+(hash(o.id,i,62)-.5)*70)/TILE,y=(flat?o.y+o.h/2+(hash(o.id,i,62)-.5)*70:o.y+o.h*hash(o.id,i,61))/TILE,s=.12+hash(o.id,i,63)*.3,z=ground(x*TILE,y*TILE);
@@ -260,10 +262,58 @@
   let signs=[];signs=attempt(()=>g.breachSigns219.signs().flatMap(s=>s.ids),[]);
   for(const id of signs){const b=W.buildings.get(id);if(b&&!b.dead)spot(b.x,b.y,'fissure',(out,d)=>{if(d<F.mid)crackBoxes(out,b,heightOf(b),T?T.siteFloor(W,b):0,cam,d);});}
   // Dépouilles, brèches et fissures d'abord, dans leur part du plafond : les amas, plus lourds, ne les effacent jamais.
-  const left={amas:light?F.heapsLow:F.heaps,breche:K.breach.max,corps:light?F.remainsLow:F.remains,fissure:light?F.wallsLow:F.walls},out=[];
+  const left={amas:light?F.heapsLow:F.heaps,breche:K.breach.max,feu:K.fps.flames,corps:light?F.remainsLow:F.remains,fissure:light?F.wallsLow:F.walls},out=[];
   lots.sort((a,b)=>(a.kind==='amas')-(b.kind==='amas')||a.d-b.d);
   for(const lot of lots){if(left[lot.kind]--<=0)continue;const mark=out.length;lot.make(out,lot.d);if(out.length>(lot.kind==='amas'?cap:cap*F.share))out.length=mark;}
   return out;
+ }
+ // ---- Fumée et poussière de la vue de citadelle : volumes doux `{x,y,z,r,a,tint,glow,seed,floor}` (mètres), triés du plus
+ // lointain au plus proche. Rien n'est gardé d'une image à l'autre : chaque volume se déduit de l'heure du jeu, de la source
+ // réelle (foyer, incendie, brèche où l'on entre, mur frappé) et du vent lu dans `atmosphere219`.
+ function fpsSmoke(g,T=null,cam){
+  if(!g?.world||!cam)return[];
+  const Q=K.smoke,light=low(g),fixed=still(g),W=g.world,S=survey(g),t=fixed?0:time(g),cos=Math.cos(cam.yaw),sin=Math.sin(cam.yaw),lots=[],ground=(x,y)=>T?T.elevation(W,x,y):0;
+  const air=attempt(()=>lib('DeadwallAtmosphere219','./atmosphere219.js').read(g).wind,35)*Q.wind,wx=air,wy=air*.28;
+  const spot=(x,y,make)=>{const dx=x/TILE-cam.x,dy=y/TILE-cam.y,d=Math.hypot(dx,dy);if(d<=K.fps.range&&(d<16||dx*cos+dy*sin>d*.3))lots.push({d,make});};
+  // Colonne : `n` volumes régulièrement espacés dans leur vie, qui montent, grossissent et suivent le vent en s'élevant.
+  const plume=(out,id,q,n,base,strength,age,glow,push)=>{for(let i=0;i<n;i++){
+   const k=((t/q.life+(i+hash(id,i,71)*.6)/n)%1+1)%1,s=k*q.life;if(!fixed&&s>age)continue;
+   const p=base(i),turn=hash(id,i,72)*6.28,lean=s*s/(s+1.5);
+   out.push({x:p.x+wx*lean*push+Math.cos(turn)*k*q.to*.35,y:p.y+wy*lean*push+Math.sin(turn)*k*q.to*.35,z:p.z+q.rise*s*(.85+hash(id,i,73)*.3),r:(q.from+(q.to-q.from)*Math.sqrt(k))*(.8+.4*hash(id,i,74))*wide,
+    a:q.alpha*strength*smooth(k/.12)*(1-smooth((k-.35)/.65)),tint:q.tint,glow:glow*Math.max(0,1-k/.22),seed:hash(id,i,75),floor:p.floor});}};
+  // En qualité légère, moins de volumes mais plus larges : la colonne reste d'un seul tenant.
+  const wide=light?1.3:1,share=d=>(light?.45:1)*(d<K.fps.near?1:d<K.fps.mid?.75:.5);
+  for(const f of attempt(()=>g.corpseChain217.fires(),[]))spot(f.x,f.y,(out,d)=>{
+   const b=W.buildings.get(f.id),h=S.heaps.find(q=>q.id===f.id),floor=T&&b?T.siteFloor(W,b):ground(f.x,f.y),top=h&&b?heightOf(b)*Math.min(1,h.ratio)*.6:1;
+   plume(out,f.id,Q.fire,Math.ceil(Q.fire.count*share(d)),i=>({x:(f.left+(f.right-f.left)*(.15+.7*hash(f.id,i,76)))/TILE,y:(f.top+(f.bottom-f.top)*(.15+.7*hash(f.id,i,77)))/TILE,z:floor+top+.5,floor}),clamp((f.load||8)/16,.5,1),f.age||Infinity,1,1);});
+  for(const f of attempt(()=>g.siege.snapshot().fires,[])){const b=W.buildings.get(f.id);if(!b||b.dead)continue;spot(b.x,b.y,(out,d)=>{
+   const floor=T?T.siteFloor(W,b):0,top=heightOf(b);plume(out,f.id,Q.building,Math.ceil(Q.building.count*share(d)),i=>({x:b.gx+b.w*(.2+.6*hash(f.id,i,76)),y:b.gy+b.h*(.2+.6*hash(f.id,i,77)),z:floor+top,floor}),clamp(f.heat/Q.heat,.45,1),f.age||Infinity,1,1);});}
+  for(const o of S.breaches)if(o.count)spot(o.x+o.w/2,o.y+o.h/2,(out,d)=>{
+   const [nx,ny]=OUT[o.side]||[0,-1],wide=clamp(Math.max(o.w,o.h)/TILE/2,1,2.4),n=Math.ceil(Q.breach.count*share(d)*wide*(.25+.75*o.flow));
+   // Soulevée par les pieds, emportée vers l'intérieur avec ceux qui entrent.
+   plume(out,o.id,Q.breach,n,i=>{const k=((t/Q.breach.life+(i+hash(o.id,i,71)*.6)/n)%1+1)%1,a=hash(o.id,i,76),x=o.x+o.w*(nx?.5:a)-nx*(k*84-34),y=o.y+o.h*(nx?a:.5)-ny*(k*84-34),floor=ground(x,y);return{x:x/TILE,y:y/TILE,z:floor+.3,floor};},.45+.55*o.flow,Infinity,0,.3);});
+  // Mur frappé (`underAttack`, demi-seconde après chaque coup reçu) : éclats de poussière sur sa face extérieure.
+  if(S.core)for(const b of W.buildings.values())if(b.underAttack>0&&!b.dead&&b.def?.wall)spot(b.x,b.y,(out,d)=>{if(d>K.fps.mid)return;
+   const side=Field().direction(S.core,b),face=faceOf(b,side),floor=T?T.siteFloor(W,b):0;
+   plume(out,b.id,Q.impact,Math.ceil(Q.impact.count*share(d)),i=>{const a=face.w*(.1+.8*hash(b.id,i,76));return{x:face.ox+face.tx*a+face.nx*.25,y:face.oy+face.ty*a+face.ny*.25,z:floor+.5+1.2*hash(b.id,i,77),floor};},clamp(b.underAttack*2,.3,1),Infinity,0,.4);});
+  lots.sort((a,b)=>a.d-b.d);const out=[],cap=fixed?Math.min(Q.maxStill,light?Q.maxLow:Q.max):light?Q.maxLow:Q.max;
+  for(const lot of lots.slice(0,light?Q.sourcesLow:Q.sources)){lot.make(out,lot.d);if(out.length>=cap){out.length=cap;break;}}
+  const pitch=cam.pitch||0,cp=Math.cos(pitch),sp=Math.sin(pitch),deep=p=>(p.x-cam.x)*cos*cp+(p.y-cam.y)*sin*cp+(p.z-cam.z)*sp;
+  return out.filter(p=>p.a>.01).map(p=>[deep(p),p]).filter(q=>q[0]>-q[1].r).sort((a,b)=>b[0]-a[0]||a[1].seed-b[1].seed).map(q=>q[1]);
+ }
+ // Maillage commun aux deux rendus : deux triangles par volume, 17 nombres par sommet, dressés face à l'œil par le nuanceur.
+ // `sun` et `lamp` : part de soleil et lumière des lampes au cœur du volume, posées par le rendu avancé ; sans lui, plein jour.
+ const NO_LAMP=[0,0,0];
+ const SMOKE_STRIDE=17,CORNER=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+ function smokeMesh(puffs){const d=new Float32Array(puffs.length*6*SMOKE_STRIDE);let i=0;for(const p of puffs)for(const c of CORNER){d.set([p.x,p.y,p.z,c[0],c[1],p.r,p.tint[0],p.tint[1],p.tint[2],p.a,p.glow,p.seed,p.floor,p.sun??1,...(p.lamp||NO_LAMP)],i);i+=SMOKE_STRIDE;}return d;}
+ const SMOKE_VS=`attribute vec3 centre;attribute vec3 disc;attribute vec3 color;attribute vec4 trait,lit;uniform vec3 eye;uniform vec2 angles;uniform float aspect;varying vec3 middle,world,tint,right,up,forward;varying vec2 q;varying float radius;varying vec4 matter,received;
+ void main(){received=lit;float y=angles.x,p=angles.y;right=vec3(-sin(y),cos(y),0.);forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p));up=cross(right,forward)*-1.;middle=centre;q=disc.xy;radius=disc.z;tint=color;matter=trait;world=centre+(right*q.x+up*q.y)*radius;vec3 v=world-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);}`;
+ // Tracé commun : profondeur lue mais jamais écrite, mélange par opacité, puis état rendu tel qu'il était.
+ function drawSmoke(gl,program,buffer,data){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);const used=[];let at=0;
+  for(const [name,size]of [['centre',3],['disc',3],['color',3],['trait',4],['lit',4]]){const a=gl.getAttribLocation(program,name);if(a>=0){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,SMOKE_STRIDE*4,at*4);used.push(a);}at+=size;}
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,data.length/SMOKE_STRIDE);
+  gl.disable(gl.BLEND);gl.depthMask(true);for(const a of used)gl.disableVertexAttribArray(a);
  }
  // Bascule des sommets d'un corps déjà émis (6 nombres par sommet), autour de son bassin, dans le sens du passage.
  function tilt(out,start,x,y,z,p){
@@ -287,5 +337,5 @@
   g.siegeView219=Object.freeze({pose:e=>pose(g,e),breaches:()=>survey(g).breaches.map(({told,...o})=>o),boxes:cam=>fpsBoxes(g,g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,cam)});
   return true;
  }
- return Object.freeze({install,pose,look,depth,drawActor,drawBreachGround,airEntries,fpsBoxes,tilt,survey,hearth,hash});
+ return Object.freeze({install,pose,look,depth,drawActor,drawBreachGround,airEntries,fpsBoxes,fpsSmoke,smokeMesh,drawSmoke,SMOKE_VS,tilt,survey,hearth,hash});
 });

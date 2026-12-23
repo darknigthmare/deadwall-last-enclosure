@@ -26,7 +26,7 @@ function atSerial(g,serial){return withModules(g,{unitRemains218:{...fresh(),ser
 
 test('dépouilles 218 : règles gelées, réanimation ordinaire lue et non recopiée, sort pur',()=>{
   assert.ok(Object.isFrozen(R));
-  assert.deepEqual({...R},{chance:S.reanimationChance,minSeconds:S.reanimationMin,maxSeconds:S.reanimationMax,risenHealth:S.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45});
+  assert.deepEqual({...R},{chance:S.reanimationChance,minSeconds:S.reanimationMin,maxSeconds:S.reanimationMax,risenHealth:S.health,carrySeconds:4,reach:46,maxRemains:64,noticeSeconds:45,footSearch:6});
   assert.equal(R.chance,.30);assert.equal(R.minSeconds,75);assert.equal(R.maxSeconds,150);
   const core=fs.readFileSync(path.join(root,'src/core.js'),'utf8');
   assert.ok(core.indexOf('C.Breach217Rules=')<core.indexOf('C.UnitRemains218Rules=')&&core.indexOf('C.UnitRemains218Rules=')<core.indexOf('C.Weather193Rules='));
