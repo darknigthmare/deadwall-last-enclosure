@@ -1340,11 +1340,15 @@ Le carnet affiche, en tête des dossiers « Sur le terrain » :
   les défenses et de tous les fusiliers : c'est le seul critère construit
   pour cette tranche.
 
-Restent à faire : une seule carte à trois niveaux de zoom ; la position fixe
-des six quartiers ; le lien entre un besoin et
-un lieu précis encore approvisionné ; la révélation par âge des fiches
-d'opérations ; un vocabulaire unifié, car « secteurs » désigne encore
-l'onglet des vestiges **et** la deuxième échelle.
+**Une seule carte, trois échelles [LIVRÉ], toutes campagnes.** L'atlas porte une barre « La cité et ses abords / Les routes / La région ». L'échelle se lit dans le zoom : molette, pincement, boutons, touches 1, 2, 4, Page précédente et Page suivante passent de l'une à l'autre sans changer de carte. Sous la carte, chaque échelle montre ses besoins, ses lieux connus et ses dangers connus, avec « Centrer » quand la position est connue. Un anneau doré marque un lieu qui répond à un besoin, un triangle rouge un danger connu.
+
+| Échelle | Lieux | Dangers |
+|---|---|---|
+| La cité et ses abords | gisements, vestiges, cueillette, gibier | fronts en alerte et à l'assaut, secteurs menacés, disputés ou perdus |
+| Les routes | avant-postes, convois, relais, quartiers, haltes | routes coupées ou menacées, quartiers disputés ou perdus |
+| La région | repère choisi, factions rencontrées, sites repérés, villes nommées | factions hostiles, migration annoncée, lieux notés dangereux |
+
+La feuille de D-17 (M) se dézoome vers cette carte, et chaque échelle du carnet y mène. Aucun contrôle retiré ; « secteur » ne désigne plus que la cité. Module `src/one-map219.js`, présentation seule. Réserves : avant-postes, convois, routes coupées, factions et migration vérifiés par tests, pas joués ; le triangle d'une route coupée est posé sur le lieu desservi, pas sur le tronçon ; la première ouverture construit la région (environ 3 s).
 
 #### Deuxième tranche livrée **[LIVRÉ]**
 
