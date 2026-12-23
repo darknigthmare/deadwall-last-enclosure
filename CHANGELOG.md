@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- **Rempart colossal** : garnison au faîte, projecteurs alimentés par le réseau, silhouette visible en sortie. Les gardes de citadelle visent aussi les masses.
 - **Bâtiments en feu** : langues de feu montantes, fumée poussée par le vent réel, braises et lueur remplacent les formes plates en vue de cité, chez l'hôte et chez l'invité.
 - **Morts hors de la cité, vue de l'invité** : un compagnon tué en sortie et les défenseurs d'un avant-poste tombé laissent un corps nommé, à ramener à D-17 (campagnes où les dépouilles sont actives). L'invité voit la poussière des murs frappés et les bâtiments en feu. Révision d'image 222 : hôte et invités doivent avoir la même version.
 - **Deux lois de cité de plus** (nouvelles campagnes) : extinction des feux, qui réduit la vague contre une nuit sans production et une visée plus courte ; travail forcé des ralliés, payé en moral, fuites, sabotages et confiance des voisins.

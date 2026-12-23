@@ -3025,11 +3025,13 @@ Réserves de cette tranche : si le Commandant l'a sous les yeux à l'assaut, ell
 - Une pyramide ne se forme jamais sans le nombre : c'est l'expression directe
   de la règle « plus de monde, pas plus de vie ».
 
-**Rempart colossal [LIVRÉ].** Le rempart colossal surélève un pan droit de seize murs existants, en quatre tranches de 24 à 48 m, une par nuit au plus. Ce n'est pas une génération de mur : le pan garde ses murs, leurs points de vie et leurs réparations. Inachevé, il est plus fragile qu'un mur nu. Achevé, il n'encaisse mieux que s'il est gardé. Un mur perdu fait tomber une tranche. Reste à faire : le repère vu de la région, la garnison et les projecteurs au sommet.
+**Rempart colossal [LIVRÉ].** Le rempart colossal surélève un pan droit de seize murs existants, en quatre tranches de 24 à 48 m, une par nuit au plus. Ce n'est pas une génération de mur : le pan garde ses murs, leurs points de vie et leurs réparations. Inachevé, il est plus fragile qu'un mur nu. Achevé, il n'encaisse mieux que s'il est gardé. Un mur perdu fait tomber une tranche. 
+
+Achevé, il se tient. Six fusiliers de la cité au plus montent par un escalier posé côté cité, au pas d'un homme chargé, et tirent du faîte avec les munitions communes. Le pied du pan reste hors d'angle : le rempart ne remplace pas les défenseurs au sol. Si un mur du pan cède, ceux qui se tenaient dessus tombent, les autres redescendent. Des projecteurs, payés à part, éclairent devant le pan de l'alerte au matin ; ils coûtent du courant et de la signature, et une coupure rend le noir. En sortie, le rempart achevé se voit de loin et indique le chemin du retour, moins bien sous la pluie, et la nuit s'il n'est pas éclairé.
 
 **Masses agrégées [LIVRÉ], nouvelles campagnes** (`src/horde-mass219.js`, test `tests/horde-mass219.test.cjs`). Le plafond de 720 ne vaut que pour les infectés détaillés. Au-delà, la suite de la vague forme une masse par front : un effectif et une position. Elle marche, use les ouvrages qu'elle touche, charge la pyramide des remparts de citadelle et comble les premiers rangs à mesure qu'ils tombent. Elle est comptée dans la file de la vague, jamais en plus : l'assaut ne finit que lorsque file, masses et infectés sont vidés. Tirer dedans tue un infecté réel, sans point de vie gonflé. Un rempart de 48 m peut être débordé, mais seulement par une très grande horde massée sur un même front.
 
-Limites : équilibrage jamais joué ; au sol, la masse use les murs mais ne compte pas dans leur rampe de cadavres ; la garnison de citadelle ne vise que les infectés détaillés.
+La garde en hauteur, au rempart colossal comme à la citadelle, vise aussi les masses : chaque mort y retire un infecté réel. Limites : équilibrage jamais joué, garnison comprise ; en coopération, l'invité ne reçoit pas la hauteur de la garnison ; elle ne suit pas l'ordre de retraite des sections, mais le sien.
 
 **Lecture de l'amas au sol [LIVRÉ], présentation seulement**
 (`src/corpse-heaps217.js`, test `tests/corpse-heaps217.test.cjs`)

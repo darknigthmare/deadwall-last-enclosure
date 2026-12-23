@@ -747,6 +747,9 @@ That "other Claude session" is an agent working inside this same session — a s
 - `greatPower` : `power` 420, `fuel` 0,3/s (×0,75 avec la recherche réseau), `cutEvery` 2, `guards` 2 à 8 cases, signature 120, 2 400 points.
 - `transmitter` : `radio` 12 000 m, signature 100, 1 500 points.
 - `colossalRampart` : 24/32/40/48 m, `damage` 0,5 gardé par 2 fusiliers à 4 cases, `openDamage` 1,5, `load` 768 corps (16 par mètre), `openLoad` 8, signature 80, aucun point de vie propre.
+  - `garrison` : 6 fusiliers, portée 60 m en ligne droite, un tir par 0,6 s, plongée maximale 1,4 rad, chute à 2 cases ou moins du mur perdu. Dégâts des fusiliers ordinaires. Montée à 1,2 m/s, soit 40 s. Chute : 8 points par mètre, mortelle depuis le faîte.
+  - `lamps` : 200 pierre, 600 ferraille, 40 carburant ; 16 de courant hors calme ; signature +60 en service ; deux faisceaux de 34 m, demi-ouverture 0,6 rad.
+  - `landmark` : 9 000 m de jour par temps clair, ×0,5 sous la pluie, jusqu'à ×0,35 la nuit sans projecteurs.
 
 ### Corps hors de la cité (`C.RegionRemains219Rules`) et vue de l'invité
 
