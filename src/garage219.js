@@ -167,7 +167,7 @@
   };
   const update=g.update;
   g.update=function(...args){const result=update.apply(this,args);if(g.state==='playing'&&!g.paused&&!g.gameOver&&!g.activeOverlay)tick(Math.min(.1,Number(args[0])||0));return result;};
-  const shares=b=>inside(b).map(o=>({size:R.space[o.model],good:Math.min(o.vehicle.health/FLEET[o.model].health,1-o.wear/WEAR.life),busy:o.left>0}));
+  const shares=b=>inside(b).map(o=>({model:o.model,size:R.space[o.model],good:Math.min(o.vehicle.health/FLEET[o.model].health,1-o.wear/WEAR.life),busy:o.left>0}));
   const depth=g.depthEntries;
   if(typeof depth==='function')g.depthEntries=function(view,...rest){
    const entries=depth.call(this,view,...rest);

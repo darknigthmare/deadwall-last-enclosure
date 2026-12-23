@@ -67,7 +67,7 @@
 
  // Façade de lecture d'une image : objets d'affichage seulement, jamais une référence vers l'image ni vers une partie.
  function createScene(){
-  const buildings=new Map(),zombies=new Map(),units=new Map(),nodes=new Map(),giantStore=new Map();let nodeList=null,shownNodes=[];
+  const buildings=new Map(),zombies=new Map(),units=new Map(),nodes=new Map(),giantStore=new Map();let nodeList=null,shownNodes=[],kinds=null;
   // Les objets d'affichage sont repris d'une peinture à l'autre (allure continue) ; ceux qui sortent de l'image sont oubliés.
   function keep(store,id,make){let o=store.get(id);if(!o){o=make();store.set(id,o);}o.seen218=true;return o;}
   function sweep(store){for(const [id,o] of store){if(!o.seen218)store.delete(id);else o.seen218=false;}}
@@ -97,7 +97,9 @@
     health:h.dead?0:100,maxHealth:100,stamina:100,maxStamina:100,weapon:'rifle',invulnerable:0,reload:0,radius:14,dead:Boolean(h.dead||h.away),away:Boolean(h.away),host218:true};
    if(ph&&finite(ph.x)&&finite(h.x)&&!ph.away){host.vx=(h.x-ph.x)*8;host.vy=(h.y-ph.y)*8;}
    // Gisements : objets gardés d'une image à l'autre (l'art y range l'espèce choisie) ; la liste ne change qu'avec le décor lent.
-   if(cur.nodes!==nodeList){nodeList=cur.nodes;shownNodes=(cur.nodes||[]).map(n=>Object.assign(keep(nodes,n.id,()=>({})),n));sweep(nodes);}
+   if(cur.nodes!==nodeList){nodeList=cur.nodes;const next=(cur.nodes||[]).map(n=>Object.assign(keep(nodes,n.id,()=>({})),n)).sort((a,b)=>a.id-b.id);sweep(nodes);if(next.length!==shownNodes.length||next.some((n,i)=>n!==shownNodes[i]))shownNodes=next;}
+   // Même liste tant qu'elle montre les mêmes gisements ; une autre quand leurs essences arrivent : le maillage FPS est gardé par liste.
+   if((cur.flora||null)!==kinds&&!(kinds&&cur.flora&&shownNodes.every(n=>kinds.get(n.id)===cur.flora.get(n.id))))shownNodes=[...shownNodes];kinds=cur.flora||null;
    const gBefore=new Map((prev?.giants||[]).map(e=>[e.id,e])),giants=(cur.giants||[]).map(e=>{const p=gBefore.get(e.id);return Object.assign(keep(giantStore,e.id,()=>({})),e,{health:e.hp,x:p?lerp(p.x,e.x,t):e.x,y:p?lerp(p.y,e.y,t):e.y,yaw:p?angleLerp(p.yaw,e.yaw,t):e.yaw});});sweep(giantStore);
    const cBefore=prev?.cars?.[0],cars=(cur.cars||[]).map(v=>cBefore?{...v,x:lerp(cBefore.x,v.x,t),y:lerp(cBefore.y,v.y,t),a:angleLerp(cBefore.a,v.a,t)}:v);
    const decks=new Map();for(const d of cur.decks||[]){if(!decks.has(d.owner))decks.set(d.owner,[]);decks.get(d.owner).push(d);}
@@ -285,6 +287,20 @@
  // Plan de quartiers par liste reçue : les boîtes FPS du décor sont gardées par plan (`boxesFor`).
  const PLANS=new WeakMap();
  // ---- Vue FPS : le peintre WebGL de la citadelle, nourri par une façade de lecture (œil de l'avatar de l'invité).
+ // Ce que lisent les volumes du plan (src/plan-fps219.js) : plan refait depuis la graine, essences, garage et véhicule de l'image.
+ const FLEET=C?.WorldEvolution?.RULES?.vehicles||{};
+ // Milieu réduit au choix d'essence déjà fait par l'hôte. Sans lui, l'essence de repli du peintre.
+ function florist(cur){
+  if(!cur.flora?.size)return null;
+  const pick=(seed,x,y,id)=>{const species=cur.flora.get(Number(String(id).slice(6)));if(!species)throw Error('essence inconnue');return{species};},world=Object.freeze({biomes:Object.freeze({pickTree:pick,pickRock:pick})}),pose=Object.freeze({generation:7,ecologyVersion:1});
+  return Object.freeze({active:()=>false,position:()=>pose,world:()=>world});
+ }
+ function abordsOf(scene,options){
+  const cur=scene.cur,abords=planOf(cur),v=scene.cars[0],quality=options.settings?.quality,frontier=florist(cur);
+  const bays=[...cur.bays||[]].flatMap(([garage,list])=>list.filter(o=>FLEET[o.model]).map((o,i)=>({garage,model:o.model,vehicle:{id:garage*8+i,health:o.good>0?1:0}})));
+  const car=v&&{x:v.x,y:v.y,angle:v.a,health:v.hp,metric174:v.scale>20?1:0};
+  return{state:'playing',...(abords?{exploration125:{generation:4,plan:abords.plan}}:{}),...(frontier?{frontier}:{}),garage219:{bays:()=>bays},expeditions:{car:()=>car||null},worldEvolution:{vehicleProfile:()=>FLEET[v?.type]||null},settings:{reducedMotion:Boolean(options.settings?.reducedMotion),...(quality?{quality}:{})}};
+ }
  function fpsFacade(scene,options){
   const cur=scene.cur,size=Number(cur.size)||C?.LOCAL_MAP217?.size||4096,range=(Number(cur.radius)||900)/TILE+4;
   const boxes=[];
@@ -307,9 +323,9 @@
   const quarters=cur.quarters||[],plan=world.terrain217&&quarters.length?(PLANS.get(quarters)||PLANS.set(quarters,{quarters}).get(quarters)):null;
   // Puits, jauges et ruptures (K45) : volumes du même propriétaire que chez l'hôte.
   const water=waterOf(cur,scene),sky=skyOf({world,elapsed:scene.elapsed,weather:clamp(Number(cur.w)||0,0,1),dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5,nightwatch:{isBlackout:()=>cur.blackout===1},settings:options.settings,frozen219:cur.water219?.frozen},water),wet=sky&&root.DeadwallCityWater219?.volumes?.(sky,water)||null;
-  return{...siege.own,cityWater219:Object.freeze({waterView:()=>wet}),vertical175:V,world,dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5-night*.5,nightwatch:Object.freeze({sources:()=>lampsOf(scene),isBlackout:()=>cur.blackout===1}),greatWorks219:Object.freeze({silhouettes:()=>works,wear:id=>works.find(v=>v.id===id)?.wear||0,stair:()=>cur.pan?.stair||[],lampPosts:()=>cur.pan?.lamps||[]}),quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
+  return{...siege.own,...abordsOf(scene,options),cityWater219:Object.freeze({waterView:()=>wet}),vertical175:V,world,dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5-night*.5,nightwatch:Object.freeze({sources:()=>lampsOf(scene),isBlackout:()=>cur.blackout===1}),greatWorks219:Object.freeze({silhouettes:()=>works,wear:id=>works.find(v=>v.id===id)?.wear||0,stair:()=>cur.pan?.stair||[],lampPosts:()=>cur.pan?.lamps||[]}),quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
    zombies:scene.zombies,units:[scene.host,...scene.mates,...posted].filter(u=>!u.dead).map(u=>u),elapsed:scene.elapsed,
-   settings:{reducedMotion:Boolean(options.settings?.reducedMotion)},daylight:()=>1-night};
+   daylight:()=>1-night};
  }
 
  // Vues d'un invité : une scène (objets d'affichage), un peintre FPS créé à la première demande et gardé.

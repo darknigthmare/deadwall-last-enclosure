@@ -69,12 +69,13 @@
    quarters:(Array.isArray(view.quarters)?view.quarters:[]).slice(0,8).filter(q=>Array.isArray(q)&&q.length===4&&Number.isFinite(q[0])&&Number.isFinite(q[1])).map(q=>({x:q[0],y:q[1],name:String(q[2]).slice(0,32),alleys:[],parcels:[],pieces:rows(q[3],SQ.maxPieces,6).map(p=>({kind:word(view.pk,p[0]),x:p[1],y:p[2],w:clamp(p[3],.5,60),h:clamp(p[4],.5,60),height:clamp(p[5],.5,60)}))})),
   }:{nodes:before?.nodes||[],corpses:before?.corpses||[],quarters:before?.quarters||[]};
   const region=view.region?Sortie()?.decode?.(view,before)||{}:{};
-  return{...land(view,before),...region,giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,posts,pan,works,places,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+  return{...land(view,before,slow.nodes),...region,giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,posts,pan,works,places,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
  }
  // Second décor lent (K45) : terrassements, eau et garage, repris de l'image précédente quand celle-ci ne les porte pas.
  const LQ=C?.CoopSuite219Rules?.land||{},STAGE=Object.freeze(['up','dig','down']),WELL=C?.CityWater219Rules?.well?.size||2;
- function land(view,before){
-  if(view.land!==1)return{works217:before?.works217||null,water219:before?.water219||null,bays:before?.bays||new Map()};
+ const MODELS=Object.keys(C?.WorldEvolution?.RULES?.vehicles||{});
+ function land(view,before,nodes){
+  if(view.land!==1)return{works217:before?.works217||null,water219:before?.water219||null,bays:before?.bays||new Map(),flora:before?.flora||null};
   const E=root.DeadwallEarthworks217||(typeof require==='function'?require('./earthworks217.js'):null),whole=r=>r.every(Number.isInteger);
   const works217=E?{ditches:rows(view.ditches,LQ.maxDitches,4).filter(r=>whole(r)&&r[2]>=0&&r[2]<=3).map(E.unpack),banks:rows(view.mounds,LQ.maxBanks,3).filter(whole).map(E.unpackBank)}:null;
   const w=rows([view.water],1,2)[0],part=n=>clamp(n,0,100)/100,bays=new Map();
@@ -83,8 +84,10 @@
    tanks:new Map(rows(view.tanks,LQ.maxTanks,2).map(r=>[r[0],part(r[1])])),
    leaks:(Array.isArray(view.leaks)?view.leaks:[]).filter(q=>Array.isArray(q)&&q.length===2).slice(0,LQ.maxLeaks).flatMap(([box,dry])=>rows([box],1,5).filter(r=>r[2]>r[0]&&r[3]>r[1]&&r[2]-r[0]<=640&&r[3]-r[1]<=640).map(r=>({left:r[0],top:r[1],right:r[2],bottom:r[3],seconds:clamp(r[4],0,C.CityWater219Rules.leak.seconds),dry:rows(dry,LQ.maxDry,2).map(p=>({x:p[0],y:p[1]}))}))),
    thirsty:(Array.isArray(view.thirsty)?view.thirsty:[]).filter(Number.isFinite).slice(0,LQ.maxThirsty)}:null;
-  for(const r of rows(view.bays,LQ.maxBays,4)){if(!(r[1]>=1&&r[1]<=C.Garage219Rules.slots))continue;const list=bays.get(r[0])||[];if(list.reduce((n,o)=>n+o.size,0)+r[1]>C.Garage219Rules.slots)continue;list.push({size:Math.round(r[1]),good:part(r[2]),busy:r[3]===1});bays.set(r[0],list);}
-  return{works217,water219,bays};
+  for(const r of rows(view.bays,LQ.maxBays,5)){if(!(r[1]>=1&&r[1]<=C.Garage219Rules.slots))continue;const list=bays.get(r[0])||[];if(list.reduce((n,o)=>n+o.size,0)+r[1]>C.Garage219Rules.slots)continue;list.push({size:Math.round(r[1]),good:part(r[2]),busy:r[3]===1,model:MODELS[r[4]]||null});bays.set(r[0],list);}
+  // Essences : une par gisement du dernier décor reçu, dans son ordre ; rien si les deux listes ne se répondent pas.
+  const flora=typeof view.flora==='string'&&view.flora.length===nodes.length?new Map(nodes.flatMap((n,i)=>{const s=word(view.fk,parseInt(view.flora[i],36));return s?[[n.id,s]]:[];})):null;
+  return{works217,water219,bays,flora};
  }
  // Lecture d'une image compacte (src/coop-host217.js) en objets d'affichage. Ne modifie pas l'image. `before` : la précédente.
  function decode(view,before=null){

@@ -64,7 +64,7 @@ test('K45 budget : image pleine et second décor plein tiennent ensemble sous la
  swap(g,'earthworks217',{list:()=>cells(256,{dug:D.digSeconds,fill:4.4,wet:false,back:null}),banks:()=>cells(256,{built:D.talus.buildSeconds})});
  const walls=[...g.world.buildings.values()].filter(b=>b.type==='woodWall').sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y)),box={left:c.left,top:c.top,right:c.right,bottom:c.bottom};
  swap(g,'cityWater219',{waterFacts:()=>({level:.5,tower:null,wells:Array.from({length:20},()=>({...box,stage:'up',level:.6,progress:0,wear:.5})),cisterns:walls.map(b=>({b,level:.5})),leaks:Array.from({length:20},()=>({...box,seconds:99.5,dry:walls})),dry:walls})});
- walls.slice(0,40).forEach(b=>{b.type='expeditionGarage';});swap(g,'garage219',{shares:()=>Array.from({length:6},()=>({size:1,good:.55,busy:true}))});
+ walls.slice(0,40).forEach(b=>{b.type='expeditionGarage';});swap(g,'garage219',{shares:()=>Array.from({length:6},()=>({model:'truck',size:1,good:.55,busy:true}))});
  const all=[];g.coopHost217.close();
  // Images réellement envoyées : la seconde porte le terrain, la première non.
  const out=[];g.coopHost217.open({link:{send:m=>out.push(m),close(){}},code:CODE});g.coopHost217.receive({type:'hosting',protocol:P,code:CODE});const guest=S.createGuest({name:'Lise',role:'district'});g.coopHost217.receive({type:'relay',protocol:P,peer:1,message:guest.hello(CODE)});
@@ -76,10 +76,10 @@ test('K45 budget : image pleine et second décor plein tiennent ensemble sous la
 });
 
 test('K45 relecture : lignes mal formées, états inconnus et listes géantes ignorés',()=>{
- const many=n=>Array.from({length:5000},()=>n),d=UI.decode({v:2,self:{x:0,y:0},land:1,ditches:[[1,1,9,0],[1,1,1.5,0],[1,1,1],['x',1,1,0],...many([2,2,1,0])],mounds:[[1,1],...many([3,3,100])],water:[1,900],wells:[[1,1,7,50,0,0],[1,1,0,NaN,0,0],[4,5,0,500,0,0]],tanks:[[1,-5],['a',1]],leaks:[null,[[0,0,-5,5,3],[]],[[0,0,64,64,1e9],[[1,2],['x',3]]],[[0,0,9e9,64,1],[]]],thirsty:['x',7],bays:[[1,9,50,0],[1,4,50,0],[1,3,50,0],[1,2,150,1]]});
+ const many=n=>Array.from({length:5000},()=>n),d=UI.decode({v:2,self:{x:0,y:0},land:1,ditches:[[1,1,9,0],[1,1,1.5,0],[1,1,1],['x',1,1,0],...many([2,2,1,0])],mounds:[[1,1],...many([3,3,100])],water:[1,900],wells:[[1,1,7,50,0,0],[1,1,0,NaN,0,0],[4,5,0,500,0,0]],tanks:[[1,-5],['a',1]],leaks:[null,[[0,0,-5,5,3],[]],[[0,0,64,64,1e9],[[1,2],['x',3]]],[[0,0,9e9,64,1],[]]],thirsty:['x',7],bays:[[1,9,50,0,0],[1,4,50,0,6],[1,3,50,0,0],[1,2,150,1,99]]});
  for(const [list,max] of [[d.works217.ditches,L.maxDitches],[d.works217.banks,L.maxBanks]])assert.ok(list.length>max-3&&list.length<=max,String(list.length));assert.equal(d.water219.level,1);assert.deepEqual(d.water219.wells.map(w=>w.level),[1]);assert.deepEqual([...d.water219.tanks],[[1,0]]);
  assert.equal(d.water219.leaks.length,1);assert.equal(d.water219.leaks[0].seconds,C.CityWater219Rules.leak.seconds);assert.equal(d.water219.leaks[0].dry.length,1);assert.deepEqual(d.water219.thirsty,[7]);
- assert.deepEqual(d.bays.get(1),[{size:4,good:.5,busy:false},{size:2,good:1,busy:true}],'six places au plus');
+ assert.deepEqual(d.bays.get(1),[{size:4,good:.5,busy:false,model:'van'},{size:2,good:1,busy:true,model:null}],'six places au plus');
  const r=UI.decode({v:2,region:1,self:{x:0,y:0},land:1,forts:[[0,0,50,0,-1,[many(1)],'x'],[1]],singular:[[0,0,2,'<b>Le Registre</b>'],[0,0,0,'Secret'],['x',0,1,'']],trace:['a'],barrier:[[0,0,0,9],[1,1,0,2]]});
  assert.ok(r.forts.length===1&&r.forts[0].outer.reduce((n,l)=>n+l.length,0)<=Q.maxPoints*2);assert.equal(r.singular.length,2);assert.equal(r.singular[1].title,'','un lieu non repéré reste sans nom');assert.equal(r.trace,null);assert.deepEqual(r.barrier.map(b=>b.kind),['stake']);
 });
@@ -96,4 +96,21 @@ test('K45 région : fossé, talus et lieux singuliers dans l’image du chef de 
  assert.ok(texts(c).some(t=>t.startsWith(place.name)));assert.ok(texts(c).includes('Lieu singulier · 120 m'));assert.ok(c.calls.ellipse?.length>50,'terre du fossé');assert.equal(JSON.stringify(cur),copy);assert.ok(M.mark);
  out.length=0;for(let i=0;i<90;i++)g.update(1/30);const views=out.filter(m=>m.message?.type==='frame').map(m=>m.message.view);assert.ok(views.some(x=>x.land===1)&&views.filter(x=>x.land===1).length<=Math.ceil(views.length/SU.staticEvery));
  const slow=views.findIndex(x=>x.land===1),a=UI.decode(views[slow]);assert.equal(UI.decode(views[slow+1]||{region:1,self:{}},a).forts,a.forts);g.coopHost217.close();
+});
+
+test('K45 vue FPS de l’invité : maisons, clôtures, stations et gisements aux mêmes places que chez l’hôte ; plan refait depuis la graine, jamais envoyé',()=>{
+ const {g,made}=campaign('district',g=>land(g,C)),P=globalThis.DeadwallPlanFPS219,before=stamp(g.serialize());
+ const v=g.coopHost217.view(1),core=g.core(),fleet=C.WorldEvolution.RULES.vehicles;v.cars=[[core.x+200,core.y,.5,'van',fleet.van.w,fleet.van.h,C.TILE,0,100,fleet.van.health]];const frame=o=>({prev:null,cur:o,t:1,self:o.self});assert.ok(!JSON.stringify(v).includes('settlements'));assert.equal(v.flora.length,v.n.length);assert.ok(bytes(v)<=MAX);
+ const cur=UI.decode(v),scene=VW.createScene(),f=VW.fpsFacade(scene.read(frame(cur)),{settings:{quality:'low'}}),key=o=>[o.x,o.y,o.angle].map(n=>n.toFixed(1)).join();
+ assert.equal(f.settings.quality,'low');const mine=P.items(f,null),his=P.items(g,null),places=new Set(his.map(key)),plan=g.exploration125.plan,count=plan.settlements.reduce((n,s)=>n+s.buildings.length,0)+plan.backyards.length+plan.stations.length;
+ assert.ok(count>5&&mine.length>=count);const nodeAt=new Set(cur.nodes.map(n=>[n.x/C.TILE,n.y/C.TILE,0].map(n=>n.toFixed(1)).join()));assert.ok(mine.filter(o=>!nodeAt.has(key(o))).every(o=>places.has(key(o))),'chaque volume du plan existe chez l’hôte');
+ const shape=o=>{const p=new P.Pen();p.at(0,0,0,0);o.make(p);return[...p.data.slice(0,p.length)];},at=(list,n)=>list.find(o=>Math.abs(o.x*C.TILE-n.x)<1&&Math.abs(o.y*C.TILE-n.y)<1);
+ let same=0;for(const n of cur.nodes.filter(n=>n.type==='wood'&&!n.sceneryKind).slice(0,12)){const a=shape(at(mine,n)),b=shape(at(his,n));assert.equal(a.length,b.length);assert.ok(a.every((v,i)=>Math.abs(v-b[i])<.12),'même arbre, au rayon arrondi près');same++;}assert.ok(same>3);
+ // Garage et véhicule en service.
+ assert.deepEqual(f.garage219.bays().map(o=>[o.garage,o.model]),[[made.garage.id,'break'],[made.garage.id,'van']]);const out={data:new Float32Array(1e6),length:0,reserve(){}};P.service(f,null,out);assert.ok(out.length>0);
+ // Un second décor sans changement garde la même liste, donc le même maillage.
+ const eye={x:cur.self.x/C.TILE,y:cur.self.y/C.TILE},a=P.decor(f,null,eye);assert.ok(a.length>0);const again=UI.decode(g.coopHost217.view(1),cur);assert.equal(P.decor(VW.fpsFacade(scene.read(frame(again)),{settings:{quality:'low'}}),null,eye),a);
+ // Ancien hôte ou essences illisibles : arbres de repli, sans panne.
+ for(const cut of [o=>{delete o.flora;delete o.fk;},o=>{o.flora='zz';},o=>{o.flora='~'.repeat(o.n.length);}]){const o=JSON.parse(JSON.stringify(v));cut(o);assert.ok(P.items(VW.fpsFacade(VW.createScene().read(frame(UI.decode(o))),{}),null).length>=count);}
+ assert.equal(stamp(g.serialize()),before);g.coopHost217.close();
 });
