@@ -18,7 +18,7 @@ const at=(list,x,y)=>list.filter(o=>Math.abs(o.x*T-x)<1e-6&&Math.abs(o.y*T-y)<1e
 test('le module est public, chargé par la page, le cache et le peintre ; il ne tire, n’écrit ni ne minute rien',()=>{
  const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),code=read('src/plan-fps219.js').replace(/\/\/.*$/gm,'');
  assert.match(read('index.html'),/src="src\/plan-fps219\.js"/);assert.match(read('sw.js'),/"src\/plan-fps219\.js"/);assert.match(read('src/vertical-citadel175-render.js'),/DeadwallPlanFPS219/);
- assert.ok(!/Math\.random|Date\.now|setTimeout|setInterval|requestAnimationFrame|localStorage/.test(code));assert.ok(Object.isFrozen(R)&&Object.isFrozen(R.low));
+ assert.ok(!/Math\.random|Date\.now|performance|setTimeout|setInterval|requestAnimationFrame|localStorage/.test(code));assert.ok(Object.isFrozen(R)&&Object.isFrozen(R.low));
  assert.ok(R.low.near<R.near&&R.low.mid<R.mid&&R.low.small<R.small);
 });
 

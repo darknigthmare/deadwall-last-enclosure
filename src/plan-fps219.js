@@ -90,7 +90,8 @@
   if(p.lod>1)return;
   if(form==='gable'||form==='low')p.box(0,0,base+rise-.06,W,.16,.14,shade(tint,.8));
   for(let i=0;i<(extra.c||0);i++){const x=extra.c>1?(i?1:-1)*w*.28:w*.24,y=-h*.08;p.box(x,y,at(y)-.5,.65,.6,1.5,ink(CHIMNEY));p.box(x,y,at(y)+1,.8,.75,.12,ink('#4a4038'));}
-  for(let i=0;i<(extra.d||0);i++){const x=(i-(extra.d-1)/2)*w*.27,y=H*.33,floor=at(H*.44),d=1.05;p.box(x,y,floor-.2,1.15,H*.24,d,shade(tint,1.05));p.box(x,y,floor+d-.2,1.4,H*.27,.5,tint,{tw:0});p.box(x,y+H*.12+.02,floor+.12,.7,.05,.6,ink('#b9bdb4'));p.box(x,y+H*.12+.05,floor+.2,.54,.04,.44,ink(GLASS));}
+  // Lucarnes : à l'échelle du toit, celui d'une petite maison d'ancienne campagne compris.
+  for(let i=0;i<(extra.d||0);i++){const k=Math.min(1,H/8),x=(i-(extra.d-1)/2)*w*.27,y=H*.33,floor=at(H*.44)-.2,d=1.05*k;p.box(x,y,floor,1.15*k,H*.24,d,shade(tint,1.05));p.box(x,y,floor+d,1.4*k,H*.27,.5*k,tint,{tw:0});p.box(x,y+H*.12+.02,floor+.32*k,.7*k,.05,.6*k,ink('#b9bdb4'));p.box(x,y+H*.12+.05,floor+.4*k,.54*k,.04,.44*k,ink(GLASS));}
   if(extra.s)p.box(form==='hip'?0:w*.05,0,at(0)-.25,w*.28,h*.22,.75,ink('#6f858c'),{tw:w*.16,th:h*.08});
   if(extra.t){const x=w*.3,y=-h*.22;for(const a of [-.4,.4])for(const b of [-.4,.4])p.box(x+a,y+b,base,.1,.1,1,ink('#6b6a63'));p.drum(x,y,base+1,.7,.7,1.3,ink('#98958b'));p.drum(x,y,base+2.3,.7,0,.35,ink('#7f7c73'));p.box(-w*.1,0,base,w*.22,h*.3,.55,ink('#77736a'));}
   if(extra.x){p.box(0,0,base+.02,.7,2.6,.05,ink('#4c4a48'));p.box(0,0,base+.03,2.6,.7,.05,ink('#4c4a48'));}
@@ -221,7 +222,7 @@
   }catch{return fallback;}
  }
  function tree(p,n,species,size){
-  const h=k=>roll(n.id,k),leaf=k=>shade(ink(TREES[species]||TREES.oak),.86+h(k)*.3),bark=ink(species==='birch'?'#b9b3a1':'#594530'),r=size*.46,H=4.1*(.88+h(1)*.35);
+  const h=k=>roll(n.id,k),leaf=k=>shade(mix(ink(TREES[species]||TREES.oak),ink('#375030'),.45),.8+h(k)*.28),bark=ink(species==='birch'?'#b9b3a1':'#594530'),r=size*.46,H=4.1*(.88+h(1)*.35);
   if(species==='pine'||species==='fir'){
    const start=species==='fir'?.7:1.5;p.box(0,0,0,.26,.26,p.lod>1?start+.1:H*.8,bark);
    if(p.lod>1){p.drum(0,0,start,r,0,H*1.15-start,leaf(2),5);return;}
@@ -317,7 +318,7 @@
   for(const o of g.garage219?.bays?.()||[]){const b=g.world.buildings.get(o.garage);h=Math.imul(h,31)+o.vehicle.id+(o.vehicle.health>0?1:0)+(b&&!b.dead?3:0)|0;}
   return h;
  }
- const kept=new WeakMap(),stats={builds:0,items:0,ms:0};let warned=false;
+ const kept=new WeakMap(),stats={builds:0,items:0};let warned=false;
  // Maillage du décor : `{data,length,field}`, même objet tant que rien n'a changé.
  function decor(g,T,eye){
   try{
@@ -325,12 +326,12 @@
    const light=g.settings?.quality==='low',Q=light?R.low:R,sign=signature(g),plan=planned(g),old=kept.get(nodes);
    const same=old&&old.sign===sign&&old.plan===plan&&old.terrain===T;
    if(same&&old.light===light&&Math.hypot(eye.x-old.x,eye.y-old.y)<R.step)return old.mesh;
-   const start=root.performance?.now?.()||0,list=same?old.list:items(g,T),pen=new Pen();
+   const list=same?old.list:items(g,T),pen=new Pen();
    for(const o of list)o.d=Math.hypot(o.x-eye.x,o.y-eye.y);list.sort((a,b)=>a.d-b.d);
    for(const o of list){if(o.small&&o.d>Q.small)continue;pen.lod=o.d<Q.near?0:o.d<Q.mid?1:2;pen.at(o.x,o.y,o.z,o.angle);o.make(pen);}
    const mesh=Object.freeze({data:pen.data.slice(0,pen.length),length:pen.length,field:pen.field});
    kept.set(nodes,{mesh,list,sign,plan,terrain:T,light,x:eye.x,y:eye.y});
-   stats.builds++;stats.items=list.length;stats.ms=(root.performance?.now?.()||0)-start;return mesh;
+   stats.builds++;stats.items=list.length;return mesh;
   }catch(error){if(!warned){warned=true;root.console?.warn?.('Volumes du plan retirés : '+(error?.message||error));}return null;}
  }
  // Véhicule en service, avec les acteurs : il peut rouler. Son maillage est gardé tant qu'il ne bouge pas.
