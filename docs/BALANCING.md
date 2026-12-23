@@ -797,3 +797,7 @@ Entrant réel : au moins 8 px/s vers l'intérieur, à moins de 104 px de l'ouver
 Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point libre au pied de l'accès. Les morts de citadelle, jusque-là sans corps, ajoutent des réanimations possibles (30 %) au pied des remparts : à surveiller en fin de partie.
 
 **La migration est la vague (K30)** — `Tide219Rules.migration` : `speed` 1,4 m/s, `halt` 400 m, `cull` 0,15, `floor` 8. `RegionAbominations219Rules` : `gather` 2000 m ; `ruin` : `range` 2000 m, `speed` 1 m/s, `reach` 120 m, `warn` 120 s, `guard` 400 m. `Outposts217Rules.rebuild` : bois 20, ferraille 15, nourriture 10. Banc de 15 vagues, graines 17117 et 42 : effectif et survie inchangés sans action du joueur ; −13,7 % et −12,2 % d'effectif si la migration est entamée de 20 % à chaque vague.
+
+## Placement des gisements — 219
+
+`C.DepositLayout219Rules`, version 1. Par famille et par type : nombre d'amas, distance au centre (`from`–`to`, 32 unités par mètre), demi-axes `long` × `wide`. `spots` 16 centres essayés par amas, départagés sur `samples` 24 points ; `edge` 1850. Forêt : bois 3 amas, 1000–1500, 120 × 120. Hauteurs : pierre 4, 1300–1800, 380 × 100. Plaine : nourriture 4, 1300–1800, 300 × 150. Zone humide : nourriture 3, 1300–1800, 360 × 140. Friche : ferraille 4, 1150–1700, 380 × 280. Changer ces valeurs change les cartes rejouées : passer par une nouvelle `version`.

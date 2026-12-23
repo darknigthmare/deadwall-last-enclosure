@@ -2040,9 +2040,24 @@ littorale. Sur les huit graines de référence, quatre tombent en forêt.
 
 - **Gisements de D-17 [DÉCISION du 5 décembre 2026 : ±15 %]** : une seule fois, à la fondation, la quantité des gisements du type avantagé monte de 15 % et celle du type contraint baisse de 15 % (bois, pierre, ferraille seulement). Aucun gisement n'est créé, déplacé ni retiré ; la génération ne change pas. La fiche de graine continue d'afficher les quantités générées. L'ajustement est posé à la fondation de la campagne, avant tout pas de simulation : la famille est relevée par une sonde des milieux (`biomeProbe`, même relevé que `biome217`, sans construire la région). Les petits décors récoltables (souches, gravats) gardent la quantité de la graine. Une sauvegarde de fondation écrite avant ce correctif reçoit la richesse à sa reprise ; aucun pas de simulation ne modifie la quantité d'un gisement.
 
-Réserves : jamais joué en partie réelle. Le **placement** des gisements ne varie toujours pas ; seule leur quantité change. Le facteur de nature vaut pour toute la région.
+Réserves : jamais joué en partie réelle. Le **placement** suit aussi le milieu depuis la troisième tranche, plus bas. Le facteur de nature vaut pour toute la région.
 
-Restent à faire : faire varier le placement des gisements locaux (nouvelle version de génération).
+**Troisième tranche livrée [LIVRÉ] : le placement des gisements de D-17**, nouvelles campagnes au plan métrique seulement (`src/biome-nature219.js`, valeurs dans `C.DepositLayout219Rules`, test `tests/deposit-layout219.test.cjs`)
+
+| Famille | Gisements groupés |
+|---|---|
+| Forêt | Bois en massifs serrés, nourriture en lisière, pierre en affleurements écartés |
+| Plaine cultivée | Nourriture en champs groupés, bois en haies et bosquets, pierre en tas d'épierrement |
+| Zone humide | Nourriture en fourrés de cueillette, bois en rideaux d'arbres, ferraille regroupée au sec |
+| Hauteurs pierreuses | Pierre en barres rocheuses, bois en bosquets abrités |
+| Friche urbaine | Ferraille en casses, carburant au milieu des casses, bois en bosquets à l'écart |
+
+- Ni les quantités, ni les types, ni les identifiants ne changent. Les deux gisements de chaque type les plus proches du centre restent en place, comme le décor.
+- La campagne garde la version et la famille du placement ; « Rejouer cette carte » rend la même carte. Une campagne d'avant garde la sienne au bit près.
+- Une carte trop pleine pour ses amas garde la place de la graine, et la fiche « Milieu et nature » le dit.
+- Mesure sur 320 graines : aucun échec, un repli, distance moyenne au centre inchangée (médiane +0,3 %, de −3,4 % à +4,4 %).
+
+Réserves : jamais joué en partie réelle. Hors gisements de départ, la nourriture à moins de 37,5 m baisse en plaine (399 → 153) et en zone humide (437 → 162) : ouverture à surveiller. La friche urbaine est rare (2 graines sur 320). Le monde sans bord garde ses propres gisements.
 
 **Première tranche livrée [LIVRÉ] : la fiche de graine**, toutes campagnes
 (`src/seed-card217.js`, présentation seule, test
