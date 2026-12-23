@@ -620,11 +620,13 @@ Réserves : équilibrage non joué. Une Porte-charniers au pied d'une porte doub
 
 Décision du 5 décembre 2026 : tuer la Meneuse en région rend la vague ordinaire ; cela n'applique pas la réduction de 12 % réservée à la Meneuse abattue au bord de la carte.
 
-Réserves : jamais joué en vraie sortie. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun convoi, et son épave n'est pas un objet de décor. Pas de marque sur la carte régionale ni l'atlas. Pas de silhouette propre.
+Réserves : jamais joué en vraie sortie. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun convoi. Pas de silhouette propre.
 
 **Suite livrée [LIVRÉ] : elles pèsent sur la carte.** La migration de la Meneuse marche vers D-17, en sortie comme hors sortie, et agrège les hordes à moins de 2 km, hors de vue, effectif conservé, 360 au plus ; sa vague reste ordinaire. Une Traîne-épave à moins de 2 km d'un avant-poste sans ravitaillement marche sur lui : annoncée au départ, puis à l'arrivée, elle le ruine en 120 s, sauf ravitaillement ou Commandant à moins de 400 m. La garnison survit et le poste se relève au dépôt. Un raid arrêté par l'eau peut ne jamais arriver.
 
-Restent à faire : silhouettes propres (planches), épave comme objet de décor, repères sur la carte régionale.
+**Suite livrée [LIVRÉ] : l'épave et les cartes** (nouvelles campagnes pour l'épave). Abattue, la Traîne-épave laisse un objet du décor : la caisse d'un fourgon, en travers de la route la plus proche. Elle arrête le pas, les véhicules, la vue et les balles : on la contourne ou on s'en couvre. Elle ne devient solide que lorsque son emprise est libre, pour n'enfermer personne. Elle se dégage à pied comme avant. La Meneuse, la Traîne-épave et l'épave sont portées sur l'atlas et la minicarte : depuis la cité, un arc (direction et distance de la fiche) ; en sortie, le point que la vue de région montre déjà.
+
+Restent à faire : silhouettes propres (planches).
 
 ---
 
@@ -1918,7 +1920,15 @@ corriger aurait changé la liste des lieux des campagnes existantes.
   - Un plan ou une machine que la cité a déjà vaut une pièce.
 - **Rang singulier [DÉCISION : trois à cinq par région]** : des lieux déjà générés, à 3 km au moins de D-17, espacés de 4 km, jamais remarquables. Vus de loin sans nom, repérés en sortie à 600 m (nom et trace), puis une décision sur place à deux issues, prise une seule fois : emporter (un lot dans le sac, le moral baisse) ou laisser (le moral monte). Le prix est annoncé avant le choix. Chaque lieu est lié au récit ou à une faction ; le lien est gardé avec la décision.
 
-Réserves : rien n'a été joué en partie réelle. Les huit textes sont validés (22 décembre 2026). Le lieu hôte est tiré sans regard pour son usage (un « Relais muet » peut tomber dans une librairie). La « menace propre au lieu » n'existe pas. Le lien de faction ne change aucune relation. Le plan est une remise après la pose. La recrue ignore l'âge et le bâtiment requis. Aucun lieu singulier en génération 12. Les trouvailles n'ont aucun repère sur l'atlas.
+Réserves : rien n'a été joué en partie réelle. Les huit textes sont validés (22 décembre 2026). Le lieu hôte est tiré sans regard pour son usage (un « Relais muet » peut tomber dans une librairie).  Le plan est une remise après la pose. La recrue ignore l'âge et le bâtiment requis.
+
+**Suite livrée [LIVRÉ] : des lieux qui se défendent et dont on se souvient** (`src/singular219.js`, nouvelles campagnes).
+- **Menace propre** : chaque lieu singulier a son danger, dit par sa trace au repérage, sur la fiche et avant le choix. Des infectés ordinaires de plus (2 à 10), un geste qui s'entend (Relais muet 300 m, Citerne 200 m) ou une approche fermée aux véhicules (Péage, blocs, pneus et piquets visibles jusqu'à la décision). Jamais de points de vie. On ne décide pas avec un infecté en vue à moins de 5,5 m. Ces infectés comptent pour vider un lieu avant d'y fonder un avant-poste.
+- **Faction liée** : vider un lieu des Relais ou des Rouleurs coûte un cran de relation, le respecter en rend un. C'est dit avant le choix. Faction jamais rencontrée : le cran attend la rencontre, sans révéler si elle existe.
+- **Monde sans bord** : un lieu par histoire, huit en tout, d'environ 5 à 16 km de D-17, lus canton par canton à l'approche.
+- **Repères** : lieux singuliers aussi sur la minicarte ; trouvailles connues marquées d'une étoile tant qu'elles restent à prendre.
+
+Réserves : les huit traces de danger sont provisoires (`docs/RECIT_219.md`). Dix infectés de plus au Dernier poste, c'est peut-être dur au pistolet. Vue de l'invité non vérifiée pour l'épave.
 
 Restent à faire : la menace propre au lieu, l'effet d'une décision sur une faction.
 

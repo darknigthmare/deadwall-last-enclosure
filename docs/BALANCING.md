@@ -633,12 +633,12 @@ Eau de cité, suite (`C.CityWater219Rules`, nouvelles campagnes) : `care.perSeco
 
 **Rôles des géants** (`C.GiantRoles219Rules`) : `breaker.reach` 3200 px (100 m) ; `carrier.radius` 160 px (5 m), `carrier.extra` 1 (charge doublée) ; `colossus.minHeight`/`maxHeight` 12 et 24 m.
 **Signes de brèche** (`C.BreachSigns219Rules`) : `heapLoad` 8 ; `approach` 420 px (13 m) ; `cracks` 3.
-**Abominations de région** (`C.RegionAbominations219Rules`) : `minDistance` 6000 m ; `hear` 600 m ; Traîne-épave : `firstWave` 10, `every` 6, `block` 14 m, `wreck` 6 m, `lightHealth` 130, `overturn` 20, `heavyFactor` 0,35, `reach` 8 m. Aucune valeur jouée.
+**Abominations de région** (`C.RegionAbominations219Rules`) : `minDistance` 6000 m ; `hear` 600 m ; Traîne-épave : `firstWave` 10, `every` 6, `block` 14 m, `wreck` 6 m, `lightHealth` 130, `overturn` 20, `heavyFactor` 0,35, `reach` 8 m ; `shell` fourgon (5,3 × 2,05 m), mesures de l'épave au sol. Aucune valeur jouée.
 
 **Lieux et nature, nouvelles campagnes**
 - `C.BiomeNature219Rules` : production (`lumber`, `quarry`, `cementWorks`, `scrapyard`, `recyclingPlant`) au facteur de récolte de la famille ; nature par famille (0,85 à 1,2 sur la cadence) ; gisements riches ×1,15, pauvres ×0,85, hors petits décors (souches, gravats), posés à la fondation et jamais en cours de partie.
 - `C.SitePrizes219Rules` : `every` 4 (9 à 12 trouvailles par région sur quatre graines) ; plan `refund` 0,2 ; pièce `discount` 0,25, `max` 4 ; recrue `medic` ou `engineer` ; cinq machines, `ahead` 2 (deux âges d'avance au plus).
-- `C.Singular219Rules` : 3 à 5 lieux, `homeClearance` 3 000 m, `spacing` 4 000 m, `spot` 600 m, `reach` 12 m ; moral ±2 à ±4, lot de 8 à 12 unités.
+- `C.Singular219Rules` : 3 à 5 lieux, `homeClearance` 3 000 m, `spacing` 4 000 m, `spot` 600 m, `reach` 12 m ; moral ±2 à ±4, lot de 8 à 12 unités. `close` 5,5 m ; `regard` -1 / +1 cran ; `open` : premier à 5 000 m, pas 1 600 m, jeu 800 m. `threats` : registre 6 infectés, infirmerie 8, relais muet 3 et bruit 300 m, péage 4 et fermeture à 45 m du bord, salle 5, poste 10, listes 7, citerne 2 et bruit 200 m. Non éprouvé.
 Risques : recrue sans atelier ; −15 % de gisement cumulé avec la cadence −15 %.
 
 **Districts commandés — `C.DistrictCommand219Rules` (nouvelles campagnes)**

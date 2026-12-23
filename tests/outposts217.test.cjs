@@ -629,6 +629,7 @@ test('avant-postes 217 v3 : chute déterministe — effectif contre garnison, mo
   assert.equal(g.restoreSave(d),true);
   const home=copy(g.serialize());home.frontier.active=false;assert.equal(g.restoreSave(home),true);soldiers(g,R.garrison);
   assert.equal(O.foundQuote(p.id).ok,true,'vidé de nouveau, le lieu peut être repris');
+  const places=g.remarkable217;g.remarkable217={...places,active:places.active,list:places.list,nestExtra:()=>2};assert.match(O.foundQuote(p.id).reason,/vidé de ses occupants/,'les infectés propres au lieu comptent aussi');g.remarkable217=places;
   // Sans la règle, le même registre est refusé : les occupants ramenés n'existent que par elle.
   const old=copy(d);old.expansions127.modules.outposts217=M.fresh();refused=false;try{refused=g.restoreSave(old)===false;}catch(error){refused=true;}assert.equal(refused,true);
 });

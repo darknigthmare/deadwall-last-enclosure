@@ -153,7 +153,7 @@
    if(mark)return mark.state!=='nest';
    if(p.occupation!=='infected')return false;
    const n=world().threatCount(p);if(!(n>0))return false;
-   for(let i=0,all=n+extraOf(p.id);i<all;i++)if(g.frontier.enemyHealth(p.id+':e'+i)!==0)return false;
+   for(let i=0,all=n+(g.remarkable217?.nestExtra?.(world(),p)||0)+extraOf(p.id);i<all;i++)if(g.frontier.enemyHealth(p.id+':e'+i)!==0)return false;
    return true;
   }
   const soldiers=()=>{const core=g.core?.();return g.units.filter(u=>live(u)&&u.kind==='soldier'&&!u.regionAbsent).sort((a,b)=>(core?Math.hypot(a.x-core.x,a.y-core.y)-Math.hypot(b.x-core.x,b.y-core.y):0)||a.id-b.id);};

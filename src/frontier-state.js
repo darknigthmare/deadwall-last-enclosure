@@ -25,7 +25,10 @@ if(raw.wildlife165!==undefined){const input=raw.wildlife165;if(!input||typeof in
 if(s.hydrologyVersion!==1&&(Object.keys(s.wildlife165).length||Object.keys(s.enemies).some(id=>naturalId.test(id))||Object.keys(s.tracks).some(id=>naturalId.test(id))))throw Error('Population naturelle incompatible avec cette hydrologie');
 s.distance=num(raw.distance||0,0,1e9);s.shots=num(raw.shots||0,0,1e9,true);s.kills=num(raw.kills||0,0,1e8,true);return s;}
 // Nids des lieux remarquables : seulement si la sauvegarde validée les suit (nouvelles campagnes).
-function nestsOf217(geometryState){const nests217=geometryState?.expansions127?.modules?.remarkable217?.active===true?(root.DeadwallRemarkable217||(typeof require==='function'?require('./remarkable217.js'):null)):null;return(w,p)=>{if(!nests217)return 0;const n=nests217.extra(w,p);return n>0?n+nests217.refilled(geometryState.expansions127.modules.remarkable217,p.id):n;};}
+function nestsOf217(geometryState){const nests217=geometryState?.expansions127?.modules?.remarkable217?.active===true?(root.DeadwallRemarkable217||(typeof require==='function'?require('./remarkable217.js'):null)):null;
+ // Lieux singuliers 219 : infectés de plus d'un lieu singulier, dans une campagne qui porte leur menace.
+ const guests219=geometryState?.expansions127?.modules?.singular219?.stakes===true?(root.DeadwallSingular219||(typeof require==='function'?require('./singular219.js'):null)):null;
+ return(w,p)=>{const more=guests219?guests219.guests(w,p):0;if(!nests217)return more;const n=nests217.extra(w,p);return n>0?n+more+nests217.refilled(geometryState.expansions127.modules.remarkable217,p.id):n+more;};}
 function validate(state,data,geometryState=data){const nest217=nestsOf217(geometryState);if(state&&state.generation===12&&open12())return open12().validate(state,data,{nest:nest217});const s=normalize(state,data);if(!s.active&&!s.car&&!s.seen.length&&!Object.keys(s.taken).length&&!Object.keys(s.enemies).length&&!Object.keys(s.notes).length&&s.pin===null&&!Object.keys(s.tracks).length&&!Object.keys(s.wildlife165).length)return s;
 const key=data.worldSeed+':'+s.generation+':'+s.detailVersion+':'+s.ecologyVersion+':'+(s.landscape189||'classic')+':'+s.hydrologyVersion;
 // The bounded geometry is reusable, but its collision effects belong to the

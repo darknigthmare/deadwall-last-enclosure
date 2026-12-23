@@ -36,7 +36,7 @@
  const KEYS_V1=['version','active','spotted','returns','exposed','passes','rep','affairs','relay'];
  const KEYS=[...KEYS_V1,'lairs','leg','kept','entente','fate','rally','intel','noise','traded','recruit'],STAGES=['none','open','owed'];
  const CODES_V1={rouleurs:['spotted','robbed','deterred','passed','tribute','guarded'],relais:['asked','helped','returned','unanswered']};
- const CODES={rouleurs:[...CODES_V1.rouleurs,'friendly','intel','stormed','rallied','rallyAsked','decayed','executed'],relais:[...CODES_V1.relais,'traded','recruited']};
+ const CODES={rouleurs:[...CODES_V1.rouleurs,'friendly','intel','stormed','rallied','rallyAsked','decayed','executed','respected','stripped'],relais:[...CODES_V1.relais,'traded','recruited','respected','stripped']};
  const FATES=['free','destroyed','rallied'],RECRUIT=['none','offered','taken'],INTEL=['led','site'];
  const MAX=1e6,ID=/^P\d{4}$/,SITE=/^(?:P\d{4}|K-?\d{1,7}_-?\d{1,7}:site:\d{1,5})$/,CHECK_SECONDS=.5;
  // Usage compatible lu sur le titre d'origine du lieu (avant la variante et le bourg).
@@ -275,6 +275,21 @@
    if(!state.spotted||!free()||!feud())return;
    state.rep.rouleurs=R.factions.rouleurs.min;state.passes=0;state.entente=null;state.rally={stage:'none',wave:0};
   }
+  // Lieu singulier lié à une faction (src/singular219.js), vidé ou respecté. `outlook` : lecture pour l'annonce d'avant le
+  // choix ; elle ne dit jamais si une faction jamais rencontrée est absente. `remember` : applique le cran — 'wait' tant que
+  // la faction n'est pas connue, 'void' s'il n'y a plus rien à changer.
+  function outlook(id){
+   if(!active()||!IDS.includes(id))return null;
+   const riders=id==='rouleurs';
+   return{known:!riders||state.spotted,ended:!riders?null:!free()?state.fate:state.spotted&&feud()?'feud':null,rep:state.rep[id],min:R.factions[id].min,max:R.factions[id].max,standing:standingOf(id)};
+  }
+  function remember(id,delta){
+   const o=outlook(id);if(!o||o.ended||!Number.isInteger(delta)||!delta)return'void';
+   if(!o.known)return'wait';
+   setRep(id,delta);if(state.rep[id]===o.rep)return'void';
+   affair(id,delta>0?'respected':'stripped');if(id==='rouleurs'&&delta>0)state.kept=wave();
+   tickEntente();g.save?.(false);return'moved';
+  }
   // Travail forcé des ralliés : aucun voisin libre ne fait plus confiance à D-17 tant que la loi dure.
   function tickShun(){
    const top=g.cityLaws219?.shunned?.();if(typeof top!=='number')return;
@@ -475,7 +490,9 @@
    returned:a=>request(a.amount).relay+' a tenu parole : '+bagText(request(a.amount).back)+' livrés',
    unanswered:a=>'la demande '+of(request(a.amount).relay)+' est restée sans réponse',
    traded:a=>'échange honoré, '+amount(a.amount)+' unités reçues',
-   recruited:()=>'une recrue a rejoint D-17'
+   recruited:()=>'une recrue a rejoint D-17',
+   respected:()=>'un de leurs lieux respecté en région',
+   stripped:()=>'un de leurs lieux vidé en région'
   };
   const lastAffair=id=>{const a=state.affairs[id];return a?'Vague '+a.wave+' : '+AFFAIRS[a.code](a)+'.':'Aucune affaire pour l’instant.';};
   const standingOf=id=>{
@@ -619,7 +636,7 @@
   // Activation volontaire d'une campagne commencée avant les factions, appelée par factions219. Les demandes des Relais
   // reprennent à la prochaine échéance, sans rattraper les vagues passées.
   function activate(){if(active())return false;state=fresh();state.relay.index=Math.max(0,Math.ceil((wave()+1-RELAY.firstWave)/RELAY.everyWaves));forget();return true;}
-  const api=Object.freeze({active,activate,atDepot,credit,room,welcome,places:n=>spots(n).length>=n,standing:standingOf,reputation:id=>state.rep[id],lastAffair,returns:()=>state.returns,passes:()=>state.passes,request:()=>state.relay.stage==='none'?null:{...request(state.relay.index),stage:state.relay.stage,wave:state.relay.wave},
+  const api=Object.freeze({active,activate,outlook,remember,atDepot,credit,room,welcome,places:n=>spots(n).length>=n,standing:standingOf,reputation:id=>state.rep[id],lastAffair,returns:()=>state.returns,passes:()=>state.passes,request:()=>state.relay.stage==='none'?null:{...request(state.relay.index),stage:state.relay.stage,wave:state.relay.wave},
    lair:id=>{const l=active()&&IDS.includes(id)?lairOf(id):null;return l?{...l,sighted:state.lairs[id]}:null;},fate:()=>state.fate,approach,escortCount:v=>escort(v),outside,tributeCost:tribute,
    helpQuote,help,tributeQuote,tribute:payTribute,intelQuote,buyIntel,rallyQuote,rally,assaultQuote,assault,tradeQuote,trade,recruitQuote,recruit,
    tick,sight,render,overview,actions,marks,drawAtlas,drawRegion,snapshot:()=>validate(state)});g.factions217=api;

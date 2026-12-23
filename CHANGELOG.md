@@ -1,5 +1,6 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- **Région** : l'épave de la Traîne-épave est un vrai obstacle ; abominations, trouvailles et lieux singuliers connus sont sur l'atlas et la minicarte ; chaque lieu singulier a son danger et peut engager une faction ; lieux singuliers aussi en monde sans bord. Un avant-poste ne se fonde plus tant que les infectés propres au lieu, nid compris, sont debout.
 - **Rempart colossal** : garnison au faîte, projecteurs alimentés par le réseau, silhouette visible en sortie. Les gardes de citadelle visent aussi les masses.
 - **Bâtiments en feu** : langues de feu montantes, fumée poussée par le vent réel, braises et lueur remplacent les formes plates en vue de cité, chez l'hôte et chez l'invité.
 - **Morts hors de la cité, vue de l'invité** : un compagnon tué en sortie et les défenseurs d'un avant-poste tombé laissent un corps nommé, à ramener à D-17 (campagnes où les dépouilles sont actives). L'invité voit la poussière des murs frappés et les bâtiments en feu. Révision d'image 222 : hôte et invités doivent avoir la même version.

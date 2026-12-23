@@ -4097,10 +4097,26 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // `minArea` m², jamais un lieu remarquable. Vu de loin à `sight`, repéré en sortie à `spot`, décision prise sur place à
   // `reach` mètres, une seule fois. `places` : table des textes validés — nom, lien (récit ou faction), trace,
   // rencontre, et une décision à deux issues ; `effect` : moral de la cité et, au plus, un lot chargé dans le sac.
+  // `threats` : danger propre au lieu, dit par sa trace (`sign`, textes provisoires) — `guests` : infectés ordinaires de plus
+  // sur place ; `noise` (mètres) : portée du bruit de la décision ; `closed` (mètres) : approche fermée aux véhicules tant
+  // que la décision n'est pas prise. Jamais de points de vie. `close` (mètres) : infecté en vue qui interdit de décider.
+  // `regard` : crans de relation avec la faction liée, par issue. `open` : monde sans bord — un lieu par histoire, à `first`
+  // + `step` × rang mètres de D-17, à `jitter` mètres près, sur des directions propres à la graine.
   C.Singular219Rules=(()=>{
    const o=(id,label,result,morale,carry)=>Object.freeze({id,label,result,effect:Object.freeze({morale,carry:carry?Object.freeze({resource:carry[0],amount:carry[1]}):null})});
    const p=(id,name,link,trace,encounter,question,a,b)=>Object.freeze({id,name,link,trace,encounter,question,options:Object.freeze([a,b])});
-   return Object.freeze({version:1,min:3,max:5,homeClearance:3000,spacing:4000,minArea:200,maxGeneration:8,sight:2500,spot:600,reach:12,
+   const t=(sign,rule)=>Object.freeze({sign,...rule});
+   return Object.freeze({version:1,close:5.5,regard:Object.freeze({a:-1,b:1}),open:Object.freeze({first:5000,step:1600,jitter:800}),
+    threats:Object.freeze({provisoire:true,
+     registre:t('Devant le mur, la file n’a jamais été dissoute : ceux qui attendaient leur tour sont encore debout.',{guests:6}),
+     infirmerie:t('Personne n’a évacué les salles : les derniers malades y sont restés.',{guests:8}),
+     'relais-muet':t('Des pas tournent en rond autour de l’antenne. Le groupe est bruyant : dès qu’on y touche, on l’entend de loin.',{guests:3,noise:300}),
+     peage:t('La chicane tient toujours : aucun véhicule ne passe. Entre les carcasses, des silhouettes debout.',{guests:4,closed:45}),
+     salle:t('La porte est griffée de l’extérieur, à hauteur d’adulte. Ceux qui grattaient ne sont pas repartis.',{guests:5}),
+     poste:t('En face des impacts, le sol est piétiné : c’est de là qu’ils venaient, et il en reste.',{guests:10}),
+     listes:t('On venait de partout attendre ici : la foule des derniers jours est restée sous les listes.',{guests:7}),
+     citerne:t('La vanne est grippée : y toucher résonne bien au-delà de la cour.',{guests:2,noise:200})}),
+    min:3,max:5,homeClearance:3000,spacing:4000,minArea:200,maxGeneration:8,sight:2500,spot:600,reach:12,
     places:Object.freeze({list:Object.freeze([
      p('registre','Le Registre','recit','Des centaines de noms à la craie, datés des premières semaines. Les derniers sont rayés d’une autre main.',
       'Sous la dernière colonne, une caisse de rations scellée : « pour ceux qui reviendront ».','Que faire de la caisse ?',
