@@ -19,7 +19,7 @@
  const KEYS=['version','active','deposits'],NEUTRAL='neutral',DEPOSITS=Object.keys(R.production),GESTURES=['forage','game','fish'];
  // Famille relevée par la sonde, par graine et versions du monde : fonction pure, gardée pour ne pas la recalculer.
  const PROBED=new Map();
- const LABELS=Object.freeze({food:'vivres',fuel:'carburant',forage:'cueillette et ramassage',game:'préparation du gibier',fish:'pêche',wood:'bois',stone:'pierre',scrap:'ferraille'});
+ const LABELS=Object.freeze({food:'nourriture',fuel:'carburant',forage:'cueillette et ramassage',game:'préparation du gibier',fish:'pêche',wood:'bois',stone:'pierre',scrap:'ferraille'});
  function initial(){return{version:1,active:false,deposits:null};}
  function fresh(){return{version:1,active:true,deposits:null};}
  function validate(raw){

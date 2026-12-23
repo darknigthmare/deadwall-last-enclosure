@@ -4,7 +4,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const C=require('../src/core.js'),N=require('../src/biome-nature219.js'),{bootDocument134}=require('../scripts/qa-startup134.cjs');
 const L=C.DepositLayout219Rules,F=C.Biome217Rules.families,TYPES=['wood','stone','scrap','food','fuel'],copy=v=>JSON.parse(JSON.stringify(v));
-const OLD=landscape189=>({generation:11,detailVersion:13,ecologyVersion:1,hydrologyVersion:1,landscape189,cityGeometry202:1,explorationGeneration:4,layoutRevision:4});
+const {before219:OLD}=require('./helpers/map-recipe219.cjs');
 const print=g=>crypto.createHash('sha256').update(JSON.stringify(g.world.nodes.map(q=>[q.id,q.type,q.sceneryKind||'',q.x,q.y,q.amount,q.maxAmount,q.depleted?1:0]))).digest('hex');
 const mobile=g=>g.world.nodes.filter(n=>!n.sceneryKind&&!n.__exploration125Loot),live=g=>mobile(g).filter(n=>!n.depleted);
 const places=g=>g.world.nodes.map(n=>[n.id,n.x,n.y]),stock=g=>g.world.nodes.map(n=>[n.id,n.type,n.amount,n.maxAmount,n.depleted]);
