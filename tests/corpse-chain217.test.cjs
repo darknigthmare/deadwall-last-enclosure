@@ -7,7 +7,9 @@ const none=()=>({version:1,active:false,pending:0,burned:0,buried:0,pyre:null,pi
 const fresh=()=>({...none(),active:true});
 const near=(a,b,message)=>assert.ok(Math.abs(a-b)<1e-6,(message||'')+' : '+a+' ≠ '+b);
 
-function campaign(){const {g,doc}=bootDocument134();g.startNew('standard','17117');g.campaignIntro132?.skip?.();g.__doc=doc;return g;}
+// Campagne commencée avec la filière mais avant ses lieux (chantier K34) : emplacements sous le dépôt, maladie de cité. Tout ce
+// fichier vérifie qu'elle ne change pas ; les campagnes neuves sont vérifiées dans tests/corpse-places219.test.cjs.
+function campaign(){const {g,doc}=bootDocument134();g.startNew('standard','17117');g.campaignIntro132?.skip?.();g.__doc=doc;const data=JSON.parse(JSON.stringify(g.serialize()));data.expansions127.modules.corpseChain217=fresh();assert.equal(g.restoreSave(data),true);return g;}
 const calm=g=>{g.phase='calm';g.phaseTime=1e6;g.weather=g.weatherTarget=.3;return g;};
 const toAge=(g,age)=>{const data=g.serialize();data.urban.peakScore=Math.max(data.urban.peakScore,C.CITY_TIERS[age].requiredScore);data.urban.progression151={version:1,age};assert.equal(g.restoreSave(data),true);g.refreshMetrics(true);assert.equal(g.tier.id,age);return calm(g);};
 function outpost(age=R.startAge){return toAge(campaign(),age);}
@@ -288,7 +290,7 @@ test('filière des corps : aucun hasard, aucun texte d’infection, script publi
   for(const forbidden of ['Math.random','.random.','.random(','localStorage','Date.now','setTimeout','C.add(','world.add','new Building','corpseLoad='])assert.equal(source.includes(forbidden),false,forbidden);
   assert.equal(source.match(/C\.spend\(/g).length,1,'un seul paiement au stock, la fosse');
   // Textes joueur : la maladie n'est jamais rapprochée de ce qui relève les morts.
-  const strings=source.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'');
+  const strings=source.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'').replace(/g\.nearestZombie/g,''); // lecture du moteur, pas un texte
   for(const word of [/infect/i,/contamin/i,/réanim/i,/relèv/i,/zombie/i,/morsure/i])assert.equal(word.test(strings),false,String(word));
   for(const file of ['index.html','sw.js'])assert.ok(read(file).includes('src/corpse-chain217.js'),file);
   const html=read('index.html'),at=name=>html.indexOf(name);

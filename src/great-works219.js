@@ -233,7 +233,7 @@
   const wear=id=>active()&&R.health[id]?state().hits[id]/R.health[id]:0;
   const reachOf=id=>id==='convoyStation'?S.reach:A.reach;
   function strike(t,damage){
-   // Puits de la cité (src/city-water219.js) : même attaque, points tenus par leur propriétaire.
+   // Puits de la cité (src/city-water219.js), fosse et bûcher (src/corpse-chain217.js) : même attaque, points tenus par leur propriétaire.
    if(t.hit){if(damage>0)t.standing=t.hit(damage);return;}
    const hits=state().hits;if(!(damage>0))return;
    if(!(hits[t.id]>0))g.notify?.(nameOf(t.id)+' : la horde frappe l’ouvrage. À zéro, sa tranche la plus haute est détruite et se repaie.','danger');
@@ -415,7 +415,7 @@
   };
   const zombies=g.updateZombies;
   g.updateZombies=function(...args){
-   const wells=this.phase==='assault'?this.cityWater219?.targets?.()||[]:[];
+   const wells=this.phase==='assault'?[...(this.cityWater219?.targets?.()||[]),...(this.corpseChain217?.targets?.()||[])]:[];
    targets=active()&&this.phase==='assault'?placed().filter(t=>R.health[t.id]&&t.owner.steps(t.id)>0)
     .map(t=>({...t,standing:true,busy:0})):[];
    for(const w of wells)targets.push({...w,standing:true,busy:0});

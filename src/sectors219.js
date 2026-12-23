@@ -248,12 +248,14 @@
   const the=rank=>(/^[eéo]/.test(low(rank))?'l’':'la ')+low(rank);
   const doneText=steps=>steps.map(s=>(s.done?'fait':'à faire')+' : '+s.label.toLowerCase()).join(', ');
   const nightText=n=>'Vague '+n.wave+' : '+(n.lost.length?'perte de '+n.lost.map(the).join(', '):'aucun secteur perdu')+(n.retaken.length?' ; reprise de '+n.retaken.map(the).join(', '):'')+'.';
+  // Salubrité du secteur (src/corpse-chain217.js), quand des corps y pèsent.
+  const illness=r=>{const t=g.corpseChain217?.sectorText?.(r.rank);return t?' · '+t:'';};
   function overview(){
    if(!active())return{summary:'Cette campagne a commencé avant la règle des secteurs : l’état des côtés reste un constat. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Secteurs',value:'Sans objet.'}]};
    const rows=[{label:'Perte',value:'Dès deux enceintes : '+R.loss.infected+' infectés ou plus dans un secteur, plus nombreux que ses défenseurs, pendant '+R.loss.seconds+' s. Il ne produit plus, ne loge plus, ne stocke plus ; sa signature reste. Ses structures se dégradent jusqu’à '+percent(R.loss.floor)+' au pire, sans disparaître.'},
     {label:'Sacrifice',value:'À partir de l’âge '+C.tierLabel(R.sacrifice.startAge)+', à donner avant la perte : '+percent(R.sacrifice.saved)+' des stocks du secteur et toute sa réserve sauvés, dégradation deux fois plus lente, arrêtée à '+percent(R.sacrifice.floor)+'.'},
     {label:'Reconquête',value:'Isoler : refermer la ligne. Nettoyer : éliminer ceux qui sont restés. Rétablir : au jour, repli levé. Le secteur isolé cesse de se dégrader.'}];
-   for(const r of view)rows.push({label:r.name,value:r.label+(r.infected?' · '+many(r.infected,'infecté','infectés'):'')+(r.breached?' · ligne ouverte'+(r.breaches?' : '+many(r.breaches,'brèche','brèches'):''):'')+(r.steps?' · '+doneText(r.steps):'')});
+   for(const r of view)rows.push({label:r.name,value:r.label+illness(r)+(r.infected?' · '+many(r.infected,'infecté','infectés'):'')+(r.breached?' · ligne ouverte'+(r.breaches?' : '+many(r.breaches,'brèche','brèches'):''):'')+(r.steps?' · '+doneText(r.steps):'')});
    rows.push({label:'Dernière nuit',value:state.night?nightText(state.night):'Aucun relevé.'});
    const n=state.losses.length;
    return{summary:n?many(n,'secteur perdu','secteurs perdus')+' : à reprendre de jour.':view.length>1?'Tous les secteurs sont à vous.':'Il faut deux enceintes fermées pour avoir un secteur à perdre.',rows};
@@ -288,14 +290,14 @@
     panel.box.append(el('h3','ÉTAT DES DISTRICTS'),panel.list,panel.steps,panel.log);host.appendChild(panel.box);
    }
    const {box,list,steps,log}=panel;box.hidden=!playing()||!view.length;if(box.hidden)return;
-   const key=JSON.stringify([view,state.night]);if(key===shown)return;shown=key;
-   list.replaceChildren(...view.map(r=>{const chip=el('li',r.name.toUpperCase()+' · '+r.label+(r.breaches?' · '+many(r.breaches,'brèche','brèches'):'')+(r.infected?' · '+many(r.infected,'infecté','infectés'):''));chip.dataset.district=String(r.rank);chip.dataset.state=r.state;return chip;}));
+   const key=JSON.stringify([view,state.night,view.map(illness)]);if(key===shown)return;shown=key;
+   list.replaceChildren(...view.map(r=>{const chip=el('li',r.name.toUpperCase()+' · '+r.label+illness(r)+(r.breaches?' · '+many(r.breaches,'brèche','brèches'):'')+(r.infected?' · '+many(r.infected,'infecté','infectés'):''));chip.dataset.district=String(r.rank);chip.dataset.state=r.state;return chip;}));
    steps.replaceChildren(...view.filter(r=>r.steps).flatMap(r=>r.steps.map(s=>{const item=el('li',(s.done?'Fait — ':'À faire — ')+r.name+', '+s.label.toLowerCase()+' : '+s.detail+'.');item.dataset.done=String(s.done);return item;})));
    steps.hidden=!state.losses.length;log.textContent=state.night?nightText(state.night):'';log.hidden=!state.night;
   }
   const updateUI=g.updateUI;
   if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);paint();return result;};
-  const api=Object.freeze({active,shelter:()=>state.shelter===true,inUse,status,all:()=>view,lost,night:nightly,front,wallRank,out:b=>out.has(b?.id),lose,forecast,stakes,sacrificeQuote,sacrifice,lingers,drift,tick,overview,actions,snapshot:()=>validate(state)});
+  const api=Object.freeze({active,shelter:()=>state.shelter===true,inUse,rings,status,all:()=>view,lost,night:nightly,front,wallRank,out:b=>out.has(b?.id),lose,forecast,stakes,sacrificeQuote,sacrifice,lingers,drift,tick,overview,actions,snapshot:()=>validate(state)});
   g.sectors219=api;
   g.expansions.register({id:'sectors219',title:'Secteurs perdus et repris',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});

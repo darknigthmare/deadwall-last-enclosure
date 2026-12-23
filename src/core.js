@@ -3640,7 +3640,19 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // de l'amas s'il est très haut. Un souffle, qui prend toute la largeur, compte `blast` fois.
   slip:Object.freeze({min:6,depth:44,damage:270,bodies:3,share:.04,blast:4,noticeSeconds:30}),
   // Porteurs : ouvriers affectés, `max` au plus ; une dépouille ou `carry` corps d'amas par trajet.
-  crew:Object.freeze({max:6,carry:6,liftSeconds:4,range:40,drop:70})});
+  crew:Object.freeze({max:6,carry:6,liftSeconds:4,range:40,drop:70}),
+  // Lieux et secteurs (campagnes neuves, `places`), distances en cases. `reach` : éloignement maximal du dépôt. Fosse : à `homeGap`
+  // au moins d'un logement, hors des murs ; plein rythme jusqu'à `near`, puis de moins en moins vite jusqu'à `farPace` à `reach` ;
+  // arrêtée si la horde est à `threat` ; abattue, elle rend `spill` de ses corps ; refermée, son sol est pris `rest` assauts, `max` à la fois.
+  // Bûcher : au bout de `heatSeconds`, il embrase ce qui brûle à côté.
+  places:Object.freeze({reach:48,pit:Object.freeze({size:Object.freeze([4,3]),homeGap:8,near:16,farPace:.5,threat:10,health:900,spill:.5,rest:6,max:12}),
+   pyre:Object.freeze({size:Object.freeze([3,3]),health:500,heatSeconds:30,light:150})}),
+  // `ripenSeconds` : au calme, les corps tombés au pied des murs passent de `siegeWalls` à leur plein compte. Contagion : un secteur dont
+  // la maladie atteint le palier `from` gagne ses voisins habités à `spread` de sa vitesse, sans jamais dépasser `spreadCap` secondes
+  // d'exposition (des malades, aucun mort). Temps sec d'été : `summerDry` au lieu de `weather.dry`.
+  sector:Object.freeze({ripenSeconds:180,from:4,spread:.25,spreadCap:779}),heat:Object.freeze({summerDry:1.2}),
+  // Nécropole achevée : `keep` corps à traiter y reposent au froid sans rendre malade ; elle en met `perSecond` au tombeau, même pendant l'assaut.
+  necropolis:Object.freeze({keep:240,perSecond:.1})});
  // Vagues menées (GAME_BIBLE §3.5, la Meneuse), nouvelles campagnes seulement. À partir de `firstWave`, une vague sur
  // `every` est menée (décalage tiré de la graine, jamais une vague de géants). La Meneuse est une Errante ordinaire,
  // postée à `standoff` unités du bord de carte, entre `spanMin` et `spanMax` de sa longueur. Vivante à l'assaut : le

@@ -123,11 +123,11 @@
   // Maladie des charniers (src/corpse-chain217.js) : mêmes paliers que l'eau, lus dans leur propriétaire.
   const chain=g.corpseChain217;
   if(chain?.open?.()){
-   const s=Number(chain.stage?.())||0;
-   if(s>=6)add('disease',4,'Maladie : les plus fragiles meurent de la fièvre des charniers.');
-   else if(s>=4)add('disease',3,'Maladie : des habitants tombent malades, les corps ne sont pas traités.');
-   else if(s>=2)add('disease',2,'Salubrité : l’odeur des corps pèse sur la cité, le moral baisse.');
-   else if(s>=1)add('disease',1,'Salubrité : trop de corps restent dans la cité.','normal');
+   const s=Number(chain.stage?.())||0,at=chain.where?.()||'',spot=at?' '+at+'.':'';
+   if(s>=6)add('disease',4,'Maladie : les plus fragiles meurent de la fièvre des charniers.'+spot);
+   else if(s>=4)add('disease',3,'Maladie : des habitants tombent malades, les corps ne sont pas traités.'+spot);
+   else if(s>=2)add('disease',2,'Salubrité : l’odeur des corps pèse sur la cité, le moral baisse.'+spot);
+   else if(s>=1)add('disease',1,'Salubrité : trop de corps restent dans la cité.'+spot,'normal');
   }
   const stand=g.lastStand219?.radioFact();if(stand)add(stand.key,stand.level,stand.text);
   const water=g.cityWater215;
