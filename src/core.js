@@ -4044,7 +4044,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // amas, départagés par la place libre sur `samples` points ; `edge` : écart du centre au plus, sur chaque axe. Ni quantité, ni type, ni gisement changé.
   C.DepositLayout219Rules=(()=>{const g=(name,groups,from,to,long,wide)=>Object.freeze({name,groups,from,to,long,wide}),by=(name,beside,long,wide)=>Object.freeze({name,beside,long,wide}),f=Object.freeze;
    return f({version:1,spots:16,samples:24,edge:1850,families:f({
-    forest:f({wood:g('massifs serrés',5,1050,1600,340,250),food:by('en lisière des massifs','wood',420,320),stone:g('affleurements écartés',3,1350,1900,200,130)}),
+    forest:f({wood:g('massifs serrés',3,1000,1500,120,120),food:by('en lisière des massifs','wood',420,320),stone:g('affleurements écartés',3,1350,1900,200,130)}),
     farmland:f({food:g('champs groupés',4,1300,1800,300,150),wood:g('haies et bosquets',6,950,1600,480,60),stone:g('tas d’épierrement',3,1350,1900,170,120)}),
     wetland:f({food:g('fourrés de cueillette',3,1300,1800,360,140),wood:g('rideaux d’arbres',4,1100,1700,560,90),scrap:g('épaves regroupées au sec',3,1350,1900,360,240)}),
     highland:f({stone:g('barres rocheuses',4,1300,1800,380,100),wood:g('bosquets abrités',6,1250,1850,220,160)}),

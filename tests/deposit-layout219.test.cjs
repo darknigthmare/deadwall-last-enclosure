@@ -43,7 +43,7 @@ test('219 gisements : campagne neuve groupée, stocks et départs inchangés, re
  // Empreintes relevées sur 7eabe45, avant cette règle : la recette sans la marque les retrouve.
  start(g,'17117','balanced',OLD('balanced'));assert.equal(g.exploration125.depositLayout,undefined);
  assert.equal(print(g),'e1b7beb2ce9ebad81b17fe3787f63b7e210bb2995727cef7dfab3a6f08ba63c4');
- const old={places:places(g),stock:stock(g),packed:packed(g,'wood')},archive=copy(g.serialize());assert.equal(Object.hasOwn(archive.exploration125,'depositLayout'),false);
+ const old={places:places(g),stock:stock(g),packed:packed(g,'stone')},archive=copy(g.serialize());assert.equal(Object.hasOwn(archive.exploration125,'depositLayout'),false);
  const centre=g.core(),nearest=()=>TYPES.map(t=>live(g).filter(n=>n.type===t).map(n=>[Math.hypot(n.x-centre.x,n.y-centre.y),n.id,n.x,n.y]).sort((a,b)=>a[0]-b[0]).slice(0,2)),starters=nearest();
 
  start(g,'17117','balanced');const layout=copy(g.exploration125.depositLayout);
@@ -51,7 +51,7 @@ test('219 gisements : campagne neuve groupée, stocks et départs inchangés, re
  assert.deepEqual(stock(g),old.stock,'mêmes gisements, mêmes types, mêmes quantités');assert.notDeepEqual(places(g),old.places);
  assert.deepEqual(nearest(),starters,'les deux gisements de départ de chaque type n’ont pas bougé');
  assert.deepEqual(g.world.nodes.filter(n=>n.sceneryKind).map(n=>[n.id,n.x,n.y]),old.places.filter(([id])=>g.world.nodes.find(n=>n.id===id)?.sceneryKind),'le décor ne bouge pas');
- assert.ok(packed(g,'wood')>old.packed+.1,'bois en massifs : '+old.packed+' → '+packed(g,'wood'));
+ assert.ok(packed(g,'stone')>old.packed+.1,'pierre en affleurements : '+old.packed+' → '+packed(g,'stone'));
  const X=require('../src/exploration-125.js'),plan=g.exploration125.plan;
  for(const n of live(g)){assert.ok(!plan.roads.some(r=>X.roadContains(r,n.x,n.y,n.radius)),n.id+' hors des routes');assert.ok(n.x>40&&n.y>40&&n.x<4056&&n.y<4056);}
  const row=g.biomeNature219.overview().rows.find(r=>r.label==='Placement');assert.match(row.value,/massifs serrés/);
