@@ -763,8 +763,8 @@
     },
     {
       "path": "src/factions219.js",
-      "bytes": 26361,
-      "sha256": "9f085080f395c927875342097ca72539509cc89a8c5875b08651d54e0ede7b3a"
+      "bytes": 26454,
+      "sha256": "f32aaed1066dbfd899dcc5d0580f43583421baa8d740f94cf3b965847f1b3031"
     },
     {
       "path": "src/fallback-order.js",
@@ -2385,8 +2385,8 @@
     },
     {
       "path": "src/factions219.js",
-      "bytes": 26361,
-      "sha256": "9f085080f395c927875342097ca72539509cc89a8c5875b08651d54e0ede7b3a"
+      "bytes": 26454,
+      "sha256": "f32aaed1066dbfd899dcc5d0580f43583421baa8d740f94cf3b965847f1b3031"
     },
     {
       "path": "src/fallback-order.js",
@@ -4007,8 +4007,8 @@
     },
     {
       "path": "src/factions219.js",
-      "bytes": 26361,
-      "sha256": "9f085080f395c927875342097ca72539509cc89a8c5875b08651d54e0ede7b3a"
+      "bytes": 26454,
+      "sha256": "f32aaed1066dbfd899dcc5d0580f43583421baa8d740f94cf3b965847f1b3031"
     },
     {
       "path": "src/fallback-order.js",
@@ -5241,6 +5241,6 @@
     "Four actual V01 source models supply the support rectangles. Activity clocks are explicitly prepared render inputs, not executed service transactions.",
     "No human campaign, physical phone frame rate or complete200model visual qualification is claimed. Transaction and world access proofs are separate."
   ],
-  "startedUtc": "2026-12-22T23:25:17.736Z",
-  "completedUtc": "2026-12-22T23:25:19.418Z"
+  "startedUtc": "2026-12-23T01:18:26.574Z",
+  "completedUtc": "2026-12-23T01:18:28.715Z"
 }

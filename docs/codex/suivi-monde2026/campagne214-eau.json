@@ -774,8 +774,8 @@
     },
     {
       "path": "src/factions219.js",
-      "bytes": 26361,
-      "sha256": "9f085080f395c927875342097ca72539509cc89a8c5875b08651d54e0ede7b3a"
+      "bytes": 26454,
+      "sha256": "f32aaed1066dbfd899dcc5d0580f43583421baa8d740f94cf3b965847f1b3031"
     },
     {
       "path": "src/fallback-order.js",
@@ -2426,8 +2426,8 @@
     },
     {
       "path": "src/factions219.js",
-      "bytes": 26361,
-      "sha256": "9f085080f395c927875342097ca72539509cc89a8c5875b08651d54e0ede7b3a"
+      "bytes": 26454,
+      "sha256": "f32aaed1066dbfd899dcc5d0580f43583421baa8d740f94cf3b965847f1b3031"
     },
     {
       "path": "src/fallback-order.js",
