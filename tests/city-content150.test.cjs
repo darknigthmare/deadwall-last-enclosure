@@ -85,7 +85,7 @@ test('cité150 évolutions : refus au palier bas, sans prérequis, chantier inac
 
 test('cité150 industrie : intrants, puissance, saturation et filières sans carburant appliqués',()=>{
  for(const id of ['sterilizationLab150','biofuelYard150','electricCannery150','electricGreenhouse150','dualRecovery150','continuityArsenal150']){
-  const {g,C}=H.fresh();H.advanced(g,id);H.prepare(g,'megaPower');const b=H.build(g,id);g.population=0;
+  const {g,C}=H.fresh();H.advanced(g,id);H.prepare(g,'megaPower');const b=H.serve(g,H.build(g,id));g.population=0;
   for(const other of g.world.buildings.values())if(other.id!==b.id&&other.def.production&&other.def.powerUse)g.powerGrid.setCircuit(other.id,'off');
   g.refreshMetrics(true);g.population=0;assert.equal(b.powered,true);
   const generatorFuel=[...g.world.buildings.values()].filter(v=>v.completed&&!v.dead&&!v.siegeOffline&&!v.territoryOffline&&(v.type==='generator'||v.def.generatorFuel)).reduce((n,v)=>n+(v.def.generatorFuel||.018),0);
@@ -106,7 +106,7 @@ test('cité150 industrie : intrants, puissance, saturation et filières sans car
 
 test('cité150 soins : portée, médicament, circuit et aucune résurrection',()=>{
  for(const id of ['aidStation150','triageStation150','medicalComplex150','equippedShelter150']){
-  const {g}=H.fresh();H.advanced(g,id);H.prepare(g,'megaPower');const b=H.build(g,id);
+  const {g}=H.fresh();H.advanced(g,id);H.prepare(g,'megaPower');const b=H.serve(g,H.build(g,id));
   for(const other of g.world.buildings.values())if(other.id!==b.id&&other.def.powerUse&&(other.type==='clinic'||other.def.medicalRadius))g.powerGrid.setCircuit(other.id,'off');
   g.refreshMetrics(true);H.standAt(g,g.player,b);g.player.health=50;
   let medicine=g.resources.medicine;g.updateBuildings(.1);close(g.player.health,50+b.def.healRate*.1);close(g.resources.medicine,medicine-b.def.healRate*.1*b.def.medicinePerHealth);
