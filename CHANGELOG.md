@@ -4,6 +4,9 @@
 - **Carte** : une seule carte de la cité à la région, en trois échelles, avec besoins, lieux et dangers connus.
 - **Gisements** : dans les nouvelles campagnes, ils se groupent selon le milieu (massifs, champs, barres rocheuses, casses). Quantités et départ inchangés.
 - **Codex** : 130 fiches de bâtiments et 148 fiches de zones, filtre « Utile maintenant », liens vers le catalogue, l'inspection et la carte. Panneau de construction de nouveau utilisable à 390 px.
+- **Coopération** : l'invité voit les lampes que l'hôte a éteintes, le rempart colossal, sa garnison en hauteur et ses projecteurs. Le chef de sortie voit l'épave de la Traîne-épave, et elle l'arrête.
+- **Corps en région** : marqués sur l'atlas et la minicarte. On ne porte qu'un fardeau à la fois ; un corps dans les bras interdit de tirer, de frapper et de recharger.
+- **Lois** : un rallié parti avec une section retombe sous le travail forcé à son retour. Les Éteints ne rejoignent D-17 que si l'extinction des feux est appliquée ; l'abroger rompt leur accord.
 - **Habitants** : les passants de la cité prennent la figure animée des ouvriers, en toiles éteintes, au lieu d'une silhouette grise.
 - **Région** : l'épave de la Traîne-épave est un vrai obstacle ; abominations, trouvailles et lieux singuliers connus sont sur l'atlas et la minicarte ; chaque lieu singulier a son danger et peut engager une faction ; lieux singuliers aussi en monde sans bord. Un avant-poste ne se fonde plus tant que les infectés propres au lieu, nid compris, sont debout.
 - **Rempart colossal** : garnison au faîte, projecteurs alimentés par le réseau, silhouette visible en sortie. Les gardes de citadelle visent aussi les masses.

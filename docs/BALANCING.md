@@ -801,3 +801,7 @@ Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point l
 ## Placement des gisements — 219
 
 `C.DepositLayout219Rules`, version 1. Par famille et par type : nombre d'amas, distance au centre (`from`–`to`, 32 unités par mètre), demi-axes `long` × `wide`. `spots` 16 centres essayés par amas, départagés sur `samples` 24 points ; `edge` 1850. Forêt : bois 3 amas, 1000–1500, 120 × 120. Hauteurs : pierre 4, 1300–1800, 380 × 100. Plaine : nourriture 4, 1300–1800, 300 × 150. Zone humide : nourriture 3, 1300–1800, 360 × 140. Friche : ferraille 4, 1150–1700, 380 × 280. Changer ces valeurs change les cartes rejouées : passer par une nouvelle `version`.
+
+## Corps en région et image de l'invité — 219
+
+`C.RegionRemains219Rules.warnSeconds` : 4 s entre deux rappels « bras pris ». `C.CoopSuite219Rules.frame` : `maxPosts` 24, `maxStair` 24, `maxLamps` 2. Aucun dégât, coût ni délai existant n'est modifié.

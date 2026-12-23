@@ -736,8 +736,9 @@ Cinq états par faction, sans jauge chiffrée affichée :
 - Un ralliement n'est jamais offert : il se demande après des actes.
 - Certaines factions ne se rallient pas : la Tablée ne peut être que tenue à
   distance ou détruite ; la Colonne ne s'arrête jamais.
-- [PROPOSITION] Les Éteints ne se rallient qu'à une cité qui applique
-  l'extinction des feux (§8.5).
+- [LIVRÉ] Les Éteints n'entrent que dans une cité où l'extinction des feux est
+  appliquée. Une campagne qui ne peut pas appliquer cette loi garde la lecture
+  des faits. Abroger la loi rompt l'accord aussitôt.
 
 ### 4.6 Ce que les factions ne sont pas
 
