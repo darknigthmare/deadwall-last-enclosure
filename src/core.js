@@ -4005,12 +4005,13 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Traîne-épave : `firstWave`, puis une nouvelle au plus `every` vagues après le dégagement de la précédente ; `block`
   // (mètres) : rayon barré autour d'elle, `wreck` : rayon barré par l'épave au sol ; véhicule léger (santé ≤ `lightHealth`)
   // renversé : arrêté net et `overturn` de dégâts une fois ; véhicule lourd ralenti à `heavyFactor` ; `reach` : dégagement à pied.
+  // `shell` : véhicule du parc dont l'épave au sol prend les mesures et la caisse (objet du décor, solide).
   // `gather` (mètres) : en marche, la migration de la Meneuse agrège les hordes à cette distance, dans la limite d'une horde.
   // `ruin` : une Traîne-épave à `range` mètres d'un avant-poste non ravitaillé marche sur lui à `speed` m/s ; à `reach` mètres elle
   // le ruine en `warn` secondes, sauf si le Commandant est à moins de `guard` mètres ou si la garnison est ravitaillée.
   C.RegionAbominations219Rules=Object.freeze({version:1,minDistance:6000,hear:600,gather:2000,
    ruin:Object.freeze({range:2000,speed:1,reach:120,warn:120,guard:400}),
-   wreck:Object.freeze({firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8})});
+   wreck:Object.freeze({firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8,shell:'van'})});
   // Milieu et nature (GAME_BIBLE §7.13, « des graines qui comptent », suite), nouvelles campagnes seulement.
   // `production` : bâtiments de production automatisée qui reprennent le facteur de récolte de leur famille de milieu
   // (clés wood / stone / scrap de `Biome217Rules`). `nature` : par famille, facteur de CADENCE d'un geste de terrain

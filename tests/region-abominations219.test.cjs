@@ -25,9 +25,9 @@ const group=(id,kind,x,y,extra={})=>({id,kind,count:100,lost:0,fallen:[],contact
 
 test('abominations de région 219 : règles gelées, état validé strictement',()=>{
   assert.ok(Object.isFrozen(R)&&Object.isFrozen(W));
-  assert.deepEqual(copy(R),{version:1,minDistance:6000,hear:600,gather:2000,ruin:{range:2000,speed:1,reach:120,warn:120,guard:400},wreck:{firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8}});
+  assert.deepEqual(copy(R),{version:1,minDistance:6000,hear:600,gather:2000,ruin:{range:2000,speed:1,reach:120,warn:120,guard:400},wreck:{firstWave:10,every:6,block:14,wreck:6,lightHealth:130,overturn:20,heavyFactor:.35,reach:8,shell:'van'}});assert.ok(C.WorldEvolution.RULES.vehicles[W.shell],'la caisse est un véhicule du parc');
   assert.ok(R.minDistance>=6000,'Q14 : au moins 6 km de D-17');assert.ok(W.heavyFactor>0&&W.heavyFactor<1&&W.wreck<W.block);
-  assert.deepEqual(M.validate(undefined),{version:1,active:false,leader:null,wreck:null});assert.deepEqual(M.fresh(),{version:1,active:true,leader:null,wreck:null});
+  assert.deepEqual(M.validate(undefined),{version:1,active:false,leader:null,wreck:null});assert.deepEqual(M.fresh(),{version:1,active:true,leader:null,wreck:null,decor:true});
   const leader={wave:16,group:'W0003',status:'roaming'},wreck={group:'W0007',status:'roaming',x:120.5,y:-40,since:10,done:0,overturned:false};
   const good=[M.initial(),M.fresh(),{version:1,active:true,leader,wreck:null},{version:1,active:true,leader:{...leader,status:'slain'},wreck},{version:1,active:true,leader:{...leader,status:'arrived'},wreck:{...wreck,status:'slain',overturned:true}},
     {version:1,active:true,leader:null,wreck:{...wreck,status:'cleared',done:12}}];
@@ -264,4 +264,61 @@ test('abominations de région 219 : un avant-poste ravitaillé à temps, ou trop
   target(g,{x:h.x-7000,y:h.y+R.ruin.range+5});g.regionAbominations219.sync();g.regionAbominations219.sync();assert.equal(g.regionAbominations219.wreck().raid,undefined);
   const post=target(g,{x:h.x-7000,y:h.y+500});g.regionAbominations219.sync();assert.ok(g.regionAbominations219.wreck().raid);post.feed();g.regionAbominations219.sync(500);
   assert.equal(g.regionAbominations219.wreck().raid,undefined);assert.deepEqual(post.ruined,[]);assert.equal(count(notes,'La Traîne-épave s’arrête'),1);assert.equal(g.regionAbominations219.march({id:g.regionAbominations219.wreck().group,x:0,y:0}),null);
+});
+
+test('abominations de région 219 : l’épave au sol est un objet du décor — pas, véhicule, vue et balles ; dégagée, plus rien',()=>{
+  const g=campaign(),h=home(g),w=g.frontier.world();
+  // Posée sur une route réelle et lointaine de la région.
+  const road=w.roads.map(r=>({x:(r.a.x+r.b.x)/2,y:(r.a.y+r.b.y)/2,a:Math.atan2(r.b.y-r.a.y,r.b.x-r.a.x)})).filter(p=>Math.hypot(p.x-h.x,p.y-h.y)>R.minDistance+100)
+    .find(p=>w.vehicleClear(p.x,p.y,p.a+Math.PI/2,12,9)&&w.nearestRoad(p).d<.01);assert.ok(road);
+  const rest=horde(g,road.x-h.x,road.y-h.y,90,'resting'),V=C.WorldEvolution.RULES.vehicles[W.shell];g.wave=W.firstWave;g.regionAbominations219.sync();
+  const S=()=>g.regionAbominations219.wreck(),at={x:S().x,y:S().y},F=()=>g.frontier.world(),side={x:-Math.sin(road.a),y:Math.cos(road.a)},along={x:Math.cos(road.a),y:Math.sin(road.a)};
+  const p=(u,v)=>({x:at.x+along.x*u+side.x*v,y:at.y+along.y*u+side.y*v});
+  assert.equal(g.regionAbominations219.hull(),null,'debout : elle barre, elle n’est pas une épave');assert.equal(F().blocked(at.x,at.y,.32,0,null),false);
+  const random=JSON.stringify(g.serialize().randomState);fell(g,rest);
+  // Tant que le Commandant est dans l'emprise, elle ne l'enferme pas.
+  let back=sortie(g,p(0,1));g.regionAbominations219.sync();assert.equal(S().status,'slain');assert.equal(g.regionAbominations219.hull(),null);assert.equal(F().blocked(at.x,at.y,.32,0,null),false);back();
+  back=sortie(g,p(-8,0));g.regionAbominations219.sync();
+  const hull=g.regionAbominations219.hull();assert.deepEqual([hull.w,hull.h],[V.w,V.h]);assert.ok(Math.abs(Math.sin(hull.a-road.a))>.7,'en travers de la route');
+  assert.equal(F().blocked(at.x,at.y,.32,0,null),true);
+  assert.equal(F().line(p(-5,0),p(5,0),0,null,null,.015),false,'elle coupe la vue');assert.equal(F().opticalBlocked(at.x,at.y,.005,0,null),true,'et arrête une balle');
+  assert.equal(F().movementLine(p(-5,0),p(5,0),0,null,null,.32),false);assert.equal(F().vehicleClear(at.x,at.y,road.a,4.6,1.85),false);
+  assert.equal(F().line(p(-5,4),p(5,4),0,null,null,.015),true,'à côté : libre');assert.equal(F().blocked(p(2.5,0).x,p(2.5,0).y,.32,0,null),false);
+  // Rien de créé dans le monde ; la pose est sauvegardée et reprise à l'identique.
+  assert.equal(JSON.stringify(g.serialize().randomState),random);const data=copy(g.serialize()),pose=data.expansions127.modules.regionAbominations219.wreck;assert.ok(Number.isFinite(pose.a));back();
+  assert.equal(g.restoreSave(copy(data)),true);assert.deepEqual(saved(g).wreck,pose);assert.equal(F().blocked(at.x,at.y,.32,0,null),true,'solide dès la reprise');
+  for(const patch of [{a:NaN},{a:'1'},{a:9},{status:'roaming'}])assert.throws(()=>M.validate({...data.expansions127.modules.regionAbominations219,wreck:{...pose,...patch}}),/219/,JSON.stringify(patch));
+  assert.throws(()=>M.validate({version:1,active:true,leader:null,wreck:pose}),/219/,'sans la clé `decor`, pas de cap');assert.throws(()=>M.validate({...M.initial(),decor:true}),/219/);
+  // Dessin : une entrée triée en profondeur, à sa place, et rien ailleurs ni à l'étage.
+  const D=g.regionAbominations219.depthEntries,box={l:at.x-20,r:at.x+20,t:at.y-20,b:at.y+20};
+  assert.deepEqual(D({z:0},box).map(e=>[e.kind,e.id]),[['car','wreck219:'+rest]]);assert.equal(D({z:1},box).length,0);assert.equal(D({z:0},{l:0,r:1,t:0,b:1}).length,0);
+  // Dégagée selon la règle existante : la route est rouverte, plus d'obstacle.
+  back=sortie(g,p(-3,0));assert.equal(g.regionAbominations219.clearWreck(),true);back();
+  assert.equal(F().blocked(at.x,at.y,.32,0,null),false);assert.equal(F().line(p(-5,0),p(5,0),0,null,null,.015),true);assert.equal(saved(g).wreck.a,undefined);assert.equal(D({z:0},box).length,0);
+  // Campagne d'avant la clé : la zone barrée seule, sans objet.
+  const before=copy(data);delete before.expansions127.modules.regionAbominations219.decor;delete before.expansions127.modules.regionAbominations219.wreck.a;assert.equal(g.restoreSave(before),true);g.regionAbominations219.sync();
+  assert.equal(S().status,'slain');assert.equal(g.regionAbominations219.hull(),null);assert.equal(F().blocked(at.x,at.y,.32,0,null),false);assert.equal(g.regionAbominations219.driveFactor(at.x-W.wreck+1,at.y,1,0),W.heavyFactor);
+});
+
+// Contexte factice : garde chaque appel de dessin.
+const recorder=()=>{const calls=[];return{calls,c:new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:40}):k in t?t[k]:(...a)=>{calls.push([k,...a]);},set:(t,k,v)=>(t[k]=v,true)})};};
+
+test('abominations de région 219 : atlas et minicarte — ce que le joueur sait, un arc depuis la cité, un point en sortie',()=>{
+  const g=campaign(),h=home(g),A219=g.regionAbominations219,cam={width:4000,height:4000,scale:.1,screen:(x,y)=>({x:2000+(x-h.x)*.1,y:2000+(y-h.y)*.1})};
+  let r=recorder();A219.drawAtlas(r.c,cam);assert.equal(r.calls.length,0,'rien de désigné : rien de dessiné');
+  const rest=horde(g,-6500,3000,90,'resting'),at={x:h.x-6500,y:h.y+3000};g.wave=W.firstWave;A219.sync();
+  // Depuis la cité : la direction et la distance arrondie de la fiche, jamais la position.
+  const p=cam.screen(at.x,at.y),before=JSON.stringify(g.serialize().expansions127.modules);
+  r=recorder();A219.drawAtlas(r.c,cam);const arc=r.calls.find(x=>x[0]==='arc');assert.ok(arc,'un arc');assert.ok(Math.abs(arc[3]-720)<1e-6,'distance arrondie à 100 m');assert.ok(Math.abs(arc[5]-arc[4]-Math.PI/4)<1e-9,'un huitième d’horizon');
+  assert.ok(!r.calls.some(x=>['moveTo','fillText'].includes(x[0])&&Math.hypot(x.at(-2)-p.x,x.at(-1)-p.y)<15),'la position exacte n’est pas livrée');
+  assert.ok(r.calls.some(x=>x[0]==='fillText'&&/TRAÎNE-ÉPAVE · vers 7,2 km/.test(x[1])));
+  // En sortie : la position que la vue de région montre déjà, sur l'atlas et au bord de la minicarte.
+  const mctx=g.mctx,minimap=g.minimap;let back=sortie(g,{x:at.x-1000,y:at.y});
+  r=recorder();A219.drawAtlas(r.c,cam);assert.ok(!r.calls.some(x=>x[0]==='arc'));assert.ok(r.calls.some(x=>x[0]==='moveTo'&&Math.abs(x[1]-p.x)<1e-6));
+  r=recorder();g.mctx=r.c;g.minimap={width:180,height:180};A219.drawMinimap();assert.ok(r.calls.some(x=>x[0]==='moveTo'&&Math.abs(x[1]-(180-6))<6&&Math.abs(x[2]-90)<6),'ramenée au bord, dans sa direction');back();
+  r=recorder();g.mctx=r.c;A219.drawMinimap();assert.equal(r.calls.length,0,'la minicarte de la cité n’en montre rien');g.mctx=mctx;g.minimap=minimap;
+  assert.equal(JSON.stringify(g.serialize().expansions127.modules),before,'le dessin n’écrit rien');
+  // Épave au sol : lieu fixe et connu, un point même depuis la cité ; dégagée, plus de repère.
+  fell(g,rest);A219.sync();r=recorder();A219.drawAtlas(r.c,cam);assert.ok(r.calls.some(x=>x[0]==='rect'&&Math.abs(x[1]+7-p.x)<1e-6));assert.ok(!r.calls.some(x=>x[0]==='arc'));
+  back=sortie(g,{x:at.x-3,y:at.y});assert.equal(A219.clearWreck(),true);back();r=recorder();A219.drawAtlas(r.c,cam);assert.equal(r.calls.length,0);
 });

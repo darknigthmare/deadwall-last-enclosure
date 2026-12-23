@@ -30,6 +30,14 @@ function spot(g,type){
   assert.fail('aucune case libre pour '+type);
 }
 
+// Étoiles dessinées à la place d'un lieu, sur l'atlas puis sur la minicarte.
+function stars(g,p){
+  const fills=[];const ctx=(t={})=>new Proxy({},{get:(o,k)=>k==='measureText'?()=>({width:40}):k in o?o[k]:k==='fill'?()=>fills.push(k):()=>{},set:(o,k,v)=>(o[k]=v,true)});
+  const mctx=g.mctx,minimap=g.minimap;g.mctx=ctx();g.minimap={width:180,height:180};
+  try{g.sitePrizes219.drawAtlas(ctx(),{width:800,height:600,scale:.1,screen:(x,y)=>({x:400+(x-p.x)*.1,y:300+(y-p.y)*.1})});g.sitePrizes219.drawMinimap();}finally{g.mctx=mctx;g.minimap=minimap;}
+  return fills;
+}
+
 test('trouvailles 219 : règles gelées, état validé strictement',()=>{
   assert.ok(Object.isFrozen(R)&&Object.isFrozen(R.plan)&&Object.isFrozen(R.piece)&&Object.isFrozen(R.recruit)&&Object.isFrozen(R.machine)&&Object.isFrozen(R.kinds));
   assert.equal(R.every,4);assert.equal(R.claimReach,12);assert.deepEqual(R.piece,{discount:.25,max:4});assert.equal(R.plan.refund,.2);
@@ -73,6 +81,7 @@ test('trouvailles 219 : fonction pure du monde, une part des lieux remarquables,
   // Rien n'est divulgué tant que le lieu n'est pas repéré.
   assert.equal(g.sitePrizes219.active(),true);assert.equal(g.sitePrizes219.list().length,list.length);assert.ok(g.sitePrizes219.list().every(v=>!v.sighted&&!v.claimed));
   assert.equal(g.sitePrizes219.prizeAt(list[0].id),null);assert.deepEqual(g.sitePrizes219.actions(),[]);
+  assert.equal(stars(g,list[0]).length,0,'aucun repère : la trouvaille n’est pas connue');
   assert.match(g.sitePrizes219.overview().rows.at(-1).value,/Aucune\. Une trouvaille n’est connue qu’une fois son lieu repéré/);
 });
 
@@ -83,7 +92,7 @@ test('trouvailles 219 : prise sur place, nid vidé, une seule fois ; sauvegarde,
   assert.match(api.claimQuote(prize.id).reason,/sur place, à pied/);assert.match(api.claimQuote('P9999').reason,/aucune trouvaille/);
   assert.equal(enterAt(g,site(g,prize.id)),true);g.togglePause?.(false);step(g);
   const v=g.remarkable217.list().find(x=>x.id===prize.id);assert.equal(v.sighted,true);assert.equal(v.state,'nest');
-  assert.equal(api.prizeAt(prize.id).kind,prize.kind);assert.match(api.claimQuote(prize.id).reason,/nid n’est pas vidé/);
+  assert.equal(stars(g,v).length,2,'connue : une étoile sur l’atlas, une sur la minicarte');assert.equal(api.prizeAt(prize.id).kind,prize.kind);assert.match(api.claimQuote(prize.id).reason,/nid n’est pas vidé/);
   assert.equal(api.claim(prize.id).ok,false);assert.deepEqual(saved(g),P.fresh(),'un refus ne change rien');
   assert.match(api.overview().rows.at(-1).value,/nid à vider d’abord/);
   kill(g,v);step(g);
@@ -95,7 +104,7 @@ test('trouvailles 219 : prise sur place, nid vidé, une seule fois ; sauvegarde,
   assert.equal(s.plans.length+s.machines.length+s.pieces+s.recruits.length,1,'exactement une trouvaille remise');
   assert.deepEqual(g.resources,stock,'aucun stock créé');assert.deepEqual(g.player.carry,bag,'rien dans le sac');assert.equal(g.random.state,rng,'aucun tirage');
   assert.ok(notes.some(m=>m.startsWith('Trouvaille emportée : ')));
-  assert.match(api.claimQuote(prize.id).reason,/déjà été prise/);assert.equal(api.claim(prize.id).ok,false);assert.deepEqual(saved(g),s);
+  assert.equal(stars(g,v).length,0,'emportée : plus de repère');assert.match(api.claimQuote(prize.id).reason,/déjà été prise/);assert.equal(api.claim(prize.id).ok,false);assert.deepEqual(saved(g),s);
   assert.equal(g.remarkable217.list().find(x=>x.id===prize.id).reward.left,v.reward.amount,'le lot du lieu reste à charger : la trouvaille ne le remplace pas');
   // Sauvegarde et reprise.
   const data=copy(g.serialize());

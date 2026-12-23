@@ -189,6 +189,9 @@
   }
   return{version:2,active:raw.active,objective:raw.objective,sighted,cleared,taken,refilled:refill,migrations};
  }
+ // Formes des repères de la minicarte, en pixels autour du point.
+ const SHAPES=Object.freeze({diamond:[[0,-5.5],[5.5,0],[0,5.5],[-5.5,0]],lozenge:[[0,-5],[3.2,0],[0,5],[-3.2,0]],danger:[[0,-5.5],[5.2,4],[-5.2,4]],hulk:[[-5,-2.6],[5,-2.6],[5,2.6],[-5,2.6]],
+  star:Array.from({length:10},(_,i)=>{const r=i%2?2.2:5.2,a=i*Math.PI/5-Math.PI/2;return[Math.cos(a)*r,Math.sin(a)*r];})});
  const metres=d=>d>=1000?(d/1000).toFixed(1).replace('.',',')+' km':Math.round(d)+' m';
  const wind=(dx,dy)=>WINDS[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
  const lot=e=>e.reward.amount+' '+C.RESOURCE_META[e.reward.resource].label.toLowerCase();
@@ -212,6 +215,25 @@
   c.save();c.font='bold 12px system-ui, sans-serif';c.textAlign='center';
   const w=Math.min(width||Infinity,(c.measureText(text)?.width||text.length*7)+10),left=Math.max(4,Math.min((width||Infinity)-w-4,x-w/2));
   c.fillStyle='rgba(12,24,18,.86)';c.fillRect(left,y-12,w,17);c.fillStyle=color;c.fillText(text,left+w/2,y+1,w-6);c.restore();
+ }
+ // Repères de la minicarte régionale, partagés avec les autres lieux et dangers connus : fenêtre de `MINI_SPAN` mètres
+ // autour du Commandant en sortie, dehors ; au-delà, le repère est ramené au bord. Dessin seul.
+ function plot(g,marks){
+  const c=g.mctx,m=g.minimap;if(!marks.length||!c||!m||!(m.width>0)||!(m.height>0)||!g.frontier?.active?.())return;
+  const f=g.frontier.position();if(f.z!==0)return;
+  const w=m.width,h=m.height,s=w/MINI_SPAN,pad=6,hx=w/2-pad,hy=h/2-pad;
+  c.save();c.setTransform?.(1,0,0,1,0,0);
+  for(const v of marks){
+   let dx=(v.x-f.x)*s,dy=(v.y-f.y)*s;const k=Math.max(Math.abs(dx)/hx,Math.abs(dy)/hy);
+   if(k>1){dx/=k;dy/=k;}
+   const x=w/2+dx,y=h/2+dy;
+   c.fillStyle=v.color;c.strokeStyle='rgba(12,24,18,.9)';c.lineWidth=1.5;c.beginPath();
+   const shape=SHAPES[v.shape];
+   if(shape){shape.forEach(([a,b],i)=>i?c.lineTo(x+a,y+b):c.moveTo(x+a,y+b));c.closePath();}
+   else c.arc(x,y,2.6,0,Math.PI*2);
+   c.fill();c.stroke();
+  }
+  c.restore();
  }
  function install(g,doc){
   if(g.remarkable217)return g.remarkable217;if(!g.expansions)throw Error('Installer les opérations avant les lieux remarquables 217.');
@@ -242,7 +264,8 @@
   function list(){const o=active()?origin():null;return sites().map(e=>view(e,o)).sort((a,b)=>a.distance-b.distance||(a.id<b.id?-1:1));}
   const nearest=()=>list()[0]||null;
   const objective=()=>{const e=state.objective&&active()?entry(world(),state.objective):null;return e?view(e):null;};
-  const nestExtra=(w,p)=>{if(!state.active)return 0;const n=extra(w,p);return n>0?n+(state.refilled[p.id]||0):n;};
+  // Seul point de lecture du moteur de sortie pour les occupants ajoutés : nid du lieu, ou menace d'un lieu singulier.
+  const nestExtra=(w,p)=>{const more=g.singular219?.guests?.(w,p)||0;if(!state.active)return more;const n=extra(w,p);return n>0?n+(state.refilled[p.id]||0)+more:n+more;};
   const UNKNOWN='nid et lot inconnus tant que le lieu n’est pas repéré, en sortie, à '+metres(R.spot);
   const card=v=>v.name+' — '+v.label+' · '+v.bearing+' '+metres(v.distance)+' · '+(!v.sighted?'vu de loin : '+UNKNOWN+'.':
    (v.state==='nest'?(v.repopulated?'nid repeuplé par une migration : ':'nid de ')+v.nest+' infectés, immobiles tant qu’on ne les dérange pas':v.state==='cleared'?'nid vidé':'lot emporté')
@@ -394,21 +417,9 @@
   function drawMinimap(){
    if(!active()||!g.frontier.active()||g.state!=='playing')return;
    const c=g.mctx,m=g.minimap;if(!c||!m||!(m.width>0)||!(m.height>0))return;
-   const f=g.frontier.position();if(f.z!==0)return;
-   const marks=shown().filter(v=>v.objective||v.distance<=R.sight);if(!marks.length)return;
-   const w=m.width,h=m.height,s=w/MINI_SPAN,pad=6,hx=w/2-pad,hy=h/2-pad;let dots=0;
-   c.save();c.setTransform?.(1,0,0,1,0,0);
-   for(const v of marks.sort((a,b)=>Number(a.objective)-Number(b.objective))){
-    if(!v.objective&&++dots>MINI_DOTS)continue;
-    let dx=(v.x-f.x)*s,dy=(v.y-f.y)*s;const k=Math.max(Math.abs(dx)/hx,Math.abs(dy)/hy);
-    if(k>1){dx/=k;dy/=k;}
-    const x=w/2+dx,y=h/2+dy,color=tint(v);
-    c.fillStyle=color;c.strokeStyle='rgba(12,24,18,.9)';c.lineWidth=1.5;c.beginPath();
-    if(v.objective){const r=5.5;c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath();}
-    else c.arc(x,y,2.6,0,Math.PI*2);
-    c.fill();c.stroke();
-   }
-   c.restore();
+   let dots=0;
+   plot(g,shown().filter(v=>v.objective||v.distance<=R.sight).sort((a,b)=>Number(a.objective)-Number(b.objective))
+    .filter(v=>v.objective||++dots<=MINI_DOTS).map(v=>({x:v.x,y:v.y,color:tint(v),shape:v.objective?'diamond':'dot'})));
   }
   function hudText(){
    if(!active())return'';
@@ -452,6 +463,6 @@
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;
  }
- const api=Object.freeze({ID,KINDS:Object.freeze([...KINDS]),initial,fresh,validate,kindOf,select,isOpen,known,advance,entry,extra,refilled,refillCount,silhouette,install});root.DeadwallRemarkable217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({ID,KINDS:Object.freeze([...KINDS]),initial,fresh,validate,kindOf,select,isOpen,known,advance,entry,extra,refilled,refillCount,silhouette,plot,tag,install});root.DeadwallRemarkable217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);
