@@ -4618,6 +4618,9 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
 (function(root){
  'use strict';
  const freeze=value=>{for(const child of Object.values(value))if(child&&typeof child==='object')freeze(child);return Object.freeze(value);};
+ // Volumes du plan en vue FPS (src/plan-fps219.js), en mètres : détail complet, détail moyen, portée des petits objets, et
+ // déplacement de l'œil qui fait refaire le maillage.
+ root.DeadwallCore.PlanFps219Rules=freeze({near:45,mid:90,small:75,step:8,low:{near:16,mid:45,small:30}});
  root.DeadwallCore.SiegeView219Rules=freeze({
   version:1,refresh:.25,
   // Étapes d’un grimpeur de citadelle (src/vertical-siege176.js), dans l’ordre des codes de l’image de l’invité.
