@@ -3937,8 +3937,9 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // santé d'un relevé sont ceux ci-dessus. Distances en mètres. `maxBodies` : au-delà, le plus ancien laissé au sol est oublié ;
   // `loadSeconds`/`dropSeconds` : charger au véhicule, poser ; `speed` : marche avec un corps dans les bras ; `bodyLoad` : charge
   // du véhicule qui vaut une place de corps, `maxCar` places au plus ; `walk` : un relevé ne marche qu'à cette distance du
-  // Commandant ; `ring` : recherche d'un sol libre autour d'un lieu ; `named` : rayon du lieu qui sert de repère.
-  C.RegionRemains219Rules=Object.freeze({version:1,maxBodies:24,reach:1.6,loadSeconds:2,dropSeconds:1,speed:.6,bodyLoad:20,maxCar:8,walk:100,named:120,ring:Object.freeze({gap:1.4,step:1.2,turns:16,rings:6})});
+  // Commandant ; `ring` : recherche d'un sol libre autour d'un lieu ; `named` : rayon du lieu qui sert de repère ;
+  // `warnSeconds` : écart entre deux rappels quand le Commandant veut tirer ou frapper avec un corps dans les bras.
+  C.RegionRemains219Rules=Object.freeze({version:1,maxBodies:24,reach:1.6,loadSeconds:2,dropSeconds:1,speed:.6,bodyLoad:20,maxCar:8,walk:100,named:120,warnSeconds:4,ring:Object.freeze({gap:1.4,step:1.2,turns:16,rings:6})});
   // Habitants visibles et figures nommées (docs/GAME_BIBLE.md §7.4, src/citizens218.js), nouvelles campagnes seulement.
   // `figures` : habitants nommés à la fois, pris parmi les unités réelles de la cité ; `registerMax` : pertes gardées au
   // registre (le total reste compté au-delà). `drawn` : silhouettes de rue, simple dessin de la population réelle —

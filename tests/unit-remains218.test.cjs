@@ -342,3 +342,39 @@ test('K33 région : le Commandant tué laisse sur place le corps qu’il portait
   zone(g).lay({x:p.x,y:p.y,kind:'soldier'});hold(g,R.carrySeconds+.2);assert.equal(zone(g).carrying(),true);g.player.invulnerable=0;assert.equal(g.frontier.damage(1e4),true);
   assert.equal(g.frontier.active(),false);assert.equal(zone(g).bodies()[0].at,'ground');for(let i=0;i<4;i++)zone(g).tick(.25);assert.deepEqual(taken,[1]);assert.equal(zone(g).bodies().length,1);
 });
+
+test('K40 région : un seul fardeau à la fois, refusé dans les deux sens et dit au joueur',()=>{
+  const g=campaign(),p=outside(g);g.expansions.get('campaign')&&assert.ok(g.campaignPack);
+  zone(g).lay({x:p.x,y:p.y,kind:'medic',name:'Samir Haddad'});
+  // Dos déjà chargé : le corps reste au sol, la touche reste à la fouille ordinaire, et la raison s'affiche.
+  for(const [name,key] of [['essentials','carrying'],['campaignPack','carrying'],['explorationPack','carrying'],['husbandry191','carryingProducts']]){
+    const real=g[name];g[name]=Object.freeze({...real,[key]:()=>true});
+    assert.equal(zone(g).claims(),false,name);g.updatePlayer(.05);assert.match(g.interactionText,/^Dos chargé : .*Samir Haddad/,name);g[name]=real;
+  }
+  hold(g,R.carrySeconds+.2);assert.equal(zone(g).carrying(),true);
+  // Corps dans les bras : aucun autre chargement ne se prend.
+  for(const f of ['essential-ops','campaign-pack','exploration-pack','husbandry191','vertical-network179'])
+    assert.match(fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8'),/unitRemains218\?\.region\?\.carrying\(\)/,f);
+});
+
+test('K40 région : ni tir, ni coup, ni recharge en portant un corps ; posé, l’arme revient',()=>{
+  const g=campaign(),p=outside(g),said=[];zone(g).lay({x:p.x,y:p.y,kind:'soldier'});hold(g,R.carrySeconds+.2);assert.equal(zone(g).carrying(),true);
+  const notify=g.notify;g.notify=(t,...a)=>{said.push(t);return notify.call(g,t,...a);};
+  const ammo=()=>JSON.stringify([g.player.magazine,g.stats.shots]),before=ammo();g.player.meleeCooldown=g.player.shootCooldown=0;
+  g.input.mouseDown=true;for(let i=0;i<20;i++)g.updatePlayer(.05);g.input.mouseDown=false;assert.equal(ammo(),before);
+  assert.equal(said.filter(t=>/posez-le/.test(t)).length,1,'dit une seule fois, gâchette tenue');
+  g.input.pressed.add('Space');g.handlePressed();g.input.pressed.clear();assert.equal(g.player.meleeCooldown,0);
+  g.player.magazine[g.player.weapon]=1;g.startReload();assert.equal(g.player.reload,0);
+  hold(g,RG.dropSeconds+.2);assert.equal(zone(g).carrying(),false);g.player.shootCooldown=0;const shots=g.stats.shots;g.frontier.shoot();assert.equal(g.stats.shots,shots+1);
+});
+
+test('K40 région : les corps au sol se lisent sur l’atlas et la minicarte, pas ceux qu’on porte ni ceux qui marchent',()=>{
+  const g=campaign();regionSerial(g,idOf(g,true));const p=outside(g),calls=[],c=new Proxy({},{get:(_,k)=>k==='measureText'?t=>({width:t.length*7}):(...a)=>{calls.push([k,...a]);},set:()=>true});
+  const cam={width:800,height:600,scale:2,screen:(x,y)=>({x:400+(x-p.x)*2,y:300+(y-p.y)*2})},texts=()=>{calls.length=0;zone(g).drawAtlas(c,cam);return calls.filter(q=>q[0]==='fillText').map(q=>q[1]);};
+  const before=JSON.stringify(state(g));assert.deepEqual(texts(),[]);assert.equal(JSON.stringify(state(g)),before);
+  const a=zone(g).lay({x:p.x+40,y:p.y,kind:'soldier',name:'Lina Perrin'});assert.deepEqual(texts(),['Corps · Lina Perrin']);
+  zone(g).lay({x:p.x+41,y:p.y,kind:'soldier'});assert.deepEqual(texts(),['2 corps'],'regroupés à petite échelle');
+  const m=g.mctx,mini=g.minimap;g.mctx=c;g.minimap={width:180,height:180};calls.length=0;zone(g).drawMinimap();assert.equal(calls.filter(q=>q[0]==='stroke').length,2);g.mctx=m;g.minimap=mini;
+  // Relevé, il n'est plus où on l'a laissé : le repère s'efface.
+  zone(g).tick(zone(g).fate(a.id).at);const up=zone(g).bodies().filter(b=>b.hp>0).length;assert.ok(up>=1);assert.equal(texts().length,2-up?1:0);
+});

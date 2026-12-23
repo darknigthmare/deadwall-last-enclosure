@@ -128,7 +128,7 @@ function install(g){
  const pen=id=>s.pens.find(p=>p.id===id),held=id=>s.animals.filter(a=>a.pen===id&&['held','stranded'].includes(a.status));
  const claimed=id=>s.animals.some(a=>a.source===id&&a.status!=='released');
  const carryingProducts=()=>s.cargo203?.stage==='held';
- const otherLoad=()=>!!(g.essentials?.carrying?.()||g.explorationPack?.carrying?.()||g.campaignPack?.carrying?.()||g.vertical175?.network?.carrying?.());
+ const otherLoad=()=>!!(g.essentials?.carrying?.()||g.explorationPack?.carrying?.()||g.campaignPack?.carrying?.()||g.vertical175?.network?.carrying?.()||g.unitRemains218?.region?.carrying());
  function dropProductsOnDeath(point){
   if(!carryingProducts()||point?.domain!=='region'||point.z!==0||!Number.isFinite(point.x)||!Number.isFinite(point.y))return false;
   s.cargo203.stage='ground';s.cargo203.point={x:point.x,y:point.y};cancel();return true;

@@ -84,7 +84,7 @@
    ctx.fillStyle='#504236';ctx.beginPath();ctx.ellipse(.42,-.02,.12,.16,.1,0,Math.PI*2);ctx.fill();
   }finally{ctx.restore();}
  }
- function install(g){
+ function install(g,doc){
   if(g.unitRemains218)return g.unitRemains218;if(!g.expansions)throw Error('Installer les opérations avant les dépouilles.');
   let state=initial(),progress=0,carrying=null,noticed=-Infinity;
   const active=()=>state.active,seed=()=>g.world?.seed??0;
@@ -271,14 +271,20 @@
    const f=field();if(!active()||!f||!bodies().length||f.car?.driving||!live(g.player))return null;
    const b=held();
    if(b){const load=g.frontier.vehiclePresent?.()&&aboard()<slots();return{do:load?'load':'drop',body:b,seconds:load?RG.loadSeconds:RG.dropSeconds};}
-   if(g.essentials?.carrying?.()||g.campaignPack?.carrying?.()||g.explorationPack?.carrying?.()||g.husbandry191?.carryingProducts?.())return null;
-   const w=g.frontier.world(),near=bodies().filter(q=>q.at==='ground'&&!(q.hp>0)&&level(q,f)&&gap(q,f)<=RG.reach&&w.line(f,q,f.z,f.inside,null,.05)).sort((p,q)=>gap(p,f)-gap(q,f)||p.id-q.id)[0];
-   return near?{do:'lift',body:near,seconds:R.carrySeconds}:null;
+   if(loaded())return null;const near=reachable(f);return near?{do:'lift',body:near,seconds:R.carrySeconds}:null;
+  }
+  // Un seul fardeau à la fois : le dos déjà chargé, le corps reste au sol et le joueur sait pourquoi.
+  const loaded=()=>Boolean(g.essentials?.carrying?.()||g.campaignPack?.carrying?.()||g.explorationPack?.carrying?.()||g.husbandry191?.carryingProducts?.());
+  function reachable(f){
+   const w=g.frontier.world();return bodies().filter(q=>q.at==='ground'&&!(q.hp>0)&&level(q,f)&&gap(q,f)<=RG.reach&&w.line(f,q,f.z,f.inside,null,.05)).sort((p,q)=>gap(p,f)-gap(q,f)||p.id-q.id)[0]||null;
   }
   // Appelé après le pas du Commandant (src/succession133.js), qui a gardé la touche hors de la fouille ordinaire.
   function handle(dt,down){
    const act=gesture();if(!down)released=true;
-   if(!act){work=null;return false;}
+   if(!act){
+    work=null;const f=field(),b=active()&&f&&!f.car?.driving&&live(g.player)&&bodies().length&&loaded()?reachable(f):null;
+    if(b)g.interactionText='Dos chargé : déposez votre chargement avant de prendre le corps de '+b.name+'.';return false;
+   }
    if(!work||work.do!==act.do||work.id!==act.body.id)work={do:act.do,id:act.body.id,time:0};
    if(down&&released&&dt>0&&Number.isFinite(dt))work.time+=dt;else work.time=0;
    const b=act.body,label={lift:'Prendre le corps de ',load:'Charger au véhicule le corps de ',drop:'Poser le corps de '}[act.do]+b.name;
@@ -290,6 +296,31 @@
    g.interactionText=work.time>0?label+' · '+work.time.toFixed(1).replace('.',',')+' / '+act.seconds+' s':'ACTION / E : '+label.charAt(0).toLowerCase()+label.slice(1)+' ('+act.seconds+' s)'+(act.do==='drop'&&g.frontier.vehiclePresent?.()?'. Véhicule plein.':act.do==='lift'&&!b.settled&&b.age<R.maxSeconds?' avant qu’il ne se relève.':'.');
    return true;
   }
+  // Les deux mains tiennent le corps : ni tir, ni coup, ni recharge. Dit une fois par appui, sans remplir l'écran.
+  let told=-Infinity;
+  function handsFull(){
+   const b=held();if(!b||!field())return false;
+   const now=Number(g.elapsed)||0;if(now<told||now-told>=RG.warnSeconds){told=now;g.notify?.('Vous portez le corps de '+b.name+' : posez-le (ACTION / E) pour tirer, frapper ou recharger.','danger');}
+   return true;
+  }
+  // Repères : corps encore au sol, à l'endroit où ils ont été laissés. Un corps relevé n'est plus là où on l'a vu : aucun repère.
+  const resting=()=>active()?bodies().filter(b=>b.at==='ground'&&!(b.hp>0)):[],tint=b=>b.settled||b.age>=R.maxSeconds?'#b9b3a2':'#e0b46f';
+  function drawAtlas(c,cam){
+   if(!c||!cam?.screen)return;
+   const piles=[];
+   for(const b of resting()){
+    const q=cam.screen(b.x,b.y);if(q.x<-30||q.y<-30||q.x>cam.width+30||q.y>cam.height+30)continue;
+    const pile=piles.find(p=>Math.hypot(p.x-q.x,p.y-q.y)<18);if(pile){pile.n++;if(tint(b)!=='#b9b3a2')pile.color=tint(b);}else piles.push({x:q.x,y:q.y,n:1,name:b.name,color:tint(b)});
+   }
+   if(!piles.length)return;
+   c.save();c.lineWidth=2.5;
+   for(const p of piles){
+    c.strokeStyle=p.color;c.beginPath();c.moveTo(p.x,p.y-7);c.lineTo(p.x,p.y+7);c.moveTo(p.x-4.5,p.y-2.5);c.lineTo(p.x+4.5,p.y-2.5);c.stroke();
+    root.DeadwallRemarkable217?.tag?.(c,p.n>1?p.n+' corps':'Corps · '+p.name,p.x,p.y+21,p.color,cam.width);
+   }
+   c.restore();
+  }
+  const drawMinimap=()=>{if(g.state==='playing')root.DeadwallRemarkable217?.plot?.(g,resting().map(b=>({x:b.x,y:b.y,color:tint(b),shape:'lozenge'})));};
   function depthEntries(v,view){
    if(!active()||!v||!bodies().length)return[];
    const out=[],draw=(c,b)=>{c.save();try{c.translate(b.x,b.y);c.scale(1/32,1/32);paint(c,{id:b.id,x:0,y:0,kind:b.kind},seed());}finally{c.restore();}};
@@ -301,7 +332,7 @@
    }
    return out;
   }
-  const region=Object.freeze({active,lay:layRegion,bodies:()=>bodies().map(b=>({...b})),fate:id=>fate(salt(),id),tick:ageRegion,step:walk,contacts,hit,claims:()=>gesture()!==null,handle,carrying:()=>held()!==null,movementFactor:()=>held()?RG.speed:1,dropOnDeath,depthEntries});
+  const region=Object.freeze({active,lay:layRegion,bodies:()=>bodies().map(b=>({...b})),fate:id=>fate(salt(),id),tick:ageRegion,step:walk,contacts,hit,claims:()=>gesture()!==null,handle,carrying:()=>held()!==null,handsFull,drawAtlas,drawMinimap,movementFactor:()=>held()?RG.speed:1,dropOnDeath,depthEntries});
   function away(){
    const list=bodies();
    return list.map(b=>b.name+' '+(b.hp>0?'(relevé) ':b.at==='arms'?'dans vos bras':b.at==='car'?'au véhicule':'')+(b.at==='ground'?b.place+(b.hp>0||b.settled||b.age>=R.maxSeconds?'':', depuis '+C.formatTime(b.age)):'')).join(' · ');
@@ -317,7 +348,7 @@
     {label:'Échéance',value:list.length?'La plus ancienne a '+C.formatTime(oldest)+'. Passé '+R.maxSeconds+' s, un corps ne se relèvera plus : la cité le ramasse.':'Sans objet.'},
     {label:'Que faire',value:'Tenez-vous à côté et maintenez ACTION / E pendant '+R.carrySeconds+' s pour emporter le corps, affectez des porteurs, ou postez une arme à portée. Un corps relevé est un infecté ordinaire, déjà à l’intérieur.'},
     {label:'Destination',value:g.corpseChain217?.open?.()?'Un corps emporté ou ramassé rejoint les corps à brûler ou à ensevelir.':'Avant la filière des corps, un corps emporté est sorti des murs.'},
-    ...(state.region?[{label:'Hors de la cité',value:bodies().length?away()+'. Portez un corps à votre véhicule ou jusqu’aux portes : il rejoint la filière.':'Aucun corps laissé dehors.'},
+    ...(state.region?[{label:'Hors de la cité',value:bodies().length?away()+'. Portez un corps à votre véhicule ou jusqu’aux portes : il rejoint la filière. Les corps au sol sont marqués sur l’atlas et la minicarte de région. En le portant, ni tir, ni coup, ni autre chargement.':'Aucun corps laissé dehors.'},
      {label:'Bilan hors de la cité',value:plural(state.region.serial-1,'mort','morts')+' · '+plural(state.region.risen,'relevé','relevés')+' · '+plural(state.region.brought,'ramené','ramenés')}]:[]),
     {label:'Bilan',value:plural(state.laid,'mort laissé','morts laissés')+' · '+plural(state.risen,'relevé','relevés')+' · '+plural(state.carried,'emporté','emportés')+' · '+plural(state.collected,'ramassé froid','ramassés froids')}
    ]};
@@ -333,6 +364,15 @@
   if(typeof economy==='function')g.economyTick=function(dt,...rest){const result=economy.call(this,dt,...rest);tick(dt);ageRegion(dt);return result;};
   const interaction=g.updateInteraction;
   if(typeof interaction==='function')g.updateInteraction=function(dt,...rest){const result=interaction.call(this,dt,...rest);interact(dt);return result;};
+  for(const name of ['melee','startReload']){const old=g[name];if(typeof old==='function')g[name]=function(...args){return handsFull()?false:old.apply(this,args);};}
+  if(doc||root.document){
+   const safe=fn=>{try{fn();}catch(error){/* un affichage facultatif ne bloque jamais le jeu */}},mini=g.renderMinimap,A=root.DeadwallAtlasRender;
+   if(typeof mini==='function')g.renderMinimap=function(...args){const result=mini.apply(g,args);safe(drawMinimap);return result;};
+   if(A&&typeof A.render==='function'&&!A.__unitRemains218&&!Object.isFrozen(A)){
+    const base=A.render;A.__unitRemains218=true;
+    A.render=function(c,game,v,cam,...rest){const result=base.call(this,c,game,v,cam,...rest);if(game?.unitRemains218)safe(()=>game.unitRemains218.region.drawAtlas(c,cam));return result;};
+   }
+  }
   // Sol : après le terrain, sous les bâtiments et les acteurs.
   const ground=g.drawGround;
   if(typeof ground==='function')g.drawGround=function(...args){
@@ -344,7 +384,7 @@
    }catch(error){/* un affichage facultatif ne bloque jamais le jeu */}
    return result;
   };
-  const forget=()=>{progress=0;carrying=null;noticed=-Infinity;walkers.clear();work=null;released=true;};
+  const forget=()=>{progress=0;carrying=null;noticed=-Infinity;walkers.clear();work=null;released=true;told=-Infinity;};
   const api=Object.freeze({active,remains:()=>state.remains.map(r=>({...r})),count:()=>state.remains.length,nearby:()=>{const r=nearby();return r?{...r}:null;},
    fate:id=>fate(seed(),id),place,lay,settle,tick,lift,carry,interact,region,overview,actions:()=>[],snapshot:()=>validate(state)});g.unitRemains218=api;
   g.expansions.register({id:'unitRemains218',title:'Dépouilles',overview,actions:api.actions,validate,snapshot:api.snapshot,
