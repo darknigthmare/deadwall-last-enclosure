@@ -37,6 +37,14 @@ test('voisins : tirage pur de la graine, quatre à six, Relais toujours, voisina
   for(const seed of [17117,4242])assert.deepEqual(A.draw(seed),SIX,'graines des tests de factions217');
 });
 
+test('voisins : le tirage à la première image ne déclenche aucune sauvegarde et se retrouve à la reprise',()=>{
+  const {g}=boot(),before=g.serialize();assert.equal(before.expansions127.modules.factions219.drawn,null);
+  let saves=0;const save=g.save.bind(g);g.save=(...args)=>{saves++;return save(...args);};
+  for(let i=0;i<5;i++)tick(g);
+  assert.equal(saves,0);const drawn=saved(g).drawn;assert.deepEqual(drawn,SIX);
+  assert.equal(g.restoreSave(before),true);g.phase='calm';tick(g);assert.deepEqual(saved(g).drawn,drawn);
+});
+
 test('voisins : état validé strictement, absent = inactif',()=>{
   assert.deepEqual(A.validate(undefined),A.initial());assert.deepEqual(A.validate(A.fresh()),A.fresh());
   const g=campaign(),good=saved(g);assert.deepEqual(A.validate(good),good);assert.notEqual(A.validate(good).factions.colonne,good.factions.colonne);
