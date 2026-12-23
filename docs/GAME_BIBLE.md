@@ -1930,8 +1930,6 @@ Réserves : rien n'a été joué en partie réelle. Les huit textes sont validé
 
 Les huit traces de danger sont validées (`docs/RECIT_219.md`). Réserves : dix infectés de plus au Dernier poste, c'est peut-être dur au pistolet. Vue de l'invité non vérifiée pour l'épave.
 
-Restent à faire : la menace propre au lieu, l'effet d'une décision sur une faction.
-
 #### Direction : un terrain modifiable
 
 Le moteur est en 2D et 2,5D : la transformation du terrain se fait **par
