@@ -244,7 +244,7 @@
    state().hits[t.id]=0;t.standing=left>0;
    let text=nameOf(t.id)+' : tranche '+(left+1)+' détruite par la horde'+(was?', l’ouvrage n’agit plus':'')+'. Elle se relance et se repaie au dépôt.';
    if(was&&t.id==='greatDepot'){const lost=C.bagTotal(g.districtCommand219?.forfeit?.()||{});if(lost>0)text+=' Les réserves des districts sont perdues : '+amount(lost)+' unités.';}
-   if(was&&t.id==='waterTower'){const lost=g.siege?.drawCityWater215?.((g.siege.cityReserve215?.().water||0)*Q.spill)||0;if(lost>0)text+=' Les conduites se vident : '+amount(lost)+' eau perdue dans les citernes.';}
+   if(was&&t.id==='waterTower'){const lost=g.siege?.drawCityWater215?.((g.siege.cityReserve215?.().water||0)*Q.spill)||0;if(lost>0)text+=' Les conduites se vident : '+amount(lost)+' eau perdue dans les citernes.';g.cityWater219?.rupture?.('tower',t);}
    if(was&&t.id==='drawbridge'&&state().raised!==null){state().raised=null;text+=' La porte reste verrouillée, sans la protection du pont.';reroute();}
    g.notify?.(text,'danger');
   }
