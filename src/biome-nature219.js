@@ -66,13 +66,15 @@
  }
  // Pose les gisements mobiles type par type, dans l'ordre de la table : le premier prend les meilleures poches libres.
  // `fits(node,x,y)` : place libre à cet instant ; `pack(nodes)` : rangement qui respecte routes, bâtis et voisins, faux s'il
- // échoue. `nodes` arrive déjà trié, les autres types passent en dernier à la place de la graine. Rend faux au premier échec.
+ // échoue. `nodes` arrive déjà trié, les autres types gardent la place de la graine. Rend faux au premier échec.
  function group(layout,nodes,seed,centre,fits,pack){
   const table=L.families[layout.family],spots={};
   // Hachage entier mélangé (graine, identifiant, usage) → [0, 1[.
   const hash=(a,b)=>{let h=Math.imul(seed^0x219D39,0x9E3779B1)^Math.imul(a+1,0x85EBCA6B)^Math.imul(b+1,0xC2B2AE35);h=Math.imul(h^h>>>15,0x2C1B3C6D);h=Math.imul(h^h>>>12,0x297A2D39);return((h^h>>>15)>>>0)/4294967296;};
   // Point `k` de l'ellipse d'un amas : réparti au hasard du hachage, uniforme en surface.
   const inside=(p,r,k)=>{const a=hash(k,5)*Math.PI*2,d=Math.sqrt(hash(k,6)),u=Math.cos(a)*d*r.long,v=Math.sin(a)*d*r.wide,c=Math.cos(p.turn),s=Math.sin(p.turn);return{x:Math.round((p.x+u*c-v*s)*100)/100,y:Math.round((p.y+u*s+v*c)*100)/100};};
+  // Les véhicules des types absents de la table passent d'abord : ils sont les plus longs à loger et gardent la place de la graine.
+  const others=nodes.filter(n=>!Object.hasOwn(table,n.type));if(!pack(others.filter(n=>n.body202)))return false;
   const axis=v=>centre+Math.max(-L.edge,Math.min(L.edge,v));
   for(const [t,type]of Object.keys(table).entries()){
    const r=table[type],own=nodes.filter(n=>n.type===type);if(!own.length)continue;
@@ -93,7 +95,7 @@
    if(centres)for(const node of own)Object.assign(node,inside(centres[Math.floor(hash(node.id,4)*centres.length)],r,node.id));
    if(!pack(own))return false;
   }
-  return pack(nodes.filter(n=>!Object.hasOwn(table,n.type)));
+  return pack(others.filter(n=>!n.body202));
  }
  // Phrase lisible d'un placement : « bois : massifs serrés, … ».
  const placing=layout=>layout?Object.entries(L.families[layout.family]).map(([type,r])=>LABELS[type]+' : '+r.name).join(' ; '):'';

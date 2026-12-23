@@ -68,9 +68,10 @@ test('219 gisements : campagne neuve groupée, stocks et départs inchangés, re
  assert.equal(Object.hasOwn(g.campaignMapRecipe(),'depositLayout'),false);
 
  start(g,'17117','balanced',recipe);assert.deepEqual(places(g),grouped,'« Rejouer cette carte » rend la même carte');assert.deepEqual(g.exploration125.depositLayout,layout);
- // Carte saturée où un véhicule ne trouve plus de parcelle après les amas : elle démarre avec la place de la graine, et le dit.
- start(g,'1102491230','balanced');assert.equal(g.exploration125.depositLayout,undefined);assert.equal(g.biomeNature219.snapshot().deposits,'farmland');
- assert.equal(print(g),'fe8e82140b88d5f3c6e0da67dbda63e7061e2e09515e7a988308d59912e82409','carte relevée avant la règle');
+ // Carte qui refuserait un amas : elle démarre avec la place de la graine, sans marque, et la fiche le dit.
+ const own=globalThis.DeadwallBiomeNature219;globalThis.DeadwallBiomeNature219={...own,group:(layout,nodes)=>{for(const n of nodes)n.x=n.y=500;return false;}};
+ try{start(g,'17117','balanced');}finally{globalThis.DeadwallBiomeNature219=own;}
+ assert.equal(g.exploration125.depositLayout,undefined);assert.deepEqual(places(g),old.places);assert.deepEqual(stock(g),old.stock);
  // Profil historique (sans plan métrique) : aucune marque.
  g.startNew('standard','17117');assert.equal(g.exploration125.depositLayout,undefined);
 });
