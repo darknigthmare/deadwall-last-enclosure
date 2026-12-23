@@ -2851,8 +2851,8 @@ Règles propres aux lois dures :
 
 Écarts et réserves :
 
-- **Extinction des feux n'est pas livrée**, et pour une raison de fond :
-  voir §11.3. La signature ne peut plus rien changer aux hordes à cet âge.
+- **Extinction des feux** : reportée à cette tranche, la signature étant alors
+  plafonnée ; livrée à la troisième tranche, ci-dessous.
 - Rationnement de l'eau : dans les nouvelles campagnes (`src/city-water219.js`),
   la loi rationne aussi les cultures et se paie en rendement (−20 %) tant
   qu'au moins une culture produit ; sans culture en service, elle garde son
@@ -2879,7 +2879,25 @@ Six lois de plus (`src/city-laws219.js`, valeurs dans `C.CityLaws219Rules`, test
 - Abroger ne rend rien : la fiche garde le compte de ce qui a été payé.
 - Six visages, un geste chacun ([RECIT_219.md](RECIT_219.md)).
 
-Réserves : aucune campagne humaine. La quarantaine et les refoulés pèsent peu, faute de réfugiés nombreux. Restent à faire : extinction des feux (§11.3), travail forcé des ralliés.
+Réserves : aucune campagne humaine. La quarantaine et les refoulés pèsent peu, faute de réfugiés nombreux.
+
+#### Troisième tranche livrée **[LIVRÉ]**, nouvelles campagnes seulement
+
+Deux lois de plus dans `src/city-laws219.js` (valeurs dans `C.CityLaws219Rules.lightsOut` et `.forcedLabour`, test `tests/city-laws219.test.cjs`). Même âge, même délai, même gel pendant l'assaut ; le plafond compte ensemble les onze lois.
+
+| Loi | Effet | Prix |
+|---|---|---|
+| Extinction des feux | Signature propre à la cité −40 % (bâtiments, population, courant, structures) | De l'alerte à la fin de l'assaut : toute production arrêtée ; lampes, projecteurs, logements et ateliers sans courant ; tourelles et fusiliers repèrent à 80 % de leur portée ; une nuit noire se tient sans projecteur |
+| Travail forcé des ralliés | Les adultes des factions ralliées travaillent comme ouvriers, cadence ×1,5 | Ils sont désarmés ; moral −0,10/s ; chaque matin 40 % de risque d'une fuite, sinon 25 % d'un sabotage ; toute entente avec les voisins libres rompue |
+
+- L'extinction ne s'ouvre que là où la signature n'a pas de plafond (§11.3). Ouvrages, feux de corps et districts se voient toujours. La fiche donne l'effectif de la prochaine vague avec et sans la loi : de −9 % à la Grande métropole à −5 % à Mégaville III, sur des signatures supposées.
+- Restent éclairés : le dépôt, les soins et les postes de tir. Le Commandant garde sa visée.
+- L'accord des Éteints lit la loi. Conclu sous elle, il se rompt si on l'abroge : la cité redevient bruyante.
+- Le travail forcé ne touche ni les réfugiés, ni les recrues, ni les Enfants du Préau, qui ne sont pas des unités.
+- La confiance des voisins libres tombe en Tension (les enfants : à zéro) et ne remonte pas tant que la loi dure. L'abrogation rend les fusils aux ralliés restés, rien d'autre.
+- Une campagne qui suivait déjà les six lois les garde et ne reçoit pas ces deux-là.
+
+Réserves : aucune campagne humaine. Le prix de l'extinction paraît lourd pour son gain, surtout en fin de partie ; la coupler à la conscription l'allège, à surveiller. Un rallié revenu d'une section d'assaut perd son étiquette et échappe à la loi. Le sabotage abîme un bâtiment sans arrêter sa production. L'invité voit encore les lampes allumées. Les textes nouveaux sont à valider.
 
 Les lois prolongent les quatre crises existantes : une crise est un choix
 ponctuel, une loi est un choix durable. Révélées à l'âge 8.
@@ -3424,7 +3442,7 @@ Constat fait en livrant les lois, sur la version d'origine :
 Cela contredit la règle centrale du §1.2 : les deux courbes cessent de
 monter ensemble vers le milieu de la progression. Tant que cette courbe
 n'est pas revue, **aucune décision de fin de jeu fondée sur la signature n'a
-d'effet** : extinction des feux, grands ouvrages, beffroi, Éteints.
+d'effet** : grands ouvrages, beffroi, Éteints.
 
 **[DÉCISION]** La courbe devient **sans plafond** :
 
