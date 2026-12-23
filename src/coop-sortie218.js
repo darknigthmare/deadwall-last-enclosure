@@ -22,6 +22,36 @@
  const PING_GAP=C?.CoopSuite219Rules?.pingGap??1.5,CAR_REACH=C?.CoopSuite219Rules?.hostCarReach??1.5;
  const SIDES=Object.freeze(['north','east','south','west']);
 
+ const BARRIER=Object.freeze(['block','tyres','stake']),RQ=C?.CoopSuite219Rules?.region||{},owner=(name,file)=>{try{return lib(name,file);}catch(error){return null;}};
+ // Décor lent de la région, relu et borné chez l'invité ; repris de l'image précédente quand celle-ci ne le porte pas.
+ function decode(view,before){
+  if(view.land!==1)return{forts:before?.forts||[],singular:before?.singular||[],trace:before?.trace||null,barrier:before?.barrier||[]};
+  const list=(l,max,n)=>(Array.isArray(l)?l:[]).filter(r=>Array.isArray(r)&&r.length===n).slice(0,max),num=r=>r.every(Number.isFinite),G=owner('DeadwallFrontierGeometry','./frontier-geometry.js');
+  // Points d'une ligne : grain de la terre tiré de leur place, comme chez l'hôte.
+  const runs=(l,x,y)=>{let left=RQ.maxPoints*2;return(Array.isArray(l)?l:[]).filter(r=>Array.isArray(r)&&r.length>=4&&r.length%2===0&&num(r)).slice(0,32).map(r=>{const out=[];for(let i=0;i<r.length&&left>0;i+=2,left--)out.push({x:x+clamp(r[i],-3000,3000)/10,y:y+clamp(r[i+1],-3000,3000)/10,r:[0,1,2,3].map(n=>G?G.hash(r[i],r[i+1],n)/4294967296-.5:0)});return out;});};
+  const forts=list(view.forts,RQ.maxPosts,7).filter(r=>num(r.slice(0,5))).map(r=>({cut:clamp(r[2],0,100)/100,fallen:clamp(r[3],0,100)/100,bank:r[4]<0?null:clamp(r[4],0,100)/100,outer:runs(r[5],r[0],r[1]),inner:runs(r[6],r[0],r[1])}));
+  const singular=list(view.singular,RQ.maxSingular,4).filter(r=>num(r.slice(0,3))).map(r=>({x:r[0],y:r[1],sighted:r[2]>0,decided:r[2]===2,title:r[2]>0?String(r[3]).slice(0,40):''}));
+  const t=view.trace,trace=Array.isArray(t)&&t.length===2&&t.every(v=>typeof v==='string')?{title:t[0].slice(0,40),text:t[1].slice(0,RQ.traceChars)}:null;
+  return{forts,singular,trace,barrier:list(view.barrier,RQ.maxBarrier,4).filter(r=>num(r)&&BARRIER[r[3]]).map(r=>({x:r[0],y:r[1],a:r[2]/100,kind:BARRIER[r[3]]}))};
+ }
+ // Repères des lieux singuliers, à l'écran : à leur place, ou au bord dans leur direction ; puis la trace du plus proche.
+ function paintSingular(ctx,cur,self,W,H,scale){
+  const M=root.DeadwallSingular219;if(!M||typeof ctx.fillText!=='function')return;
+  const metres=d=>d>=1000?(d/1000).toFixed(1).replace('.',',')+' km':Math.round(d)+' m',plate=(x,y,w,h)=>{ctx.fillStyle='rgba(12,24,18,.88)';ctx.fillRect(x,y,w,h);};
+  ctx.save();ctx.textAlign='center';
+  for(const v of [...cur.singular].reverse()){
+   const dx=v.x-self.x,dy=v.y-self.y,rx=W*.38,ry=H*.3;let x=W/2+dx*scale,y=H/2+dy*scale;
+   if(Math.abs(x-W/2)>rx||Math.abs(y-H/2)>ry){const k=1/Math.max(1e-9,Math.hypot(dx/rx,dy/ry));x=W/2+dx*k;y=H/2+dy*k;}
+   const color=v.decided?M.DONE:M.COLOR,text=(v.title||'Lieu singulier')+(v.decided?' · décision prise':' · '+metres(Math.hypot(dx,dy))),w=text.length*7+12;
+   M.mark(ctx,x,y,8,color,v.sighted);plate(x-w/2,y+4,w,17);ctx.fillStyle=color;ctx.font='bold 12px sans-serif';ctx.fillText(text,x,y+17);
+  }
+  if(cur.trace){
+   const width=Math.min(560,W-40),max=Math.max(20,Math.floor((width-24)/6.6)),lines=[''];for(const word of cur.trace.text.split(' ')){if((lines.at(-1)+' '+word).length>max)lines.push(word);else lines[lines.length-1]+=(lines.at(-1)?' ':'')+word;}
+   const x=W/2-width/2,h=30+lines.length*17,y=H-h-64;plate(x,y,width,h);ctx.fillStyle=M.COLOR;ctx.fillRect(x,y,4,h);ctx.textAlign='left';ctx.font='bold 13px sans-serif';ctx.fillText(cur.trace.title,x+14,y+19);ctx.fillStyle='#e6e9df';ctx.font='13px sans-serif';lines.forEach((l,i)=>ctx.fillText(l,x+14,y+38+i*17));
+  }
+  ctx.restore();
+ }
+
  // ---- Bulle de session (hôte seulement).
  function createBubble(g,options={}){
   const G=lib('DeadwallFrontierGeometry','./frontier-geometry.js'),Survey=lib('DeadwallFrontierSurvey','./frontier-survey.js'),P=lib('DeadwallAtlasProjection','./atlas-projection.js');
@@ -172,7 +202,7 @@
   // Sac compté dans chaque sauvegarde (D4) : chargeur et sac, sans clé nouvelle.
   const carried=()=>({...av.bag,ammo:(av.bag.ammo||0)+av.mag});
   // Image régionale : lieux et contacts du rayon, en mètres, nombres arrondis, aucune référence vers la bulle.
-  function view(){
+  function view(slow=true){
    const Fr=K.frame,w=world(),seen=new Set(F.discoveries?.()||[]),h=home();
    const sites=w.nearPOI(av.x,av.y,Fr.radius).filter(p=>Math.hypot(p.x-av.x,p.y-av.y)<=Fr.radius+Math.hypot(p.w,p.h)/2).sort((a,b)=>Math.hypot(a.x-av.x,a.y-av.y)-Math.hypot(b.x-av.x,b.y-av.y)).slice(0,Fr.maxSites)
     .map(p=>{let free=0;if(seen.has(p.id)){const s=F.siteStock(p.id);if(s)free=Math.round(C.bagTotal(s.free));}return[p.id,round1(p.x),round1(p.y),round1(p.w),round1(p.h),+(p.a||0).toFixed(3),String(p.name||p.id).slice(0,32),String(p.type||'').slice(0,16),free,seen.has(p.id)?1:0];});
@@ -192,7 +222,25 @@
     self:{x:round1(av.x),y:round1(av.y),a:+av.a.toFixed(2),hp:Math.round(av.health),max:av.maxHealth,dead:av.dead?1:0,respawn:+av.respawn.toFixed(1),mag:av.mag,reload:+av.reload.toFixed(1),speed:A.walk,inside:av.inside},
     bag,load:round1(C.bagTotal(av.bag)),cap:A.carry,search:searching?[searching.id,searching.name,searching.resource]:null,note,kills,
     home:h?[round1(h.minX),round1(h.minY),round1(h.maxX),round1(h.maxY)]:null,atHome:lastHome?1:0,
-    sites,enemies:list,shots:shots.map(s=>[round1(s.x),round1(s.y),round1(s.x2),round1(s.y2)]),regionHost:hostPose,...(hostCar?{hostCar}:{}),...(wreck?{wreck}:{}),...(fighters.length?{fighters}:{}),...(aims.length?{aims}:{}),...(volley.length?{volley}:{}),...(fallen.length?{fallen}:{})};
+    sites,enemies:list,shots:shots.map(s=>[round1(s.x),round1(s.y),round1(s.x2),round1(s.y2)]),regionHost:hostPose,...(hostCar?{hostCar}:{}),...(wreck?{wreck}:{}),...(fighters.length?{fighters}:{}),...(aims.length?{aims}:{}),...(volley.length?{volley}:{}),...(fallen.length?{fallen}:{}),...(slow?land(Fr.radius):{})};
+  }
+  // Décor lent de la région (K45) : fossé et talus des avant-postes, lieux singuliers, leur trace et la chicane de l'un d'eux.
+  // Mêmes connaissances que l'hôte : un lieu qu'il n'a pas repéré reste sans nom ni trace.
+  function land(radius){
+   const L=C.CoopSuite219Rules.region,out={land:1};
+   // Tracé aminci à `maxPoints`, en décimètres depuis le centre du lieu ; les bouts de chaque ligne restent.
+   const thin=(runs,s)=>{const step=Math.max(1,Math.ceil(runs.reduce((n,r)=>n+r.length,0)/L.maxPoints));return runs.map(r=>r.filter((_,i)=>i%step===0||i===r.length-1).flatMap(q=>[Math.round((q.x-s.x)*10),Math.round((q.y-s.y)*10)])).filter(r=>r.length>=4);};
+   try{const forts=(g.outposts217?.worksNear?.(av.x,av.y,radius)||[]).slice(0,L.maxPosts).map(s=>[round1(s.x),round1(s.y),Math.floor(s.cut*100),Math.round(s.fallen*100),s.bank===null?-1:Math.floor(s.bank*100),thin(s.outer,s),thin(s.inner,s)]);if(forts.length)out.forts=forts;}catch(error){}
+   try{
+    const S=g.singular219,far=C.Singular219Rules.sight,near=v=>Math.hypot(v.x-av.x,v.y-av.y);
+    const list=(S?.list?.()||[]).filter(v=>near(v)<=(v.decided?radius*1.5:far)).sort((a,b)=>near(a)-near(b)).slice(0,L.maxSingular);
+    if(list.length)out.singular=list.map(v=>[round1(v.x),round1(v.y),v.decided?2:v.sighted?1:0,String(v.title||'').slice(0,40)]);
+    const here=list.find(v=>v.sighted&&near(v)<=radius*1.5);
+    if(here){const choice=here.decided&&C.Singular219Rules.places.list.find(p=>p.name===here.title)?.options.find(o=>o.id===here.decided);out.trace=[String(here.title).slice(0,40),(here.trace+(choice?' '+choice.result:here.danger?' '+here.danger:'')).slice(0,L.traceChars)];}
+    const row=(S?.barriers?.(av.x,av.y,radius)||[]).filter(o=>near(o)<=radius).sort((a,b)=>near(a)-near(b)).slice(0,L.maxBarrier).map(o=>[round1(o.x),round1(o.y),Math.round(wrapAngle(o.a)*100),BARRIER.indexOf(o.kind)]);
+    if(row.length)out.barrier=row;
+   }catch(error){}
+   return out;
   }
   function dispose(){if(disposed)return 0;disposed=true;const bag=carried();av.mag=0;for(const k of C.RESOURCE_KEYS)av.bag[k]=0;enemies.clear();shots.length=0;return pour(bag);}
   if(!place())return null;
@@ -217,6 +265,8 @@
   for(let x=Math.floor(left/10)*10;x<=right;x+=10){ctx.moveTo(x,top);ctx.lineTo(x,bottom);}for(let y=Math.floor(top/10)*10;y<=bottom;y+=10){ctx.moveTo(left,y);ctx.lineTo(right,y);}ctx.stroke();
   if(Array.isArray(cur.home)){const [x0,y0,x1,y1]=cur.home;ctx.fillStyle='rgba(184,149,90,.10)';ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.strokeStyle='rgba(223,189,119,.75)';ctx.lineWidth=3*lw;ctx.strokeRect(x0,y0,x1-x0,y1-y0);}
   ctx.strokeStyle='rgba(223,189,119,.16)';ctx.lineWidth=lw;ctx.setLineDash?.([8*lw,8*lw]);ctx.beginPath();ctx.arc(cur.self.x,cur.self.y,cur.radius||70,0,TAU);ctx.stroke();ctx.setLineDash?.([]);
+  // Fossé et talus des avant-postes, sous les lieux ; chicane d'un lieu singulier, au-dessus (peintres de la région de l'hôte).
+  for(const p of cur.forts||[]){ctx.save();try{root.DeadwallOutposts217?.paintWorks?.(ctx,p);}finally{ctx.restore();}}
   for(const s of Array.isArray(cur.sites)?cur.sites:[]){
    if(!Array.isArray(s))continue;const [id,x,y,w,h,a,label,,free,seen]=s;
    ctx.save();ctx.translate(+x||0,+y||0);ctx.rotate(+a||0);
@@ -224,6 +274,7 @@
    ctx.restore();
    if(typeof ctx.fillText==='function'){ctx.save();ctx.translate(+x||0,+y||0);ctx.scale(lw,lw);ctx.fillStyle=seen?'#dfe6d8':'#8e978a';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(seen?String(label)+(free>0?' · '+free:' · vide'):'?',0,4);ctx.restore();}
   }
+  for(const o of cur.barrier||[])root.DeadwallSingular219?.drawBarrier?.(ctx,o);
   // Épave en travers de la route : un obstacle, dessiné sous les contacts.
   if(Array.isArray(cur.wreck)&&cur.wreck.length===5&&cur.wreck.every(Number.isFinite)&&cur.wreck[3]>0&&cur.wreck[4]>0&&Math.max(cur.wreck[3],cur.wreck[4])<=40){
    const [x,y,a,w,h]=cur.wreck;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#5a5348';ctx.fillRect(-w/2,-h/2,w,h);ctx.fillStyle='#7a6a4f';for(let k=0;k<4;k++)ctx.fillRect(-w/2+w*(k+.12)/4,-h*(k%2?.42:.3),w*.17,h*.72);
@@ -254,6 +305,7 @@
   if(Array.isArray(cur.regionHost))actor(cur.regionHost[0],cur.regionHost[1],0,'#d9b45f','COMMANDANT',false);
   actor(self.x,self.y,state.aim??self.a,'#9bd17a','VOUS',cur.self.dead);
   ctx.restore();
+  if(cur.singular?.length)paintSingular(ctx,cur,self,W,H,scale);
   return true;
  }
  const NAMES=Object.freeze({wood:'bois',stone:'pierre',scrap:'ferraille',food:'vivres',fuel:'carburant',ammo:'munitions',medicine:'remèdes'});
@@ -266,5 +318,5 @@
   if(Number.isFinite(cur.wave))parts.push('Cité : vague '+cur.wave);
   return parts.join(' · ');
  }
- return Object.freeze({createBubble,paint,hud});
+ return Object.freeze({createBubble,decode,paint,hud});
 });

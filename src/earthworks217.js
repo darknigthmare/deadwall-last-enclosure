@@ -68,6 +68,92 @@
   for(const d of ditches){if(!open(d))continue;const distance=rimDistance(d,x,y);if(distance<=R.rimDistance&&distance<near){near=distance;best=d;}}
   return best;
  }
+ // Case réduite à des nombres pour l'image de la coopération : place, puis genre (0 chantier, 1 fossé, 2 douve, 3 remblai) et
+ // sa mesure (part faite sur 100, ou dixièmes de corps). Un fossé plein le reste, un fossé ouvert aussi.
+ const pack=d=>{const kind=!dug(d)?0:d.back!==null&&d.back!==undefined?3:d.wet?2:1;
+  return[d.x,d.y,kind,kind===0?Math.floor(d.dug/R.digSeconds*100):kind===3?Math.floor(d.back/F.seconds*100):full(d)?cap(d)*10:Math.min(cap(d)*10-1,Math.ceil(d.fill*10))];};
+ const unpack=([x,y,kind,n])=>({x,y,dug:R.digSeconds*(kind===0?Math.min(.99,Math.max(0,n/100)):1),fill:kind===1||kind===2?Math.max(0,n/10):0,wet:kind===2,back:kind===3?F.seconds*Math.max(0,Math.min(1,n/100)):null});
+ const packBank=b=>[b.x,b.y,built(b)?100:Math.min(99,Math.floor(b.built/B.buildSeconds*100))],unpackBank=([x,y,n])=>({x,y,built:B.buildSeconds*Math.max(0,Math.min(1,n/100))});
+ // Rendu au sol : tranchée sombre, eau de la douve, corps visibles et jauge de comblement ; un fossé comblé est
+ // plein à ras bord ; le talus est une levée claire, hachurée dans le sens de sa pente.
+ function paint(ctx,view,{ditches,banks}){
+  const spots=list=>new Set(list.map(o=>o.x+':'+o.y)),pits=spots(ditches),hills=spots(banks),at=(x,y)=>pits.has(x+':'+y),bankAt=(x,y)=>hills.has(x+':'+y);
+  const pad=TILE;
+  const hidden=(x,y)=>view&&(x+TILE+pad<view.left||x-pad>view.right||y+TILE+pad<view.top||y-pad>view.bottom);
+  for(const d of ditches){
+   const x=d.x*TILE,y=d.y*TILE;if(hidden(x,y))continue;
+   // Une tranchée continue : pas de bord entre deux cases voisines.
+   const side=(dx,dy)=>at(d.x+dx,d.y+dy)?0:4,l=side(-1,0),r=side(1,0),t=side(0,-1),b=side(0,1);
+   const ix=x+l,iy=y+t,iw=TILE-l-r,ih=TILE-t-b,limit=cap(d);
+   ctx.save();
+   if(!dug(d)){
+    const done=d.dug/R.digSeconds;
+    ctx.fillStyle='rgba(58,44,28,'+(.25+.5*done).toFixed(3)+')';ctx.fillRect(ix,iy,iw,ih);
+    ctx.strokeStyle='#c9a45c';ctx.lineWidth=1.5;ctx.setLineDash?.([5,4]);ctx.strokeRect(ix+1,iy+1,iw-2,ih-2);ctx.setLineDash?.([]);
+    ctx.fillStyle='#211f19';ctx.fillRect(x+5,y+TILE-8,TILE-10,3);ctx.fillStyle='#c9a45c';ctx.fillRect(x+5,y+TILE-8,(TILE-10)*done,3);
+    ctx.restore();continue;
+   }
+   if(d.back!==null){
+    // Remblai en cours : la terre remonte dans le creux.
+    const done=d.back/F.seconds;
+    ctx.fillStyle='#2a2118';ctx.fillRect(ix,iy,iw,ih);ctx.fillStyle='#7a6444';ctx.fillRect(ix,iy+ih*(1-done),iw,ih*done);
+    ctx.strokeStyle='#d9c08a';ctx.lineWidth=1.5;ctx.setLineDash?.([3,3]);ctx.strokeRect(ix+1,iy+1,iw-2,ih-2);ctx.setLineDash?.([]);
+    ctx.restore();continue;
+   }
+   const closed=full(d);
+   // Déblai clair en bordure, puis le creux.
+   ctx.fillStyle=d.wet?'#51605e':'#6b5a40';ctx.fillRect(ix,iy,iw,ih);
+   ctx.fillStyle=closed?'#4b382e':d.wet?'#2f5f73':'#2a2118';ctx.fillRect(ix+(l?2:0),iy+(t?2:0),iw-(l?2:0)-(r?2:0),ih-(t?2:0)-(b?2:0));
+   if(!closed){ctx.fillStyle=d.wet?'#3f7d92':'#17120d';ctx.fillRect(ix+(l?5:0),iy+(t?5:0),iw-(l?5:0)-(r?5:0),ih-(t?5:0)-(b?5:0));}
+   if(d.wet&&!closed){
+    // Reflets fixes, placés par la case : aucune animation, aucun hasard.
+    ctx.strokeStyle='rgba(190,225,235,.55)';ctx.lineWidth=1;ctx.beginPath();
+    for(let i=0;i<3;i++){const wx=x+6+((d.x*7+i*9)%(TILE-18)),wy=y+8+i*((TILE-16)/3)+((d.y*3+i)%3);ctx.moveTo(wx,wy);ctx.lineTo(wx+7,wy);}
+    ctx.stroke();
+   }
+   // Corps : positions fixées par la case et le rang, sans hasard.
+   const bodies=Math.min(limit,Math.ceil(d.fill));
+   for(let i=0;i<bodies;i++){
+    const h=((d.x*73+d.y*151+i*97)%360)/360,bx=x+6+((i*11+d.x*5)%(TILE-12)),by=y+7+((i*7+d.y*3)%(TILE-14));
+    ctx.fillStyle=i%2?'#5a5346':'#6a4a40';ctx.beginPath();
+    if(ctx.ellipse)ctx.ellipse(bx,by,5.5,2.6,h*Math.PI,0,Math.PI*2);else ctx.arc(bx,by,3.5,0,Math.PI*2);
+    ctx.fill();
+   }
+   if(closed){
+    ctx.strokeStyle='#b0563f';ctx.lineWidth=2;ctx.strokeRect(ix+1,iy+1,iw-2,ih-2);
+    ctx.beginPath();ctx.moveTo(ix+3,iy+3);ctx.lineTo(ix+iw-3,iy+ih-3);ctx.moveTo(ix+iw-3,iy+3);ctx.lineTo(ix+3,iy+ih-3);ctx.stroke();
+   }else if(d.fill>0){
+    // Jauge : un cran par corps que la case peut encore absorber.
+    const w=(TILE-10)/limit;
+    for(let i=0;i<limit;i++){ctx.fillStyle=i<bodies?'#d08a4e':'rgba(20,16,12,.8)';ctx.fillRect(x+5+i*w,y+TILE-7,w-1,3);}
+   }
+   ctx.restore();
+  }
+  for(const m of banks){
+   const x=m.x*TILE,y=m.y*TILE;if(hidden(x,y))continue;
+   const side=(dx,dy)=>bankAt(m.x+dx,m.y+dy)?0:3,l=side(-1,0),r=side(1,0),t=side(0,-1),b=side(0,1);
+   const ix=x+l,iy=y+t,iw=TILE-l-r,ih=TILE-t-b,done=m.built/B.buildSeconds;
+   ctx.save();
+   if(!built(m)){
+    ctx.fillStyle='rgba(150,122,78,'+(.2+.5*done).toFixed(3)+')';ctx.fillRect(ix,iy,iw,ih);
+    ctx.strokeStyle='#e0c890';ctx.lineWidth=1.5;ctx.setLineDash?.([5,4]);ctx.strokeRect(ix+1,iy+1,iw-2,ih-2);ctx.setLineDash?.([]);
+    ctx.fillStyle='#211f19';ctx.fillRect(x+5,y+TILE-8,TILE-10,3);ctx.fillStyle='#e0c890';ctx.fillRect(x+5,y+TILE-8,(TILE-10)*done,3);
+    ctx.restore();continue;
+   }
+   // Levée : pied sombre, flanc, crête claire au milieu.
+   ctx.fillStyle='#5d4c33';ctx.fillRect(ix,iy,iw,ih);
+   ctx.fillStyle='#8a7350';ctx.fillRect(ix+(l?2:0),iy+(t?2:0),iw-(l?2:0)-(r?2:0),ih-(t?2:0)-(b?2:0));
+   // La crête suit la levée : horizontale si un talus voisin est à gauche ou à droite, verticale sinon.
+   const across=!l||!r||l&&r&&t&&b;
+   ctx.fillStyle='#b39a6c';if(across)ctx.fillRect(ix,y+TILE/2-3,iw,6);else ctx.fillRect(x+TILE/2-3,iy,6,ih);
+   ctx.strokeStyle='rgba(60,46,28,.7)';ctx.lineWidth=1;ctx.beginPath();
+   for(let i=0;i<4;i++){const o=5+i*((TILE-10)/3);
+    if(across){ctx.moveTo(x+o,y+TILE/2-4);ctx.lineTo(x+o,iy+3);ctx.moveTo(x+o,y+TILE/2+4);ctx.lineTo(x+o,iy+ih-3);}
+    else{ctx.moveTo(x+TILE/2-4,y+o);ctx.lineTo(ix+3,y+o);ctx.moveTo(x+TILE/2+4,y+o);ctx.lineTo(ix+iw-3,y+o);}}
+   ctx.stroke();
+   ctx.restore();
+  }
+ }
  const percent=n=>Math.round(n*100)+' %',many=(n,one,more)=>n+' '+(n>1?more:one),num=n=>String(Math.round(n*100)/100).replace('.',',');
  const NEAR=[[1,0],[-1,0],[0,1],[0,-1]];
  function install(g){
@@ -491,89 +577,10 @@
   };
   const update=g.update;
   if(typeof update==='function')g.update=function(dt,...rest){const result=update.call(this,dt,...rest);tick(dt);return result;};
-  // Rendu au sol : tranchée sombre, eau de la douve, corps visibles et jauge de comblement ; un fossé comblé est
-  // plein à ras bord ; le talus est une levée claire, hachurée dans le sens de sa pente.
-  function paint(ctx,view){
-   const pad=TILE;
-   const hidden=(x,y)=>view&&(x+TILE+pad<view.left||x-pad>view.right||y+TILE+pad<view.top||y-pad>view.bottom);
-   for(const d of state.ditches){
-    const x=d.x*TILE,y=d.y*TILE;if(hidden(x,y))continue;
-    // Une tranchée continue : pas de bord entre deux cases voisines.
-    const side=(dx,dy)=>at(d.x+dx,d.y+dy)?0:4,l=side(-1,0),r=side(1,0),t=side(0,-1),b=side(0,1);
-    const ix=x+l,iy=y+t,iw=TILE-l-r,ih=TILE-t-b,limit=cap(d);
-    ctx.save();
-    if(!dug(d)){
-     const done=d.dug/R.digSeconds;
-     ctx.fillStyle='rgba(58,44,28,'+(.25+.5*done).toFixed(3)+')';ctx.fillRect(ix,iy,iw,ih);
-     ctx.strokeStyle='#c9a45c';ctx.lineWidth=1.5;ctx.setLineDash?.([5,4]);ctx.strokeRect(ix+1,iy+1,iw-2,ih-2);ctx.setLineDash?.([]);
-     ctx.fillStyle='#211f19';ctx.fillRect(x+5,y+TILE-8,TILE-10,3);ctx.fillStyle='#c9a45c';ctx.fillRect(x+5,y+TILE-8,(TILE-10)*done,3);
-     ctx.restore();continue;
-    }
-    if(d.back!==null){
-     // Remblai en cours : la terre remonte dans le creux.
-     const done=d.back/F.seconds;
-     ctx.fillStyle='#2a2118';ctx.fillRect(ix,iy,iw,ih);ctx.fillStyle='#7a6444';ctx.fillRect(ix,iy+ih*(1-done),iw,ih*done);
-     ctx.strokeStyle='#d9c08a';ctx.lineWidth=1.5;ctx.setLineDash?.([3,3]);ctx.strokeRect(ix+1,iy+1,iw-2,ih-2);ctx.setLineDash?.([]);
-     ctx.restore();continue;
-    }
-    const closed=full(d);
-    // Déblai clair en bordure, puis le creux.
-    ctx.fillStyle=d.wet?'#51605e':'#6b5a40';ctx.fillRect(ix,iy,iw,ih);
-    ctx.fillStyle=closed?'#4b382e':d.wet?'#2f5f73':'#2a2118';ctx.fillRect(ix+(l?2:0),iy+(t?2:0),iw-(l?2:0)-(r?2:0),ih-(t?2:0)-(b?2:0));
-    if(!closed){ctx.fillStyle=d.wet?'#3f7d92':'#17120d';ctx.fillRect(ix+(l?5:0),iy+(t?5:0),iw-(l?5:0)-(r?5:0),ih-(t?5:0)-(b?5:0));}
-    if(d.wet&&!closed){
-     // Reflets fixes, placés par la case : aucune animation, aucun hasard.
-     ctx.strokeStyle='rgba(190,225,235,.55)';ctx.lineWidth=1;ctx.beginPath();
-     for(let i=0;i<3;i++){const wx=x+6+((d.x*7+i*9)%(TILE-18)),wy=y+8+i*((TILE-16)/3)+((d.y*3+i)%3);ctx.moveTo(wx,wy);ctx.lineTo(wx+7,wy);}
-     ctx.stroke();
-    }
-    // Corps : positions fixées par la case et le rang, sans hasard.
-    const bodies=Math.min(limit,Math.ceil(d.fill));
-    for(let i=0;i<bodies;i++){
-     const h=((d.x*73+d.y*151+i*97)%360)/360,bx=x+6+((i*11+d.x*5)%(TILE-12)),by=y+7+((i*7+d.y*3)%(TILE-14));
-     ctx.fillStyle=i%2?'#5a5346':'#6a4a40';ctx.beginPath();
-     if(ctx.ellipse)ctx.ellipse(bx,by,5.5,2.6,h*Math.PI,0,Math.PI*2);else ctx.arc(bx,by,3.5,0,Math.PI*2);
-     ctx.fill();
-    }
-    if(closed){
-     ctx.strokeStyle='#b0563f';ctx.lineWidth=2;ctx.strokeRect(ix+1,iy+1,iw-2,ih-2);
-     ctx.beginPath();ctx.moveTo(ix+3,iy+3);ctx.lineTo(ix+iw-3,iy+ih-3);ctx.moveTo(ix+iw-3,iy+3);ctx.lineTo(ix+3,iy+ih-3);ctx.stroke();
-    }else if(d.fill>0){
-     // Jauge : un cran par corps que la case peut encore absorber.
-     const w=(TILE-10)/limit;
-     for(let i=0;i<limit;i++){ctx.fillStyle=i<bodies?'#d08a4e':'rgba(20,16,12,.8)';ctx.fillRect(x+5+i*w,y+TILE-7,w-1,3);}
-    }
-    ctx.restore();
-   }
-   for(const m of state.banks){
-    const x=m.x*TILE,y=m.y*TILE;if(hidden(x,y))continue;
-    const side=(dx,dy)=>bankAt(m.x+dx,m.y+dy)?0:3,l=side(-1,0),r=side(1,0),t=side(0,-1),b=side(0,1);
-    const ix=x+l,iy=y+t,iw=TILE-l-r,ih=TILE-t-b,done=m.built/B.buildSeconds;
-    ctx.save();
-    if(!built(m)){
-     ctx.fillStyle='rgba(150,122,78,'+(.2+.5*done).toFixed(3)+')';ctx.fillRect(ix,iy,iw,ih);
-     ctx.strokeStyle='#e0c890';ctx.lineWidth=1.5;ctx.setLineDash?.([5,4]);ctx.strokeRect(ix+1,iy+1,iw-2,ih-2);ctx.setLineDash?.([]);
-     ctx.fillStyle='#211f19';ctx.fillRect(x+5,y+TILE-8,TILE-10,3);ctx.fillStyle='#e0c890';ctx.fillRect(x+5,y+TILE-8,(TILE-10)*done,3);
-     ctx.restore();continue;
-    }
-    // Levée : pied sombre, flanc, crête claire au milieu.
-    ctx.fillStyle='#5d4c33';ctx.fillRect(ix,iy,iw,ih);
-    ctx.fillStyle='#8a7350';ctx.fillRect(ix+(l?2:0),iy+(t?2:0),iw-(l?2:0)-(r?2:0),ih-(t?2:0)-(b?2:0));
-    // La crête suit la levée : horizontale si un talus voisin est à gauche ou à droite, verticale sinon.
-    const across=!l||!r||l&&r&&t&&b;
-    ctx.fillStyle='#b39a6c';if(across)ctx.fillRect(ix,y+TILE/2-3,iw,6);else ctx.fillRect(x+TILE/2-3,iy,6,ih);
-    ctx.strokeStyle='rgba(60,46,28,.7)';ctx.lineWidth=1;ctx.beginPath();
-    for(let i=0;i<4;i++){const o=5+i*((TILE-10)/3);
-     if(across){ctx.moveTo(x+o,y+TILE/2-4);ctx.lineTo(x+o,iy+3);ctx.moveTo(x+o,y+TILE/2+4);ctx.lineTo(x+o,iy+ih-3);}
-     else{ctx.moveTo(x+TILE/2-4,y+o);ctx.lineTo(ix+3,y+o);ctx.moveTo(x+TILE/2+4,y+o);ctx.lineTo(ix+iw-3,y+o);}}
-    ctx.stroke();
-    ctx.restore();
-   }
-  }
   const ground=g.drawGround;
   if(typeof ground==='function')g.drawGround=function(...args){
    const result=ground.apply(this,args);
-   if(active()&&(state.ditches.length||state.banks.length)&&args[0]&&playing())try{paint(args[0],args[1]);}catch(error){/* un dessin ne bloque jamais la partie */}
+   if(active()&&(state.ditches.length||state.banks.length)&&args[0]&&playing())try{paint(args[0],args[1],state);}catch(error){/* un dessin ne bloque jamais la partie */}
    return result;
   };
   const snapshot=()=>{reconcile();return validate(state);};
@@ -586,6 +593,6 @@
   g.expansions.register({id:'earthworks217',title:'Travaux de terrain',overview,actions,validate,snapshot,restore:raw=>load(validate(raw)),reset:()=>load(fresh())});
   return api;
  }
- const api=Object.freeze({ID,BANK,initial,fresh,validate,rimDistance,catcher,install});root.DeadwallEarthworks217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({ID,BANK,initial,fresh,validate,rimDistance,catcher,pack,unpack,packBank,unpackBank,paint,install});root.DeadwallEarthworks217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

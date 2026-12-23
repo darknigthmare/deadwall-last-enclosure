@@ -68,7 +68,23 @@
    corpses:rows(view.corpses,SQ.maxCorpses,6).map(q=>({x:q[0],y:q[1],kind:word(view.ck,q[2]),rotation:q[3],scale:clamp(q[4],.2,4),age:Math.max(0,q[5])})),
    quarters:(Array.isArray(view.quarters)?view.quarters:[]).slice(0,8).filter(q=>Array.isArray(q)&&q.length===4&&Number.isFinite(q[0])&&Number.isFinite(q[1])).map(q=>({x:q[0],y:q[1],name:String(q[2]).slice(0,32),alleys:[],parcels:[],pieces:rows(q[3],SQ.maxPieces,6).map(p=>({kind:word(view.pk,p[0]),x:p[1],y:p[2],w:clamp(p[3],.5,60),h:clamp(p[4],.5,60),height:clamp(p[5],.5,60)}))})),
   }:{nodes:before?.nodes||[],corpses:before?.corpses||[],quarters:before?.quarters||[]};
-  return{giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,posts,pan,works,places,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+  const region=view.region?Sortie()?.decode?.(view,before)||{}:{};
+  return{...land(view,before),...region,giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,posts,pan,works,places,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+ }
+ // Second décor lent (K45) : terrassements, eau et garage, repris de l'image précédente quand celle-ci ne les porte pas.
+ const LQ=C?.CoopSuite219Rules?.land||{},STAGE=Object.freeze(['up','dig','down']),WELL=C?.CityWater219Rules?.well?.size||2;
+ function land(view,before){
+  if(view.land!==1)return{works217:before?.works217||null,water219:before?.water219||null,bays:before?.bays||new Map()};
+  const E=root.DeadwallEarthworks217||(typeof require==='function'?require('./earthworks217.js'):null),whole=r=>r.every(Number.isInteger);
+  const works217=E?{ditches:rows(view.ditches,LQ.maxDitches,4).filter(r=>whole(r)&&r[2]>=0&&r[2]<=3).map(E.unpack),banks:rows(view.mounds,LQ.maxBanks,3).filter(whole).map(E.unpackBank)}:null;
+  const w=rows([view.water],1,2)[0],part=n=>clamp(n,0,100)/100,bays=new Map();
+  const water219=w?{frozen:w[0]===1,level:part(w[1]),
+   wells:rows(view.wells,LQ.maxWells,6).filter(r=>whole(r)&&STAGE[r[2]]).map(r=>({left:r[0]*TILE,top:r[1]*TILE,right:(r[0]+WELL)*TILE,bottom:(r[1]+WELL)*TILE,stage:STAGE[r[2]],level:part(r[3]),progress:part(r[4]),wear:part(r[5]),seed:r[0]*131+r[1]})),
+   tanks:new Map(rows(view.tanks,LQ.maxTanks,2).map(r=>[r[0],part(r[1])])),
+   leaks:(Array.isArray(view.leaks)?view.leaks:[]).filter(q=>Array.isArray(q)&&q.length===2).slice(0,LQ.maxLeaks).flatMap(([box,dry])=>rows([box],1,5).filter(r=>r[2]>r[0]&&r[3]>r[1]&&r[2]-r[0]<=640&&r[3]-r[1]<=640).map(r=>({left:r[0],top:r[1],right:r[2],bottom:r[3],seconds:clamp(r[4],0,C.CityWater219Rules.leak.seconds),dry:rows(dry,LQ.maxDry,2).map(p=>({x:p[0],y:p[1]}))}))),
+   thirsty:(Array.isArray(view.thirsty)?view.thirsty:[]).filter(Number.isFinite).slice(0,LQ.maxThirsty)}:null;
+  for(const r of rows(view.bays,LQ.maxBays,4)){if(!(r[1]>=1&&r[1]<=C.Garage219Rules.slots))continue;const list=bays.get(r[0])||[];if(list.reduce((n,o)=>n+o.size,0)+r[1]>C.Garage219Rules.slots)continue;list.push({size:Math.round(r[1]),good:part(r[2]),busy:r[3]===1});bays.set(r[0],list);}
+  return{works217,water219,bays};
  }
  // Lecture d'une image compacte (src/coop-host217.js) en objets d'affichage. Ne modifie pas l'image. `before` : la précédente.
  function decode(view,before=null){
@@ -106,6 +122,8 @@
   for(const n of cur.nodes||[]){ctx.fillStyle=NODE_COLORS[n.type]||'#849464';ctx.globalAlpha=.75;if(n.body202)ctx.fillRect(n.x-n.body202.w/2,n.y-n.body202.h/2,n.body202.w,n.body202.h);else{ctx.beginPath();ctx.arc(n.x,n.y,n.radius,0,Math.PI*2);ctx.fill();}}
   ctx.fillStyle='#4c4238';for(const s of state.solids||[])ctx.fillRect(s.x,s.y,s.w,s.h);
   for(const q of cur.quarters||[])for(const p of q.pieces)ctx.fillRect(p.x*TILE,p.y*TILE,p.w*TILE,p.h*TILE);
+  ctx.globalAlpha=1;const Earth=root.DeadwallEarthworks217;if(cur.works217&&Earth)Earth.paint(ctx,null,cur.works217);
+  const water=cur.water219;if(water&&root.DeadwallCityWater219)for(const l of water.leaks)root.DeadwallCityWater219.paintLeak(ctx,l,{frozen:water.frozen},Number(cur.e)||0);
   ctx.globalAlpha=.55;ctx.fillStyle='#512f2b';ctx.beginPath();for(const q of cur.corpses||[]){ctx.moveTo(q.x+8,q.y);ctx.arc(q.x,q.y,8,0,Math.PI*2);}ctx.fill();ctx.globalAlpha=1;
   for(const b of cur.buildings){
    const x=b.gx*TILE,y=b.gy*TILE,w=b.w*TILE,h=b.h*TILE,wall=b.flags&1,gate=b.flags&2,open=b.flags&4,site=b.flags&8,core=b.flags&16;
@@ -119,9 +137,16 @@
   ctx.globalAlpha=1;
   // Fosses, bûcher et grands ouvrages : la vue de dessus est la seule carte de l'invité.
   const tag=(x,y,text)=>{if(typeof ctx.fillText!=='function')return;ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#e9d9af';ctx.fillText(text,x,y);};
+  // Eau et garage : puits et leur nappe, niveau des citernes, bâtiments trop loin de l'eau, places prises au garage.
+  if(water){const full=n=>Math.round(n*100)+' %';
+   for(const v of water.wells){const x=(v.left+v.right)/2,y=(v.top+v.bottom)/2;ctx.fillStyle='#8b8574';ctx.beginPath();ctx.arc(x,y,TILE*.85,0,Math.PI*2);ctx.fill();ctx.fillStyle=v.stage==='up'?(water.frozen?'#dbe7ea':'#3f7d92'):'#1d1812';ctx.beginPath();ctx.arc(x,y,TILE*.55,0,Math.PI*2);ctx.fill();
+    tag(x,v.bottom+12,v.stage==='up'?'PUITS · NAPPE '+full(v.level):v.stage==='dig'?'PUITS · CHANTIER '+full(v.progress):'PUITS DÉTRUIT');}
+   for(const b of cur.buildings){if(water.tanks.has(b.id))tag((b.gx+b.w/2)*TILE,(b.gy+b.h/2)*TILE+4,'EAU '+full(water.tanks.get(b.id)));if(water.thirsty.includes(b.id)){ctx.strokeStyle='#e0a24c';ctx.lineWidth=2;ctx.strokeRect(b.gx*TILE+3,b.gy*TILE+3,b.w*TILE-6,b.h*TILE-6);}}
+  }
+  for(const b of cur.buildings){const list=cur.bays?.get(b.id);if(list)root.DeadwallGarage219?.paint(ctx,{left:b.gx*TILE,right:(b.gx+b.w)*TILE,bottom:(b.gy+b.h)*TILE},list);}
   for(const v of cur.places||[]){const w=v.right-v.left,h=v.bottom-v.top;ctx.fillStyle=v.kind==='closed'?'#5c4a32':v.kind==='pit'?'#1d150d':v.lit?'#c4521e':'#3b332b';ctx.fillRect(v.left+3,v.top+3,w-6,h-6);ctx.strokeStyle=v.kind==='pyre'&&v.lit?'#f0913c':'#8a7350';ctx.lineWidth=3;if(v.digging)ctx.setLineDash?.([6,5]);ctx.strokeRect(v.left+3,v.top+3,w-6,h-6);ctx.setLineDash?.([]);if(v.text)tag(v.x,v.bottom+12,v.text);}
   for(const q of cur.works||[]){const x=q.gx*TILE,y=q.gy*TILE,w=q.w*TILE,h=q.h*TILE,total=WORKS[q.id].site.heights.length,name=(root.DeadwallGreatWorks219?.NAMES?.[q.id]||root.DeadwallGreatWorks217?.NAMES?.[q.id]||'');
-   ctx.fillStyle=q.steps?'#7d766a':'rgba(58,48,34,.7)';ctx.fillRect(x,y,w,h);ctx.strokeStyle=q.wear>0?'#d6604a':q.steps===total?'#d2a84a':'#e8cb7e';ctx.lineWidth=4;if(q.steps<total)ctx.setLineDash?.([8,6]);ctx.strokeRect(x,y,w,h);ctx.setLineDash?.([]);tag(x+w/2,y+h/2+4,name+(q.steps<total?' '+q.steps+'/'+total:''));}
+   ctx.fillStyle=q.steps?'#7d766a':'rgba(58,48,34,.7)';ctx.fillRect(x,y,w,h);ctx.strokeStyle=q.wear>0?'#d6604a':q.steps===total?'#d2a84a':'#e8cb7e';ctx.lineWidth=4;if(q.steps<total)ctx.setLineDash?.([8,6]);ctx.strokeRect(x,y,w,h);ctx.setLineDash?.([]);tag(x+w/2,y+h/2+4,name+(q.steps<total?' '+q.steps+'/'+total:''));if(water&&q.id==='waterTower'&&q.steps===total)tag(x+w/2,y+h/2+18,'EAU '+Math.round(water.level*100)+' %');}
   if(cur.pan){const q=cur.pan;ctx.strokeStyle='#d2a84a';ctx.lineWidth=4;ctx.strokeRect(q.gx*TILE-2,q.gy*TILE-2,q.w*TILE+4,q.h*TILE+4);for(const l of q.lamps){ctx.fillStyle=l.lit?'#fff2c4':'#4b4f4c';ctx.fillRect(l.x-5,l.y-5,10,10);}}
   // Amas en feu et brèches ouvertes, lus chez l'hôte.
   const blazing=new Set((cur.blazes||[]).map(f=>f.id));for(const b of cur.buildings){

@@ -135,6 +135,13 @@
   return w?Object.assign(w,own):{seed:Number(scene.cur.seed)>>>0,...own};
  }
 
+ // Eau de cité de l'image (K45), sous la forme que lisent les peintres de src/city-water219.js.
+ function waterOf(cur,scene){
+  const w=cur.water219;if(!w)return null;
+  const tower=worksOf(cur).find(v=>v.id==='waterTower')||null;
+  return{wells:w.wells,leaks:w.leaks,level:w.level,tower,cisterns:[...w.tanks].flatMap(([id,level])=>{const b=scene.buildings.get(id);return b?.type==='fireCistern'&&b.completed?[{b,level}]:[];}),dry:w.thirsty.map(id=>scene.buildings.get(id)).filter(Boolean)};
+ }
+ const skyOf=(f,water)=>{try{return water&&root.DeadwallWaterSurface219?.look(Object.assign(Object.create(f),{seasons219:{riverFrozen:()=>Boolean(f.frozen219)}}))||null;}catch(error){return null;}};
  const GROUND=Object.freeze({z:0,site:null,level:-1,stage:'ground',bridge:null}),poseOf=scene=>e=>scene.poses?.get(e?.id)||GROUND;
  // Siège lu dans l'image : amas en feu, vivants entassés, talus et brèches, sous la forme que lisent les peintres de l'hôte.
  function siegeOf(scene){
@@ -164,7 +171,7 @@
    world:worldOf(scene,options,{atCell:siege.atCell,definition:type=>C.CityGeometry202?.definition(type,0)}),
    local:{size,tiles:Math.round(size/TILE)},zombies:scene.zombies,units:[...scene.units,...scene.mates.filter(m=>!m.dead),scene.self].filter(u=>!u.dead),
    player:scene.host,corpses:cur.corpses||[],...siege.own,vertical175:Object.freeze({enemyPose:poseOf(scene)}),particles:[],projectiles:[],floaters:[],depthQueue:[],crowdDetail:options.width>720&&scene.zombies.length<320,
-   daylight:()=>clamp(1-(Number(cur.night)||0),0,1),exploration125:{layoutRevision:cur.plan||1},
+   daylight:()=>clamp(1-(Number(cur.night)||0),0,1),dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5,frozen219:cur.water219?.frozen,exploration125:{layoutRevision:cur.plan||1},
   });
   return f;
  }
@@ -215,6 +222,9 @@
   tries(()=>f.drawGround(ctx,view));
   // Abords : routes sous tout le reste ; maisons, murs de station, palissades et épaves dans la file de profondeur.
   const abords=planOf(cur),E=root.DeadwallExploration125;if(abords)tries(()=>E.drawRoadNetwork(ctx,abords.plan,view));
+  // Terrassements, puis eau : peintres de leurs propriétaires, ruptures sous les corps, puits et château d'eau dans la file de profondeur.
+  if(cur.works217)tries(()=>root.DeadwallEarthworks217?.paint?.(ctx,view,cur.works217));
+  const water=waterOf(cur,scene),sky=skyOf(f,water),tank=new Map((water?.cisterns||[]).map(q=>[q.b,q.level])),D17=root.DeadwallD17Art152;
   const Decor=root.DeadwallQuarterDecor218,quarters=cur.quarters||[],heaped=new Set();
   if(Decor&&quarters.length)tries(()=>Decor.drawGround(ctx,{quarters},f,view));
   const Chain=root.DeadwallCorpseChain217,places=(cur.places||[]).filter(v=>f.visible(v.x,v.y,160,view));
@@ -236,6 +246,7 @@
   for(const v of places)if(v.kind==='pyre')push(v.bottom,()=>{ctx.save();try{Chain?.paintPyre?.(ctx,v,f.settings.reducedMotion?0:scene.elapsed,f);}finally{ctx.restore();}});
   // Grands ouvrages : peintres de leurs propriétaires ; frappé, un ouvrage s'estompe comme chez l'hôte.
   for(const v of worksOf(cur)){const paint=WORKS?.[v.id]?root.DeadwallGreatWorks219?.paint:options.game?.greatWorks217?.paintSilhouette;if(paint)push(v.bottom,()=>{ctx.save();try{if(v.wear>0)ctx.globalAlpha=.6;paint(ctx,v);}finally{ctx.restore();}});}
+  if(water)tries(()=>{for(const q of root.DeadwallCityWater219?.scenery?.(water,sky,f.settings.reducedMotion?0:scene.elapsed,(r,rise)=>r.right>=view.left-8&&r.left<=view.right+8&&r.bottom+18>=view.top&&r.top-rise<=view.bottom)||[])push(q.depth,()=>q.draw(ctx));});
   if(Decor)for(const q of quarters)for(const p of q.pieces)push((p.y+p.h)*TILE,()=>Decor.drawPiece(ctx,p));
   if(abords){for(const {b,lived} of abords.houses)if(f.visible(b.x,b.y,Math.max(b.w,b.h),view))push(b.y+b.h/2,()=>E.drawBuildingShell134(ctx,b,lived));
    for(const s of abords.blocks)if(f.visible(s.x+s.w/2,s.y+s.h/2,Math.max(s.w,s.h),view))push(s.y+s.h,()=>{ctx.fillStyle=BLOCKS[s.kind]||'#6d6758';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.strokeStyle='#252b27';ctx.lineWidth=1.5;ctx.strokeRect(s.x,s.y,s.w,s.h);});}
@@ -246,7 +257,10 @@
   for(const entry of entries){
    if(entry.kind===0)tries(()=>f.drawNode(ctx,entry.entity));
    // Les anciennes marques de charge de l'art s'effacent : l'amas est déjà peint, sa crête repasse sur le mur.
-   else if(entry.kind===1)tries(()=>{const b=entry.entity,load=b.corpseLoad;b.corpseLoad=0;try{f.drawBuilding(ctx,b);}finally{b.corpseLoad=load;}drawDecks(ctx,b,scene.decks.get(b.id));const blaze=blazes.get(b.id);if(blaze)options.game?.siege?.drawFire?.(ctx,b,blaze,scene.elapsed);if(heaped.has(b.id))paintHeaps(ctx,f,options.heaps,b);});
+   else if(entry.kind===1)tries(()=>{const b=entry.entity,load=b.corpseLoad;b.corpseLoad=0;try{f.drawBuilding(ctx,b);}finally{b.corpseLoad=load;}
+    if(tank.has(b)&&D17){const m=D17.measure(b,{seed:f.world.seed??0,art:f.art});D17.drawWater(ctx,b,tank.get(b),m,sky);}
+    const bays=cur.bays?.get(b.id);if(bays&&b.completed){ctx.save();try{root.DeadwallGarage219?.paint(ctx,b,bays);}finally{ctx.restore();}}
+    drawDecks(ctx,b,scene.decks.get(b.id));const blaze=blazes.get(b.id);if(blaze)options.game?.siege?.drawFire?.(ctx,b,blaze,scene.elapsed);if(heaped.has(b.id))paintHeaps(ctx,f,options.heaps,b);});
    else if(entry.kind===2)tries(()=>{const u=entry.entity,p=scene.perches?.get(u.id);if(p){ctx.save();try{ctx.translate(0,-p.z*p.px);f.drawUnit(ctx,u);}finally{ctx.restore();}return;}f.drawUnit(ctx,u);if(u.self218)label(ctx,u.x,u.y-30,'VOUS','#c9ef9f');else if(u.mate218)label(ctx,u.x,u.y-30,u.name,'#bfe3ee');});
    else if(entry.kind===3)tries(()=>{const lift=(scene.poses?.get(entry.entity.id)?.z||0)*(VR?.projectedHeight||0),draw=()=>{if(!lift)return f.drawZombie(ctx,entry.entity);ctx.save();try{ctx.translate(0,-lift);f.drawZombie(ctx,entry.entity);}finally{ctx.restore();}};if(Siege)Siege.drawActor(ctx,f,entry.entity,draw);else draw();});
    else if(entry.kind===4)tries(()=>{f.drawPlayer(ctx);label(ctx,scene.host.x,scene.host.y-40,'COMMANDANT','#e8cd84');});
@@ -291,7 +305,9 @@
    enemyPose:poseOf(scene),population:Object.freeze({pose:u=>scene.perches?.get(u?.id)||flat}),network:Object.freeze({presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]})});
   const night=clamp(Number(cur.night)||0,0,1);
   const quarters=cur.quarters||[],plan=world.terrain217&&quarters.length?(PLANS.get(quarters)||PLANS.set(quarters,{quarters}).get(quarters)):null;
-  return{...siege.own,vertical175:V,world,dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5-night*.5,nightwatch:Object.freeze({sources:()=>lampsOf(scene),isBlackout:()=>cur.blackout===1}),greatWorks219:Object.freeze({silhouettes:()=>works,wear:id=>works.find(v=>v.id===id)?.wear||0,stair:()=>cur.pan?.stair||[],lampPosts:()=>cur.pan?.lamps||[]}),quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
+  // Puits, jauges et ruptures (K45) : volumes du même propriétaire que chez l'hôte.
+  const water=waterOf(cur,scene),sky=skyOf({world,elapsed:scene.elapsed,weather:clamp(Number(cur.w)||0,0,1),dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5,nightwatch:{isBlackout:()=>cur.blackout===1},settings:options.settings,frozen219:cur.water219?.frozen},water),wet=sky&&root.DeadwallCityWater219?.volumes?.(sky,water)||null;
+  return{...siege.own,cityWater219:Object.freeze({waterView:()=>wet}),vertical175:V,world,dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5-night*.5,nightwatch:Object.freeze({sources:()=>lampsOf(scene),isBlackout:()=>cur.blackout===1}),greatWorks219:Object.freeze({silhouettes:()=>works,wear:id=>works.find(v=>v.id===id)?.wear||0,stair:()=>cur.pan?.stair||[],lampPosts:()=>cur.pan?.lamps||[]}),quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
    zombies:scene.zombies,units:[scene.host,...scene.mates,...posted].filter(u=>!u.dead).map(u=>u),elapsed:scene.elapsed,
    settings:{reducedMotion:Boolean(options.settings?.reducedMotion)},daylight:()=>1-night};
  }

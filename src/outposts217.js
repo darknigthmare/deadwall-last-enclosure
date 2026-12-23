@@ -135,6 +135,22 @@
  // « de » élidé devant une voyelle ou un h muet : « avant-poste d’Entrepôt… ».
  const of=name=>(/^[aeiouyhàâéèêëîïôöûü]/i.test(name)?'d’':'de ')+name;
  const seconds=s=>s>=60?Math.floor(s/60)+' min'+(Math.round(s%60)?' '+Math.round(s%60)+' s':''):Math.ceil(s)+' s';
+ // Fossé et talus d'un avant-poste (mètres). `t` : tracés extérieur et intérieur, parts creusée, éboulée et levée (0 à 1 ; `bank`
+ // null sans talus). Dessin seul, partagé par la région de l'hôte et l'image du chef de sortie (src/coop-sortie218.js).
+ function paintWorks(c,{outer,inner,cut,fallen,bank}){
+  trace(c,outer,0,cut*(1-fallen),[[3.6,'rgba(96,78,50,.75)',-.1],[2.5,'#46371f',-.1],[1.8,'#2b2118',.05],[.9,'#1a140e',.25]]);
+  trace(c,outer,cut*(1-fallen),cut,[[3.4,'rgba(96,78,50,.75)',0],[2,'#5b482b',.1]]);
+  if(bank!==null)trace(c,inner,0,bank,[[2.6,'rgba(58,45,28,.7)',.4],[2,'#6d5838',0],[1.2,'#806a47',-.2],[.5,'#947e59',-.45]]);
+ }
+ function trace(c,runs,from,to,layers){
+  const total=runs.reduce((n,r)=>n+r.length,0);let at=0;c.lineJoin=c.lineCap='round';
+  for(const run of runs){
+   const part=run.filter((_,i)=>at+i>=from*total&&at+i<to*total);at+=run.length;if(part.length<2)continue;
+   layers.forEach(([width,color,dy],n)=>{c.strokeStyle=color;c.lineWidth=width;c.beginPath();part.forEach((q,i)=>{const x=q.x+q.r[n%4]*.7,y=q.y+dy+q.r[(n+1)%4]*.7;if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.stroke();});
+   // Mottes le long des bords.
+   const wide=layers[0][0];part.forEach((q,i)=>{for(let n=0;n<2;n++){c.fillStyle=(i+n)%3?'#5f4c30':'#8a734b';c.beginPath();c.ellipse(q.x+q.r[n]*wide*1.25,q.y+q.r[n+2]*wide*1.25,.2+Math.abs(q.r[n])*.45,.14+Math.abs(q.r[n+1])*.3,q.r[n+1]*3,0,Math.PI*2);c.fill();}});
+  }
+ }
  function install(g,doc){
   if(g.outposts217)return g.outposts217;if(!g.expansions)throw Error('Installer les opérations avant les avant-postes 217.');
   let state=initial(),memo=new WeakMap(),clock=0,loud=[];
@@ -561,27 +577,18 @@
    }
    b.lines.set(key,out);return out;
   }
-  function trace(c,runs,from,to,layers){
-   const total=runs.reduce((n,r)=>n+r.length,0);let at=0;c.lineJoin=c.lineCap='round';
-   for(const run of runs){
-    const part=run.filter((_,i)=>at+i>=from*total&&at+i<to*total);at+=run.length;if(part.length<2)continue;
-    layers.forEach(([width,color,dy],n)=>{c.strokeStyle=color;c.lineWidth=width;c.beginPath();part.forEach((q,i)=>{const x=q.x+q.r[n%4]*.7,y=q.y+dy+q.r[(n+1)%4]*.7;if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.stroke();});
-    // Mottes le long des bords.
-    const wide=layers[0][0];part.forEach((q,i)=>{for(let n=0;n<2;n++){c.fillStyle=(i+n)%3?'#5f4c30':'#8a734b';c.beginPath();c.ellipse(q.x+q.r[n]*wide*1.25,q.y+q.r[n+2]*wide*1.25,.2+Math.abs(q.r[n])*.45,.14+Math.abs(q.r[n+1])*.3,q.r[n+1]*3,0,Math.PI*2);c.fill();}});
-   }
-  }
+  // Travaux d'un poste sous la forme que lit leur peintre : tracés et avancement.
+  const worksOf=p=>{const t=p.terrain;return{outer:outline(p.id,6),inner:t.bank===null?[]:outline(p.id,3.2),cut:1-t.ditch/LAND.ditch.seconds,fallen:t.fill/LAND.capacity,bank:t.bank===null?null:1-t.bank/LAND.bank.seconds};};
   // Sol de la région, sous les acteurs (src/frontier-art.js) : fossé creusé à son avancement, partie éboulée, talus.
   function drawGround(c,view){
    if(!active())return;
    for(const p of state.posts){
-    const t=p.terrain,s=t&&site(p.id),r=s?Math.max(s.w,s.h)+12:0;if(!s||view&&(s.x+r<view.l||s.x-r>view.r||s.y+r<view.t||s.y-r>view.b))continue;
-    const cut=1-t.ditch/LAND.ditch.seconds,fallen=t.fill/LAND.capacity;c.save();
-    trace(c,outline(p.id,6),0,cut*(1-fallen),[[3.6,'rgba(96,78,50,.75)',-.1],[2.5,'#46371f',-.1],[1.8,'#2b2118',.05],[.9,'#1a140e',.25]]);
-    trace(c,outline(p.id,6),cut*(1-fallen),cut,[[3.4,'rgba(96,78,50,.75)',0],[2,'#5b482b',.1]]);
-    if(t.bank!==null)trace(c,outline(p.id,3.2),0,1-t.bank/LAND.bank.seconds,[[2.6,'rgba(58,45,28,.7)',.4],[2,'#6d5838',0],[1.2,'#806a47',-.2],[.5,'#947e59',-.45]]);
-    c.restore();
+    const s=p.terrain&&site(p.id),r=s?Math.max(s.w,s.h)+12:0;if(!s||view&&(s.x+r<view.l||s.x-r>view.r||s.y+r<view.t||s.y-r>view.b))continue;
+    c.save();paintWorks(c,worksOf(p));c.restore();
    }
   }
+  // Travaux des postes proches d'un point : lecture pour l'image du chef de sortie.
+  const worksNear=(x,y,range)=>active()?state.posts.filter(p=>p.terrain).map(p=>({p,s:site(p.id)})).filter(({s})=>s&&Math.hypot(s.x-x,s.y-y)<=range+Math.hypot(s.w,s.h)/2+12).sort((a,b)=>Math.hypot(a.s.x-x,a.s.y-y)-Math.hypot(b.s.x-x,b.s.y-y)).map(({p,s})=>({id:p.id,x:s.x,y:s.y,...worksOf(p)})):[];
   const tag=r=>RANKS[r.rank].name.toUpperCase()+' · '+r.name;
   function drawAtlas(c,cam){
    if(!active()||!c||!cam?.screen)return;
@@ -609,12 +616,12 @@
    }
   }
   const api=Object.freeze({active:()=>state.active,open:()=>open(age()),posts:()=>state.posts.map(p=>({...p,hauled:{...p.hauled},work:p.work?{...p.work}:null,...(p.terrain?{terrain:{...p.terrain,by:[...p.terrain.by]}}:{}),name:title(site(p.id)),left:leftOf(p),holds:defence(p)})),candidates:()=>active()?candidates().map(p=>p.id):[],
-   stock:id=>active()&&site(id)?stockOf(id):null,foundQuote,found,abandonQuote,abandon,exposed,ruin,rebuildQuote,rebuild,rankQuote,rankUp,terrainQuote,earthwork,waterQuote,toggleWater,freshAt,drawGround,tick,watch,signal,loud:()=>[...loud],guards,guardsGate,roads,roadTo,radioInRange,radioFacts,
+   stock:id=>active()&&site(id)?stockOf(id):null,foundQuote,found,abandonQuote,abandon,exposed,ruin,rebuildQuote,rebuild,rankQuote,rankUp,terrainQuote,earthwork,waterQuote,toggleWater,freshAt,drawGround,worksNear,tick,watch,signal,loud:()=>[...loud],guards,guardsGate,roads,roadTo,radioInRange,radioFacts,
    siteExtra:(w,p)=>p&&typeof p.id==='string'?extraOf(p.id):0,fallen:()=>state.fallen.map(f=>({...f})),overview,actions,drawAtlas,drawRegion,snapshot:()=>validate(state)});g.outposts217=api;
   g.expansions.register({id:'outposts217',title:'Avant-postes',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;
  }
- const api=Object.freeze({initial,fresh,validate,reinfested,reinfestCount,holds,open,sideOf,lot,install});root.DeadwallOutposts217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({initial,fresh,validate,reinfested,reinfestCount,holds,open,sideOf,lot,paintWorks,install});root.DeadwallOutposts217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);
