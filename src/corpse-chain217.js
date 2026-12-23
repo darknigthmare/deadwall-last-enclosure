@@ -130,7 +130,7 @@
   for(let k=0;k<4;k++){const y=by-k*7,w=33-k*2.5;for(let i=0;i<5;i++){const lx=x-w+i*w/2.05;if(k%2){c.fillStyle='#2f2116';c.fillRect(x-w,y-6.6,w*2,6.4);c.fillStyle=v.lit?'#6b3d20':'#6d5236';c.fillRect(x-w,y-6.4,w*2,3.2);break;}c.fillStyle='#231810';oval(c,lx,y-3,5,4.2);c.fillStyle=v.lit?'#8a4a22':'#9a7850';oval(c,lx-.4,y-3.4,3.8,3.1);c.fillStyle='#5d4229';oval(c,lx-.4,y-3.4,1.6,1.3);}}
   const top=by-29,n=v.lit?Math.min(7,Math.ceil(v.bodies/8)):0;for(let i=0;i<n;i++)shroud(c,x-19+(i%3)*18+rough(i,s)*3,top-Math.floor(i/3)*6,(rough(i,s+2)-.5)*.35,1.05);
   // Même feu que les bâtiments (src/siege-view219.js) ; à défaut, flammes et fumée tracées ci-dessous.
-  if(v.lit&&!(g&&root.DeadwallSiegeView219?.drawBlaze?.(c,g,{id:Math.round(v.x+v.y*7),left:x-38,right:x+38,top:by-58,bottom:by-4},{heat:90},time,false))){
+  if(v.lit&&!(g&&root.DeadwallSiegeView219?.drawBlaze?.(c,g,{id:Math.round(v.x+v.y*7),left:x-38,right:x+38,top:by-38,bottom:by+8},{heat:100},time,false))){
    const tongue=(tx,ty,w,h,k,color)=>{const d=Math.sin(time*(6+k)+k*2.3)*w*.22,H=h*(.84+.16*Math.sin(time*(9+k*1.7)+k));c.fillStyle=color;c.beginPath();c.moveTo(tx-w/2,ty);c.quadraticCurveTo(tx-w*.62,ty-H*.45,tx+d,ty-H);c.quadraticCurveTo(tx+w*.62,ty-H*.4,tx+w/2,ty);c.closePath();c.fill();};
    // Fumée d'abord, derrière les flammes : une colonne qui monte et dérive.
    for(let i=0;i<13;i++){const t=((time*.11+i/13)%1+1)%1,r=9+t*30,g=Math.round(74+t*66);c.fillStyle='rgba('+g+','+(g-4)+','+(g-10)+','+(.46*(1-t)*Math.min(1,t*6)).toFixed(3)+')';oval(c,x+Math.sin(i*2.1+t*4)*(3+t*13)+t*46,top-18-t*180,r,r*.82);}
@@ -833,7 +833,7 @@
    const entries=depth.call(this,view,...rest);if(!Array.isArray(entries)||this.frontier?.active?.()&&!view?.homeProjection)return entries;
    const v=views().find(v=>v.kind==='pyre');
    if(v&&(!Number.isFinite(view?.left)||v.right>=view.left-60&&v.left<=view.right+60&&v.bottom>=view.top-8&&v.top-230<=view.bottom)){
-    entries.push({kind:'corpseChain217',id:'corpse219:pyre',depth:v.bottom,order:entries.length,draw:c=>{c.save();try{paintPyre(c,v,this.settings?.reducedMotion?0:Number(this.elapsed)||0);}catch(error){/* affichage facultatif */}finally{c.restore();}}});
+    entries.push({kind:'corpseChain217',id:'corpse219:pyre',depth:v.bottom,order:entries.length,draw:c=>{c.save();try{paintPyre(c,v,this.settings?.reducedMotion?0:Number(this.elapsed)||0,this);}catch(error){/* affichage facultatif */}finally{c.restore();}}});
     entries.sort((a,b)=>a.depth-b.depth||(a.order??0)-(b.order??0));
    }
    return entries;

@@ -236,3 +236,19 @@ test('habitants : le dossier d’équipe reprend le prénom de la figure ; les a
   assert.ok(source.includes("const figure=game.citizens218?.active?.()?game.citizens218.figures().find(f=>f.id===u.id):null;"));
   assert.ok(source.includes("(figure?figure.name:names[hash%names.length]+' '+String.fromCharCode(65+Math.floor(hash/names.length)%26)+'.')+' · '+C.SURVIVORS[u.kind].name"));
 });
+
+test('habitants : figure du jeu quand les planches sont là, silhouette de repli sinon', () => {
+  const api = require('../src/citizens218.js'), had = globalThis.document, calls = [];
+  const brush = () => new Proxy({}, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => { t[k] = v; return true; } });
+  const g = { elapsed: 3, art: { drawActor: (c, e, kind) => { calls.push([e, kind]); return true; } } }, w = { x: 10, y: 20, facing: 1, moving: true, tint: 0 };
+  const before = JSON.stringify(w);
+  try {
+    delete globalThis.document;
+    assert.equal(api.paintFigure(brush(), g, w, 0, false), false, 'sans page');
+    globalThis.document = { createElement: () => ({ getContext: brush }) };
+    assert.equal(api.paintFigure(brush(), { ...g, art: { drawActor: () => false } }, w, 0, false), false, 'planche absente');
+    assert.equal(api.paintFigure(brush(), g, w, 0, false), true);
+  } finally { if (had === undefined) delete globalThis.document; else globalThis.document = had; }
+  assert.equal(calls.length, 1); assert.equal(calls[0][1], 'worker'); assert.equal(calls[0][0].facing, 1); assert.equal(calls[0][0].visualMoving, true);
+  assert.equal(JSON.stringify(w), before, 'dessin en lecture seule');
+});
