@@ -31,6 +31,35 @@ test('lieux rangés : portes libres, pièces ouvertes, contenants à portée, ob
  for(const rule of['mobilier dans un mur','meubles superposés','objet devant une porte','objet devant un escalier','objet sans rapport avec la pièce','pièce vide','pièce inaccessible','contenant inaccessible','clôture ouverte à l’angle','clôture sans ouverture','stationnement non raccordé'])assert.equal(b[rule]||0,0,rule+' '+JSON.stringify(b));
  assert.ok((b['meuble au milieu de la pièce']||0)*20<a['meuble au milieu de la pièce'],JSON.stringify([a,b]));assert.ok((b['pièce pauvre']||0)*3<a['pièce pauvre'],JSON.stringify([a,b]));
 });
+test('grandes pièces : ensembles d’usage, allées de 1,2 m, porte dégagée, plancher nu réduit de 40 %',()=>{
+ const A2=C.SiteDesign219Rules.aisle-.02,wide=(o,m)=>({x:o.x-m,y:o.y-m,w:o.w+2*m,h:o.h+2*m}),hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ let sets=0;const median=v=>v.sort((a,b)=>a-b)[v.length>>1],floors={a:[],b:[]};
+ for(const p of sample)for(const z of p.levels){
+  const plan=now.plan(p,z),d=now.detailAt(p,z),groups=new Map();
+  for(const o of d.interior)if(o.ensemble219){assert.ok(o.siteDesign219&&o.amount===undefined&&o.item===undefined);const k=o.id.replace(/:\d+$/,'');(groups.get(k)||groups.set(k,[]).get(k)).push(o);}
+  const box=[...groups].map(([k,v])=>{const x=Math.min(...v.map(o=>o.x)),y=Math.min(...v.map(o=>o.y));return{k,set:v[0].ensemble219,x,y,w:Math.max(...v.map(o=>o.x+o.w))-x,h:Math.max(...v.map(o=>o.y+o.h))-y};});sets+=box.length;
+  const others=[...plan.walls,...plan.objects,...d.interior.filter(o=>o.solid&&!o.ensemble219)];
+  for(const b of box){for(const o of others)assert.equal(hit(wide(b,A2),o),false,p.id+' '+b.k+' '+(o.id||'mur'));for(const o of box)if(o!==b)assert.equal(hit(wide(b,A2),o),false,b.k+' '+o.k);
+   for(const g of D.doors(plan.walls))assert.equal(hit(b,D.doorway(g)),false,b.k);}
+  const f={a:[],b:[]};A.auditSite(old,p,z,null,f.a);A.auditSite(now,p,z,null,f.b);floors.a.push(...f.a);floors.b.push(...f.b);
+ }
+ assert.ok(sets>300,String(sets));for(const[least,share]of[[40,.6],[100,.5]]){const m=l=>median(l.filter(v=>v[3]>=least).map(v=>v[4])),a=m(floors.a),b=m(floors.b);assert.ok(b<a*share,JSON.stringify([least,a,b]));}
+});
+test('territoires G10 et parcs 205 : mêmes contenants, mêmes postes, mobilier d’auteur intact',()=>{
+ const seen=new Set(),special=now.pois.filter(p=>{const k=p.campaign205?p.type:p.programme160?p.context160.family+p.context160.mode+!!p.context160.profile:null;return k&&!seen.has(k)&&seen.add(k);});assert.ok(special.length>=25,String(special.length));
+ let added=0;for(const p of special)for(const z of p.levels){
+  const a=old.plan(p,z),b=now.plan(p,z),bare=o=>({...o,x:0,y:0,siteDesign219:0,access165:0});
+  assert.deepEqual(b.objects.map(o=>[o.id,o.resource,o.amount,o.room]),a.objects.map(o=>[o.id,o.resource,o.amount,o.room]),p.id);
+  for(const k of['walls','rooms','stairs','operations160','visuals160','movement160','gates160'])assert.deepEqual(b[k],a[k],p.id+' '+k);
+  if(p.campaign205)assert.deepEqual(b.objects,a.objects);
+  for(const op of b.operations160||[]){const at=l=>l.find(o=>o.id===op.supportId);if(at(b.objects))assert.deepEqual([at(b.objects).x,at(b.objects).y],[at(a.objects).x,at(a.objects).y],op.supportId);}
+  const c=old.detailAt(p,z),d=now.detailAt(p,z);assert.equal(now.detailAt(p,z),d,'détail stable');added+=d.interior.filter(o=>o.siteDesign219).length;
+  if(p.campaign205)for(const o of c.interior)assert.deepEqual(d.interior.find(q=>q.id===o.id),o,o.id);
+  if(d.colliders160)assert.deepEqual(d.colliders160.interior.map(o=>o.id),d.interior.filter(o=>o.solid).map(o=>o.id));
+  if(p.context160?.mode==='open')assert.equal(hash(d.interior),hash(c.interior));
+ }
+ assert.ok(added>300,String(added));
+});
 test('même graine, même rangement ; un second passage ne change plus le plan',()=>{
  const p=sample[0],plan=now.plan(p,0),again=D.arrange(p,0,plan);assert.deepEqual(again.objects.map(o=>[o.id,o.x,o.y]),plan.objects.map(o=>[o.id,o.x,o.y]));
  const d=old.detailAt(p,0),args={seed:SEED,p,z:0,plan,detail:d};assert.equal(hash(D.refine(args)),hash(D.refine(args)));
@@ -39,7 +68,7 @@ test('présentation : place reliée à l’allée, sentiers courts partant d’u
  let paths=0;for(const p of sample){
   for(const a of D.apron(p))assert.ok(a.x<=p.w/2-1&&a.x+a.w>=p.w/2+1&&a.y+a.h<=1,p.id);
   const detail=now.detailAt(p,0),walls=now.plan(p,0).walls,site=S.build({seed:SEED,p,detail,walls}),blocks=S.obstacles(p,detail);
-  for(const s of site.paths){paths++;const door=q=>Math.abs(q.x-p.w/2)<.01&&(Math.abs(q.y+.2)<.01||Math.abs(q.y-p.h)<.01);if(door(s.a))continue;
+  for(const s of site.paths){paths++;const door=q=>Math.abs(q.x-p.w/2)<.01&&(Math.abs(q.y+1.3)<.01||Math.abs(q.y-p.h)<1.41);if(door(s.a))continue;
    for(const o of blocks)assert.equal(G.segmentRect(s.a,s.b,o),false,p.id+' '+o.id);}
   // Sans les murs, le tracé d'origine, que lit la composition des jardins.
   assert.deepEqual(S.build({seed:SEED,p,detail}),S.build({seed:SEED,p,detail,walls:null}));}

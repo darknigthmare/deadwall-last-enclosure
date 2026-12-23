@@ -3682,6 +3682,8 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
  // Finition des lieux régionaux (src/site-design219.js) : révision de détail des campagnes neuves ; front : dégagement devant un meuble adossé (m) ;
  // gap : au-delà, un meuble est rapproché du mur ; un meuble d'usage par areaPerItem m² dans une pièce nue, au plus maxPerRoom (maxPerHall le long d'une grande salle) ; apronReach : portée du sol roulé entre l'allée et une place.
  C.SiteDesign219Rules=Object.freeze({detailVersion:14,front:.75,gap:.3,areaPerItem:14,maxPerRoom:6,maxPerHall:14,apronReach:16,
+  // Ensembles d'usage au milieu des grandes pièces : allée libre (m), surface à partir de laquelle on compose, meubles au plus par pièce, grille de passage des grands sites.
+  aisle:1.2,composeArea:36,composeSide:4.5,maxComposed:144,maxGridCells:450000,
   // before : révision complète du monde sans bord dont les lieux n'ont pas cette finition ; son moteur reste dans le jeu (D-O4).
   before:Object.freeze({open:1,canton:4,relief:4,sites:2,local:2})});
  C.WorldSites217Rules=Object.freeze({version:3,setback:22,lot:Object.freeze({side:13,front:19,back:29}),prohibited:Object.freeze({side:13,front:17,back:29}),seamMargin:12,homeMargin:16,parcelGap:1,riverClearance:8,typeTries:6,fallback:Object.freeze(['ruin','cabin']),drive:Object.freeze({width:4,front:19,step:4}),detailVersion:14,placeCache:36,planCache:48,detailCache:64,chunk:256,chunkCache:36,trees:Object.freeze({grid:33,spacing:3.4,roadClearance:5,edgeClearance:3,waterClearance:2,slots:1200}),rocks:Object.freeze({grid:10,spacing:2.8,roadClearance:6,edgeClearance:3,waterClearance:2,slots:120,chance:1}),homeClearance:24,lineStep:.5,maxLine:512,footRadius:.32,car:Object.freeze({w:4.8,h:2.03}),budgetMs:8});

@@ -30,7 +30,14 @@ function flood(p,z,s){
 /* Meubles qui se tiennent contre un mur, et leur distance au mur le plus proche. */
 const WALL=new Set(['bed','wardrobe','fridge','sink','oven','medical','smallCabinet','cabinet','bookshelf','tv','toilet','shower','washer','locker','workbench','electricalRack','sterilizer','dishRack','singleBunk']);
 function wallGap(o,r,walls){let best=Math.min(o.x-r.x,r.x+r.w-o.x-o.w,o.y-r.y,r.y+r.h-o.y-o.h)+.3;for(const b of walls){const dx=Math.max(b.x-o.x-o.w,o.x-b.x-b.w,0),dy=Math.max(b.y-o.y-o.h,o.y-b.y-b.h,0);if(dx&&dy)continue;best=Math.min(best,dx+dy);}return Math.max(0,best);}
-function auditSite(world,p,z,cross){
+/* Plus grand rectangle de plancher sans mur ni meuble d'une pièce (m², maille de 0,5 m). */
+function bare(r,solids){
+ const c=.5,nx=Math.floor(r.w/c),ny=Math.floor(r.h/c),near=solids.filter(o=>cut(o,r)),high=new Int32Array(nx);let best=0;
+ for(let j=0;j<ny;j++){for(let i=0;i<nx;i++){const b={x:r.x+i*c,y:r.y+j*c,w:c,h:c};high[i]=near.some(o=>cut(o,b,.05))?0:high[i]+1;}
+  for(let i=0;i<nx;i++){let h=high[i];for(let k=i;k<nx&&h;k++){h=Math.min(h,high[k]);best=Math.max(best,h*(k-i+1));}}}
+ return best*c*c;
+}
+function auditSite(world,p,z,cross,floors){
  const out=[],add=(rule,what)=>out.push([rule,what]),s=scene(world,p,z),{pl,d}=s,rooms=pl.rooms||[];
  const all=[...pl.objects,...d.interior],solid=[...pl.objects,...s.inner];
  const roomOf=o=>rooms.find(r=>r.name===o.room&&cut(o,r))||rooms.find(r=>{const x=o.x+o.w/2,y=o.y+o.h/2;return x>=r.x-.4&&y>=r.y-.4&&x<=r.x+r.w+.4&&y<=r.y+r.h+.4;});
@@ -38,11 +45,12 @@ function auditSite(world,p,z,cross){
  for(let i=0;i<solid.length;i++)for(let j=i+1;j<solid.length;j++)if(cut(solid[i],solid[j],EPS))add('meubles superposés',solid[i].kind+'+'+solid[j].kind);
  for(const g of doors(pl.walls)){const w=doorway(g);for(const o of solid)if(cut(o,w,EPS))add('objet devant une porte',o.kind);}
  for(const t of pl.stairs)for(const o of solid)if(cut(o,{x:t.x-.35,y:t.y-.35,w:t.w+.7,h:t.h+.7},EPS))add('objet devant un escalier',o.kind);
- for(const o of solid)if(WALL.has(o.kind)){const r=roomOf(o);if(!r||r.open||Math.min(r.w,r.h)<2.5)continue;const g=wallGap(o,r,pl.walls);if(g>.55)add('meuble au milieu de la pièce',Usage.usageOf(r.name)+' : '+o.kind);}
+ for(const o of solid)if(WALL.has(o.kind)&&!o.ensemble219){const r=roomOf(o);if(!r||r.open||Math.min(r.w,r.h)<2.5)continue;const g=wallGap(o,r,pl.walls);if(g>.55)add('meuble au milieu de la pièce',Usage.usageOf(r.name)+' : '+o.kind);}
  const f=flood(p,z,s),counts=new Map();
  for(const o of all){const r=roomOf(o),k=o.asset||o.item||o.kind;if(r)counts.set(r,(counts.get(r)||0)+1);if(cross&&o.solid!==false){const key=(r?Usage.usageOf(r.name):'hors pièce')+'|'+(o.amount?'$':'')+k;cross[key]=(cross[key]||0)+1;}
   if(r&&!Usage.fits(r.name,o))add('objet sans rapport avec la pièce',Usage.usageOf(r.name)+' : '+k);}
- for(const r of rooms){if(r.open)continue;const n=counts.get(r)||0;if(/circulation|couloir|palier/i.test(r.name))continue;if(!n)add('pièce vide',r.name);else if(r.w*r.h>18&&all.filter(o=>o.solid!==false&&roomOf(o)===r).length<3)add('pièce pauvre',r.name);if(!f.touches(r))add('pièce inaccessible',r.name);}
+ for(const r of rooms){if(r.open)continue;const n=counts.get(r)||0;if(/circulation|couloir|palier/i.test(r.name)||['dehors','passage'].includes(Usage.usageOf(r.name)))continue;if(!n)add('pièce vide',r.name);else if(r.w*r.h>18&&all.filter(o=>o.solid!==false&&roomOf(o)===r).length<3)add('pièce pauvre',r.name);if(!f.touches(r))add('pièce inaccessible',r.name);}
+ if(floors)rooms.forEach((r,i)=>{if(!r.open&&r.w*r.h>=40)floors.push([p.id+':'+z+':'+i,p.type,r.name,Math.round(r.w*r.h),bare(r,s.solids)]);});
  for(const o of pl.objects)if(!f.near(o,REACH))add('contenant inaccessible',o.kind);
  if(z===0){
   if(!(world.frontageFor?world.frontageFor(p)?.ok:p.surface))add('accès non raccordé à la route',p.type);
@@ -98,11 +106,11 @@ function auditParcels(world){
 /* Végétation sur les routes, sur l'ensemble du monde fini : par morceaux tirés autour des lieux de l'échantillon. */
 function roadside(world,p){const out=[];for(const c of world.around(p.x,p.y,60))for(const t of [...c.trees,...c.rocks]){const n=world.nearestRoad(t);if(n&&n.d<n.road.width/2+t.r)out.push(['végétation sur une route',t.kind]);}return out;}
 function genre(p){return p.campaign205?'parc résidentiel (c205)':p.programme160?'territoire : '+(p.context160?.mode||'autre')+' / '+(p.context160?.family||''):p.programme3000?'codex : '+(p.family||require('../src/codex3000-runtime.js').get(p.programme3000)?.family):'type : '+p.type;}
-module.exports={auditSite,auditSeams,auditParcels,roadside,genre,doors,doorway,scene,flood,cut};
+module.exports={auditSite,bare,auditSeams,auditParcels,roadside,genre,doors,doorway,scene,flood,cut};
 if(require.main===module){
  const args=process.argv.slice(2),file=args.shift(),flag=(n,d)=>{const i=args.indexOf(n);if(i<0)return d;const v=args[i+1];args.splice(i,2);return Number(v);};
  const detail=flag('--detail',13),per=flag('--par-genre',2),open=args.includes('--open');if(open)args.splice(args.indexOf('--open'),1);
- const seeds=args.map(Number),report={detail,generation:open?12:11,seeds,levels:0,sites:0,rules:{},genres:{},cross:{},examples:{}};
+ const seeds=args.map(Number),report={detail,generation:open?12:11,seeds,levels:0,sites:0,rules:{},floors:{},genres:{},cross:{},examples:{}};
  for(const seed of seeds){
   const world=open?require('../src/openworld217.js').region(seed):require('../src/frontier-world.js').create(seed,11,{detailVersion:detail,ecologyVersion:1,hydrologyVersion:1,landscape189:'balanced'});
   const tally=(found,where)=>{for(const[rule,what,id]of found){report.rules[rule]=(report.rules[rule]||0)+1;const ex=report.examples[rule]||(report.examples[rule]={}),e=ex[what]||(ex[what]={n:0,ou:[]});e.n++;if(e.ou.length<4)e.ou.push(seed+' '+(id||where));}};
@@ -112,7 +120,7 @@ if(require.main===module){
   for(const p of list){const k=genre(p);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);}
   for(const[k,ps]of groups){ps.sort((a,b)=>G.hash('k43',a.id)-G.hash('k43',b.id));const row=report.genres[k]||(report.genres[k]={sites:0,levels:0,rules:{}});
    for(const p of ps.slice(0,per)){report.sites++;row.sites++;const found=roadside(world,p);
-    for(const z of p.levels){report.levels++;row.levels++;let list;try{list=auditSite(world,p,z,report.cross);}catch(e){list=[['erreur',e.message]];}found.push(...list.map(q=>[...q,z]));}
+    for(const z of p.levels){report.levels++;row.levels++;let list;try{list=auditSite(world,p,z,report.cross,report.floors[seed]??=[]);}catch(e){list=[['erreur',e.message]];}found.push(...list.map(q=>[...q,z]));}
     for(const[rule,what,z]of found){report.rules[rule]=(report.rules[rule]||0)+1;row.rules[rule]=(row.rules[rule]||0)+1;const ex=report.examples[rule]||(report.examples[rule]={});const e=ex[what]||(ex[what]={n:0,ou:[]});e.n++;if(e.ou.length<4)e.ou.push(seed+' '+p.id+' '+p.type+' z'+(z??0));}}}
   fs.writeFileSync(file,JSON.stringify(report,null,1));console.log('graine',seed,'lieux',report.sites,'niveaux',report.levels);
  }

@@ -327,6 +327,17 @@
   if(!fixtures)throw Error('Équipements sanitaires164 absents.');
   return fixtures.annotatePlan({plan:value,detailVersion});
  }
+ // Terrain and work faces constrain placement without becoming real plan walls.
+ function reserved(sourcePlan){
+  const out=rects(sourcePlan).map(o=>({...o}));
+  for(const operation of sourcePlan.operations160||[]){
+   const anchor=operation.anchor,support=[...sourcePlan.objects,...sourcePlan.visuals160,...sourcePlan.movement160,...sourcePlan.gates160].find(o=>o.id===operation.supportId);
+   const target=support?{x:support.x+support.w/2,y:support.y+support.h/2}:anchor,pad=rules().terrainClearance;
+   out.push({x:Math.min(anchor.x,target.x)-pad,y:Math.min(anchor.y,target.y)-pad,
+    w:Math.abs(anchor.x-target.x)+2*pad,h:Math.abs(anchor.y-target.y)+2*pad});
+  }
+  return out;
+ }
  // Revision11 adds only non-loot furnishing to the326 preserved interiors.
  // Terrain and work faces constrain placement without becoming real plan walls.
  function details(p,seed,z=0,detailVersion=0,sourcePlan=plan(p,seed,z,detailVersion)){
@@ -336,18 +347,11 @@
   if(detailVersion<11||card?.profile)return empty;
   const D=root.DeadwallSeedDetail157||(typeof require==='function'?require('./seed-detail157.js'):null);
   if(!D||!programme)throw Error('Programme ou mobilier160 absent');
-  const reserved=rects(sourcePlan).map(o=>({...o}));
-  for(const operation of sourcePlan.operations160||[]){
-   const anchor=operation.anchor,support=[...sourcePlan.objects,...sourcePlan.visuals160,...sourcePlan.movement160,...sourcePlan.gates160].find(o=>o.id===operation.supportId);
-   const target=support?{x:support.x+support.w/2,y:support.y+support.h/2}:anchor,pad=rules().terrainClearance;
-   reserved.push({x:Math.min(anchor.x,target.x)-pad,y:Math.min(anchor.y,target.y)-pad,
-    w:Math.abs(anchor.x-target.x)+2*pad,h:Math.abs(anchor.y-target.y)+2*pad});
-  }
-  const barriers=reserved.map((o,index)=>({...o,id:p.id+':reserved-furnishing162:'+index,kind:'reserved-context162',solid:true,placementOnly162:true}));
+  const barriers=reserved(sourcePlan).map((o,index)=>({...o,id:p.id+':reserved-furnishing162:'+index,kind:'reserved-context162',solid:true,placementOnly162:true}));
   const placementPlan={...sourcePlan,walls:[...sourcePlan.walls,...barriers]},args={seed,p,z,plan:sourcePlan,programme:programme.id,shapes:D.objects};
   let value=D.make(seed,p,z,placementPlan,{story:R.programmeProps(programme.state),family:R.detailFamily(programme.family)});
   // Keep synthetic barriers out of wall support selection and cosmetic painting.
-  value={...value,interior:[...value.interior,...barriers],outdoor:value.outdoor.filter(o=>!reserved.some(barrier=>hit(o,barrier)))};
+  value={...value,interior:[...value.interior,...barriers],outdoor:value.outdoor.filter(o=>!barriers.some(barrier=>hit(o,barrier)))};
   value=R.enrich({...args,detail:value});value=R.dress({...args,detail:value});
   for(const layer of ['anchored','quantities','ensembles','fill','infill','stations','gardens','packing'])value=R[layer]({...args,detail:value});
   if(detailVersion>=12)value=R.complete({...args,detail:value,detailVersion});
@@ -435,5 +439,5 @@
    ...(ecological?{ecology164:Object.freeze({version:1,screenedProgrammes,rejectedCandidates,refusals:Object.freeze(refusals),
     ecologicalOmissions:omissions.filter(row=>row.reason==='no-compatible-environment').length,omissions:Object.freeze(omissions)})}:{})});
  }
- return Object.freeze({plan,details,decorate,populate,terrainMovement,optical,rects,rules,naturalRequirements164,ecologyAdmission164});
+ return Object.freeze({plan,details,decorate,populate,terrainMovement,optical,rects,reserved,rules,naturalRequirements164,ecologyAdmission164});
 });

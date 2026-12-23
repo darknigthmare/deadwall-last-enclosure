@@ -117,9 +117,9 @@
   const cell=RULES.grid,pad=z===0?12:0,left=-pad,top=z===0?-16:0,right=p.w+pad,bottom=p.h+(z===0?25:0),cols=Math.ceil((right-left)/cell),rows=Math.ceil((bottom-top)/cell),size=rows*cols;
   return {cell,left,top,right,bottom,cols,rows,size};
  }
- function accessGrid(p,z,plan,details,extra=[]){
+ function accessGrid(p,z,plan,details,extra=[],limit=RULES.maxGridCells){
   const {cell,left,top,cols,rows,size}=gridLayout(p,z);
-  if(size>RULES.maxGridCells)return null;
+  if(size>limit)return null;
   const blocked=new Uint8Array(size),radius=RULES.radius,solids=[...plan.walls,...plan.objects,...details.interior.filter(o=>o.solid),...extra.filter(o=>o.solid)];
   if(z===0)solids.push(...(p.outdoor||[]),...details.outdoor.filter(o=>o.solid));
   for(const o of solids){const x0=Math.max(0,Math.ceil((o.x-radius-left)/cell-.5)),x1=Math.min(cols-1,Math.floor((o.x+o.w+radius-left)/cell-.5)),y0=Math.max(0,Math.ceil((o.y-radius-top)/cell-.5)),y1=Math.min(rows-1,Math.floor((o.y+o.h+radius-top)/cell-.5));
