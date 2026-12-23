@@ -217,9 +217,14 @@ test('K27 image : amas en feu, vivants entassés et brèches, plafonnés, relus 
  const cur=UI.decode(view),saved=stamp(g.serialize()),copy=JSON.stringify(cur),faults=[],{ctx,calls}=context(),random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};
  let f;try{assert.equal(VW.createViews({game:g}).iso(ctx,{prev:null,cur,t:1,self:cur.self},{width:1280,height:720,faults}),true);
   assert.equal(UI.paint(context().ctx,{prev:null,cur,t:1,self:cur.self,width:1280,height:720}),true);f=VW.fpsFacade(VW.createScene().read({prev:null,cur,t:1,self:cur.self}),{});}finally{Math.random=random;}
- assert.deepEqual(faults,[]);assert.ok(calls.quadraticCurveTo.length>0,'flammes peintes');assert.equal(draws,0);assert.equal(JSON.stringify(cur),copy);assert.equal(stamp(g.serialize()),saved);
+ assert.deepEqual(faults,[]);assert.equal(draws,0);assert.equal(JSON.stringify(cur),copy);assert.equal(stamp(g.serialize()),saved);
  // Même amas chez l'invité que chez l'hôte : 12 corps et 6,3 vivants passent le premier seuil.
  const heap=globalThis.DeadwallCorpseHeaps217.heaps(f).find(h=>h.id===wall.id);assert.equal(heap.state,'franchi');assert.equal(heap.burning,true);assert.equal(f.corpseChain217.fires()[0].side,globalThis.DeadwallBattlefield.direction(c,wall));
+ // Flammes : dessin commun des incendies, et l'ancien tracé quand ce dessin manque.
+ const Heaps=globalThis.DeadwallCorpseHeaps217,Siege=globalThis.DeadwallSiegeView219,modern=context(),plain=context(),near={corpseChain217:f.corpseChain217,elapsed:3,settings:{},camera:{x:wall.x,y:wall.y,zoom:1},width:1280,height:720};
+ assert.equal(Heaps.drawFires(modern.ctx,near),1);assert.ok(modern.calls.drawImage?.length>4,'langues de feu et fumée');assert.ok(!modern.calls.quadraticCurveTo?.length);
+ try{globalThis.DeadwallSiegeView219=undefined;assert.equal(Heaps.drawFires(plain.ctx,near),1);}finally{globalThis.DeadwallSiegeView219=Siege;}
+ assert.ok(plain.calls.quadraticCurveTo?.length>0,'tracé de repli');assert.ok(calls.drawImage?.length>=modern.calls.drawImage.length,'feu peint dans la vue de l’invité');
  const boxes=View.fpsBoxes(f,null,{x:wall.right/32+8,y:wall.y/32,z:5,yaw:Math.PI});assert.ok(boxes.some(b=>b.tint[0]>1),'feu visible en FPS');
  g.coopHost217.close();
 });
