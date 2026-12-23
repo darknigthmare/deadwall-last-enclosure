@@ -80,7 +80,7 @@ test('194 objective panel reads the active gameplay objective without granting p
 
 
 test('194 even G4/G7 extension commands stay in compatibility, not the player orders',()=>{
- for(const id of ['expand131','expandCodex3000','expandCodex4000','expandTerritories160','metricVehicle174'])assert.equal(Policy.isMaintenance('world131',id),true,id);
+ for(const id of ['expand131','expandCodex3000','expandCodex4000','expandTerritories160','metricVehicle174','siteDesign219'])assert.equal(Policy.isMaintenance('world131',id),true,id);
  for(const id of ['relay','secure','reserve','survey','rest','store','take','cancel'])assert.equal(Policy.isMaintenance('world131',id),false,id);
  assert.equal(Policy.isMaintenance('another-pack','expand131'),false);
 });

@@ -229,10 +229,11 @@
   if(!best)return[];
   // Au-delà du plafond, une rangée sur deux (puis trois…) est retirée : les allées s'élargissent, la trame reste régulière.
   const thin=Math.ceil(best.count/RULES.maxComposed),turn={north:0,east:1,south:2,west:3}[best.side],out=[];
+  // `bare219` : un meuble sur trois garde des objets posés dessus, les autres sont vides.
   best.cells.forEach((c,i)=>{if(c.r%thin)return;const gone=best.cells.length>5&&G.hash('trou219',seed,p.id,z,ri,i)%11===0;if(gone)return;
    c.m.items.forEach(([kind,u,v,t],j)=>{const shape=FOOT[kind]||shapeOf(kind);if(!shape)return;const[sw,sh]=shape,q=best.world(c.u+u,c.v+v,t%2?sh:sw,t%2?sw:sh),solid=kind!=='rug';
     out.push(freeze({id:p.id+':site219:'+z+':'+ri+':e'+i+':'+j,kind,label:kind,x:q.x,y:q.y,w:q.w,h:q.h,solid,surface:!solid,z,decor157:true,room:room.name,siteDesign219:true,ensemble219:c.name,anchored160:true,
-     angle160:(turn+t)%4*Math.PI/2,spriteWidth160:sw,spriteHeight160:sh,...(kind==='table'||kind==='chair'?{profile165:c.name==='bureaux'||c.name==='guichets'?'office':'site219'}:{})}));});});
+     angle160:(turn+t)%4*Math.PI/2,spriteWidth160:sw,spriteHeight160:sh,...(G.hash('garni219',seed,p.id,z,ri,i,j)%3?{bare219:true}:{}),...(kind==='table'||kind==='chair'?{profile165:c.name==='bureaux'||c.name==='guichets'?'office':'site219'}:{})}));});});
   return out;
  }
  function refine({seed,p,z=0,plan,detail}){

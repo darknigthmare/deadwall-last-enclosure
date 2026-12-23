@@ -60,7 +60,7 @@ try{
     return p.checkVisibility()&&!s.querySelector('.expansion-groups').checkVisibility()&&!s.querySelector('.expansion-tabs').checkVisibility()&&new Set([...p.options].map(o=>o.value)).size===DEADWALL.expansions.entries().length;
    }));
    const cards=await page.locator('#field-expansions .expansion-action button').evaluateAll(ns=>ns.map(n=>n.id));
-   check('Player operations exclude compatibility conversions',cards.length>0&&cards.every(id=>!/(metricVehicle174|expandTerritories160|sanitationMedical164|packing173|expandCodex4000)$/.test(id)));
+   check('Player operations exclude compatibility conversions',cards.length>0&&cards.every(id=>!/(metricVehicle174|expandTerritories160|siteDesign219|sanitationMedical164|packing173|expandCodex4000)$/.test(id)));
    const disclosure=page.locator('#unavailableActions194');check('Unavailable actions are grouped, not lost',await disclosure.count()===1&&await disclosure.locator('button').count()>0&&await disclosure.locator('button').evaluateAll(ns=>ns.every(n=>n.disabled)));
    await page.locator('.command-body').evaluate(n=>n.scrollTop=0);await shot('field-dossiers');
    for(const [folder,key,expected]of [['city','logistics','field-logistics'],['reference','world-codex','field-world-codex'],['terrain','operations','field-operations']]){

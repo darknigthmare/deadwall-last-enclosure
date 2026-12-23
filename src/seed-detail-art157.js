@@ -243,7 +243,7 @@
     // Contents share the real furniture transform and clip, including quarter turns.
     // Rendering must not append colliders or turn source prescriptions into loot.
     const contents=root.DeadwallCodexDressing160||(typeof require==='function'?require('./codex-dressing160.js'):null);
-    if(painted&&contents?.surfaceItems165)for(const child of contents.surfaceItems165(o,seed))contents.draw(c,child);
+    if(painted&&!o.bare219&&contents?.surfaceItems165)for(const child of contents.surfaceItems165(o,seed))contents.draw(c,child);
     return painted;
    }finally{c.restore();}
   }
