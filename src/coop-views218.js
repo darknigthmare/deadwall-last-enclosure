@@ -47,7 +47,8 @@
   ctx.save();try{ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.drawImage(mask,0,0,W,H);}finally{ctx.restore();}
   return true;
  }
- const attemptNight=(...a)=>{try{return paintNight(...a);}catch(error){a[3].faults?.push(String(error?.message||error));return false;}};
+ // Calque refusé par le navigateur : la nuit simple prend le relais, rien n'a encore été peint.
+ const attemptNight=(...a)=>{try{return paintNight(...a);}catch{return false;}};
 
  // Bâtiment d'affichage : mêmes accesseurs que le bâtiment de la partie (src/game.js), valeurs copiées de l'image.
  class Shown{
