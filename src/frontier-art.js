@@ -77,7 +77,7 @@ function lotGround141(c,p,profile=null){
  else for(const o of p.outdoor||[])if(['generator','electricalRack','machine','workbench'].includes(o.kind))wornPad141(c,o.x-.3,o.y-.3,o.w+.6,o.h+.6,G.hash(seed,o.id),'#9a9d84');
 }
 // L'allée d'une maison, d'une ferme ou d'un jardin est en gravier tassé ; la chaussée publique, peinte après elle, garde ses bords.
-function drive219(world,p){const d=world.driveFor?world.driveFor(p):p.drive;if(!d||contextualOpen160(p)||p.generation<7||!(root.DeadwallCodexSites162?.profileFor?.(p)?.natural??NATURAL_LOTS141.has(p.type)))return d;return{...d,surfaceColor:'#8f8870',shoulderColor:'#87876a',lineCap:'butt',markings:false};}
+function drive219(world,p){const d=(world.driveFor?world.driveFor(p):p.drive)||root.DeadwallOpenGround219?.access(world,p);if(!d||contextualOpen160(p)||p.generation<7||!(root.DeadwallCodexSites162?.profileFor?.(p)?.natural??NATURAL_LOTS141.has(p.type)))return d;return{...d,surfaceColor:'#8f8870',shoulderColor:'#87876a',lineCap:'butt',markings:false};}
 function contextualOpen160(p){return !!p.campaign205||!!p.context160&&(p.context160.mode!=='building'||!!p.context160.profile);}
 // G11 compound presentation reuses the established per-volume renderer without
 // registering an author site as one of the historical context160 programmes.
@@ -102,6 +102,7 @@ function visiblePoint(g,p,v){
 function roomFloors219(c,g,p,pl,options){const I=root.DeadwallInteriorArt153,D=root.DeadwallSiteDesign219;if(!I?.drawFloor||!D||I.floorFamily?.(p,options.floor)!=='wood')return;
  for(const r of pl.rooms||[]){const type={eau:'clinic',cuisine:'clinic',soins:'clinic',atelier:'garage'}[D.usageOf(r.name)];if(type&&!r.open)I.drawFloor(c,g?.art,{type,id:p.id+':'+D.usageOf(r.name),w:p.w,h:p.h},{x:r.x-.25,y:r.y-.25,w:r.w+.5,h:r.h+.5},options);}}
 function lotFloor(c,p,v,g=root.DEADWALL){const entered=v.inside===p.id,pl=v.world.plan(p,entered?v.z:0),destroyed=!!g?.worldEvolution?.structureDestroyed(p.id);inLot(c,p,()=>{
+ if(p.context160?.mode==='open'&&root.DeadwallOpenGround219?.draw(c,g,p,pl,{world:v.world,v,seed:v.world.seed,z:entered?v.z:0}))return;
  if(contextualOpen160(p)){if(p.campaign205)root.DeadwallCampaignSiteArt205?.drawAreas(c,p,pl,{seed:v.world.seed,floor:entered?v.z:0});for(const room of pl.rooms||[]){if(room.open)continue;if(p.campaign205&&root.DeadwallCampaignSiteArt205?.drawRoomFloor(c,g?.art,p,pl,room,{seed:v.world.seed,floor:entered?v.z:0}))continue;fill(c,room.x,room.y,room.w,room.h,['#b9b79f','#a8b49b','#b8ac93'][G.hash(room.name)%3]);root.DeadwallInteriorArt153?.drawFloor?.(c,g?.art,{...p,type:'warehouse',id:room.id||p.id},room,{seed:v.world.seed,floor:entered?v.z:0});}root.DeadwallContextArt160?.drawTerrain?.(c,g,contextPresenter205(p),pl,{world:v.world,v,seed:v.world.seed,z:entered?v.z:0});
   if(pl.architecture163){const A=root.DeadwallCodexArchitecture163;if(!A)throw Error('Rendu d’architecture163 absent.');A.draw(c,g,p,pl,{seed:v.world.seed});}return;}
  fill(c,0,0,p.w,p.h,'#bab79e');if(openLot(g,p,v)){

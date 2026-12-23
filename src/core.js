@@ -3681,6 +3681,9 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
  // Lieux complets et obstacles du monde régional G12 hors jeu (specs/monde-sans-bord/ouverture.md, tranche O2).
  // Finition des lieux régionaux (src/site-design219.js) : révision de détail des campagnes neuves ; front : dégagement devant un meuble adossé (m) ;
  // gap : au-delà, un meuble est rapproché du mur ; un meuble d'usage par areaPerItem m² dans une pièce nue, au plus maxPerRoom (maxPerHall le long d'une grande salle) ; apronReach : portée du sol roulé entre l'allée et une place.
+ // Sol des territoires régionaux ouverts (src/open-ground219.js), dessin seul, en mètres : évasement entre l'allée et la voie, accotement,
+ // usure au bout d'une voie, berge, pas de marche et portée de l'accès dessiné quand la desserte calculée est refusée.
+ C.OpenGround219Rules=Object.freeze({flare:7,shoulder:.7,fray:3,bank:1.1,step:.5,maxAccess:120,cache:24});
  C.SiteDesign219Rules=Object.freeze({detailVersion:14,front:.75,gap:.3,areaPerItem:14,maxPerRoom:6,maxPerHall:14,apronReach:16,
   // Ensembles d'usage au milieu des grandes pièces : allée libre (m), surface à partir de laquelle on compose, meubles au plus par pièce, grille de passage des grands sites.
   aisle:1.2,composeArea:36,composeSide:4.5,maxComposed:144,maxGridCells:450000,
