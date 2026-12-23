@@ -553,7 +553,8 @@
     for(let k=0;k<n;k++){
      const u=ax+(bx-ax)*k/n,v=ay+(by-ay)*k/n,q={x:s.x+u*Math.cos(s.a||0)-v*Math.sin(s.a||0),y:s.y+u*Math.sin(s.a||0)+v*Math.cos(s.a||0)};
      if(drive&&G.nearest(q,drive.a,drive.b).d<5||w.blocked(q.x,q.y,.6,0,null)||(near=>near&&near.d<near.road.width/2+1.5)(w.nearestRoad(q))){run=null;continue;}
-     if(!run)out.push(run=[]);run.push(q);
+     // Grain de la terre : quatre écarts fixes par point, tirés de sa place.
+     q.r=[0,1,2,3].map(n=>G.hash(w.seed,id,pad,i,k,n)/4294967296-.5);if(!run)out.push(run=[]);run.push(q);
     }
    }
    b.lines.set(key,out);return out;
@@ -562,7 +563,9 @@
    const total=runs.reduce((n,r)=>n+r.length,0);let at=0;c.lineJoin=c.lineCap='round';
    for(const run of runs){
     const part=run.filter((_,i)=>at+i>=from*total&&at+i<to*total);at+=run.length;if(part.length<2)continue;
-    for(const [width,color,dy]of layers){c.strokeStyle=color;c.lineWidth=width;c.beginPath();part.forEach((q,i)=>i?c.lineTo(q.x,q.y+dy):c.moveTo(q.x,q.y+dy));c.stroke();}
+    layers.forEach(([width,color,dy],n)=>{c.strokeStyle=color;c.lineWidth=width;c.beginPath();part.forEach((q,i)=>{const x=q.x+q.r[n%4]*.7,y=q.y+dy+q.r[(n+1)%4]*.7;if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.stroke();});
+    // Mottes le long des bords.
+    const wide=layers[0][0];part.forEach((q,i)=>{for(let n=0;n<2;n++){c.fillStyle=(i+n)%3?'#5f4c30':'#8a734b';c.beginPath();c.ellipse(q.x+q.r[n]*wide*1.25,q.y+q.r[n+2]*wide*1.25,.2+Math.abs(q.r[n])*.45,.14+Math.abs(q.r[n+1])*.3,q.r[n+1]*3,0,Math.PI*2);c.fill();}});
    }
   }
   // Sol de la région, sous les acteurs (src/frontier-art.js) : fossé creusé à son avancement, partie éboulée, talus.
@@ -571,9 +574,9 @@
    for(const p of state.posts){
     const t=p.terrain,s=t&&site(p.id),r=s?Math.max(s.w,s.h)+12:0;if(!s||view&&(s.x+r<view.l||s.x-r>view.r||s.y+r<view.t||s.y-r>view.b))continue;
     const cut=1-t.ditch/LAND.ditch.seconds,fallen=t.fill/LAND.capacity;c.save();
-    trace(c,outline(p.id,6),0,cut*(1-fallen),[[3.4,'#6b5637',-.1],[2.4,'#2b2118',0],[1.3,'#17120d',.25]]);
-    trace(c,outline(p.id,6),cut*(1-fallen),cut,[[3.2,'#6b5637',0],[1.8,'#574529',.1]]);
-    if(t.bank!==null)trace(c,outline(p.id,3.2),0,1-t.bank/LAND.bank.seconds,[[2.2,'#4a3a25',.35],[1.9,'#7a6340',0],[.8,'#9c8560',-.4]]);
+    trace(c,outline(p.id,6),0,cut*(1-fallen),[[3.6,'rgba(96,78,50,.75)',-.1],[2.5,'#46371f',-.1],[1.8,'#2b2118',.05],[.9,'#1a140e',.25]]);
+    trace(c,outline(p.id,6),cut*(1-fallen),cut,[[3.4,'rgba(96,78,50,.75)',0],[2,'#5b482b',.1]]);
+    if(t.bank!==null)trace(c,outline(p.id,3.2),0,1-t.bank/LAND.bank.seconds,[[2.6,'rgba(58,45,28,.7)',.4],[2,'#6d5838',0],[1.2,'#806a47',-.2],[.5,'#947e59',-.45]]);
     c.restore();
    }
   }
