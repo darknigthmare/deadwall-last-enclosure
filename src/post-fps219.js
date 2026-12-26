@@ -33,7 +33,7 @@
    if(direct.g>.001){float lit=0.;vec3 v=p-farCentre;vec2 u=vec2(dot(v,axisX),dot(v,axisY))/${f(F.farShadow)};if(max(abs(u.x),abs(u.y))<.98)lit=tap(farMap,u*.5+.5,.5-dot(v,axisZ)/(2.*${f(F.shadowDepth)})-.0009);
     glow+=direct*lit*hg*mist*dt*${f(R.shafts.sun)};}
    for(int k=0;k<NL;k++){vec4 l=lampPos[k];if(l.w<=0.)break;vec3 q=l.xyz-p;float r=length(q);if(r>=l.w)continue;float fall=1.-r/l.w,beam=step(-1.,lampCone[k].z),cone=mix(1.,smoothstep(lampCone[k].z-.03,lampCone[k].z+.045,dot(-q/max(r,.01),normalize(vec3(lampCone[k].xy,-.26)))),beam);if(cone*fall<.01)continue;
-    vec2 m=fieldUV((p+q*.45).xy);if(inField(m)>.5&&p.z+q.z*.45<height(m)-.35)continue;glow+=lampColor[k].rgb*fall*fall*cone*mix(.35,1.,beam)*(mist+.0011)*dt*${f(R.shafts.lamp)};}}
+    vec2 m=fieldUV((p+q*.45).xy);if(inField(m)>.5&&p.z+q.z*.45<height(m)-.35)continue;glow+=lampColor[k].rgb*fall*fall*cone*mix(.35,1.,beam)*(min(mist,.0020)+.0011)*dt*${f(R.shafts.lamp)};}}
   // Plafond : un voile ne doit jamais effacer la horde à contre-jour.
   glow*=exposure;float top=max(glow.r,max(glow.g,glow.b));glow*=${f(R.shafts.cap)}/(${f(R.shafts.cap)}+top);gl_FragColor=vec4(glow,shade);}`;
  // Lissage 4 × 4 qui ne franchit pas une arête de profondeur.

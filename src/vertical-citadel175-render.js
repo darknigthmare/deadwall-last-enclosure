@@ -213,7 +213,7 @@
     if(rich){const module=b.type==='module'?V.moduleRef(b.module):null,owner=b.type==='structure'?W.buildings.get(b.owner):null,parts=owner&&Matter.dress(W,owner,placed,Math.hypot(b.x+b.w/2-view.x,b.y+b.h/2-view.y));
      if(parts){for(const p of parts)fixed(p.box,p.tint);continue;}
      if(module?.def?.range){fixed({...placed,d:placed.d*.16},Matter.mark([.42,.42,.38],Matter.M.concrete));shown.push([placed,module.m.yaw||0,module.def.size[0]>1.5]);continue;}
-     tint=Matter.mark(b.type==='module'?tint:tint.map(v=>v*.84),b.type==='module'?Matter.M.steel:Matter.M.concrete);}
+     tint=Matter.mark(b.type==='module'?tint:tint.map(v=>v*.70),b.type==='module'?Matter.M.steel:Matter.M.concrete);}
     fixed(placed,tint);}
    for(const s of state.sites){const b=g.world.buildings.get(s.id);if(!alive(b)||!b.completed)continue;const box=S.bounds(b);for(let i=0;i<s.decks.length;i++){if(s.decks[i].progress<1)continue;const z=R.bases[b.type].height+i*R.deckRise;
      for(const rail of V.network.railGeometry(b,i))fixed(T?lift(rail,T.siteFloor(W,b)):rail,rich?Matter.mark([.44,.45,.41],Matter.M.steel):[.68,.64,.47]);

@@ -233,9 +233,9 @@
   const cp=Math.cos(pitch),sp=Math.sin(pitch),o={x:view.x,y:view.y,z:view.z,c:Math.cos(yaw),s:Math.sin(yaw),seed:0,dim:.78,ring:ROUND},p=(a,s,u)=>[(a-kick)*cp-u*sp,s,(a-kick)*sp+u*cp],side=big?0:.17,w=big?1.15:.82,dark=[.115,.12,.115],olive=[.20,.212,.175];
   const part=(a,b,ra,rb,t,m,flat,tip)=>limb(out,skin,o,p(a[0],a[1]+side,a[2]),p(b[0],b[1]+side,b[2]),ra*w,rb*w,t,m,flat,tip);
   // Carcasse, manchon, canon et frein de bouche ; hausse et guidon ; caisse de munitions du côté de l'œil.
-  part([.22,0,-.266],[.80,0,-.250],.036,.034,olive,M.rubber,1.35,.006);part([.80,0,-.250],[1.16,0,-.240],.027,.024,dark,M.steel,1.1,.004);part([1.16,0,-.240],[1.62,0,-.228],.0125,.011,dark,M.steel);part([1.60,0,-.229],[1.72,0,-.226],.019,.019,dark,M.steel,1,.003);
+  part([.22,0,-.262],[.80,0,-.250],.031,.029,olive,M.rubber,1.35,.006);part([.80,0,-.250],[1.16,0,-.240],.027,.024,dark,M.steel,1.1,.004);part([1.16,0,-.240],[1.62,0,-.228],.0125,.011,dark,M.steel);part([1.60,0,-.229],[1.72,0,-.226],.019,.019,dark,M.steel,1,.003);
   for(const a of [.88,.96,1.04,1.12])part([a,0,-.247],[a+.022,0,-.246],.031,.031,dark,M.steel,1.1,.002);part([.50,0,-.208],[.62,0,-.206],.009,.009,dark,M.steel,1,.002);part([1.56,0,-.214],[1.56,0,-.186],.005,.003,dark,M.steel);
-  part([.56,-.050,-.287],[.64,-.050,-.284],.026,.026,[.17,.18,.13],M.rubber,1.5,.004);
+  part([.55,-.026,-.292],[.65,-.026,-.289],.024,.024,[.17,.18,.13],M.rubber,1.5,.004);
  }
  // Tourelle d'un affût voisin, orientée comme lui.
  function turret(out,skin,box,yaw,big){

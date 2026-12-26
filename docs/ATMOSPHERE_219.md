@@ -32,10 +32,22 @@ l'ombre qui passe sur la cité vue de dessus. Une couverture de 40 % couvre bien
   peint par bandes dans un dôme, donc à coût constant ;
 - **lumière indirecte** : un champ de hauteur coloré de 128 × 128 m, un cache de surface et un volume d'irradiance de
   64 × 64 × 8 points. Une lampe éclaire un mur, qui éclaire le sol. Les rebonds s'accumulent d'image en image ;
-- **ombres** : deux cascades, 26 m (acteurs compris) et 112 m (décor) ;
+- **ombres** : deux cascades, 26 m (acteurs compris) et 112 m (décor), fondues l'une dans l'autre ; au palier élevé, la
+  pénombre s'élargit avec la distance à l'obstacle ;
+- **matières** (`src/matter-fps219.js`) : vingt matières procédurales avec couleur, relief, rugosité, métal et cavités, en
+  mètres du monde. Un motif plus fin que le pixel s'efface en sa moyenne. Chaque sommet porte sa normale et sa matière ;
+- **bâtiments, corps, armes** : socle, montants, couronnement, porte ; membres fuselés et silhouettes par sorte d'infecté ;
+  fusils de la garnison, tourelles, arme de l'affût et traits des tirs réels. Emprises, hauteurs, collisions et tir sont
+  ceux de la simulation ;
+- **feuillage, toile, chair, neige** : une part de la lumière les traverse à contre-jour ;
+- **reflets** : Fresnel et rugosité sur vitre, tôle et sol mouillé ; au palier élevé, le décor retourné se reflète dans
+  la nappe d'eau visible la plus proche, sinon dans les flaques ;
+- **passes de lumière** (`src/post-fps219.js`) : tampon à virgule flottante, occlusion de contact et rayons du soleil et des
+  projecteurs à mi-définition, halo des seules vraies sources, courbe ACES, lissage des contours ;
 - **neige** (hiver) : flocons poussés par le vent réel, une à trois couches selon le palier, et sol à découvert blanchi par
-  plaques puis entièrement ; les acteurs et les surfaces abritées restent nus ;
-- **pluie** : filets, sol assombri, flaques qui reflètent le ciel ; perspective aérienne à la couleur du ciel ;
+  plaques puis entièrement ; les acteurs et les surfaces abritées restent nus. La nuit, le sol reste sombre et bleuté, les lampes l'éclairent
+  pleinement. Flocons et pluie ajoutent leur lumière : ils n'assombrissent jamais ce qu'ils recouvrent ;
+- **pluie** : filets, sol assombri, flaques ; perspective aérienne à la couleur du ciel ;
 - **niveaux de détail** : arbres et rochers à trois niveaux (34 et 95 m), infectés simplifiés au-delà de 48 m ;
 - **diffusion du relief** : carrés de 32 m envoyés du plus proche au plus lointain, 90 000 sommets au plus par image, et
   seuls les carrés dans le champ sont tracés.
@@ -45,11 +57,11 @@ l'ombre qui passe sur la cité vue de dessus. Une couverture de 40 % couvre bien
 | Réglage | Effet |
 |---|---|
 | Économie | vue d'origine |
-| Automatique | palier 1 ; descend au palier 0 si la cadence baisse, puis rend la main à la vue d'origine au-delà de 45 ms par image |
-| Élevée | palier 2 : dôme de 1 024, ombres de 2 048 |
+| Automatique | palier 1 : passes de lumière, sans reflet plan ; descend au palier 0 (matières seules, tracé direct) si la cadence baisse, puis rend la main à la vue d'origine au-delà de 45 ms par image |
+| Élevée | palier 2 : dôme de 1 024, ombres de 2 048, pénombre variable, reflet plan |
 
 La vue d'origine reste complète. Elle est reprise sans interruption si une extension manque, si un nuanceur est refusé, si un
-tracé échoue ou si la machine n'a pas de carte graphique.
+tracé échoue ou si la machine n'a pas de carte graphique. Sans tampon flottant, seules les passes de lumière manquent.
 
 ## Cité et région, vues de dessus
 
@@ -71,13 +83,14 @@ La région se charge déjà par carrés de 256 m avec prélecture vers l'avant (
 
 - Ce n'est pas le Lumen d'Unreal Engine. C'est le même principe (cache de surface, traçage logiciel, volume d'irradiance)
   sur un champ de hauteur : il ne connaît pas le dessous d'une passerelle et adoucit les détails de moins de deux mètres.
-- Il n'y a pas de rayons de lumière volumétriques dans l'air, ni de reflet du décor dans les flaques (seul le ciel s'y
-  reflète).
+- Un seul plan de reflet existe par image : deux nappes à des hauteurs différentes ne reflètent pas toutes deux le décor.
+- Les rayons s'arrêtent à 85 m et sont plafonnés, pour que la horde reste lisible à contre-jour.
 - Les modèles 3D restent des volumes simples. Des personnages et bâtiments détaillés demandent de vrais modèles.
 - La météo ne change toujours ni la visibilité, ni le déplacement au-delà des règles de [WEATHER193.md](WEATHER193.md).
 
 ## Réglages et vérification
 
-Toutes les valeurs sont dans `Atmosphere219Rules` (`src/core.js`). Tests : `tests/atmosphere219.test.cjs` et
+Toutes les valeurs sont dans `Atmosphere219Rules` et `MatterFps219Rules` (`src/core.js`). Tests :
+`tests/matter-fps219.test.cjs`, `tests/atmosphere219.test.cjs` et
 `tests/terrain-fps217.test.cjs`, qui vérifie que la vue d'origine garde la même suite d'appels WebGL. Captures :
 `scripts/capture-atmosphere219.mjs`.
