@@ -428,7 +428,9 @@ const chunks217=(w,chunk)=>w.chunkRange?w.chunkRange(chunk).count:Math.ceil(w.si
   if(!enabled(w)||!Number.isFinite(scale)||scale<=0)return 0;const v=bounds(rawView);if(!validView(v))return 0;let count=0;
   c.save();try{for(const q of w.hydrology.crossings||[]){if(!finite(q)||![q.a,q.width,q.length].every(Number.isFinite)||q.width<=0||q.length<=0)continue;const pad=Math.hypot(q.width,q.length)/2;if(q.x+pad<v.l||q.x-pad>v.r||q.y+pad<v.t||q.y-pad>v.b)continue;
     c.save();c.translate(q.x,q.y);c.rotate(q.a);c.fillStyle='#333f3b';c.fillRect(-q.length/2,-q.width/2,q.length,q.width);c.fillStyle='#737b70';c.fillRect(-q.length/2,-q.width/2,q.length,q.width);
-    c.strokeStyle='#b5b5a1';c.lineWidth=Math.max(.12,(map?.7:.8)/scale);c.lineCap='butt';c.beginPath();c.moveTo(-q.length/2,-q.width/2);c.lineTo(q.length/2,-q.width/2);c.moveTo(-q.length/2,q.width/2);c.lineTo(q.length/2,q.width/2);c.stroke();
+    // Tablier : béton usé, joints de travée, traces de roues et ombre du garde-corps (src/matter219.js).
+    const M=map?null:globalThis.DeadwallMatter219;if(M?.wash(c,'concrete',-q.length/2,-q.width/2,q.length,q.width,{angle:q.a})){M.wash(c,'asphalt',-q.length/2,-q.width/2,q.length,q.width,{angle:q.a,alpha:.7});c.fillStyle='rgba(14,16,15,.1)';for(const y of[-.33,-.17,.17,.33])c.fillRect(-q.length/2,q.width*y-.3,q.length,.6);c.fillStyle='rgba(12,14,13,.4)';for(let x=-q.length/2+4;x<q.length/2;x+=4)c.fillRect(x,-q.width/2,.09,q.width);for(const side of[-1,1])for(const [k,a]of[[.9,.12],[.45,.2]]){c.fillStyle=`rgba(8,10,10,${a})`;c.fillRect(-q.length/2,side<0?-q.width/2:q.width/2-k,q.length,k);}}
+    c.strokeStyle='#b5b5a1';c.lineWidth=M?.enabled()?Math.max(.24,.8/scale):Math.max(.12,(map?.7:.8)/scale);c.lineCap='butt';c.beginPath();c.moveTo(-q.length/2,-q.width/2);c.lineTo(q.length/2,-q.width/2);c.moveTo(-q.length/2,q.width/2);c.lineTo(q.length/2,q.width/2);c.stroke();
     if(!map&&scale>=3){c.strokeStyle='#414f47';c.lineWidth=.08;c.beginPath();for(const x of[-q.length/2,q.length/2]){c.moveTo(x,-q.width/2);c.lineTo(x,q.width/2);}c.stroke();}
     c.restore();count++;
    }}finally{c.restore();}return count;
@@ -3217,13 +3219,16 @@ return Object.freeze({ compile, route, tunnel, interchange, port });
  function cacheSize(world){return caches.get(world)?.size||0;}
  function draw(c,site){if(!c||!site)return false;const material=MATERIALS[site.profile.material],b=site.bounds;
   c.save();try{c.beginPath();c.rect(b.x,b.y,b.w,b.h);c.clip();
-   for(const p of site.pads){c.fillStyle=MATERIALS[p.material].base;c.fillRect(p.x,p.y,p.w,p.h);}
+   for(const p of site.pads){c.fillStyle=MATERIALS[p.material].base;c.fillRect(p.x,p.y,p.w,p.h);root.DeadwallMatter219?.wash(c,p.material==='gravel'?'gravel':'concrete',p.x,p.y,p.w,p.h);}
    c.lineCap='round';c.lineJoin='round';
    // Sentier de jardin : terre usée à bords fondus. Cour de service : dallage bordé.
-   if(site.profile.natural){c.globalAlpha*=.17;c.strokeStyle=MATERIALS.earth.base;for(const k of[1.7,1.35,1,.65]){c.lineWidth=RULES.pathWidth*k;c.beginPath();for(const s of site.paths){c.moveTo(s.a.x,s.a.y);c.lineTo(s.b.x,s.b.y);}c.stroke();}return true;}
+   if(site.profile.natural){c.globalAlpha*=.17;c.strokeStyle=MATERIALS.earth.base;for(const k of[1.7,1.35,1,.65]){c.lineWidth=RULES.pathWidth*k;c.beginPath();for(const s of site.paths){c.moveTo(s.a.x,s.a.y);c.lineTo(s.b.x,s.b.y);}c.stroke();}
+    const worn=root.DeadwallMatter219?.over(c,'soil');if(worn){c.globalAlpha=.6;c.strokeStyle=worn;c.lineWidth=RULES.pathWidth;c.stroke();}return true;}
    c.strokeStyle=material.edge;c.lineWidth=RULES.pathWidth;
    c.beginPath();for(const s of site.paths){c.moveTo(s.a.x,s.a.y);c.lineTo(s.b.x,s.b.y);}c.stroke();
-   c.strokeStyle=material.base;c.lineWidth=RULES.pathWidth*.72;c.stroke();return true;
+   c.strokeStyle=material.base;c.lineWidth=RULES.pathWidth*.72;c.stroke();
+   // Dallage usé : couleur terreuse, grain et bords encrassés (src/matter219.js).
+   const worn=root.DeadwallMatter219?.over(c,'concrete');if(worn){c.strokeStyle='rgba(112,104,84,.62)';c.lineWidth=RULES.pathWidth;c.stroke();c.strokeStyle='rgba(40,38,28,.14)';for(const k of[1.5,1.22]){c.lineWidth=RULES.pathWidth*k;c.stroke();}c.strokeStyle=worn;c.lineWidth=RULES.pathWidth;c.stroke();}return true;
   }finally{c.restore();}
  }
  return freeze({RULES,MATERIALS,PROFILES,FAMILIES,describe,profileFor,obstacles,build,forWorld,cacheSize,draw});

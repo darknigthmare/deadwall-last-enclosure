@@ -190,20 +190,30 @@
   citerne:{wall:'#6c6a5f',roof:'#83796a',trim:'#8f5b3a'},hangar:{wall:'#636860',roof:'#4f5651',trim:'#2f3431'},
   abri:{wall:'#5e655f',roof:'#47504c',trim:'#9aa092'},carcasse:{wall:'#3b3632',roof:'#2a2623',trim:'#7a4a2e'},kiosque:{wall:'#6f6a5a',roof:'#4a5a4c',trim:'#363a33'},
   guerite:{wall:'#77786c',roof:'#55574f',trim:'#a3433a'},blocs:{wall:'#8d8b80',roof:'#a3a194',trim:'#6a685f'},baraque:{wall:'#6d7062',roof:'#4d5248',trim:'#a3433a'}});
+ // Toitures peintes du jeu pour les volumes couverts ; les autres reçoivent toile, tôle ou enduit calculés (src/matter219.js).
+ const ROOFS219=Object.freeze({pavillon:'house',appentis:'garage',arcade:'house',hangar:'warehouse',abri:'garage',baraque:'garage',kiosque:'house',guerite:'warehouse'});
+ // Une pièce est peinte une fois par lumière et par taille d'écran, puis recopiée.
  function drawPiece(ctx,p){
+  const M=root.DeadwallMatter219,T=TILE,H=p.height*RISE+RISE*1.5,art=root.DEADWALL?.art;
+  if(!M?.cached(ctx,['piece',p.id,p.kind,p.x,p.y,p.w,p.h,M.revision(),art?.diagnostics?.ready?.length].join(':'),p.x*T-8,p.y*T-H-8,p.w*T+22,p.h*T+H+24,k=>paintPiece(k,p,M,art)))paintPiece(ctx,p,null,art);
+ }
+ function paintPiece(ctx,p,M,art){
   const T=TILE,l=p.x*T,t=p.y*T,w=p.w*T,h=p.h*T,b=t+h,H=p.height*RISE,c=PALETTE[p.kind]||PALETTE.pavillon;
   ctx.save();
-  ctx.fillStyle='rgba(8,10,8,.34)';ctx.fillRect(l+6,t+8,w,h);
+  if(M){for(const e of[9,6,3]){ctx.fillStyle='rgba(8,10,10,.12)';ctx.fillRect(l+7-e*.5,t+9-e*.5,w+e,h+e);}}
+  else{ctx.fillStyle='rgba(8,10,8,.34)';ctx.fillRect(l+6,t+8,w,h);}
+  const round=(x0,x1,y,hh)=>{if(!M)return;const s=ctx.createLinearGradient(x0,0,x1,0);s.addColorStop(0,'rgba(232,220,190,.2)');s.addColorStop(.35,'rgba(232,220,190,.05)');s.addColorStop(1,'rgba(8,10,10,.5)');ctx.fillStyle=s;ctx.fillRect(x0,y,x1-x0,hh);M.wash(ctx,'plaster',x0,y,x1-x0,hh,{unit:T});};
   if(p.kind==='citerne'){
    const rx=w/2,ry=h/2*.55,x=l+rx;ctx.fillStyle=c.wall;ctx.fillRect(l,b-H-ry,w,H);
    ctx.beginPath();ctx.ellipse(x,b-ry,rx,ry,0,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle=c.roof;ctx.beginPath();ctx.ellipse(x,b-H-ry,rx,ry,0,0,Math.PI*2);ctx.fill();
+   round(l,l+w,b-H-ry,H);
+   ctx.fillStyle=c.roof;ctx.beginPath();ctx.ellipse(x,b-H-ry,rx,ry,0,0,Math.PI*2);ctx.fill();if(M){const rust=M.over(ctx,'asphalt',{unit:T});ctx.fillStyle=rust;ctx.fill();ctx.strokeStyle='rgba(236,222,190,.3)';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='rgba(20,20,18,.5)';ctx.beginPath();ctx.ellipse(x+rx*.3,b-H-ry,rx*.2,ry*.22,0,0,Math.PI*2);ctx.fill();}
    ctx.strokeStyle=c.trim;ctx.lineWidth=3;for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(l,b-ry-H*k/4);ctx.lineTo(l+w,b-ry-H*k/4);ctx.stroke();}
    ctx.restore();return;
   }
   if(p.kind==='mirador'){
    ctx.fillStyle=c.trim;for(const x of [l+4,l+w-10])ctx.fillRect(x,b-H,6,H);
-   ctx.fillStyle=c.wall;ctx.fillRect(l,t-H,w,h);ctx.fillStyle=c.roof;ctx.fillRect(l-4,t-H-RISE*1.4,w+8,RISE*1.4);
+   ctx.fillStyle=c.wall;ctx.fillRect(l,t-H,w,h);ctx.fillStyle=c.roof;ctx.fillRect(l-4,t-H-RISE*1.4,w+8,RISE*1.4);if(M){M.crate(ctx,l,t-H,w,h,T);M.crate(ctx,l-4,t-H-RISE*1.4,w+8,RISE*1.4,T);}
    ctx.restore();return;
   }
   // Face avant (sud) puis toit : la hauteur monte vers le nord de l'écran.
@@ -212,9 +222,15 @@
    ctx.fillStyle=c.roof;ctx.beginPath();ctx.moveTo(l,t);ctx.lineTo(m,t-H);ctx.lineTo(m,b-H);ctx.lineTo(l,b);ctx.closePath();ctx.fill();
    ctx.fillStyle=c.wall;ctx.beginPath();ctx.moveTo(m,t-H);ctx.lineTo(l+w,t);ctx.lineTo(l+w,b);ctx.lineTo(m,b-H);ctx.closePath();ctx.fill();
    ctx.fillStyle='#4a513f';ctx.beginPath();ctx.moveTo(l,b);ctx.lineTo(m,b-H);ctx.lineTo(l+w,b);ctx.closePath();ctx.fill();
-   ctx.fillStyle=c.trim;ctx.beginPath();ctx.moveTo(m-T*.45,b);ctx.lineTo(m,b-H*.7);ctx.lineTo(m+T*.45,b);ctx.closePath();ctx.fill();ctx.restore();return;}
-  ctx.fillStyle=c.wall;ctx.fillRect(l,b-H,w,H);
+   ctx.fillStyle=c.trim;ctx.beginPath();ctx.moveTo(m-T*.45,b);ctx.lineTo(m,b-H*.7);ctx.lineTo(m+T*.45,b);ctx.closePath();ctx.fill();
+   if(M){// Toile : plis tendus du faîtage aux piquets, usure et pan à l'ombre.
+    ctx.save();ctx.beginPath();ctx.moveTo(l,t);ctx.lineTo(m,t-H);ctx.lineTo(l+w,t);ctx.lineTo(l+w,b);ctx.lineTo(l,b);ctx.closePath();ctx.clip();M.wash(ctx,'snow',l,t-H,w,h+H,{unit:T*.5});M.wash(ctx,'asphalt',l,t-H,w,h+H,{unit:T,alpha:.45});
+    for(let k=0;k<=5;k++){const y=t+(b-t)*k/5;for(const side of[l,l+w]){ctx.strokeStyle='rgba(12,15,10,.2)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(m,y-H);ctx.quadraticCurveTo((m+side)/2,y-H*.42,side,y);ctx.stroke();ctx.strokeStyle='rgba(226,218,180,.13)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(m,y-H-2);ctx.quadraticCurveTo((m+side)/2,y-H*.42-2,side,y-2);ctx.stroke();}}
+    ctx.fillStyle='rgba(8,11,8,.16)';ctx.fillRect(m,t-H,w/2,h+H);ctx.restore();ctx.strokeStyle='rgba(224,214,176,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(m,t-H);ctx.lineTo(m,b-H);ctx.stroke();}
+   ctx.restore();return;}
+  ctx.fillStyle=c.wall;ctx.fillRect(l,b-H,w,H);if(M)M.facade(ctx,l,b-H,w,H,{unit:T,warm:.12});
   ctx.fillStyle=c.roof;ctx.fillRect(l,t-H,w,h);
+  if(M&&!(ROOFS219[p.kind]&&root.DeadwallInteriorArt153?.drawRoof?.(ctx,art,{id:'quartier218:'+p.id,type:ROOFS219[p.kind]},{x:l,y:t-H,w,h},{seed:0}))){M.wash(ctx,p.kind==='blocs'?'concrete':'asphalt',l,t-H,w,h,{unit:T});M.wash(ctx,'plaster',l,t-H,w,h,{unit:T});if(p.kind==='etal')for(let x=l;x<l+w;x+=T*.5){ctx.fillStyle='rgba(222,206,164,.22)';ctx.fillRect(x,t-H,T*.25,h);}M.inner(ctx,l,t-H,w,h,T*.5,.32);}
   ctx.strokeStyle=c.trim;ctx.lineWidth=2;ctx.strokeRect(l+1,t-H+1,w-2,h-2);
   // Ouvertures de façade, au grain fixe de la pièce (hachage de sa position).
   const bays=Math.max(1,Math.floor(w/(2.4*T)));ctx.fillStyle=c.trim;
@@ -223,7 +239,7 @@
    else if(p.kind==='etal'){ctx.fillStyle=k%2?'#c2ab7a':'#8b5a3c';ctx.fillRect(l+k*w/bays,b-H,w/bays,H*.3);ctx.fillStyle=c.trim;}
    else if(p.kind==='carcasse'){ctx.fillStyle='#1b1816';ctx.fillRect(x-T*.7,b-H*.85,T*1.4,H*.4);ctx.fillStyle=c.trim;}
    else if(p.kind==='blocs'){ctx.fillRect(l+k*w/bays+2,b-H,2,H);}
-   else{const shut=grain(p.x*7+k,p.y,218)>.35;ctx.fillStyle=shut?'#4b4237':'#1d1f1b';ctx.fillRect(x-T*.45,b-H*.72,T*.9,H*.32);ctx.fillStyle=c.trim;}
+   else{const shut=grain(p.x*7+k,p.y,218)>.35;if(M){M.pane(ctx,x-T*.45,b-H*.72,T*.9,H*.32,{unit:T,key:k+p.x*3});ctx.fillStyle=c.trim;continue;}ctx.fillStyle=shut?'#4b4237':'#1d1f1b';ctx.fillRect(x-T*.45,b-H*.72,T*.9,H*.32);ctx.fillStyle=c.trim;}
   }
   if(p.kind==='pavillon'||p.kind==='baraque'||p.kind==='kiosque'||p.kind==='guerite'){ctx.fillStyle='#2b2622';ctx.fillRect(l+w/2-T*.5,b-Math.min(H,2.1*RISE),T,Math.min(H,2.1*RISE));}
   ctx.restore();
@@ -235,9 +251,14 @@
    const qx=(q.x+.5)*T,qy=(q.y+.5)*T;if(!vis(qx,qy,40*T))continue;
    // Place : pavé usé.
    ctx.fillStyle='rgba(150,140,118,.22)';ctx.fillRect((q.x-R.square)*T,(q.y-R.square)*T,(2*R.square+1)*T,(2*R.square+1)*T);
+   const M=root.DeadwallMatter219,worn=M?.wash(ctx,'concrete',(q.x-R.square)*T,(q.y-R.square)*T,(2*R.square+1)*T,(2*R.square+1)*T,{unit:T,alpha:.8});
    // Ruelles : terre battue de `alley.width` mètres.
+   if(worn){// Un seul tracé : les croisements ne s'additionnent plus ; bords fondus dans l'herbe.
+    ctx.lineCap='round';ctx.lineJoin='round';const lanes=()=>{ctx.beginPath();for(const a of q.alleys)a.forEach(([x,y],k)=>k?ctx.lineTo((x+.5)*T,(y+.5)*T):ctx.moveTo((x+.5)*T,(y+.5)*T));ctx.stroke();};
+    for(const [k,a]of[[1.35,.14],[1.18,.2],[1,.34],[.8,.3]]){ctx.strokeStyle=`rgba(104,86,60,${a})`;ctx.lineWidth=R.alley.width*T*k;lanes();}ctx.strokeStyle=M.over(ctx,'soil',{unit:T});ctx.lineWidth=R.alley.width*T;lanes();
+   }
    ctx.strokeStyle='rgba(126,112,86,.42)';ctx.lineWidth=R.alley.width*T;ctx.lineCap='round';ctx.lineJoin='round';
-   for(const a of q.alleys){ctx.beginPath();a.forEach(([x,y],k)=>k?ctx.lineTo((x+.5)*T,(y+.5)*T):ctx.moveTo((x+.5)*T,(y+.5)*T));ctx.stroke();}
+   if(!worn)for(const a of q.alleys){ctx.beginPath();a.forEach(([x,y],k)=>k?ctx.lineTo((x+.5)*T,(y+.5)*T):ctx.moveTo((x+.5)*T,(y+.5)*T));ctx.stroke();}
    // Parcelles libres : cordeau et piquets aux angles.
    for(const p of q.parcels){
     ctx.fillStyle='rgba(176,168,120,.10)';ctx.fillRect(p.x*T,p.y*T,p.w*T,p.h*T);

@@ -4592,6 +4592,28 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
    tiers:[{scale:.7,near:0,far:1024,strips:1},{scale:1,near:1024,far:1024,strips:2},{scale:1.5,near:2048,far:2048,strips:2}]
   }
  });
+ // Matières calculées des vues de dessus (src/matter219.js, docs/MATTER_219.md). Présentation seule ; la qualité « Économie » n'en utilise aucune.
+ root.DeadwallCore.Matter219Rules=freeze({
+  version:1,
+  // Carte de matière : `size` texels pour `metres` mètres, sans couture. `rows` : lignes calculées au plus par image dessinée.
+  size:512,metres:16,rows:44,
+  // Sol cuit par carrés du monde : `from` = pixels par mètre à partir desquels la finesse sert. `keep` : carrés gardés (1 Mio chacun).
+  ground:{fine:{span:16,from:15},wide:{span:40,from:7},keep:56,node:2,fade:14},
+  // Soleil : pas de la journée, hauteur minimale retenue, part de lumière directe par temps clair et couvert ; nuit : lumière neutre.
+  light:{steps:20,floor:.34,clear:.62,overcast:.22,night:[-.42,-.5,.76],nightShare:.3,overcastFrom:.72},
+  // Relief des planches : côté maximal d'une carte d'éclairage, cartes gardées, cartes calculées par image, force, lumière déjà peinte.
+  relief:{edge:128,keep:96,rest:240,perFrame:1,strength:1.15,painted:[-.5,-.62,.6],turns:16,minPixels:56},
+  // Ombres douces : finesse (texels par pixel d'écran), marge autour de la vue, couches de pénombre et occlusion au pied (mètres, opacité).
+  shade:{detail:.34,margin:.22,layers:4,spread:.34,max:900,contact:[[.35,.17],[.95,.11],[1.9,.07]],actors:140},
+  // Courbe filmique commune (ACES approchée, normalisée) : exposition, part dans le mélange, points ; noir et blanc restent en place.
+  tone:{exposure:.9,mix:.35,steps:17},
+  // Façades, cultures, cours et ruines gardées en image : octets au plus.
+  kept:25165824,
+  // Cœur lumineux des vraies lampes, dans leur halo existant : force et rayon.
+  bloom:{core:.3,radius:.24},
+  // Brume en trois nappes : maille, vitesse du vent, défilement relatif (hauteur), part de l'opacité d'origine.
+  mist:{layers:[[5.2,1.4,1,.5],[2.6,.7,1.06,.42],[11.5,2.6,1.16,.3]]}
+ });
  // Surface de l'eau (docs/WATER_219.md). Présentation seule : longueurs en mètres, durées en secondes, couleurs 0…1.
  root.DeadwallCore.WaterSurface219Rules=freeze({
   version:1,
