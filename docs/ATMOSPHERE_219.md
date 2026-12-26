@@ -43,7 +43,11 @@ l'ombre qui passe sur la cité vue de dessus. Une couverture de 40 % couvre bien
 - **reflets** : Fresnel et rugosité sur vitre, tôle et sol mouillé ; au palier élevé, le décor retourné se reflète dans
   la nappe d'eau visible la plus proche, sinon dans les flaques ;
 - **passes de lumière** (`src/post-fps219.js`) : tampon à virgule flottante, occlusion de contact et rayons du soleil et des
-  projecteurs à mi-définition, halo des seules vraies sources, courbe ACES, lissage des contours ;
+  projecteurs à mi-définition, halo des seules vraies sources, courbe ACES, lissage des contours. Un faisceau est un cône
+  qui part de sa lampe et s'éteint avec la distance : hors de lui, l'air de la nuit reste noir. Le halo ne tourne que s'il a
+  une source, et la profondeur est tracée d'abord : la matière n'est calculée que pour les pixels vus ;
+- **géants et abominations** : Porte-faille aux poings de béton, Porte-charniers et sa hotte de morts, Colosse bardé de tôle,
+  dans la hauteur que touche le tir ; Comble-fossé, Traîne-épave et Meneuse portent leur fardeau, lu dans leur vue ;
 - **neige** (hiver) : flocons poussés par le vent réel, une à trois couches selon le palier, et sol à découvert blanchi par
   plaques puis entièrement ; les acteurs et les surfaces abritées restent nus. La nuit, le sol reste sombre et bleuté, les lampes l'éclairent
   pleinement. Flocons et pluie ajoutent leur lumière : ils n'assombrissent jamais ce qu'ils recouvrent ;
@@ -57,7 +61,7 @@ l'ombre qui passe sur la cité vue de dessus. Une couverture de 40 % couvre bien
 | Réglage | Effet |
 |---|---|
 | Économie | vue d'origine |
-| Automatique | palier 1 : passes de lumière, sans reflet plan ; descend au palier 0 (matières seules, tracé direct) si la cadence baisse, puis rend la main à la vue d'origine au-delà de 45 ms par image |
+| Automatique | palier 1 : passes de lumière, sans reflet plan ; si la cadence baisse, coupe d'abord occlusion, rayons et halo (palier 1 allégé), puis descend au palier 0 (matières seules, tracé direct), et ne rend la main qu'ensuite à la vue d'origine au-delà de 45 ms par image |
 | Élevée | palier 2 : dôme de 1 024, ombres de 2 048, pénombre variable, reflet plan |
 
 La vue d'origine reste complète. Elle est reprise sans interruption si une extension manque, si un nuanceur est refusé, si un

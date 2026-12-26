@@ -228,20 +228,24 @@
    // Franchissement et engouffrement (src/siege-view219.js) : hauteur et bascule ajoutées au dessin, jamais à la simulation.
    const SV=root.DeadwallSiegeView219;
    // Corps complets : les plus proches d'abord dans leur portée, sous un plafond ; au-delà, la silhouette simple.
-   const nearBody=rich?pipe.bodies:0;let bodies=0;
+   const nearBody=rich?pipe.bodies:0;let bodies=0,siege=null,lead=0;
+   // Abominations du siège (src/abominations217.js), lues dans leur vue de présentation : fardeau peint, corps et taille inchangés.
+   if(rich){try{siege=g.abominationsSiege217?.mark?.()||null;lead=g.abominations217?.leader?.()?.id||0;}catch{siege=null;}}
    for(const e of g.zombies){
     const p=V.enemyPose(e),c=SV?.look?.(g,e),up=c?.z||0;if(!seen(e)&&!(up>0&&visible.raised?.(e,up,c.wall?.id??null)&&clear(e)))continue;
     const x=e.x/R.tile,y=e.y/R.tile,H=e.kind==='crawler'?.6:1.8,away=pipe?Math.hypot(x-view.x,y-view.y):0,z=(T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z)+up,start=out.length;
-    if(rich&&away<=pipe.actorDetail)Matter.body(out,kit,{x,y,z,H:H===.6?1.55:H,r:e.radius/R.tile,yaw:e.facing||0,swing:motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,full:away<nearBody&&++bodies<=60});
+    const mark=!rich?'':e.id===lead&&lead?'lead':siege&&siege.x===e.x&&siege.y===e.y?siege.kind:'';
+    if(rich&&(mark||away<=pipe.actorDetail))Matter.body(out,kit,{x,y,z,H:H===.6?1.55:H,r:e.radius/R.tile,yaw:e.facing||0,swing:motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,full:away<nearBody&&++bodies<=60,mark});
     else if(pipe&&away>pipe.actorDetail)farActor(out,x,y,H,e.radius/R.tile,z);
     else humanoid(out,x,y,H,e.radius/R.tile,e.facing||0,motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),false,z);
     if(rich)kit.fill(out,Matter.M.cloth,{x,y,z,yaw:e.facing||0});
     if(c)SV.tilt(out,start,x,y,z,c);
    }
-   for(const e of state.giants){if(!seen(e))continue;const d=R.siege.kinds[e.kind];if(rich){Matter.body(out,kit,{x:e.x/R.tile,y:e.y/R.tile,z:T?T.elevation(W,e.x,e.y):0,H:d.height,r:d.radius,yaw:e.yaw,swing:motion(e,g.elapsed,0,!!g.settings?.reducedMotion),kind:'giant',id:e.id,telegraph:e.windup>0,giant:true});continue;}humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,motion(e,g.elapsed,0,!!g.settings?.reducedMotion),e.windup>0,T?T.elevation(W,e.x,e.y):0);}
+   for(const e of state.giants){if(!seen(e))continue;const d=R.siege.kinds[e.kind];if(rich){Matter.body(out,kit,{x:e.x/R.tile,y:e.y/R.tile,z:T?T.elevation(W,e.x,e.y):0,H:d.height,r:d.radius,yaw:e.yaw,swing:motion(e,g.elapsed,0,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,telegraph:e.windup>0,giant:true});continue;}humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,motion(e,g.elapsed,0,!!g.settings?.reducedMotion),e.windup>0,T?T.elevation(W,e.x,e.y):0);}
    for(const c of V.network.presentation().crates)cube(out,{x:c.x/R.tile-.325,y:c.y/R.tile-.325,z:T?c.z+T.actorFloor(W,c,c,W.buildings,links):c.z,w:.65,h:.65,d:.65},[.56,.44,.28]);
    if(rich)kit.fill(out,Matter.M.wood);
-   for(const u of g.units)if(alive(u)&&!u.regionAbsent){const p=V.population.pose(u);if(rich){Matter.body(out,kit,{x:u.x/R.tile,y:u.y/R.tile,z:T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z,H:1.8,r:.34,yaw:u.facing||0,swing:motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:u.kind,id:u.id,full:Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<nearBody*1.5,guard:true});continue;}humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z);}
+   for(const u of g.units)if(alive(u)&&!u.regionAbsent&&!(rich&&Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<.4)){ // un équipier sur l'œil n'est pas peint
+    const p=V.population.pose(u);if(rich){Matter.body(out,kit,{x:u.x/R.tile,y:u.y/R.tile,z:T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z,H:1.8,r:.34,yaw:u.facing||0,swing:motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:u.kind,id:u.id,full:Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<nearBody*1.5,guard:true});continue;}humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z);}
    // Volumes du plan, gisements et arbres (src/plan-fps219.js), gardés d'une image à l'autre ; sans lui, un volume par gisement.
    const P=root.DeadwallPlanFPS219,decor=P?.decor(g,T,view)||null,car=P?.service(g,T,out);
    if(rich){if(car?.skin){const n=kit.count;kit.fill(out,0,{x:car.x/R.tile,y:car.y/R.tile,z:0,yaw:car.angle});kit.data.set(car.skin,n*4);}else kit.fill(out);}

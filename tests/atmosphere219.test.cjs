@@ -83,7 +83,8 @@ test('219 rendu avancé : refus propre sans extension, sur rendu logiciel ou si 
 });
 test('219 rendu avancé : qualité automatique, un appareil trop lent descend les paliers puis rend la main',()=>{
  const p=L.create(fakeGL(),{quality:'auto'}),g=game(),s=scene();let now=0;assert.equal(p.diagnostics().tier,1);
- assert.throws(()=>{for(let i=0;i<2000;i++){now+=120;p.render(g,{...s,staticsChanged:i===0,now});}},/trop lente/);assert.equal(p.diagnostics().tier,0);
+ const steps=[];assert.throws(()=>{for(let i=0;i<2000;i++){now+=120;p.render(g,{...s,staticsChanged:i===0,now});const d=p.diagnostics(),k=d.tier+(d.lean?' allégé':'');if(steps.at(-1)!==k)steps.push(k);}},/trop lente/);assert.equal(p.diagnostics().tier,0);
+ assert.deepEqual(steps,['1','1 allégé','0 allégé'],'les passes de lumière partent les premières');
  const q=L.create(fakeGL(),{quality:'auto'});now=0;for(let i=0;i<600;i++){now+=16;q.render(g,{...s,staticsChanged:i===0,now});}assert.equal(q.diagnostics().tier,1,'cadence tenue : palier gardé');
 });
 

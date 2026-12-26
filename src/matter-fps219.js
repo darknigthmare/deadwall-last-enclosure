@@ -73,7 +73,7 @@
    else{mSlope=vec2(cos(q.x*6.2832)*.95*z,-.22*z)+(b.rg-.5)*.3;mCave=(1.-j*.62)*(1.-.30*z*(.5-.5*sin(q.x*6.2832)));}mRough=mix(mRough,.95,moss);}
   else if(k==${M.concrete}){vec2 s=vec2(1.25,1.25),q=uv/s,e=px/s;float j=max(joint(q.x,.006,e.x),joint(q.y,.006,e.y)),pore=smoothstep(.80,.88,c.b)*(1.-smoothstep(.004,.03,px)),h=mix(cell(floor(q+.5)+77.),.5,smoothstep(.4,1.,e.x));mAlb*=(.82+.34*stain)*mix(.90,1.10,h)*(1.-.35*j)*(1.-.45*pore);
    mSlope=(b.rg-.5)*.10+(c.rg-.5)*.20;if(up<.6)mAlb*=mix(1.,.70,smoothstep(.52,.80,drip));mCave=1.-.35*j-.3*pore;}
-  else if(k==${M.asphalt}){mAlb=mix(mAlb,vec3(L)*vec3(1.05,1.,.93),.7);float g=texture2D(matter,uv*5.3).a;mAlb*=(.80+.36*stain)*mix(1.,.70+.6*g,1.-smoothstep(.006,.05,px));float crack=smoothstep(.016,.003,abs(b.b-.52))*smoothstep(.46,.58,a.b)*(1.-smoothstep(.008,.035,px));mAlb*=1.-.42*crack;float worn=smoothstep(.60,.70,a.b);mAlb=mix(mAlb,mAlb*1.28+vec3(.012,.009,.004),worn);mCave=1.-.5*crack;}
+  else if(k==${M.asphalt}){mAlb=mix(mAlb,vec3(L)*vec3(1.05,1.,.93),.7);float g=texture2D(matter,uv*5.3).a;mAlb*=(.80+.36*stain)*mix(1.,.70+.6*g,1.-smoothstep(.006,.05,px));float crack=smoothstep(.016,.003,abs(b.b-.52))*smoothstep(.46,.58,a.b)*(1.-smoothstep(.008,.035,px));mAlb*=1.-.22*crack;float worn=smoothstep(.60,.70,a.b);mAlb=mix(mAlb,mAlb*1.28+vec3(.012,.009,.004),worn);mCave=1.-.15*crack;}
   else if(k==${M.earth}){float peb=smoothstep(.70,.80,c.b)*(1.-smoothstep(.02,.10,px));mAlb*=(.66+.66*stain)*(1.-.25*(1.-c.b));mAlb=mix(mAlb,vec3(grey(mAlb))*1.5+.02,peb*.55);mSlope=(a.rg-.5)*.4+(b.rg-.5)*1.1+(c.rg-.5)*1.1;mCave=.72+.45*b.b;}
   else if(k==${M.grass}){
    // Le relief est posé par carreaux de teintes voisines : l'écart est resserré, le mélange d'herbe sèche, d'herbe grasse et de terre le remplace.
@@ -103,11 +103,12 @@
  // Rang des sommets d'une face le long de x, y et z, mêmes tables que `cube` du peintre.
  const EDGE=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]].map(face=>[0,1,2,0,2,3].map(i=>[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]][face[i]]));
  // Boîtes fixes, dans l'ordre de `createStaticMesh`, puis volumes du plan déjà marqués. `own` : repère des fenêtres d'une façade
- // (rang, étage, largeur d'une travée), pour qu'aucune ne soit coupée par un angle.
+ // (rang, étage, largeur d'une travée), pour qu'aucune ne soit coupée par un angle. Une dalle mince (chaussée) garde la normale du
+ // sol sur son chant : pas de liseré au bord des routes.
  function staticSkin(old,boxes,extra){
   const total=boxes.length*36+(extra?.length||0)/4,out=bytesFor(old?.data||new Int8Array(4096),total),own=(old?.own.length||0)>=total*3?old.own.fill(0,0,total*3):new Float32Array(out.length/4*3);let i=0;
-  for(const {box,tint}of boxes){const id=guess(tint,box),m=id*STEP,bay=id===M.facade?[box.h,box.w].map(l=>Math.max(1,Math.round(l/2.1))):null,floors=Math.max(1,Math.round(box.d/3));
-   for(let n=0;n<6;n++)for(let v=0;v<6;v++){if(bay&&n>1){const c=EDGE[n][v],k=n<4?1:0,j=i/4*3;own[j]=(k?c[0]:c[1])*bay[k];own[j+1]=c[2]*floors;own[j+2]=(k?box.w:box.h)/bay[k];}out[i++]=NORMAL[n][0]*127;out[i++]=NORMAL[n][1]*127;out[i++]=NORMAL[n][2]*127;out[i++]=m;}}
+  for(const {box,tint}of boxes){const id=guess(tint,box),m=id*STEP,slab=box.d<=.1&&Math.min(box.w,box.h)>.7,bay=id===M.facade?[box.h,box.w].map(l=>Math.max(1,Math.round(l/2.1))):null,floors=Math.max(1,Math.round(box.d/3));
+   for(let n=0;n<6;n++)for(let v=0;v<6;v++){if(bay&&n>1){const c=EDGE[n][v],k=n<4?1:0,j=i/4*3;own[j]=(k?c[0]:c[1])*bay[k];own[j+1]=c[2]*floors;own[j+2]=(k?box.w:box.h)/bay[k];}const normal=NORMAL[slab?1:n];out[i++]=normal[0]*127;out[i++]=normal[1]*127;out[i++]=normal[2]*127;out[i++]=m;}}
   if(extra)out.set(extra,i);return{data:out,own,vertices:total};
  }
  // Relief : normale de chaque quadrilatère, matière d'après sa pente et sa teinte. L'eau garde son propre nuanceur.
@@ -177,7 +178,7 @@
 
  // --- Corps --------------------------------------------------------------------------------------------------
  // Membres fuselés à six pans et normales lissées, dans la taille et l'emprise de l'acteur. Repère : x vers l'avant, y à gauche.
- const ring=n=>Array.from({length:n+1},(_,i)=>[Math.cos(i*Math.PI*2/n),Math.sin(i*Math.PI*2/n)]),SIX=ring(6),ROUND=ring(12);
+ const ring=n=>Array.from({length:n+1},(_,i)=>[Math.cos(i*Math.PI*2/n),Math.sin(i*Math.PI*2/n)]),SIX=ring(6),EIGHT=ring(8),ROUND=ring(12);
  function limb(out,skin,o,a,b,ra,rb,tint,m,flat=1,tip=0){
   const sides=o.ring||SIX,count=sides.length-1,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz)||1,ux=dx/l,uy=dy/l,uz=dz/l;
   // Deux axes de la section : `s` reste horizontal, en travers du corps, `t` complète.
@@ -192,12 +193,12 @@
  const GUN=[.13,.135,.13],STOCK=[.30,.21,.13],PLATE=[.36,.39,.39];
  // `kind` : nature réelle de l'acteur ; `swing` : balancement mesuré par le peintre ; `full` : détail complet.
  function body(out,skin,q){
-  const {x,y,z,H,r,yaw,swing=0,kind='walker',id=0,full=true,guard=false,telegraph=false,giant=false}=q,k=i=>roll(id,i),o={x,y,z,c:Math.cos(yaw),s:Math.sin(yaw),seed:k(0)*7,dim:.78};
+  if(q.giant)return giant(out,skin,q);const {x,y,z,H,r,yaw,swing=0,kind='walker',id=0,full=true,guard=false,telegraph=false,mark=''}=q,k=i=>roll(id,i),o={x,y,z,c:Math.cos(yaw),s:Math.sin(yaw),seed:k(0)*7,dim:.78};
   if(kind==='crawler'){
    const cloth=RAGS[k(1)*6|0],flesh=FLESH[k(2)*4|0],h=H*.42,L=.5;limb(out,skin,o,[-L*.5,0,h*.5],[L*.35,0,h*1.05],r*.42,r*.56,cloth,M.cloth,.7);limb(out,skin,o,[L*.4,0,h*1.1],[L*.78,0,h*1.35],r*.26,r*.32,flesh,M.skin,1,r*.16);
    for(const s of [-1,1]){const g=swing*s*.16;limb(out,skin,o,[L*.3,s*r*.5,h],[L*.72+g,s*r*.86,.05],r*.17,r*.12,flesh,M.skin,1,.05);if(full)limb(out,skin,o,[-L*.45,s*r*.28,h*.5],[-L*1.25-g,s*r*(.4+k(3)*.4),.07],r*.25,r*.14,PANTS[k(4)*4|0],M.cloth,1,.05);}return;}
-  const big=kind==='bloated'?1.42:kind==='breacher'||kind==='armored'?1.16:kind==='stalker'||kind==='runner'?.88:1,wide=r*(guard?.62:.66)*big,lean=guard?.02:giant?.10:(kind==='runner'||kind==='charger'?.24:kind==='howler'?-.02:.12+k(5)*.10),tilt=guard?0:(k(6)-.5)*.16,hip=H*.50,neck=H*.815,chest=[lean*H*.55,tilt*r,H*.72],pelvis=[0,0,hip];
-  const cloth=guard?DUTY[kind]||DUTY.worker:giant?(telegraph?[.52,.30,.22]:[.38,.36,.29]):RAGS[k(1)*6|0],pants=guard?[.24,.25,.21]:PANTS[k(4)*4|0],flesh=guard?[.58,.44,.34]:telegraph?[.56,.30,.20]:FLESH[k(2)*4|0],torso=giant?M.skin:M.cloth;
+  const big=kind==='bloated'?1.42:kind==='breacher'||kind==='armored'?1.16:kind==='stalker'||kind==='runner'?.88:1,wide=r*(guard?.62:.66)*big,lean=guard?.02:(kind==='runner'||kind==='charger'?.24:kind==='howler'?-.02:.12+k(5)*.10),tilt=guard?0:(k(6)-.5)*.16,hip=H*.50,neck=H*.815,chest=[lean*H*.55,tilt*r,H*.72],pelvis=[0,0,hip];
+  const cloth=guard?DUTY[kind]||DUTY.worker:mark==='lead'?[.50,.47,.40]:RAGS[k(1)*6|0],pants=guard?[.24,.25,.21]:PANTS[k(4)*4|0],flesh=guard?[.58,.44,.34]:telegraph?[.56,.30,.20]:FLESH[k(2)*4|0],torso=M.cloth;
   // Bassin et buste, puis épaules.
   limb(out,skin,o,[0,0,hip-H*.04],[chest[0]*.55,chest[1]*.5,H*.62],wide*.74,wide*(kind==='bloated'?1.12:.80),kind==='bloated'?flesh:cloth,kind==='bloated'?M.skin:torso,.68);
   limb(out,skin,o,[chest[0]*.55,chest[1]*.5,H*.62],[chest[0],chest[1],H*.79],wide*(kind==='bloated'?1.12:.80),wide*.86,cloth,torso,.62,H*.035);
@@ -205,13 +206,13 @@
   const hx=chest[0]+(kind==='howler'?-.03:lean*.35)*H*.3,head=[hx+H*.012,chest[1]*1.4+tilt*r*.6,neck],crown=[hx+(kind==='howler'?-.05:guard?.01:.035)*H,head[1],H*.935],hr=H*.062;
   limb(out,skin,o,[chest[0],chest[1],H*.79],head,hr*.62,hr*.66,flesh,M.skin);limb(out,skin,o,head,crown,hr*.80,hr*1.10,flesh,M.skin,1.14,0);limb(out,skin,o,crown,[crown[0]-H*.004,crown[1],H*.972],hr*1.10,hr*.70,flesh,M.skin,1.14,H*.016);
   // Orbites creuses et mâchoire : le visage se lit de près, y compris à contre-jour.
-  if(full&&!giant){const fx=hr*1.02,ez=H*.922;for(const s of [-1,1])limb(out,skin,o,[crown[0]+fx*.86,crown[1]+s*hr*.40,ez],[crown[0]+fx*1.12,crown[1]+s*hr*.38,ez-.004],hr*.24,hr*.15,guard?[.16,.13,.11]:[.10,.07,.06],M.skin,.8);
+  if(full){const fx=hr*1.02,ez=H*.922;for(const s of [-1,1])limb(out,skin,o,[crown[0]+fx*.86,crown[1]+s*hr*.40,ez],[crown[0]+fx*1.12,crown[1]+s*hr*.38,ez-.004],hr*.24,hr*.15,guard?[.16,.13,.11]:[.10,.07,.06],M.skin,.8);
    if(!guard)limb(out,skin,o,[head[0]+hr*.72,head[1],H*.862],[head[0]+hr*1.06,head[1],H*.858],hr*.34,hr*.24,[.17,.08,.07],M.skin,.7,.004);}
   if(guard)limb(out,skin,o,[crown[0]-H*.004,crown[1],H*.905],[crown[0]-H*.006,crown[1],H*.955],hr*1.36,hr*1.12,kind==='medic'?[.60,.58,.52]:kind==='engineer'?[.66,.50,.18]:[.24,.27,.20],M.steel,1.08,H*.035);
   else if(kind==='armored'||kind==='breacher')limb(out,skin,o,[crown[0],crown[1],H*.89],[crown[0],crown[1],H*.95],hr*1.34,hr*1.14,PLATE,M.steel,1.1,H*.03);
   // Jambes : cuisse, tibia, pied. Le genou plie du côté qui revient.
   for(const s of [-1,1]){const g=swing*s*H*.12,rest=(k(7+s)-.5)*r*.3,foot=[g*1.25+rest,s*wide*.44,0],knee=[g*.55+rest*.5+H*.03+(guard?0:H*.012),s*wide*.46,H*.27];
-   limb(out,skin,o,[0,s*wide*.36,hip],knee,wide*.40,wide*.29,pants,torso===M.skin?M.skin:M.cloth);limb(out,skin,o,knee,[foot[0],foot[1],H*.035],wide*.28,wide*.18,pants,M.cloth);
+   limb(out,skin,o,[0,s*wide*.36,hip],knee,wide*.40,wide*.29,pants,M.cloth);limb(out,skin,o,knee,[foot[0],foot[1],H*.035],wide*.28,wide*.18,pants,M.cloth);
    if(full)limb(out,skin,o,[foot[0]-H*.03,foot[1],H*.024],[foot[0]+H*.075,foot[1],H*.02],H*.027,H*.024,guard?[.13,.12,.10]:k(9)<.3?flesh:[.16,.14,.12],M.rubber,.9,H*.015);}
   if(guard){
    // Fusil tenu devant, les deux mains dessus ; le secouriste porte sa sacoche.
@@ -222,10 +223,60 @@
   }else{
    // Bras tendus, à des hauteurs différentes d'un corps à l'autre ; levés avant le coup.
    for(const s of [-1,1]){const reach=telegraph?1:kind==='howler'?.1:.25+k(11+s)*.75,sway=swing*-s*H*.05,sh=[chest[0],s*wide*.90+chest[1],H*.765],elbow=[sh[0]+H*(.03+.10*reach)+sway,s*wide*1.10,H*(telegraph?.86:.585+.10*reach)],hand=[elbow[0]+H*(.02+.13*reach)+sway,s*wide*(1.0-.28*reach),H*(telegraph?1.02:.40+.27*reach)];
-    const sleeve=k(13+s)<.62&&!giant;limb(out,skin,o,sh,elbow,wide*.25,wide*.18,sleeve?cloth:flesh,sleeve?M.cloth:M.skin);limb(out,skin,o,elbow,hand,wide*.165,wide*.115,flesh,M.skin);const palm=[hand[0]+H*.045,hand[1]-s*H*.004,hand[2]-H*.012];limb(out,skin,o,hand,palm,H*.019,H*.023,flesh,M.skin,.55,full?0:H*.02);if(full)for(const f of [-1,0,1])limb(out,skin,o,[palm[0],palm[1]+f*H*.013,palm[2]],[palm[0]+H*.028,palm[1]+f*H*.017,palm[2]-H*.024],H*.0075,H*.005,flesh,M.skin,1,H*.004);}
+    const sleeve=k(13+s)<.62;limb(out,skin,o,sh,elbow,wide*.25,wide*.18,sleeve?cloth:flesh,sleeve?M.cloth:M.skin);limb(out,skin,o,elbow,hand,wide*.165,wide*.115,flesh,M.skin);const palm=[hand[0]+H*.045,hand[1]-s*H*.004,hand[2]-H*.012];limb(out,skin,o,hand,palm,H*.019,H*.023,flesh,M.skin,.55,full?0:H*.02);if(full)for(const f of [-1,0,1])limb(out,skin,o,[palm[0],palm[1]+f*H*.013,palm[2]],[palm[0]+H*.028,palm[1]+f*H*.017,palm[2]-H*.024],H*.0075,H*.005,flesh,M.skin,1,H*.004);}
    if(kind==='armored'){limb(out,skin,o,[chest[0]*.55,0,H*.585],[chest[0],0,H*.775],wide*.95,wide*.98,PLATE,M.steel,.74);}
    if(kind==='shielded'){const a=[r*1.18,0,H*.16],b=[r*1.24,0,H*.80];limb(out,skin,o,a,b,wide*.92,wide*.96,PLATE,M.steel,.10);}
    if(kind==='breacher')limb(out,skin,o,[r*.75,-wide*.95,H*.42],[r*1.35,-wide*1.0,H*.78],H*.022,H*.034,STOCK,M.wood,1,H*.01);
+   if(mark)burden(out,skin,o,mark,H,wide);
+  }
+ }
+ // Abominations du siège : mêmes corps, mêmes tailles ; leur fardeau dit leur rôle. Comble-fossé : un mort sur l'épaule, un autre
+ // traîné ; Traîne-épave : une portière et sa tôle au bout d'un câble ; Meneuse : long manteau pâle et capuche.
+ function corpse(out,skin,o,a,b,s,tone,flesh){
+  const m=[0,1,2].map(i=>a[i]+(b[i]-a[i])*.55),n=[0,1,2].map(i=>(b[i]-a[i]));limb(out,skin,o,a,m,s*.13,s*.17,PANTS[tone&3],M.cloth,.7);limb(out,skin,o,m,b,s*.18,s*.16,RAGS[tone%6],M.cloth,.66,s*.03);
+  limb(out,skin,o,b,[0,1,2].map(i=>b[i]+n[i]*.16),s*.07,s*.09,flesh,M.skin,1.1,s*.05);limb(out,skin,o,b,[b[0]-n[0]*.1,b[1]+s*.22,b[2]-s*.42],s*.055,s*.035,flesh,M.skin,1,s*.03);limb(out,skin,o,a,[a[0]-n[0]*.45,a[1]-s*.06,Math.max(.05,a[2]-n[2]*.2-s*.30)],s*.09,s*.05,PANTS[(tone+1)&3],M.cloth,1,s*.03);
+ }
+ function burden(out,skin,o,mark,H,wide){
+  if(mark==='fill'){corpse(out,skin,o,[-.34,-wide*1.0,H*.80],[.36,-wide*1.05,H*.84],1,2,FLESH[1]);corpse(out,skin,o,[-1.0,wide*.5,.16],[-1.75,wide*.8,.14],1,5,FLESH[3]);limb(out,skin,o,[-.15,wide*.8,H*.42],[-.92,wide*.5,.2],.016,.016,GUN,M.steel);}
+  else if(mark==='drag'){for(const s of [-1,1])limb(out,skin,o,[-.02,s*wide*.7,H*.72],[-1.35,s*.34,.30],.015,.015,GUN,M.steel);limb(out,skin,o,[-1.30,0,.30],[-2.45,0,.16],.62,.70,[.36,.27,.21],M.steel,.12);limb(out,skin,o,[-1.65,-.10,.36],[-2.15,.08,.62],.30,.22,[.33,.36,.34],M.sheet,.16);limb(out,skin,o,[-2.2,.42,.26],[-2.2,.42,.40],.30,.30,[.13,.13,.12],M.rubber,1);}
+  else if(mark==='lead'){limb(out,skin,o,[-.05,0,H*.18],[-.02,0,H*.60],wide*1.02,wide*.80,[.36,.33,.27],M.cloth,.80);limb(out,skin,o,[-.05,0,H*.80],[-.03,0,H*.955],H*.082,H*.074,[.40,.37,.30],M.cloth,1.05,H*.03);}
+ }
+ // Géants de siège : trois silhouettes, chacune dans la hauteur et le rayon que touche le tir. Pieds et tête, points faibles, restent nus.
+ const GIANTS={
+  breaker:{hip:.42,neck:.88,leg:.36,shin:.27,waist:.60,chest:.80,shoulder:.98,arm:.27,fore:.36,hand:.06,lean:.42,head:.32},
+  carrier:{hip:.48,neck:.89,leg:.25,shin:.17,waist:.40,chest:.52,shoulder:.72,arm:.17,fore:.16,hand:.20,lean:.50,head:.30},
+  colossus:{hip:.45,neck:.90,leg:.38,shin:.31,waist:.62,chest:.84,shoulder:.98,arm:.25,fore:.27,hand:.22,lean:.20,head:.32}};
+ function giant(out,skin,q){
+  const {x,y,z,H,r,yaw,swing=0,kind,id=0,telegraph=false}=q,g=GIANTS[kind]||GIANTS.breaker,o={x,y,z,c:Math.cos(yaw),s:Math.sin(yaw),seed:roll(id,0)*7,dim:.78,ring:EIGHT},L=(a,b,ra,rb,t,m,flat,tip)=>limb(out,skin,o,a,b,ra*r,rb*r,t,m,flat,(tip||0)*r);
+  const hide=telegraph?[.43,.33,.28]:kind==='carrier'?[.40,.41,.33]:kind==='colossus'?[.37,.35,.31]:[.44,.37,.30],raw=[.37,.27,.21],dark=[.25,.22,.19],iron=[.33,.34,.32],hip=[0,0,H*g.hip],belly=[g.lean*r*.35,0,H*(g.hip+(g.neck-g.hip)*.42)],top=[g.lean*r,0,H*(g.neck-.05)];
+  L([0,0,H*(g.hip-.05)],belly,g.waist,g.chest*.92,hide,M.skin,.78);L(belly,top,g.chest*.92,g.chest,hide,M.skin,.74,.12);
+  // Haillons et sangles : l'échelle se lit à ces pièces de taille humaine.
+  L([0,0,H*(g.hip-.13)],[0,0,H*(g.hip+.02)],g.waist*1.02,g.waist*1.06,dark,M.cloth,.86);
+  const crown=[top[0]+r*.30,0,H*.93];L([top[0]*.9,0,H*(g.neck-.09)],[top[0]+r*.22,0,H*.89],g.head*1.7,g.head*.95,hide,M.skin,1);L([top[0]+r*.30,0,H*.868],crown,g.head*.80,g.head*1.06,raw,M.skin,1.1);L(crown,[crown[0]-r*.04,0,H*.975],g.head*1.12,g.head*.72,hide,M.skin,1.1,.03);
+  for(const s of [-1,1])L([crown[0]+r*g.head*.86,s*r*g.head*.42,H*.932],[crown[0]+r*g.head*1.2,s*r*g.head*.40,H*.930],g.head*.24,g.head*.14,[.07,.05,.05],M.skin);
+  L([crown[0]+r*g.head*.6,0,H*.885],[crown[0]+r*g.head*1.18,0,H*.880],g.head*.46,g.head*.30,[.12,.05,.05],M.skin,.5);
+  for(const s of [-1,1]){
+   const step=swing*s*H*.07,ankle=[step*1.1,s*r*.50,H*.045],knee=[step*.6+r*.16,s*r*.52,H*g.hip*.53];
+   L([0,s*r*.36,H*(g.hip-.01)],knee,g.leg,g.shin*1.12,hide,M.skin);L(knee,ankle,g.shin*1.08,g.shin*.74,hide,M.skin,1.05);L([ankle[0]-r*.14,ankle[1],H*.022],[ankle[0]+r*.42,ankle[1],H*.016],g.shin*.72,g.shin*.60,raw,M.skin,.62,.05);
+   const lift=telegraph?1:0,sh=[top[0]*.95,s*r*g.shoulder*.80,H*(g.neck-.075)],elbow=[sh[0]+r*(.18+.35*lift)-step*.4,s*r*(g.shoulder*.98),H*(lift?.84:kind==='carrier'?.56:.55)],hand=[elbow[0]+r*(.42+.25*lift)-step*.5,s*r*(.80-.25*lift),H*(lift?.97:kind==='carrier'?.31:.30)];
+   L([sh[0],s*r*g.shoulder*.45,H*(g.neck-.06)],sh,g.arm*1.35,g.arm*1.25,hide,M.skin,1,.08);L(sh,elbow,g.arm*1.12,g.arm*.86,hide,M.skin);L(elbow,hand,g.arm*.92,g.fore*.80,hide,M.skin);
+   if(kind==='breaker'){
+    // Poings pris dans des blocs de béton armé : il abat les murs.
+    L([hand[0],hand[1],hand[2]+H*.055],[hand[0]+r*.06,hand[1],hand[2]-H*.085],.40,.46,[.47,.46,.42],M.concrete,1,.03);for(const k of [-1,0,1])L([hand[0]+k*r*.18,hand[1]+s*r*.10,hand[2]-H*.07],[hand[0]+k*r*.24,hand[1]+s*r*.16,hand[2]-H*.135],.030,.024,iron,M.steel);
+   }else for(const k of [-1,0,1])L(hand,[hand[0]+r*.16,hand[1]+k*r*.11,hand[2]-H*.040],g.hand*.42,g.hand*.20,hide,M.skin,1,.05);
+   if(kind==='colossus'){
+    // Tôles boulonnées aux épaules et aux cuisses, chaînes en travers du torse.
+    L([sh[0],s*r*g.shoulder*.62,H*(g.neck-.015)],[sh[0],s*r*.99,H*(g.neck-.12)],.40,.34,iron,M.sheet,1.1,.02);L([r*.10,s*r*.46,H*.40],[r*.20,s*r*.54,H*.29],.44,.38,iron,M.steel,.95);
+    L([top[0]+r*.52,s*r*.62,H*.76],[belly[0]+r*.66,-s*r*.42,H*.56],.045,.045,dark,M.steel);
+   }
+  }
+  if(kind==='breaker'){for(let i=0;i<4;i++)L([top[0]-r*(.42+.05*i),0,H*(.76-.075*i)],[top[0]-r*(.62+.05*i),0,H*(.785-.075*i)],.11,.04,[.52,.48,.40],M.skin,1,.03);}
+  if(kind==='colossus')L([belly[0]+r*.42,0,H*.52],[top[0]+r*.42,0,H*.72],.60,.66,iron,M.sheet,.30);
+  if(kind==='carrier'){
+   // Le charnier : une hotte de perches et une masse de morts liés sur le dos.
+   for(const s of [-1,1])L([-r*.35,s*r*.62,H*.46],[-r*.50,s*r*.70,H*.86],.045,.035,STOCK,M.wood);for(const h of [.50,.66,.82])L([-r*.55,-r*.78,H*h],[-r*.55,r*.78,H*h],.04,.04,STOCK,M.wood);
+   L([-r*.50,0,H*.47],[-r*.42,0,H*.78],.50,.56,dark,M.cloth,.72,.10);
+   for(let i=0;i<9;i++){const u=roll(id,20+i),v=roll(id,40+i),h=H*(.50+.034*i),side=i%2?1:-1,a=[-r*(.72+.16*u),side*r*.55,h],b=[-r*(.70+.18*v),-side*r*.12,h+H*(.012+.03*v)];corpse(out,skin,o,a,b,1.5,i+2,FLESH[i&3]);}
   }
  }
  // Arme tenue par le regard : affût et canon sous la ligne de visée, dans l'espace du monde. `kick` : recul, tiré des tirs réels.

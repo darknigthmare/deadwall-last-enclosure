@@ -4658,7 +4658,9 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
    // Paliers. `hdr` : tampon de lumière, halo des sources et lissage des contours ; `ao` et `shafts` : lectures de l'occlusion de
    // contact et pas des rayons dans la brume ; `penumbra` : prises de la pénombre ; `mirror` : échelle du reflet plan ; `bodies` :
    // portée (m) des corps complets. Le palier 0 garde l'éclairage direct, sans aucune de ces passes.
-   tiers:[{scale:.7,near:0,far:1024,strips:1,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:0},{scale:1,near:1024,far:1024,strips:2,hdr:1,ao:8,shafts:8,penumbra:1,mirror:0,bodies:16},{scale:1.5,near:2048,far:2048,strips:2,hdr:1,ao:12,shafts:16,penumbra:2,mirror:.5,bodies:26}]
+   tiers:[{scale:.7,near:0,far:1024,strips:1,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:0},{scale:1,near:1024,far:1024,strips:2,hdr:1,ao:8,shafts:8,penumbra:1,mirror:0,bodies:16},{scale:1.5,near:2048,far:2048,strips:2,hdr:1,ao:12,shafts:16,penumbra:2,mirror:.4,bodies:26}],
+   // Première étape de repli d'« Automatique » : palier 1 sans occlusion, rayons ni halo.
+   lean:{scale:1,near:1024,far:1024,strips:2,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:16}
   }
  });
  // Matières, corps et passes de lumière de la vue FPS (src/matter-fps219.js, src/post-fps219.js). Présentation seule, en mètres.
@@ -4678,9 +4680,9 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Bâtiments de la cité habillés jusqu'à `near` ; corps moyens jusqu'à `Atmosphere219Rules.fps.detail.actor`.
   dress:{near:75},
   // Pénombre : demi-angle apparent du soleil (grossi), plafond en mètres. Reflet plan : épaisseur admise, portée du décor réfléchi.
-  sun:{spread:.032,widest:.3},mirror:{slack:.14,reach:95,wet:.12},
+  sun:{spread:.032,widest:.3},mirror:{slack:.14,reach:95,wet:.25,rise:26},
   // Occlusion de contact : rayon (m) et force. Rayons : portée, part ajoutée à la brume, plafond d'exposition (la horde reste lisible).
-  ao:{radius:.95,strength:1.15},shafts:{reach:85,sun:.34,lamp:1.1,cap:.17},
+  ao:{radius:.95,strength:1.15},shafts:{reach:85,night:42,sun:.34,mist:.0016,lamp:2.6,core:5,cap:.17},
   // Halo : seuil et genou en lumière exposée, parts de l'étage fin et de l'étage large ; lampes peintes au plus.
   bloom:{threshold:1.35,knee:.6,fine:.10,wide:.07},lamps:{max:24,core:.11,halo:.34,power:5},exposure:1.75
   });
