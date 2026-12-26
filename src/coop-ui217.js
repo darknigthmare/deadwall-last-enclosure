@@ -68,8 +68,9 @@
    corpses:rows(view.corpses,SQ.maxCorpses,6).map(q=>({x:q[0],y:q[1],kind:word(view.ck,q[2]),rotation:q[3],scale:clamp(q[4],.2,4),age:Math.max(0,q[5])})),
    quarters:(Array.isArray(view.quarters)?view.quarters:[]).slice(0,8).filter(q=>Array.isArray(q)&&q.length===4&&Number.isFinite(q[0])&&Number.isFinite(q[1])).map(q=>({x:q[0],y:q[1],name:String(q[2]).slice(0,32),alleys:[],parcels:[],pieces:rows(q[3],SQ.maxPieces,6).map(p=>({kind:word(view.pk,p[0]),x:p[1],y:p[2],w:clamp(p[3],.5,60),h:clamp(p[4],.5,60),height:clamp(p[5],.5,60)}))})),
   }:{nodes:before?.nodes||[],corpses:before?.corpses||[],quarters:before?.quarters||[]};
+  const marks=new Map(rows(view.marks,3,2).filter(r=>['lead','fill','drag'][r[1]]).map(r=>[r[0],['lead','fill','drag'][r[1]]]));
   const region=view.region?Sortie()?.decode?.(view,before)||{}:{};
-  return{...land(view,before,slow.nodes),...region,giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,posts,pan,works,places,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+  return{...land(view,before,slow.nodes),...region,giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,posts,marks,pan,works,places,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
  }
  // Second décor lent (K45) : terrassements, eau et garage, repris de l'image précédente quand celle-ci ne les porte pas.
  const LQ=C?.CoopSuite219Rules?.land||{},STAGE=Object.freeze(['up','dig','down']),WELL=C?.CityWater219Rules?.well?.size||2;

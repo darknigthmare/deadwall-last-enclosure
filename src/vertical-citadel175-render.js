@@ -107,6 +107,14 @@
  }
  // Au loin : deux volumes gardent la taille et la place exactes de l'infecté.
  function farActor(out,x,y,H,r,floor=0){cube(out,{x:x-r*.6,y:y-r*.6,z:floor,w:r*1.2,h:r*1.2,d:H*.82},[.33,.36,.28]);cube(out,{x:x-r*.42,y:y-r*.42,z:floor+H*.82,w:r*.84,h:r*.84,d:H*.18},[.60,.56,.43]);}
+ // Point le plus avancé des sommets `from`…`to` (six nombres chacun), à moins de 35 cm de l'axe du regard ; nul sans sommet.
+ function muzzleOf(d,from,to,view,yaw,pitch){
+  const c=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),q=Math.sin(pitch),sum=[0,0,0];let best=0,n=0;
+  const ahead=i=>{const x=d[i]-view.x,y=d[i+1]-view.y,z=d[i+2]-view.z,f=(x*c+y*s)*e+z*q;return Math.abs(y*c-x*s)<.35&&Math.abs(z*e-(x*c+y*s)*q)<.35?f:0;};
+  for(let i=from;i<to;i+=6)best=Math.max(best,ahead(i));if(!(best>.2))return null;
+  for(let i=from;i<to;i+=6)if(ahead(i)>best-.02){for(let j=0;j<3;j++)sum[j]+=d[i+j];n++;}
+  return sum.map(v=>v/n);
+ }
  function createMotionSampler(){
   const history=new WeakMap();
   return function sample(actor,time,z=0,reducedMotion=false){
@@ -228,24 +236,25 @@
    // Franchissement et engouffrement (src/siege-view219.js) : hauteur et bascule ajoutées au dessin, jamais à la simulation.
    const SV=root.DeadwallSiegeView219;
    // Corps complets : les plus proches d'abord dans leur portée, sous un plafond ; au-delà, la silhouette simple.
-   const nearBody=rich?pipe.bodies:0;let bodies=0,siege=null,lead=0;
+   const nearBody=rich?pipe.bodies:0,FACE=rich?Matter.rules.face:{reach:0,max:0};let bodies=0,faces=0,siege=null,lead=0;
    // Abominations du siège (src/abominations217.js), lues dans leur vue de présentation : fardeau peint, corps et taille inchangés.
    if(rich){try{siege=g.abominationsSiege217?.mark?.()||null;lead=g.abominations217?.leader?.()?.id||0;}catch{siege=null;}}
    for(const e of g.zombies){
     const p=V.enemyPose(e),c=SV?.look?.(g,e),up=c?.z||0;if(!seen(e)&&!(up>0&&visible.raised?.(e,up,c.wall?.id??null)&&clear(e)))continue;
     const x=e.x/R.tile,y=e.y/R.tile,H=e.kind==='crawler'?.6:1.8,away=pipe?Math.hypot(x-view.x,y-view.y):0,z=(T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z)+up,start=out.length;
     const mark=!rich?'':e.id===lead&&lead?'lead':siege&&siege.x===e.x&&siege.y===e.y?siege.kind:'';
-    if(rich&&(mark||away<=pipe.actorDetail))Matter.body(out,kit,{x,y,z,H:H===.6?1.55:H,r:e.radius/R.tile,yaw:e.facing||0,swing:motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,full:away<nearBody&&++bodies<=60,mark});
+    if(rich&&(mark||away<=pipe.actorDetail))Matter.body(out,kit,{x,y,z,H:H===.6?1.55:H,r:e.radius/R.tile,yaw:e.facing||0,swing:motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,full:away<nearBody&&++bodies<=60,fine:away<Math.min(nearBody,FACE.reach)&&++faces<=FACE.max,mark});
     else if(pipe&&away>pipe.actorDetail)farActor(out,x,y,H,e.radius/R.tile,z);
     else humanoid(out,x,y,H,e.radius/R.tile,e.facing||0,motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),false,z);
     if(rich)kit.fill(out,Matter.M.cloth,{x,y,z,yaw:e.facing||0});
     if(c)SV.tilt(out,start,x,y,z,c);
    }
-   for(const e of state.giants){if(!seen(e))continue;const d=R.siege.kinds[e.kind];if(rich){Matter.body(out,kit,{x:e.x/R.tile,y:e.y/R.tile,z:T?T.elevation(W,e.x,e.y):0,H:d.height,r:d.radius,yaw:e.yaw,swing:motion(e,g.elapsed,0,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,telegraph:e.windup>0,giant:true});continue;}humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,motion(e,g.elapsed,0,!!g.settings?.reducedMotion),e.windup>0,T?T.elevation(W,e.x,e.y):0);}
+   const titans=out.length/6;for(const e of state.giants){if(!seen(e))continue;const d=R.siege.kinds[e.kind];if(rich){Matter.body(out,kit,{x:e.x/R.tile,y:e.y/R.tile,z:T?T.elevation(W,e.x,e.y):0,H:d.height,r:d.radius,yaw:e.yaw,swing:motion(e,g.elapsed,0,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,telegraph:e.windup>0,giant:true});continue;}humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,motion(e,g.elapsed,0,!!g.settings?.reducedMotion),e.windup>0,T?T.elevation(W,e.x,e.y):0);}
+   const giants={first:titans,count:out.length/6-titans};
    for(const c of V.network.presentation().crates)cube(out,{x:c.x/R.tile-.325,y:c.y/R.tile-.325,z:T?c.z+T.actorFloor(W,c,c,W.buildings,links):c.z,w:.65,h:.65,d:.65},[.56,.44,.28]);
    if(rich)kit.fill(out,Matter.M.wood);
    for(const u of g.units)if(alive(u)&&!u.regionAbsent&&!(rich&&Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<.4)){ // un équipier sur l'œil n'est pas peint
-    const p=V.population.pose(u);if(rich){Matter.body(out,kit,{x:u.x/R.tile,y:u.y/R.tile,z:T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z,H:1.8,r:.34,yaw:u.facing||0,swing:motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:u.kind,id:u.id,full:Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<nearBody*1.5,guard:true});continue;}humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z);}
+    const p=V.population.pose(u);if(rich){Matter.body(out,kit,{x:u.x/R.tile,y:u.y/R.tile,z:T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z,H:1.8,r:.34,yaw:u.facing||0,swing:motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:u.kind,id:u.id,full:Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<nearBody*1.5,fine:Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<Math.min(nearBody,FACE.reach),guard:true});continue;}humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z);}
    // Volumes du plan, gisements et arbres (src/plan-fps219.js), gardés d'une image à l'autre ; sans lui, un volume par gisement.
    const P=root.DeadwallPlanFPS219,decor=P?.decor(g,T,view)||null,car=P?.service(g,T,out);
    if(rich){if(car?.skin){const n=kit.count;kit.fill(out,0,{x:car.x/R.tile,y:car.y/R.tile,z:0,yaw:car.angle});kit.data.set(car.skin,n*4);}else kit.fill(out);}
@@ -267,13 +276,16 @@
    const puffs=SV?.fpsSmoke?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw,pitch:q.m.pitch})||[];
    // Traits des tirs réels et arme de l'affût. Les traces sont celles de la simulation ; un tir parti d'ici fait reculer le canon.
    let flashes=[];
-   if(rich){kit.fill(out);const up=view.z-camera.z;let kick=0;
-    for(const t of state.traces||[]){const a={x:t.from.x,y:t.from.y,z:t.from.z+up},b=[t.to.x-a.x,t.to.y-a.y,t.to.z+up-a.z],l=Math.hypot(...b),mine=Math.hypot(a.x-view.x,a.y-view.y,a.z-view.z)<.6;if(!(l>1))continue;if(mine)kick=.07;const s=mine?2.2:.9,low=mine?.21:0;flashes.push([a.x+b[0]/l*s,a.y+b[1]/l*s,a.z+b[2]/l*s-low]);
-     Matter.limb(out,kit,{x:a.x,y:a.y,z:a.z-low,c:1,s:0,seed:0,dim:.78},[b[0]/l*s,b[1]/l*s,b[2]/l*s],[b[0]*.98,b[1]*.98,b[2]*.98+low],.012,.02,[1.9,1.25,.55],Matter.M.plain);}
-    if(!q.def?.unarmed)Matter.weapon(out,kit,view,q.m.yaw,q.m.pitch,q.m.kind&&!/hand|sentry/i.test(q.m.kind),kick);}
+   if(rich){kit.fill(out);const up=view.z-camera.z,shots=[];let kick=0,tip=null;
+    for(const t of state.traces||[]){const a={x:t.from.x,y:t.from.y,z:t.from.z+up},b={x:t.to.x,y:t.to.y,z:t.to.z+up},mine=Math.hypot(a.x-view.x,a.y-view.y,a.z-view.z)<.6;if(!(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>1))continue;if(mine)kick=.07;shots.push({a,b,mine,force:Number.isFinite(t.life)?Math.min(1,Math.max(0,t.life/R.traceLife)):1});}
+    const from=out.length;if(!q.def?.unarmed)Matter.weapon(out,kit,view,q.m.yaw,q.m.pitch,q.m.kind&&!/hand|sentry/i.test(q.m.kind),kick);
+    // Bouche du canon tel qu'il vient d'être peint, quelle que soit l'arme : son point le plus avancé près de l'axe du regard.
+    if(kick)tip=muzzleOf(out.data,from,out.length,view,q.m.yaw,q.m.pitch);
+    for(const {a,b,mine,force}of shots){const l=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z),k=(mine?2.2:.9)/l,s=mine&&tip||[a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k-(mine?.21:0)],end=[b.x-s[0],b.y-s[1],b.z-s[2]].map(v=>v*.98);
+     flashes.push([...s,force*force,Math.abs(b.x*7.31+b.y*3.77+b.z*11.9)%1]);Matter.limb(out,kit,{x:s[0],y:s[1],z:s[2],c:1,s:0,seed:0,dim:.78},end.map(v=>v*Math.min(.5,(mine?1.6:.3)/l)),end,.008,.02,[1.9,1.25,.55],Matter.M.plain);}}
    const changed=staticMesh.update(staticBoxes,decor);
    if(pipe){
-    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,decor:decor?.field||null,skin:decor?.skin||null,kit:rich?kit:null,flashes,dynamic:out,smoke:puffs,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
+    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,decor:decor?.field||null,skin:decor?.skin||null,kit:rich?kit:null,flashes,giants,dynamic:out,smoke:puffs,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
     // Un rendu avancé en échec est retiré une fois pour toutes ; l'image suivante est tracée par la séquence d'origine.
     catch(error){dropPipe();if(gl.isContextLost()){lost=true;return false;}resetState();root.console?.warn?.('Rendu avancé retiré : '+(error?.message||error));staticMesh.update([]);return draw(g);}
    }
@@ -300,5 +312,5 @@
   }
   return{draw,diagnostics:()=>({staticUploads,staticVertices:staticMesh.mesh.length/6,dynamicVertices:dynamic.length/6,staticCapacity,dynamicCapacity,...(terrainUploaded?{terrainVertices:terrainUploaded.vertices}:{}),...(pipe?{advanced:pipe.diagnostics()}:{})}),dispose(){if(disposed)return;disposed=true;canvas.removeEventListener('webglcontextlost',onLost);if(!lost&&!gl.isContextLost()){dropPipe();free();}},get lost(){return lost||gl.isContextLost();}};
  }
- const api={install,createFPS,VertexBuffer,cube,humanoid,createMotionSampler,createStaticMesh};root.DeadwallVertical175Render=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root.DEADWALL&&root.document)install(root.DEADWALL);
+ const api={install,createFPS,VertexBuffer,cube,humanoid,createMotionSampler,createStaticMesh,muzzleOf};root.DeadwallVertical175Render=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root.DEADWALL&&root.document)install(root.DEADWALL);
 })(globalThis);

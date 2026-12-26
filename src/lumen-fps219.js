@@ -59,11 +59,12 @@
  float density(vec3 p,float fine){float h=(p.z-BASE)/(TOP-BASE);if(h<0.||h>1.)return 0.;vec2 q=(p.xy-drift)/MAPM;float m=texture2D(cloud,q).r;
   float c=smoothstep(1.-cover-SOFT*.5,1.-cover+SOFT*1.6,m),core=smoothstep(0.,.42,m-1.+cover+.04);if(c<=0.)return 0.;
   // Profil : base plate, sommet d'autant plus haut que l'on est au cœur du nuage (les franges restent minces) ; ciel couvert = nappe continue.
-  float tall=mix(.10+.90*core,.6,smoothstep(.75,1.,cover)),shape=smoothstep(0.,.14,h)*(1.-smoothstep(tall*.5,tall,h));
+  float tall=mix(.10+.90*core,.6,smoothstep(.75,1.,cover)),shape=smoothstep(0.,.05,h)*(1.-smoothstep(tall*.5,tall,h));
   float d=c*shape;if(d<=0.)return 0.;// Érosion : octaves tournées l'une par rapport à l'autre, pour que la trame du bruit ne se voie jamais.
   vec3 w=vec3((p.xy-drift*1.15)/170.,p.z/120.);float e=n3(w)*.5;w=vec3(w.x*.8-w.y*.6,w.x*.6+w.y*.8,w.z)*2.17+3.7;e+=n3(w)*.27;w=vec3(w.x*.36-w.z*.93,w.y,w.x*.93+w.z*.36)*2.09+9.1;e+=n3(w)*.14;
   if(fine>.5){w=vec3(w.x*.6-w.y*.8,w.x*.8+w.y*.6,w.z)*2.23+5.3;e+=n3(w)*.09;}else e+=.045;
-  return smoothstep(0.,.55,d*1.18-e*.78*(1.-d*.35));}
+  // La base reste nette et plate ; les bords et les sommets s'effilochent.
+  return smoothstep(0.,.55,d*1.18-e*mix(.42,.92,smoothstep(.02,.3,h))*(1.-d*.35));}
  void main(){vec2 q=uv*2.-1.;float r2=dot(q,q);vec3 d=normalize(vec3(2.*q,max(1.-r2,.012)));vec3 sky=scatter(d);float trans=1.;vec3 glow=vec3(0.);
   if(d.z>.03){float t0=BASE/d.z,t1=min(TOP/d.z,t0+4200.),dt=(t1-t0)/STEPS,jitter=.5+.28*(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))+shift*.37))-.5);
    float mu=dot(d,lightDir),hg=mix(.42*(1.-.36)/pow(1.36-1.2*mu,1.5),.32,.45)*.5+.18;
@@ -308,7 +309,8 @@ precision mediump float;
  function lampGlints(g,scene,view,exposure){
   const out=[],K=Q.lamps,night=1-A.read(g).day;
   if(night>.05)for(const l of lampList(g,view,scene.floorAt,K.max)){if(l.fire)continue;const top=Math.max(...l.color,1e-3),d=[view.x-l.pos[0],view.y-l.pos[1]],n=Math.hypot(...d)||1,see=l.cone[2]>-1?.12+.88*clamp(((d[0]*l.cone[0]+d[1]*l.cone[1])/n-l.cone[2]+.1)/.3,0,1):1,k=K.power*night*see/top;out.push(...l.pos.slice(0,3),...l.color.map(v=>v*k),K.halo);}
-  for(const f of scene.flashes||[])out.push(...f,8,4.6,1.7,K.halo*1.5);
+  // Départ de tir : force, graine de la forme et taille négative, qui choisit la flamme dans le nuanceur.
+  for(const [x,y,z,force,seed]of scene.flashes||[])out.push(x,y,z,Q.muzzle.power*force,seed,0,-Q.muzzle.size);
   return out;
  }
 
@@ -363,7 +365,7 @@ precision mediump float;
    surface=target(F.window,F.window);volume=target(F.volume*F.slices,F.volume);domes=[0,1,2].map(()=>target(dome,dome,{mips:true}));
   }catch(error){dispose();if(settings.strict)throw error;return null;}
   const maker=root.DeadwallDisplayQuality153,governor=settings.quality==='high'||!maker?null:maker.create(2);
-  let tier=ceiling,linear=0,frame=0,strip=0,ready=0,generation=0,phase=0,cloudSeed=null,fieldKey=0,fieldAt=null,fieldInfo=null,relief=null,uploaded=0,staticCount=0,staticCapacity=0,dynamicCapacity=0,farState=null,lastMs=null,drawnChunks=0,slow=0,late=0,lean=false,puffs=0,smokeBuffer=null,shore=null,shoreOf=null,shoreSize=null,waves=null,waterChunks=0,mirror=null,mirrored=0,passes=0,skinOf=null,capacities={};
+  let tier=ceiling,linear=0,frame=0,strip=0,ready=0,generation=0,phase=0,cloudSeed=null,fieldKey=0,fieldAt=null,fieldInfo=null,relief=null,uploaded=0,staticCount=0,staticCapacity=0,dynamicCapacity=0,farState=null,lastMs=null,drawnChunks=0,slow=0,late=0,lean=false,leap=false,titans=false,puffs=0,smokeBuffer=null,shore=null,shoreOf=null,shoreSize=null,waves=null,waterChunks=0,mirror=null,mirrored=0,passes=0,skinOf=null,capacities={};
   const blend=(on)=>{on?gl.enable(gl.BLEND):gl.disable(gl.BLEND);};
   function fill(pr){gl.bindBuffer(gl.ARRAY_BUFFER,quad);const a=pr.attr('corner');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);}
   function bind(pr,buffer,withColor){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);const p=pr.attr('position');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);if(withColor){const c=pr.attr('color');gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);}}
@@ -376,7 +378,7 @@ precision mediump float;
   function paintDome(a,count){
    if(cloudSeed!==a.seed){cloudSeed=a.seed;const bytes=A.cloudMap(a.seed),N=R.map.size;if(!cloud)cloud=texture(N,N,{data:bytes,format:gl.LUMINANCE,wrap:gl.REPEAT,mips:true});else{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,cloud);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,N,N,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,bytes);gl.generateMipmap(gl.TEXTURE_2D);}ready=0;strip=0;}
    // Heure ou météo changée d'un coup (chargement, nuit noire) : le dôme est refait en entier.
-   const last=domes.sky;if(last&&(Math.hypot(...a.sun.map((v,i)=>v-last.sun[i]))>.06||Math.abs(a.cover-last.cover)>.08||a.blackout!==last.blackout)){ready=0;strip=0;}
+   const last=domes.sky;if(last&&(Math.hypot(...a.sun.map((v,i)=>v-last.sun[i]))>.06||Math.abs(a.cover-last.cover)>.08||a.blackout!==last.blackout)){ready=0;strip=0;leap=true;}
    const p=P.sky,first=ready===0,rows=dome/F.domeStrips,run=first?F.domeStrips:count;
    if(strip===0||first)domes.sky=a;const s=domes.sky,to=domes[2];
    gl.bindFramebuffer(gl.FRAMEBUFFER,to.fb);gl.viewport(0,0,dome,dome);gl.disable(gl.DEPTH_TEST);blend(false);gl.enable(gl.SCISSOR_TEST);p.use();p.tex('noise',noise,0);p.tex('cloud',cloud,1);
@@ -390,9 +392,9 @@ precision mediump float;
   function axes(light){const z=light,l=Math.hypot(z[0],z[1])||1,x=l<.001?[1,0,0]:[-z[1]/l,z[0]/l,0],y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];return{x,y,z};}
   function snap(eye,ax,extent,size){const texel=extent*2/size,dot=v=>v[0]*eye[0]+v[1]*eye[1]+v[2]*eye[2],a=Math.round(dot(ax.x)/texel)*texel,b=Math.round(dot(ax.y)/texel)*texel,c=dot(ax.z);return[0,1,2].map(i=>ax.x[i]*a+ax.y[i]*b+ax.z[i]*c);}
   function terrainRanges(test){let first=-1,count=0,n=0;for(const c of relief.chunks){if(c.first+c.count>uploaded)break;if(test(c)){if(first<0){first=c.first;count=0;}count+=c.count;n++;}else if(first>=0){gl.drawArrays(gl.TRIANGLES,first,count);first=-1;}}if(first>=0)gl.drawArrays(gl.TRIANGLES,first,count);return n;}
-  function shadowPass(map,ax,centre,extent,dynamicCount){const p=P.shadow;gl.bindFramebuffer(gl.FRAMEBUFFER,map.fb);gl.viewport(0,0,map.w,map.h);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);blend(false);p.use();p.f3('axisX',ax.x);p.f3('axisY',ax.y);p.f3('axisZ',ax.z);p.f3('centre',centre);p.f2('extent',extent,F.shadowDepth);
+  function shadowPass(map,ax,centre,extent,dynamicCount,first=0){const p=P.shadow;gl.bindFramebuffer(gl.FRAMEBUFFER,map.fb);gl.viewport(0,0,map.w,map.h);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);blend(false);p.use();p.f3('axisX',ax.x);p.f3('axisY',ax.y);p.f3('axisZ',ax.z);p.f3('centre',centre);p.f2('extent',extent,F.shadowDepth);
    if(relief){bind(p,terrainBuffer);terrainRanges(c=>Math.hypot(c.x-centre[0],c.y-centre[1])<extent*1.6+c.radius);}
-   if(staticCount){bind(p,staticBuffer);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){bind(p,dynamicBuffer);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}}
+   if(staticCount){bind(p,staticBuffer);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){bind(p,dynamicBuffer);gl.drawArrays(gl.TRIANGLES,first,dynamicCount);}}
   // La cadence observée descend par étapes : d'abord sans passes de lumière (occlusion, rayons, halo), puis palier 0 ; au plus bas, une cadence toujours trop lente rend la main à la vue d'origine.
   function observe(ms,active){if(!governor||!(ms>0)||ms>2000)return;const top=maker.LIMITS.longestSampleMilliseconds;governor.observe(Math.min(ms,top),{active});
    if(tier===0&&active){slow+=(ms-slow)*.05;if(slow>F.giveUp&&++late>90)throw Error('cadence trop lente sur cet appareil');if(slow<=F.giveUp)late=0;}const s=governor.snapshot();tier=Math.min(ceiling,s.dpr>=1.5?1:0);const was=lean;lean=s.dpr<2;if(lean&&!was)post?.free();}
@@ -414,7 +416,9 @@ precision mediump float;
    paintDome(a,t.strips);
    const lamps=lampList(g,view,scene.floorAt);
    // Lumière indirecte : tout au premier passage, puis une tranche par image.
-   const fresh=moved||frame===0,bakes=fresh?3:1;gl.disable(gl.DEPTH_TEST);
+   const fresh=moved||frame===0||leap,bakes=fresh?3:1;gl.disable(gl.DEPTH_TEST);
+   // Saut d'heure ou de météo (chargement, avance rapide) : la lumière accumulée est oubliée, la nuit ne garde rien du jour.
+   if(leap){for(const t of [surface,volume]){gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);gl.viewport(0,0,t.w,t.h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);}leap=false;}
    for(let k=0;k<bakes;k++){
     if(fresh||frame%F.surfaceEvery===0){const p=P.surface;blend(false);gl.bindFramebuffer(gl.FRAMEBUFFER,surface.fb);gl.viewport(0,0,F.window,F.window);p.use();fieldForSurface(p,a);lampsFor(p,lamps);p.f1('flash',a.flash);p.f1('white',a.white);fill(p);}
     const p=P.volume;gl.bindFramebuffer(gl.FRAMEBUFFER,volume.fb);p.use();domeFor(p,0);fieldForVolume(p,a);p.f1('turn',(frame*1.618+k)%6.2832);if(!fresh){blend(true);gl.blendColor(0,0,0,F.blend);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);}
@@ -422,7 +426,9 @@ precision mediump float;
    }
    // Ombres : cascade lointaine gardée tant que la lumière et le décor n'ont pas bougé, cascade proche à chaque image.
    const ax=axes(a.light);far=cascade(far,t.far);const farCentre=snap(eye,ax,F.farShadow,t.far),turned=!farState||Math.hypot(...a.light.map((v,i)=>v-farState.light[i]))>F.shadowTurn;
-   if(turned||streamed||scene.staticsChanged||moved||farState.map!==far){shadowPass(far,ax,farCentre,F.farShadow,0);farState={light:a.light,ax,centre:farCentre,map:far};}
+   // Un géant se voit bien au-delà de la cascade proche : sa seule ombre entre dans la lointaine, refaite toutes les quelques images.
+   const giants=scene.giants?.count||0,tall=giants>0||titans;
+   if(tall&&frame%F.giantShadow===0||turned||streamed||scene.staticsChanged||moved||farState.map!==far){shadowPass(far,ax,farCentre,F.farShadow,giants,scene.giants?.first);titans=giants>0;farState={light:a.light,ax,centre:farCentre,map:far};}
    let nearCentre=farCentre;if(t.near){near=cascade(near,t.near);const reach=F.nearShadow*.7,ahead=[eye[0]+Math.cos(scene.yaw)*reach,eye[1]+Math.sin(scene.yaw)*reach,eye[2]-2];nearCentre=snap(ahead,farState.ax,F.nearShadow,t.near);shadowPass(near,farState.ax,nearCentre,F.nearShadow,dynamicCount);}
    const w=scene.width,h=scene.height,aspect=w/h,ex=exposureOf(a)*(1-(R.snow.fps.nightGlare+(R.snow.fps.glare-R.snow.fps.nightGlare)*a.day)*a.white);passes=0;
    const sees=c=>Math.hypot(c.x-view.x,c.y-view.y)-c.radius<F.terrainRange&&inView(c,view,scene.yaw,scene.pitch,aspect);

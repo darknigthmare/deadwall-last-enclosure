@@ -191,12 +191,48 @@
  }
  const RAGS=[[.34,.33,.28],[.25,.29,.33],[.37,.29,.22],[.28,.32,.24],[.42,.39,.33],[.31,.24,.24]],PANTS=[[.20,.21,.22],[.24,.21,.17],[.18,.21,.25],[.26,.25,.20]],FLESH=[[.50,.47,.37],[.44,.44,.36],[.54,.46,.37],[.42,.41,.38]],DUTY={soldier:[.30,.34,.24],engineer:[.52,.40,.20],medic:[.56,.55,.50],worker:[.36,.35,.30]};
  const GUN=[.13,.135,.13],STOCK=[.30,.21,.13],PLATE=[.36,.39,.39];
- // `kind` : nature réelle de l'acteur ; `swing` : balancement mesuré par le peintre ; `full` : détail complet.
+ // Visage des corps proches : crâne, arcade, orbites, nez, oreilles, mâchoire, cheveux ou coiffe. Les traits suivent l'identité :
+ // un même infecté garde les siens d'une image, d'une partie rechargée et d'un joueur à l'autre.
+ const HAIR=[[.13,.11,.09],[.22,.16,.11],[.31,.24,.16],[.40,.38,.34],[.17,.16,.16]],KNIT=[[.22,.25,.27],[.33,.22,.18],[.27,.28,.20],[.24,.22,.25]];
+ function face(out,skin,o,q,crown,hr,flesh,k){
+  const {H,kind,guard=false,mark=''}=q,head={...o,ring:EIGHT},cx=crown[0],cy=crown[1],P=(x,y,z)=>[cx+x*hr,cy+y*hr,H*.915+z*hr],L=(a,b,ra,rb,t,m,flat,tip,at=o)=>limb(out,skin,at,a,b,ra*hr,rb*hr,t,m,flat,(tip||0)*hr);
+  const dark=guard?[.15,.12,.10]:[.11,.085,.075],shade=flesh.map(v=>v*.80),lips=guard?flesh.map((v,i)=>v*[.86,.68,.66][i]):[.25,.15,.13],jaw=.84+k(30)*.24,long=k(31)*.22,nose=.80+k(32)*.45,skew=guard?0:(k(33)-.5)*.16,gape=guard?0:.10+k(34)*.30,open=kind==='howler'?.55:gape,hair=HAIR[k(35)*5|0],style=k(36);
+  // Crâne ovale, plus profond que large ; tempes un peu creusées chez les infectés.
+  for(const [a,b,ra,rb,tip]of [[-.46,-.02,.78,.97,0],[-.02,.40,.97,.95,0],[.40,.72,.95,.70,.16]])L(P(-.08,0,a),P(-.08,0,b),ra,rb,flesh,M.skin,1.16,tip,head);
+  // Joues, puis mâchoire à part : elle pend, bouche entrouverte, chez les infectés.
+  for(const s of [-1,1])L(P(.52,s*.52,-.16),P(.62,s*.36,-.50),guard?.27:.22,.20,flesh,M.skin,1,.06);
+  const chin=-1.02-long-open*.55;L(P(.10,0,-.52-open*.2),P(.56,skew,chin),.70*jaw,.40*jaw,guard?flesh:shade,M.skin,.94,.10,head);
+  L(P(.70,skew*.6-.17,-.66-open*.20),P(.70,skew*.6+.17,-.66-open*.20),.05+open*.32,.05+open*.32,guard?lips:dark,M.skin,.8);
+  L(P(.70,-.20,-.53),P(.70,.20,-.53),.085,.085,flesh.map(v=>v*.88),M.skin,.8);
+  // Arcade, orbites et globes ternes ; un nez.
+  L(P(.86,-.44,.17),P(.86,.44,.17),.15,.15,flesh.map(v=>v*.93),M.skin,.8,.05);
+  for(const s of [-1,1]){L(P(.78,s*.37,-.06),P(1.0,s*.36,-.07),.20,.17,flesh.map(v=>v*(guard?.55:.34)),M.skin,.72,.01);L(P(.90,s*.36,-.07),P(1.025,s*.355,-.075),.095,.06,guard?[.30,.28,.25]:[.40,.38,.32],M.skin,.7,.02);L(P(-.06,s*.90,.02),P(-.10,s*.95,-.26),.13,.08,shade,M.skin,1.4,.02);}
+  L(P(.90,0,.10),P(1.03+.12*nose,skew*.3,-.27),.10,.16*nose,flesh,M.skin,.9);L(P(1.03+.12*nose,skew*.3,-.27),P(.88,skew*.3,-.38),.16*nose,.11,shade,M.skin);
+  if(guard){
+   const hat=kind==='medic'?[.60,.58,.52]:kind==='engineer'?[.66,.50,.18]:[.24,.27,.20];for(const [a,b,ra,rb,tip]of [[.10,.22,1.32,1.24,0],[.22,.62,1.24,1.12,0],[.62,.98,1.12,.70,.16]])L(P(-.08,0,a),P(-.08,0,b),ra,rb,hat,M.steel,1.14,tip,head);
+   if(k(37)<.38)L(P(.30,0,-.62),P(.62,0,-1.06-long),.74*jaw,.42*jaw,hair,M.cloth,.95,.08,head);
+   if(kind==='medic')L(P(.62,0,-.24),P(.52,0,-.94-long),.62,.50,[.62,.64,.60],M.cloth,.78,.05,head);
+   else for(const s of [-1,1])L(P(.02,s*.98,.02),P(.42,s*.40,-1.02-long),.055,.055,[.16,.15,.12],M.cloth);
+   L(P(-.62,0,-.10),P(-.52,0,-.62),.52,.44,hair,M.cloth,.9);return;
+  }
+  if(mark==='lead'||kind==='armored'||kind==='breacher')return;
+  // Coiffure : crâne nu taché, cheveux courts, longs et collés, bonnet ou capuche.
+  if(style<.20){L(P(-.30,(k(38)-.5)*.8,.58),P(-.62,(k(38)-.5)*.9,.20),.46,.40,hair,M.cloth,.5);return;}
+  if(style<.78){
+   L(P(-.20,0,.36),P(-.20,0,.72),1.02,.80,hair,M.cloth,1.10,.22,head);L(P(-.36,0,-.40),P(-.36,0,.38),.84,1.01,hair,M.cloth,.90,0,head);
+   if(style>.52)for(let i=0;i<5;i++){const a=2.0+i*.57,x=Math.cos(a)*.92-.14,y=Math.sin(a)*.84;L(P(x,y,.34),P(x*1.02+.04,y*1.0,-.90-k(39+i)*.75),.30,.13,hair,M.cloth,.5,.08);}
+   else if(k(44)<.5)L(P(.40,(k(45)-.5)*.9,.72),P(.92,(k(45)-.5)*1.1,.30),.32,.13,hair,M.cloth,.5,.06);
+   return;
+  }
+  const knit=KNIT[k(46)*4|0];if(style<.91){L(P(-.10,0,.24),P(-.10,0,.46),1.10,1.10,knit.map(v=>v*.84),M.cloth,1.14,0,head);L(P(-.10,0,.46),P(-.10,0,.92),1.06,.72,knit,M.cloth,1.14,.20,head);}
+  else{L(P(-.32,0,-.95),P(-.32,0,.30),1.04,1.14,knit,M.cloth,.98,0,head);L(P(-.32,0,.30),P(-.32,0,.88),1.14,.72,knit,M.cloth,.98,.18,head);}
+ }
+ // `kind` : nature réelle de l'acteur ; `swing` : balancement mesuré par le peintre ; `full` : détail complet ; `fine` : visage et doigts.
  function body(out,skin,q){
   if(q.giant)return giant(out,skin,q);
   // Tenue et arme réelles du Commandant et des joueurs (src/arms-fps219.js), qui rappelle ce peintre avec `dress`.
   if(q.guard&&!q.dress&&root.DeadwallArmsFPS219?.actor(out,skin,q))return;const dress=q.dress||null;
- const {x,y,z,H,r,yaw,swing=0,kind='walker',id=0,full=true,guard=false,telegraph=false,mark=''}=q,k=i=>roll(id,i),o={x,y,z,c:Math.cos(yaw),s:Math.sin(yaw),seed:k(0)*7,dim:.78};
+ const {x,y,z,H,r,yaw,swing=0,kind='walker',id=0,full=true,fine=full,guard=false,telegraph=false,mark=''}=q,k=i=>roll(id,i),o={x,y,z,c:Math.cos(yaw),s:Math.sin(yaw),seed:k(0)*7,dim:.78};
   if(kind==='crawler'){
    const cloth=RAGS[k(1)*6|0],flesh=FLESH[k(2)*4|0],h=H*.42,L=.5;limb(out,skin,o,[-L*.5,0,h*.5],[L*.35,0,h*1.05],r*.42,r*.56,cloth,M.cloth,.7);limb(out,skin,o,[L*.4,0,h*1.1],[L*.78,0,h*1.35],r*.26,r*.32,flesh,M.skin,1,r*.16);
    for(const s of [-1,1]){const g=swing*s*.16;limb(out,skin,o,[L*.3,s*r*.5,h],[L*.72+g,s*r*.86,.05],r*.17,r*.12,flesh,M.skin,1,.05);if(full)limb(out,skin,o,[-L*.45,s*r*.28,h*.5],[-L*1.25-g,s*r*(.4+k(3)*.4),.07],r*.25,r*.14,PANTS[k(4)*4|0],M.cloth,1,.05);}return;}
@@ -204,14 +240,14 @@
   const cloth=dress?.jacket||(guard?DUTY[kind]||DUTY.worker:mark==='lead'?[.50,.47,.40]:RAGS[k(1)*6|0]),pants=dress?.trousers||(guard?[.24,.25,.21]:PANTS[k(4)*4|0]),flesh=guard?[.58,.44,.34]:telegraph?[.56,.30,.20]:FLESH[k(2)*4|0],torso=M.cloth;
   // Bassin et buste, puis épaules.
   limb(out,skin,o,[0,0,hip-H*.04],[chest[0]*.55,chest[1]*.5,H*.62],wide*.74,wide*(kind==='bloated'?1.12:.80),kind==='bloated'?flesh:cloth,kind==='bloated'?M.skin:torso,.68);
-  limb(out,skin,o,[chest[0]*.55,chest[1]*.5,H*.62],[chest[0],chest[1],H*.79],wide*(kind==='bloated'?1.12:.80),wide*.86,cloth,torso,.62,H*.035);
+  limb(out,skin,o,[chest[0]*.50,chest[1]*.45,H*.60],[chest[0],chest[1],H*.79],wide*(kind==='bloated'?1.12:.80),wide*.86,cloth,torso,.62,H*.035);
   // Tête, penchée en avant ; rejetée en arrière chez le hurleur.
   const hx=chest[0]+(kind==='howler'?-.03:lean*.35)*H*.3,head=[hx+H*.012,chest[1]*1.4+tilt*r*.6,neck],crown=[hx+(kind==='howler'?-.05:guard?.01:.035)*H,head[1],H*.935],hr=H*.062;
-  limb(out,skin,o,[chest[0],chest[1],H*.79],head,hr*.62,hr*.66,flesh,M.skin);limb(out,skin,o,head,crown,hr*.80,hr*1.10,flesh,M.skin,1.14,0);limb(out,skin,o,crown,[crown[0]-H*.004,crown[1],H*.972],hr*1.10,hr*.70,flesh,M.skin,1.14,H*.016);
-  // Orbites creuses et mâchoire : le visage se lit de près, y compris à contre-jour.
-  if(full){const fx=hr*1.02,ez=H*.922;for(const s of [-1,1])limb(out,skin,o,[crown[0]+fx*.86,crown[1]+s*hr*.40,ez],[crown[0]+fx*1.12,crown[1]+s*hr*.38,ez-.004],hr*.24,hr*.15,guard?[.16,.13,.11]:[.10,.07,.06],M.skin,.8);
+  limb(out,skin,o,[chest[0],chest[1],H*.79],head,hr*.62,hr*.66,flesh,M.skin);if(fine)face(out,skin,o,q,crown,hr,flesh,k);else{limb(out,skin,o,head,crown,hr*.80,hr*1.10,flesh,M.skin,1.14,0);limb(out,skin,o,crown,[crown[0]-H*.004,crown[1],H*.972],hr*1.10,hr*.70,flesh,M.skin,1.14,H*.016);}
+  // Un peu plus loin : orbites et bouche seulement.
+  if(full&&!fine){const fx=hr*1.02,ez=H*.922;for(const s of [-1,1])limb(out,skin,o,[crown[0]+fx*.86,crown[1]+s*hr*.40,ez],[crown[0]+fx*1.12,crown[1]+s*hr*.38,ez-.004],hr*.24,hr*.15,guard?[.16,.13,.11]:[.10,.07,.06],M.skin,.8);
    if(!guard)limb(out,skin,o,[head[0]+hr*.72,head[1],H*.862],[head[0]+hr*1.06,head[1],H*.858],hr*.34,hr*.24,[.17,.08,.07],M.skin,.7,.004);}
-  if(guard)limb(out,skin,o,[crown[0]-H*.004,crown[1],H*.905],[crown[0]-H*.006,crown[1],H*.955],hr*1.36,hr*1.12,kind==='medic'?[.60,.58,.52]:kind==='engineer'?[.66,.50,.18]:[.24,.27,.20],M.steel,1.08,H*.035);
+  if(guard&&!fine)limb(out,skin,o,[crown[0]-H*.004,crown[1],H*.905],[crown[0]-H*.006,crown[1],H*.955],hr*1.36,hr*1.12,kind==='medic'?[.60,.58,.52]:kind==='engineer'?[.66,.50,.18]:[.24,.27,.20],M.steel,1.08,H*.035);
   else if(kind==='armored'||kind==='breacher')limb(out,skin,o,[crown[0],crown[1],H*.89],[crown[0],crown[1],H*.95],hr*1.34,hr*1.14,PLATE,M.steel,1.1,H*.03);
   // Jambes : cuisse, tibia, pied. Le genou plie du côté qui revient.
   for(const s of [-1,1]){const g=swing*s*H*.12,rest=(k(7+s)-.5)*r*.3,foot=[g*1.25+rest,s*wide*.44,0],knee=[g*.55+rest*.5+H*.03+(guard?0:H*.012),s*wide*.46,H*.27];
@@ -220,13 +256,16 @@
   if(guard){
    // Fusil tenu devant, les deux mains dessus ; le secouriste porte sa sacoche.
    const armed=kind!=='medic'&&!dress?.arm,grip=[r*.62,-wide*.26,H*.70],fore=[r*1.28,-wide*.12,H*.735];
-   for(const [s,hand]of [[-1,grip],[1,fore]]){const sh=[chest[0],s*wide*.86,H*.775],elbow=[(sh[0]+hand[0])*.5,s*wide*1.0,H*.63];limb(out,skin,o,sh,elbow,wide*.26,wide*.20,cloth,M.cloth);limb(out,skin,o,elbow,hand,wide*.20,wide*.14,cloth,M.cloth,1,H*.02);}
+   for(const [s,hand]of [[-1,grip],[1,fore]]){const sh=[chest[0],s*wide*.86,H*.775],elbow=[(sh[0]+hand[0])*.5,s*wide*1.0,H*.63];limb(out,skin,o,sh,elbow,wide*.26,wide*.20,cloth,M.cloth);limb(out,skin,o,elbow,hand,wide*.20,wide*.14,cloth,M.cloth,1,H*.02);
+    if(fine){const glove=k(20)<.5?[.17,.16,.14]:flesh;limb(out,skin,o,[hand[0]-H*.006,hand[1]-s*H*.010,hand[2]-H*.014],[hand[0]+H*.030,hand[1]-s*H*.016,hand[2]-H*.004],H*.021,H*.019,glove,glove===flesh?M.skin:M.cloth,.8,H*.006);for(const f of [0,1,2])limb(out,skin,o,[hand[0]+H*(-.002+.013*f),hand[1]-s*H*.026,hand[2]-H*.014],[hand[0]+H*(-.002+.013*f),hand[1]-s*H*.022,hand[2]+H*.014],H*.0072,H*.0062,glove,glove===flesh?M.skin:M.cloth);}}
    if(armed){limb(out,skin,o,[r*.18,-wide*.36,H*.71],[r*.72,-wide*.25,H*.735],H*.024,H*.020,STOCK,M.wood,1.5);limb(out,skin,o,[r*.72,-wide*.25,H*.735],[r*1.45,-wide*.10,H*.745],H*.017,H*.015,GUN,M.steel,1.3);limb(out,skin,o,[r*1.45,-wide*.10,H*.745],[r*2.15,wide*.04,H*.752],H*.008,H*.007,GUN,M.steel);}
    if(full)limb(out,skin,o,[-r*.52,0,H*.60],[-r*.50,0,H*.77],wide*.46,wide*.42,dress?.pack||(kind==='medic'?[.55,.20,.17]:[.27,.27,.20]),M.cloth,.6,H*.02);
   }else{
    // Bras tendus, à des hauteurs différentes d'un corps à l'autre ; levés avant le coup.
    for(const s of [-1,1]){const reach=telegraph?1:kind==='howler'?.1:.25+k(11+s)*.75,sway=swing*-s*H*.05,sh=[chest[0],s*wide*.90+chest[1],H*.765],elbow=[sh[0]+H*(.03+.10*reach)+sway,s*wide*1.10,H*(telegraph?.86:.585+.10*reach)],hand=[elbow[0]+H*(.02+.13*reach)+sway,s*wide*(1.0-.28*reach),H*(telegraph?1.02:.40+.27*reach)];
-    const sleeve=k(13+s)<.62;limb(out,skin,o,sh,elbow,wide*.25,wide*.18,sleeve?cloth:flesh,sleeve?M.cloth:M.skin);limb(out,skin,o,elbow,hand,wide*.165,wide*.115,flesh,M.skin);const palm=[hand[0]+H*.045,hand[1]-s*H*.004,hand[2]-H*.012];limb(out,skin,o,hand,palm,H*.019,H*.023,flesh,M.skin,.55,full?0:H*.02);if(full)for(const f of [-1,0,1])limb(out,skin,o,[palm[0],palm[1]+f*H*.013,palm[2]],[palm[0]+H*.028,palm[1]+f*H*.017,palm[2]-H*.024],H*.0075,H*.005,flesh,M.skin,1,H*.004);}
+    const sleeve=k(13+s)<.62;limb(out,skin,o,sh,elbow,wide*.25,wide*.18,sleeve?cloth:flesh,sleeve?M.cloth:M.skin);limb(out,skin,o,elbow,hand,wide*.165,wide*.115,flesh,M.skin);const palm=[hand[0]+H*.045,hand[1]-s*H*.004,hand[2]-H*.012];limb(out,skin,o,hand,palm,H*.019,H*.023,flesh,M.skin,.55,full?0:H*.02);if(full&&!fine)for(const f of [-1,0,1])limb(out,skin,o,[palm[0],palm[1]+f*H*.013,palm[2]],[palm[0]+H*.028,palm[1]+f*H*.017,palm[2]-H*.024],H*.0075,H*.005,flesh,M.skin,1,H*.004);
+     if(fine){for(const f of [-1.5,-.5,.5,1.5]){const j=[palm[0]+H*.020,palm[1]+f*H*.0105,palm[2]-H*.006],c=.4+k(24+s+f)*.6;limb(out,skin,o,[palm[0],palm[1]+f*H*.0095,palm[2]],j,H*.0072,H*.0064,flesh,M.skin);limb(out,skin,o,j,[j[0]+H*.016*(1.2-c),j[1]+f*H*.001,j[2]-H*.022*c],H*.0062,H*.0044,flesh,M.skin,1,H*.003);}
+     limb(out,skin,o,[palm[0]-H*.014,palm[1]-s*H*.014,palm[2]],[palm[0]+H*.012,palm[1]-s*H*.028,palm[2]-H*.012],H*.0080,H*.0058,flesh,M.skin,1,H*.004);}}
    if(kind==='armored'){limb(out,skin,o,[chest[0]*.55,0,H*.585],[chest[0],0,H*.775],wide*.95,wide*.98,PLATE,M.steel,.74);}
    if(kind==='shielded'){const a=[r*1.18,0,H*.16],b=[r*1.24,0,H*.80];limb(out,skin,o,a,b,wide*.92,wide*.96,PLATE,M.steel,.10);}
    if(kind==='breacher')limb(out,skin,o,[r*.75,-wide*.95,H*.42],[r*1.35,-wide*1.0,H*.78],H*.022,H*.034,STOCK,M.wood,1,H*.01);

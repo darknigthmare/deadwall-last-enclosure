@@ -53,6 +53,18 @@ test('219 géants et abominations : silhouettes propres, à la hauteur que touch
  assert.equal(shapes.size,3);
  const plain=mark=>{const out=new Render.VertexBuffer();M.body(out,new M.Skin(),{x:0,y:0,z:0,H:1.8,r:.34,yaw:0,kind:'walker',id:3,mark});return out.length;};assert.equal(new Set(['','lead','fill','drag'].map(plain)).size,4);
 });
+test('219 visages : traits et mains stables par identité, variés d’un corps à l’autre, réservés aux corps proches',()=>{
+ const draw=(id,full,o={})=>{const out=new Render.VertexBuffer();M.body(out,new M.Skin(),{x:0,y:0,z:0,H:1.8,r:.34,yaw:0,kind:'walker',id,full,...o});return[...out.data.subarray(0,out.length)].map(v=>v.toFixed(4)).join();};
+ assert.equal(draw(12,true),draw(12,true));const seen=new Set();for(let id=1;id<=24;id++)seen.add(draw(id,true).length);assert.ok(seen.size>=10,'variété '+seen.size);
+ assert.ok(draw(5,true).length>draw(5,false).length*1.6);for(let id=1;id<=40;id++)assert.ok(draw(id,true).split(',').length<=6*2900,'corps '+id);
+});
+test('219 saut d’horloge : la lumière accumulée est effacée ; ombre lointaine refaite pour un géant seulement',()=>{
+ const gl=hdrGL(),p=L.create(gl,{quality:'high',strict:true}),s=scene(),clears=()=>{const n=gl.calls.filter(c=>c[0]==='clear').length;gl.calls.length=0;return n;};
+ for(let i=0;i<9;i++)p.render(game({dayClock:.5,weather:0}),{...s,staticsChanged:i===0});clears();p.render(game({dayClock:.5,weather:0}),{...s,staticsChanged:false});const calm=clears();
+ p.render(game({dayClock:.02,weather:0}),{...s,staticsChanged:false});const jump=clears();assert.ok(jump>=calm+2,jump+' / '+calm);
+ for(let i=0;i<9;i++)p.render(game({dayClock:.02,weather:0}),{...s,staticsChanged:false});clears();
+ const run=giants=>{for(let i=0;i<12;i++)p.render(game({dayClock:.02,weather:0}),{...s,staticsChanged:false,giants});return clears();},none=run({first:0,count:0});assert.equal(run({first:0,count:36}),none+2);p.dispose();
+});
 test('219 chaussée : le chant d’une dalle mince garde la normale du sol, sans liseré',()=>{
  const kit=M.staticSkin(null,[{box:{x:0,y:0,z:0,w:5,h:40,d:.06},tint:[.25,.29,.26]}],new Int8Array(0));for(let v=0;v<36;v++)assert.equal(kit.data[v*4+2],127);
 });
@@ -75,4 +87,18 @@ test('219 matières et passes : présentation seule, publiées',()=>{
  for(const file of ['src/matter-fps219.js','src/post-fps219.js']){const code=read(file).replace(/\/\/.*$/gm,'');assert.ok(!/Math\.random|Date\.now|performance\.now|setInterval|requestAnimationFrame|localStorage|g\.save|\.register\(|g\.random|spend\(/.test(code),file);assert.ok(!/\bg\.[\w$.]+\s*(=(?!=)|\+=|-=|\+\+|--)/.test(code),file);
   assert.ok(read('index.html').includes('<script src="'+file+'"></script>'));assert.ok(read('sw.js').includes('"'+file+'"'));}
  assert.match(Post.TONE,/\.59719/,'courbe ACES');
+});
+
+test('219 tir et roues : la flamme part de la bouche de l’arme peinte, quelle qu’elle soit ; les roues sont rondes et tournées vers l’extérieur',()=>{
+ const Render=require('../src/vertical-citadel175-render.js'),Paint=require('../src/matter-fps219.js'),Arms=require('../src/arms-fps219.js'),Plan=require('../src/plan-fps219.js'),eye={x:20,y:30,z:1.7};
+ for(const id of ['rifle','pistol','hunting','rampartRifle'])for(const [yaw,pitch]of [[0,0],[2.2,.35],[-1.1,-.4]]){
+  const out=new Render.VertexBuffer(),skin=new Paint.Skin();assert.equal(Arms.held(out,skin,{eye:[eye.x,eye.y,eye.z],yaw,pitch,id}),true);
+  const p=Render.muzzleOf(out.data,0,out.length,eye,yaw,pitch),d=[p[0]-eye.x,p[1]-eye.y,p[2]-eye.z],ahead=(d[0]*Math.cos(yaw)+d[1]*Math.sin(yaw))*Math.cos(pitch)+d[2]*Math.sin(pitch),reach=Arms.model('arm',id).info.muzzle;
+  assert.ok(ahead>.45+reach*.9&&ahead<.75+reach,id+' '+ahead);assert.ok(Math.hypot(...d)-ahead<.12,id+' : près de l’axe');
+ }
+ assert.equal(Render.muzzleOf(new Float32Array(6),0,0,eye,0,0),null,'sans arme : aucune bouche');
+ for(const lod of [0,1])for(const side of [-1,1]){const p=new Plan.Pen();p.lod=lod;p.wheel(0,0,.4,.27,side,[.1,.1,.1],[.4,.4,.4]);const d=p.data;let low=9,high=-9;
+  for(let i=0;i<p.length;i+=18){const v=[0,6,12].map(j=>[d[i+j],d[i+j+1],d[i+j+2]-.4]),a=v[1].map((q,n)=>q-v[0][n]),b=v[2].map((q,n)=>q-v[0][n]),n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],flat=v.every(q=>Math.abs(q[1]-v[0][1])<1e-6),c=[0,1,2].map(j=>(v[0][j]+v[1][j]+v[2][j])/3);
+   for(const q of v){low=Math.min(low,q[2]);high=Math.max(high,q[2]);assert.ok(Math.hypot(q[0],q[2])<.4001);}if(Math.hypot(...n)>1e-9)assert.ok(flat?n[1]*side>0:n[0]*c[0]+n[2]*c[2]>0,'face vers l’extérieur');}
+  assert.ok(low<-.36&&high>.36);assert.ok(p.length/6<=132);}
 });

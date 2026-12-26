@@ -52,8 +52,11 @@
    vec3 p=.5*(texture2D(image,uv-g*.1667).rgb+texture2D(image,uv+g*.1667).rgb),q=p*.5+.25*(texture2D(image,uv-g*.5).rgb+texture2D(image,uv+g*.5).rgb);float l=dot(q,vec3(.299,.587,.114));o=l<lo||l>hi?p:q;}
   gl_FragColor=vec4(o+grainy(),1.);}`;
  // Sources peintes : un cœur net et un halo court, seulement là où une lampe de la partie éclaire.
- const LAMP_VS='attribute vec3 position;attribute vec4 color;uniform vec3 eye;uniform vec2 angles;uniform float aspect,tall;varying vec4 light;void main(){float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.,v=position-eye;v-=normalize(v)*.35;float z=dot(v,forward);light=color;gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);gl_PointSize=z>.1?clamp(color.a*1.3*tall/z,2.,220.):0.;}';
- const LAMP='precision highp float;\n'+TONE+`varying vec4 light;void main(){float r=length(gl_PointCoord*2.-1.);if(r>1.)discard;float core=smoothstep(${f(R.lamps.core/R.lamps.halo)},${f(R.lamps.core/R.lamps.halo*.55)},r),halo=pow(1.-r,3.)*.10;gl_FragColor=vec4(tone(light.rgb*(core+halo)),0.);}`;
+ const LAMP_VS='attribute vec3 position;attribute vec4 color;uniform vec3 eye;uniform vec2 angles;uniform float aspect,tall;varying vec4 light;void main(){float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.,v=position-eye;v-=normalize(v)*.35;float z=dot(v,forward);light=color;gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);gl_PointSize=z>.1?clamp(abs(color.a)*1.3*tall/z,2.,color.a<0.?320.:220.):0.;}';
+ const LAMP='precision highp float;\n'+TONE+`varying vec4 light;void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);if(r>1.)discard;
+  // Flamme de bouche : langues inégales, propres à chaque tir, autour d'un cœur étroit.
+  if(light.a<0.){float a=atan(q.y,q.x),s=light.g*6.2832,reach=.34+.20*sin(a*3.+s)+.17*sin(a*5.-s*3.)+.13*sin(a*9.+s*7.),flame=1.-smoothstep(.05,1.,r/max(reach,.10));gl_FragColor=vec4(tone(light.r*(vec3(1.,.50,.16)*flame*flame+vec3(1.,.82,.55)*(1.-smoothstep(.03,.17,r))+vec3(1.,.5,.2)*pow(1.-r,3.)*.05)),0.);return;}
+  float core=smoothstep(${f(R.lamps.core/R.lamps.halo)},${f(R.lamps.core/R.lamps.halo*.55)},r),halo=pow(1.-r,3.)*.10;gl_FragColor=vec4(tone(light.rgb*(core+halo)),0.);}`;
 
  // `tools` : fabrique de ressources du rendu avancé (`program`, `target`, `release`, `fill`).
  function create(gl,tools,quality){

@@ -21,12 +21,14 @@
  function cloudMap(seed){
   const key=seed>>>0;if(maps.has(key))return maps.get(key);
   const N=R.map.size,raw=new Float32Array(N*N);
-  let amplitude=1;
-  for(let octave=0,cells=4;octave<4;octave++,cells*=2,amplitude*=.5){
-   const lattice=new Float32Array(cells*cells);for(let i=0;i<lattice.length;i++)lattice[i]=hash(i%cells,Math.floor(i/cells),key^(octave*7919+219));
-   for(let y=0;y<N;y++){const fy=y*cells/N,y0=Math.floor(fy),v=fy-y0,sv=v*v*(3-2*v),r0=y0*cells,r1=(y0+1)%cells*cells;
-    for(let x=0;x<N;x++){const fx=x*cells/N,x0=Math.floor(fx),u=fx-x0,su=u*u*(3-2*u),x1=(x0+1)%cells;
-     raw[y*N+x]+=amplitude*mix(mix(lattice[r0+x0],lattice[r0+x1],su),mix(lattice[r1+x0],lattice[r1+x1],su),sv);}}
+  // Du banc de nuages au lambeau : la grande échelle groupe et espace, les petites donnent des tailles très inégales.
+  // Une torsion de la grille défait les contours ronds.
+  const weights=[.95,.62,.50,.42,.24,.13],bend=(u,v,s)=>.045*Math.sin(6.2832*(2*v+u)+s)+.022*Math.sin(6.2832*(5*u-3*v)+s*2.3)+.012*Math.sin(6.2832*(9*v+7*u)+s*1.7),turn=hash(7,5,key)*6.2832;
+  for(let octave=0,cells=2;octave<6;octave++,cells*=2){
+   const amplitude=weights[octave],lattice=new Float32Array(cells*cells);for(let i=0;i<lattice.length;i++)lattice[i]=hash(i%cells,Math.floor(i/cells),key^(octave*7919+219));
+   for(let y=0;y<N;y++)
+    for(let x=0;x<N;x++){const fx=(x/N+bend(x/N,y/N,turn)+2)%1*cells,fy=(y/N+bend(y/N,x/N,turn+2)+2)%1*cells,xi=Math.floor(fx),yi=Math.floor(fy),x0=xi%cells,u=fx-xi,su=u*u*(3-2*u),x1=(xi+1)%cells,v=fy-yi,sv=v*v*(3-2*v),r0=yi%cells*cells,r1=(yi+1)%cells*cells;
+     raw[y*N+x]+=amplitude*mix(mix(lattice[r0+x0],lattice[r0+x1],su),mix(lattice[r1+x0],lattice[r1+x1],su),sv);}
   }
   const order=Float32Array.from(raw).sort(),bytes=new Uint8Array(N*N),steps=new Float32Array(257);
   for(let i=0;i<=256;i++)steps[i]=order[Math.min(order.length-1,Math.floor(i*order.length/256))];
