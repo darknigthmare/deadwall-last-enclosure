@@ -23,6 +23,8 @@ Présentation seule : aucune image livrée, aucun tirage du jeu, aucune horloge,
 
 Au plus `rows` lignes et une carte de relief sont calculées par image. Tant qu'une carte manque, le dessin d'origine est affiché ; le sol
 fin apparaît en fondu. Caches bornés : `ground.keep` carrés de 1 Mio, `relief.keep` cartes, `kept` octets d'images détaillées.
+Au palier automatique, quatre secondes lentes de suite à la définition minimale (`display-quality153.js`) rendent le dessin d'origine
+jusqu'au prochain changement de réglage ou de taille.
 `DeadwallMatter219.diagnostics()` donne le compte et la mémoire.
 
 ## Règles pour un nouveau peintre

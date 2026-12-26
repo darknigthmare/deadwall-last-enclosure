@@ -159,8 +159,8 @@
   }
   // Matière du sol (src/matter219.js) : couleur de chaque case, herbe sur les plateaux, terre des berges et des chemins.
   const SOURCES = new WeakMap(); let sources = 0;
-  function matter219(ctx, p, t, view) {
-    const M = root.DeadwallMatter219; if (!M?.enabled()) return;
+  function matter219(ctx, p, t, view, ask = false) {
+    const M = root.DeadwallMatter219; if (!M?.enabled()) return false;
     let s = SOURCES.get(p);
     if (!s) {
       const N = p.tiles;
@@ -180,6 +180,8 @@
       } });
     }
     const size = p.tiles, box = { l: Math.max(0, view.left / TILE), r: Math.min(size, view.right / TILE), t: Math.max(0, view.top / TILE), b: Math.min(size, view.bottom / TILE) };
+    // `ask` : le sol fin couvre-t-il déjà toute la vue ? L'image d'un pixel par case n'a alors plus à être peinte.
+    if (ask) return M.covers(s, box, (root.DEADWALL?.camera?.zoom || 1) * 32);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, size * TILE, size * TILE); ctx.clip(); ctx.scale(TILE, TILE); M.ground(ctx, s, box, (root.DEADWALL?.camera?.zoom || 1) * 32); ctx.restore();
   }
   function drawRamps(ctx, p, box, t) {
@@ -258,7 +260,7 @@
     const t = terrainOf(game); if (!t || !ctx || !view) return false;
     const p = prepare(t), N = p.tiles, box = cellsIn(view, N), H = projected();
     ctx.save();
-    drawBase(ctx, p, box);
+    if (!matter219(ctx, p, t, view, true)) drawBase(ctx, p, box);
     matter219(ctx, p, t, view);
     root.DEADWALL?.waterSurface219?.city(ctx, t, view);
     drawRamps(ctx, p, box, t);

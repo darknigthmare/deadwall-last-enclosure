@@ -59,7 +59,7 @@ const NATURAL_LOTS141=new Set(['house','duplex','cabin','ruin','garden','marketg
 function wornPad141(c,x,y,w,h,seed,color,kind='concrete',angle=0){
  const jitter=i=>(G.hash(seed,i)%1000)/1000,edge=Math.min(.75,Math.min(w,h)*.15);
  c.fillStyle=color;c.beginPath();c.moveTo(x+edge*jitter(1),y+edge*jitter(2));c.lineTo(x+w-edge*jitter(3),y+edge*jitter(4));c.lineTo(x+w-edge*jitter(5),y+h-edge*jitter(6));c.lineTo(x+edge*jitter(7),y+h-edge*jitter(8));c.closePath();c.fill();
- const grain=root.DeadwallMatter219?.over(c,kind,{angle});if(grain){for(const [k,a]of [[1.5,.1],[.7,.14]]){c.strokeStyle=`rgba(70,61,44,${a})`;c.lineWidth=k;c.stroke();}c.fillStyle=color;c.fill();c.fillStyle=grain;c.fill();return;}
+ const grain=root.DeadwallMatter219?.over(c,kind,{angle});if(grain){c.strokeStyle='rgba(70,61,44,.2)';c.lineWidth=.9;c.stroke();c.fillStyle={asphalt:'#5d5d56',concrete:'#8d897b',gravel:'#857d69'}[kind]||color;c.fill();c.fillStyle=grain;c.fill();return;}
  c.globalAlpha*=.34;c.fillStyle='#bbb18e';for(let i=0;i<12;i++){c.beginPath();c.ellipse(x+w*jitter(i+31),y+h*jitter(i+55),.08+jitter(i+74)*.16,.035+jitter(i+92)*.07,jitter(i+108)*Math.PI,0,Math.PI*2);c.fill();}c.globalAlpha/=.34;
 }
 function lotGround141(c,p,profile=null){

@@ -101,7 +101,9 @@
  const stats={rows:0,bakes:0,reliefs:0,frame:0};let relit=null,work=null,wanted=new Map();
  let usable=null;
  function enabled(){
-  if(root.DEADWALL?.settings?.quality==='low')return false;
+  const game=root.DEADWALL,quality=game?.settings?.quality;if(quality==='low')return false;
+  // Palier automatique : une machine lente même à la définition minimale garde le rendu d'origine jusqu'au prochain réglage.
+  if(quality==='auto'&&game.displayQuality153?.strained)return false;
   if(usable===null){const c=canvas(2,2),x=c?.getContext?.('2d');usable=!!(x&&typeof x.createPattern==='function'&&typeof x.putImageData==='function'&&x.createImageData?.(2,2)?.data?.length===16&&typeof root.DOMMatrix==='function');}
   return usable;
  }
@@ -227,7 +229,7 @@
    const r=list[0],kind=ROADS[r.surfaceColor]||'asphalt',w=r.width;c.lineCap=r.lineCap||'round';
    if(stage==='edge'){for(const [more,a]of [[2.2,.1],[1.1,.16],[.4,.2]])strokes(c,list,w+shoulder+more,`rgba(74,64,46,${a})`);}
    else if(stage==='shoulder')strokes(c,list,w+shoulder,over(c,r.foot219?'concrete':'gravel'));
-   else{strokes(c,list,w,over(c,kind));
+   else{if(kind==='asphalt')strokes(c,list,w,'rgba(92,84,74,.34)');strokes(c,list,w,over(c,kind));
     if(w>3&&kind!=='concrete'){// Bandes de roulement polies par les pneus, puis bord encrassé.
      c.lineCap='butt';for(const lane of w>5.4?[-.25,.25]:[0])for(const side of [-.78,.78]){const at=lane*w+side;c.strokeStyle='rgba(12,14,14,.09)';for(const width of [.62,.34]){c.lineWidth=width;c.beginPath();for(const q of list){const dx=q.b.x-q.a.x,dy=q.b.y-q.a.y,n=Math.hypot(dx,dy)||1,ox=-dy/n*at,oy=dx/n*at;c.moveTo(q.a.x+ox,q.a.y+oy);c.lineTo(q.b.x+ox,q.b.y+oy);}c.stroke();}}}
    }
@@ -313,9 +315,17 @@
    const list=bodies(box).slice(0,S.max);
    if(strength>.012){const a=1-(1-strength)**(1/S.layers);g.fillStyle=`rgba(9,13,20,${a.toFixed(4)})`;for(let k=0;k<S.layers;k++){g.beginPath();for(const b of list)trace(g,caster(b,cast,k));g.fill();}}
    g.lineJoin='round';for(const [width,a]of S.contact){g.strokeStyle=`rgba(10,13,16,${a})`;g.lineWidth=width;g.beginPath();for(const b of list)if(!b.round)trace(g,corners(b.x,b.y,b.w,b.h,b.a||0,0));else{g.moveTo(b.x+b.r*.3,b.y);g.arc(b.x,b.y,b.r*.3,0,TAU);}g.stroke();}
+   // Seules les mailles touchées par une ombre sont recopiées ensuite : une prairie nue ne coûte rien.
+   const G=S.cells,hit=new Uint8Array(G*G),pad=S.contact.at(-1)[0]+1;for(const b of list){const p=[...caster(b,cast,S.layers-1),...(b.round?ring(b.x,b.y,b.r):corners(b.x,b.y,b.w,b.h,b.a||0,0))],xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),at=(v,o,n)=>clamp(Math.floor((v-o)/n*G),0,G-1),bw=box.r-box.l,bh=box.b-box.t;
+    for(let j=at(Math.min(...ys)-pad,box.t,bh);j<=at(Math.max(...ys)+pad,box.t,bh);j++)for(let i=at(Math.min(...xs)-pad,box.l,bw);i<=at(Math.max(...xs)+pad,box.l,bw);i++)hit[j*G+i]=1;}
+   e.runs=[];for(let j=0;j<G;j++)for(let i=0;i<G;i++)if(hit[j*G+i]){let n=1;while(i+n<G&&hit[j*G+i+n])n++;e.runs.push([i,j,n]);i+=n;}
    e.key=key;e.box=box;e.bodies=list.length;stats.shades=(stats.shades||0)+1;
   }
-  const b=e.box;c.drawImage(e.canvas,b.l*unit,b.t*unit,(b.r-b.l)*unit,(b.b-b.t)*unit);return e.bodies;
+  const b=e.box,cw=e.canvas.width/S.cells,ch=e.canvas.height/S.cells,uw=(b.r-b.l)/S.cells,uh=(b.b-b.t)/S.cells;
+  // Bords de maille calés sur les texels, lus sans débordement : aucune ligne claire entre deux mailles.
+  if(e.runs.length>=S.cells)c.drawImage(e.canvas,b.l*unit,b.t*unit,(b.r-b.l)*unit,(b.b-b.t)*unit);
+  else for(const [i,j,n]of e.runs){const x=b.l+i*uw,y=b.t+j*uh;if(x>view.r||x+n*uw<view.l||y>view.b||y+uh<view.t)continue;c.drawImage(e.canvas,i*cw,j*ch,n*cw,ch,x*unit,y*unit,n*uw*unit,uh*unit);}
+  return e.bodies;
  }
  // Ombre d'un corps mobile, dans son repère déjà tourné de `angle`. `z` : hauteur en unités du dessin.
  function drop(c,w,h,angle,z){

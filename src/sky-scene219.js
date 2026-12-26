@@ -78,6 +78,7 @@
    }
    const strength=castStrength(a);
    if(!low()&&home&&root.DeadwallMatter219?.enabled()){
+    const strength=Math.min(.5,castStrength(a)*C.Matter219Rules.shade.strength);
     // Pénombre et occlusion au pied (src/matter219.js), en mètres de la cité ; refaites seulement quand un corps ou le soleil change.
     const world=g.world,[cx,cy]=castVector(a),m=1/UNIT;let count=0;for(const b of world.buildings.values())if(b.completed&&!b.dead)count++;
     stats.casts=root.DeadwallMatter219.shade(ctx,'city',{l:v.left*m,r:v.right*m,t:v.top*m,b:v.bottom*m},home.scale,{unit:UNIT,stamp:[count,world.buildings.size,world.navigationVersion,world.nodes.length,Math.round(strength*50),Math.round(g.dayClock*150)].join('.'),strength,cast:[cx*m,cy*m],bodies(box){
@@ -97,7 +98,7 @@
   }
   // Ombres d'une sortie régionale : bâtiments, arbres et rochers, une seule fois par calque.
   function regionShade(ctx,{world,places,scale,taken,screen}){
-   const M=root.DeadwallMatter219;if(!M?.enabled())return;const a=current(),strength=castStrength(a),[cx,cy]=castVector(a),used=Object.keys(taken||{}).length;
+   const M=root.DeadwallMatter219;if(!M?.enabled())return;const a=current(),strength=Math.min(.5,castStrength(a)*C.Matter219Rules.shade.strength),[cx,cy]=castVector(a),used=Object.keys(taken||{}).length;
    stats.casts=M.shade(ctx,'region',screen,scale,{stamp:[world.seed,places.length,used,Math.round(strength*50),Math.round(g.dayClock*150)].join('.'),strength,cast:[cx/UNIT,cy/UNIT],bodies(box){
     const list=[],pad=S.castReach*6,x=(box.l+box.r)/2,y=(box.t+box.b)/2,r=Math.hypot(box.r-box.l,box.b-box.t)/2+pad,near=q=>q.x>box.l-pad&&q.x<box.r+pad&&q.y>box.t-pad&&q.y<box.b+pad;
     for(const p of world.nearPOI(x,y,r)){if(p.context160?.mode==='open'||p.campaign205||g.worldEvolution?.structureDestroyed?.(p.id))continue;list.push({x:p.x,y:p.y,w:p.w-.2,h:p.h-.2,a:p.a||0,z:p.type==='ruin'?1.6:clamp(3*Math.max(1,p.floors||1),3,9)});}

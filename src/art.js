@@ -329,6 +329,7 @@
   function metricVehicle202(c,art,f) {
     const skin=metricVehicleSkin202(f,art);if(!skin)return metricVehicleFallback202(c,f);
     const{l:x,t:y}=f.body,{w,h}=f;c.save();c.translate(x+w/2,y+h/2);if(skin.turn)c.rotate(skin.turn);
+    globalThis.DeadwallMatter219?.drop(c,skin.turn?h:w,skin.turn?w:h,skin.turn||0,Math.min(w,h)*.62);
     // Reviewed overhead plans use explicit XY normalization, just as the
     // regional vehicle contract174 does. Rotate a vertical source, never its body.
     metricSource202(c,art,skin.atlas,skin.source,skin.turn?[-h/2,-w/2,h,w]:[-w/2,-h/2,w,h]);c.restore();

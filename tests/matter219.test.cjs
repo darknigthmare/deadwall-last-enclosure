@@ -76,3 +76,8 @@ test('219 économie et DOM factice : aucun effet, le peintre d’origine reste s
  try{assert.equal(M.enabled(),false);assert.equal(M.pump(noon,.42),0);assert.equal(M.ground(c,source(),{l:0,r:10,t:0,b:10},32),false);assert.equal(M.over(c,'asphalt'),null);assert.equal(M.facade(c,0,0,9,9),false);assert.equal(M.cached(c,'k',0,0,9,9,()=>{}),false);assert.equal(M.shade(c,'x',{l:0,r:1,t:0,b:1},32,{}),false);assert.equal(M.drop(c,4,2,0,1),false);assert.equal(M.revision(),'');assert.equal(c.calls.length,0);}
  finally{delete globalThis.DEADWALL;}
 });
+test('219 palier automatique : une machine lente à la définition minimale revient au rendu d’origine, sans clignoter',()=>{
+ const Q=require('../src/display-quality153.js'),q=Q.create(1),slow=n=>{for(let i=0;i<n;i++)q.observe(40);};globalThis.DEADWALL={settings:{quality:'auto'},displayQuality153:q};
+ try{assert.equal(M.enabled(),true);slow(60);for(let i=0;i<90;i++)q.observe(16);slow(60);assert.equal(M.enabled(),true,'une lenteur brève ne compte pas');slow(120);assert.equal(M.enabled(),false);for(let i=0;i<2000;i++)q.observe(16);assert.equal(M.enabled(),false,'aucun aller-retour');globalThis.DEADWALL.settings.quality='high';assert.equal(M.enabled(),true);q.reset(1);globalThis.DEADWALL.settings.quality='auto';assert.equal(M.enabled(),true);}
+ finally{delete globalThis.DEADWALL;}
+});

@@ -4604,7 +4604,7 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Relief des planches : côté maximal d'une carte d'éclairage, cartes gardées, cartes calculées par image, force, lumière déjà peinte.
   relief:{edge:128,keep:96,rest:240,perFrame:1,strength:1.15,painted:[-.5,-.62,.6],turns:16,minPixels:56},
   // Ombres douces : finesse (texels par pixel d'écran), marge autour de la vue, couches de pénombre et occlusion au pied (mètres, opacité).
-  shade:{detail:.34,margin:.22,layers:4,spread:.34,max:900,contact:[[.35,.17],[.95,.11],[1.9,.07]],actors:140},
+  shade:{detail:.34,margin:.22,layers:4,spread:.34,strength:1.7,cells:8,max:900,contact:[[.35,.17],[.95,.11],[1.9,.07]],actors:140},
   // Courbe filmique commune (ACES approchée, normalisée) : exposition, part dans le mélange, points ; noir et blanc restent en place.
   tone:{exposure:.9,mix:.35,steps:17},
   // Façades, cultures, cours et ruines gardées en image : octets au plus.
