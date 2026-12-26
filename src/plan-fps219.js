@@ -13,29 +13,38 @@
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.PlanFps219Rules,TILE=C.TILE,VEHICLES=C.WorldEvolution.RULES.vehicles;
  const lib=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
  const hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255);
- const memo=new Map(),ink=s=>{let c=memo.get(s);if(!c)memo.set(s,c=hex(s));return c;};
- const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),shade=(c,k)=>c.map(v=>v*k);
+  // Matière de chaque ton (src/matter-fps219.js), lue par le seul rendu avancé ; les mélanges gardent celle du premier ton.
+ const Matter=lib('DeadwallMatterFPS219','./matter-fps219.js'),MATTER=new Map(Object.entries({
+  tile:'a9603a 96573a 91583a 7d4d37',slate:'5a5d62 80695e 48484c 4c4a48',sheet:'7d7f80 87563f 7b857d 939599 74503f 84736a 676d6f 65625f 737c70 8b7d66 6b7c80 807b6b 97806c a89a88 918e86 98958b 7f7c73 4a4038 746b55 7c8574',
+  concrete:'a69d90 56524e 645b50 b6aca1 77736a 8b8577 8f8976 9d9381 9a9d89 686a5d a3a18a 77786a 777869',glass:'2d3a37 26302f 6f858c 314843',plaster:'7a7463 7a7f70 758078 7e8c80 797568',brick:'8a5a44 817565 707972 73685b',
+  wood:'5f4a35 6d5740 4d3c2c 75604a 8a7851 6a5747 7a5b3f 68523a 8c7359 7d5b43 74624a 665641 6d5940 5b4a38 6f5f49 74603f 343831 33372e 86623e 8a744c 6a5b43 6e5a41 a9835f a89255 6a5a49',bark:'594530 b9b3a1 463a37 6b5036',
+  leaf:'5d6222 5e6a21 656c2a 606426 435638 7a7a48 7e8329 5d6430 656133 5f6d31 57642f',rock:'b3a28e 877f79 76706c 887d71 8e8274 9a9077 7f7265 9d957c 7c7461',earth:'74694e',grass:'454f38',cloth:'7d7548 6f6147',rubber:'1c1f1d 33322f',
+  steel:'76543c 5c4e35 7e7267 544531 b29678 6b5d50 cfbfa6 6e6050 c8b494 5b4d3b 5c4c3a 83744b ba9e77 5d5241 cfbb9c 7a6a57 4f6489 8e9582 a4aa94 737966 6f746e 7a5c45 8a6e4c 694f40 7a6250 5a5a55 6a5444 595f59 535f51 6d5344 4b4d47 43473d 6b6a63 a3a08c'
+ }).flatMap(([m,list])=>list.split(' ').map(h=>['#'+h,Matter?.M[m]||0])));
+ const keep=(from,c)=>{if(from.m)c.m=from.m;return c;},memo=new Map(),ink=s=>{let c=memo.get(s);if(!c){memo.set(s,c=hex(s));if(MATTER.get(s))c.m=MATTER.get(s);}return c;};
+ const mix=(a,b,t)=>keep(a,a.map((v,i)=>v+(b[i]-v)*t)),shade=(c,k)=>keep(c,c.map(v=>v*k));
  const roll=(id,k)=>{let h=Math.imul((Number(id)|0)+1,0x9E3779B1)^Math.imul(k+1,0x85EBCA6B);h=Math.imul(h^h>>>15,0x2C1B3C6D);return((h^h>>>13)>>>0)/4294967296;};
 
  // --- Plume : triangles (x,y,z,r,v,b) dans un repère posé au sol et tourné --------------------------------
  // L'ombrage par orientation est celui du peintre FPS (`SHADES`) : le rendu avancé sait le retirer.
  class Pen{
-  constructor(){this.data=new Float32Array(65536);this.length=0;this.field=[];this.lod=0;this.at(0,0,0,0);}
+  constructor(){this.data=new Float32Array(65536);this.skin=new Int8Array(65536/6*4);this.length=0;this.field=[];this.lod=0;this.at(0,0,0,0);}
   // Une face à 45° juste hésiterait, d'un pixel à l'autre, entre deux orientations dans le rendu avancé : on l'évite.
   at(x,y,z=0,angle=0){this.x=x;this.y=y;this.z=z;if(Math.abs(Math.abs(Math.cos(angle))-Math.abs(Math.sin(angle)))<.05)angle+=.05;this.c=Math.cos(angle);this.s=Math.sin(angle);return this;}
   // Quatre coins (repère local) ; un côté supérieur réduit à un point donne un seul triangle.
-  quad(p,tint){
-   if(this.length+36>this.data.length){const next=new Float32Array(this.data.length*2);next.set(this.data);this.data=next;}
+  // `round` : normale lissée d'un point (repère local), pour un houppier ou un fût ; sinon celle de la face.
+  quad(p,tint,round=null){
+   if(this.length+36>this.data.length){const next=new Float32Array(this.data.length*2),skin=new Int8Array(this.data.length/3*4);next.set(this.data);skin.set(this.skin);this.data=next;this.skin=skin;}
    const {c,s}=this,q=p.map(v=>[this.x+v[0]*c-v[1]*s,this.y+v[0]*s+v[1]*c,this.z+v[2]]),a=[q[2][0]-q[0][0],q[2][1]-q[0][1],q[2][2]-q[0][2]],b=[q[3][0]-q[1][0],q[3][1]-q[1][1],q[3][2]-q[1][2]];
    const nx=a[1]*b[2]-a[2]*b[1],ny=a[2]*b[0]-a[0]*b[2],nz=a[0]*b[1]-a[1]*b[0],n=Math.hypot(nx,ny,nz)||1;
-   const k=Math.abs(nz)/n>.6?nz>0?1:.5:Math.abs(ny)>Math.abs(nx)?ny>0?.83:.68:nx>0?.75:.6,d=this.data;let i=this.length;
-   const point=p[2]===p[3];for(const j of point?[0,1,2]:[0,1,2,0,2,3]){d[i++]=q[j][0];d[i++]=q[j][1];d[i++]=q[j][2];d[i++]=tint[0]*k;d[i++]=tint[1]*k;d[i++]=tint[2]*k;}
+   const k=Math.abs(nz)/n>.6?nz>0?1:.5:Math.abs(ny)>Math.abs(nx)?ny>0?.83:.68:nx>0?.75:.6,d=this.data;let i=this.length,o=i/6*4;const skin=this.skin,m=(tint.m||0)*5;
+   const point=p[2]===p[3];for(const j of point?[0,1,2]:[0,1,2,0,2,3]){if(round){const v=round(p[j]),l=127/(Math.hypot(...v)||1);skin[o++]=(v[0]*c-v[1]*s)*l;skin[o++]=(v[0]*s+v[1]*c)*l;skin[o++]=v[2]*l;skin[o++]=-m;}else{skin[o++]=nx/n*127;skin[o++]=ny/n*127;skin[o++]=nz/n*127;skin[o++]=m;}d[i++]=q[j][0];d[i++]=q[j][1];d[i++]=q[j][2];d[i++]=tint[0]*k;d[i++]=tint[1]*k;d[i++]=tint[2]*k;}
    this.length=i;
   }
   // Volume entre un contour bas et un contour haut (même nombre de points, sens direct). Le dessous n'est jamais tracé.
-  solid(low,high,tint,top=tint){
-   const n=low.length;for(let i=0;i<n;i++){const j=(i+1)%n,same=high[i][0]===high[j][0]&&high[i][1]===high[j][1];this.quad([low[i],low[j],same?high[i]:high[j],high[i]],tint);}
-   if(top){const flat=high.every(p=>p[0]===high[0][0])||high.every(p=>p[1]===high[0][1]);if(!flat)for(let i=1;i<n-1;i+=2){const d=high[(i+2)%n];this.quad([high[0],high[i],high[i+1],i+2<n?d:high[i+1]],top);}}
+  solid(low,high,tint,top=tint,round=null,cap=null){
+   const n=low.length;for(let i=0;i<n;i++){const j=(i+1)%n,same=high[i][0]===high[j][0]&&high[i][1]===high[j][1];this.quad([low[i],low[j],same?high[i]:high[j],high[i]],tint,round);}
+   if(top){const flat=high.every(p=>p[0]===high[0][0])||high.every(p=>p[1]===high[0][1]);if(!flat)for(let i=1;i<n-1;i+=2){const d=high[(i+2)%n];this.quad([high[0],high[i],high[i+1],i+2<n?d:high[i+1]],top,cap);}}
   }
   // Boîte centrée en (x,y) ; `o` : `tw`,`th` dimensions du sommet, `tx`,`ty` son décalage, `top` son ton (`null` : ouvert).
   box(x,y,z,w,h,d,tint,o={}){
@@ -46,7 +55,7 @@
   // Prisme vertical à `n` côtés, de rayon `r` en bas et `r2` en haut.
   drum(x,y,z,r,r2,d,tint,n=8,o={}){
    const ring=(q,e)=>q?Array.from({length:n},(_,i)=>{const a=(i+(n%8?.5:0))*Math.PI*2/n;return[x+Math.cos(a)*q,y+Math.sin(a)*q*(o.flat||1),e];}):Array.from({length:n},()=>[x,y,e]);
-   this.solid(ring(r,z),ring(r2,z+d),tint,o.top===undefined?tint:o.top);
+   this.solid(ring(r,z),ring(r2,z+d),tint,o.top===undefined?tint:o.top,o.round||(n>=8?v=>[v[0]-x,v[1]-y,(r-r2)/d*Math.max(r,r2)]:null),o.round||null);
    if(r>=.35)this.field.push({box:{x:this.x+x*this.c-y*this.s-r,y:this.y+x*this.s+y*this.c-r,z:this.z+z,w:r*2,h:r*2,d:d*(r2<r?.7:1)},tint});
   }
   // Cylindre couché le long de x.
@@ -99,6 +108,8 @@
  }
  function house(p,b,seed,residential){
   const w=b.w/TILE,h=b.h/TILE,g=C.CityGeometry202.presentation,floors=(b.kind||b.type)==='twoStorey'?2:1,H=floors*g.storeyHeightMetres,wall=mix(ink(WALLS[b.kind||b.type]||'#7d7867'),ink('#1f211c'),.1);
+  // Une maison sur trois change d'appareil : brique, enduit ou bardage, choix pur de son identité.
+  if(Matter)wall.m=residential?[Matter.M.plaster,Matter.M.brick,(b.kind||b.type)==='twoStorey'?Matter.M.brick:Matter.M.wood][Math.floor(roll(b.id??(b.x*7+b.y),41)*3)]:wall.m||Matter.M.plaster;
   p.box(0,0,0,w,h,H,wall,{top:null});roof(p,w,h,H,roofOf(b,seed));
   if(p.lod>1){p.box(0,h/2+.02,H-1.9,w*.8,.04,.8,ink(GLASS));return;}
   // Façade d'entrée au sud, comme sur le plan ; fenêtres sur les quatre côtés.
@@ -225,12 +236,12 @@
   const h=k=>roll(n.id,k),leaf=k=>shade(mix(ink(TREES[species]||TREES.oak),ink('#375030'),.45),.8+h(k)*.28),bark=ink(species==='birch'?'#b9b3a1':'#594530'),r=size*.46,H=4.1*(.88+h(1)*.35);
   if(species==='pine'||species==='fir'){
    const start=species==='fir'?.7:1.5;p.box(0,0,0,.26,.26,p.lod>1?start+.1:H*.8,bark);
-   if(p.lod>1){p.drum(0,0,start,r,0,H*1.15-start,leaf(2),5);return;}
-   for(let i=0;i<3;i++){const z=start+(H*1.15-start)*i*.27;p.drum(0,0,z,r*(1-i*.24),i===2?0:r*.22,(H*1.15-start)*(i===2?.46:.4),leaf(2+i),7);}return;
+   const cone=(v,z)=>[v[0],v[1],r*.45+(v[2]-z)*.12];if(p.lod>1){p.drum(0,0,start,r,0,H*1.15-start,leaf(2),5,{round:v=>cone(v,start)});return;}
+   for(let i=0;i<3;i++){const z=start+(H*1.15-start)*i*.27;p.drum(0,0,z,r*(1-i*.24),i===2?0:r*.22,(H*1.15-start)*(i===2?.46:.4),leaf(2+i),7,{round:v=>cone(v,z)});}return;
   }
   const tall=species==='poplar'?1.35:1,wide=species==='poplar'?.7:1,z0=1.5*tall;p.box(0,0,0,.28,.28,z0+.3,bark);
   // Un houppier : base étroite, ventre large, sommet arrondi.
-  const crown=(x,y,z,q,d,tint,sides)=>{p.drum(x,y,z,q*.62,q,d*.4,tint,sides,{top:null});p.drum(x,y,z+d*.4,q,q*.42,d*.6,tint,sides);};
+  const crown=(x,y,z,q,d,tint,sides)=>{const round=v=>[(v[0]-x)/q,(v[1]-y)/q,(v[2]-z-d*.42)/(d*.55)];p.drum(x,y,z,q*.62,q,d*.4,tint,sides,{top:null,round});p.drum(x,y,z+d*.4,q,q*.42,d*.6,tint,sides,{round});};
   if(p.lod>1){crown(0,0,z0,r*wide,(H-z0+.6)*tall,leaf(2),5);return;}
   crown(0,0,z0,r*wide*.92,(H-z0)*tall,leaf(2),7);
   const lobes=p.lod===0?4:2;for(let i=0;i<lobes;i++){const a=i*Math.PI*2/lobes+h(8+i)*1.1,q=r*wide*(.45+h(12+i)*.2);crown(Math.cos(a)*r*wide*.55,Math.sin(a)*r*wide*.55,z0+.15+h(16+i)*(H-z0)*tall*.55,q,q*1.7,leaf(20+i),6);}
@@ -329,7 +340,7 @@
    const list=same?old.list:items(g,T),pen=new Pen();
    for(const o of list)o.d=Math.hypot(o.x-eye.x,o.y-eye.y);list.sort((a,b)=>a.d-b.d);
    for(const o of list){if(o.small&&o.d>Q.small)continue;pen.lod=o.d<Q.near?0:o.d<Q.mid?1:2;pen.at(o.x,o.y,o.z,o.angle);o.make(pen);}
-   const mesh=Object.freeze({data:pen.data.slice(0,pen.length),length:pen.length,field:pen.field});
+   const mesh=Object.freeze({data:pen.data.slice(0,pen.length),skin:pen.skin.slice(0,pen.length/6*4),length:pen.length,field:pen.field});
    kept.set(nodes,{mesh,list,sign,plan,terrain:T,light,x:eye.x,y:eye.y});
    stats.builds++;stats.items=list.length;return mesh;
   }catch(error){if(!warned){warned=true;root.console?.warn?.('Volumes du plan retirés : '+(error?.message||error));}return null;}
@@ -341,8 +352,8 @@
    const v=g.expeditions?.car?.();if(!v||v.regionAway||v.dead)return;
    const q=root.DeadwallExpeditionArt?.localVehicle?.(g,v);if(!q)return;
    const dead=!(v.health>0),same=car&&car.x===v.x&&car.y===v.y&&car.angle===q.angle&&car.type===q.type&&car.dead===dead&&car.world===g.world;
-   if(!same){const pen=new Pen();pen.at(v.x/TILE,v.y/TILE,T?T.elevation(g.world,v.x,v.y):0,q.angle);vehicle(pen,q.type,q.w/TILE,q.h/TILE,ink(SERVICE[q.type]||SERVICE.break),{dead});car={x:v.x,y:v.y,angle:q.angle,type:q.type,dead,world:g.world,data:pen.data.slice(0,pen.length)};}
-   out.reserve(car.data.length);out.data.set(car.data,out.length);out.length+=car.data.length;
+   if(!same){const pen=new Pen();pen.at(v.x/TILE,v.y/TILE,T?T.elevation(g.world,v.x,v.y):0,q.angle);vehicle(pen,q.type,q.w/TILE,q.h/TILE,ink(SERVICE[q.type]||SERVICE.break),{dead});car={x:v.x,y:v.y,angle:q.angle,type:q.type,dead,world:g.world,data:pen.data.slice(0,pen.length),skin:pen.skin.slice(0,pen.length/6*4)};}
+   out.reserve(car.data.length);out.data.set(car.data,out.length);out.length+=car.data.length;return car;
   }catch(error){if(!warned){warned=true;root.console?.warn?.('Véhicule en service non peint : '+(error?.message||error));}}
  }
  return Object.freeze({decor,service,items,Pen,vehicle,diagnostics:()=>({...stats}),ROOFS});

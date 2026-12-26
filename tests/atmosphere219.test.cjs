@@ -107,8 +107,10 @@ test('219 neige : en hiver la pluie devient neige et blanchit le sol, puis fond 
  for(let t=F;t<F*30;t++){const drop=snowy(t-1)-snowy(t);assert.ok(drop<.06,'fonte brusque à '+t+' : '+drop);if(drop>0)melted=true;}assert.ok(melted);
 });
 test('219 neige : une passe de flocons en vue avancée, sans toucher la partie ; refusée, l’image continue',()=>{
- const frames=(season,gl=fakeGL())=>{const p=L.create(gl,{quality:'high'}),g={...game(),seasons219:{current:()=>({id:season})}},s=scene();for(let i=0;i<4;i++)assert.equal(p.render(g,{...s,staticsChanged:i===0}),true);const n=gl.calls.filter(c=>c[0]==='drawArrays').length,flakes=gl.calls.some(c=>c[0]==='uniform1f'&&c[1]?.n==='snow');p.dispose();assert.equal(gl.live.size,0);return{n,flakes};};
- assert.equal(frames('spring').flakes,false);assert.equal(frames('winter').flakes,true);assert.equal(frames('winter').n,frames('spring').n,'les flocons remplacent les filets de pluie');
+ const frames=(season,quality='high',gl=fakeGL())=>{const p=L.create(gl,{quality}),g={...game(),seasons219:{current:()=>({id:season})}},s=scene();for(let i=0;i<4;i++)assert.equal(p.render(g,{...s,staticsChanged:i===0}),true);const n=gl.calls.filter(c=>c[0]==='drawArrays').length,flakes=gl.calls.some(c=>c[0]==='uniform1f'&&c[1]?.n==='snow');p.dispose();assert.equal(gl.live.size,0);return{n,flakes};};
+ assert.equal(frames('spring').flakes,false);assert.equal(frames('winter').flakes,true);assert.equal(frames('winter','auto').n,frames('spring','auto').n,'les flocons remplacent les filets de pluie');
+ const wet=frames('spring').n-frames('winter').n;assert.ok(wet>0&&wet%4===0,'au palier élevé, le sol mouillé ajoute la seule passe de reflet plan');
+ for(const code of [L.FLAKES(1),L.FLAKES(3,true)])assert.match(code,/gl_FragColor=vec4\(clamp\(sum,0\.,\.9\)[^;]*,0\.\);/,'un flocon ajoute sa lumière, il ne peut assombrir');
  for(const n of [R.snow.fps.low,...R.snow.fps.tiers])assert.match(L.FLAKES(n),new RegExp('i<'+n+';'));
 });
 test('219 neige : vue de dessus blanchie sous les acteurs, flocons à la place de la pluie, rien d’écrit',()=>{
