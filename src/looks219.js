@@ -57,7 +57,7 @@
   }
   const update=g.update;
   g.update=function(...args){const result=update.apply(this,args);if(g.state==='playing'&&!(g.elapsed-clock<R.every&&g.elapsed>=clock)){clock=g.elapsed;survey();}return result;};
-  // Clé facultative, absente si l'hôte n'a rien de particulier à montrer.
+  // Clé facultative : arme tenue (si ce n'est pas le fusil que l'invité dessine déjà) et apparences choisies.
   function frame(){
    const id=held(),weapon=id&&state.weapons[id]||null,looks={...(state.outfit?{outfit:state.outfit}:{}),...(id&&(weapon||id!=='rifle')?{arm:id}:{}),...(weapon?{weapon}:{}),...(state.mates?{mates:state.mates}:{}),...(state.vehicle?{car:state.vehicle}:{})};
    return Object.keys(looks).length&&JSON.stringify(looks).length<=R.frame?{looks}:{};
