@@ -309,7 +309,8 @@ precision mediump float;
  function lampGlints(g,scene,view,exposure){
   const out=[],K=Q.lamps,night=1-A.read(g).day;
   if(night>.05)for(const l of lampList(g,view,scene.floorAt,K.max)){if(l.fire)continue;const top=Math.max(...l.color,1e-3),d=[view.x-l.pos[0],view.y-l.pos[1]],n=Math.hypot(...d)||1,see=l.cone[2]>-1?.12+.88*clamp(((d[0]*l.cone[0]+d[1]*l.cone[1])/n-l.cone[2]+.1)/.3,0,1):1,k=K.power*night*see/top;out.push(...l.pos.slice(0,3),...l.color.map(v=>v*k),K.halo);}
-  for(const f of scene.flashes||[])out.push(...f,8,4.6,1.7,K.halo*1.5);
+  // Départ de tir : force, graine de la forme et taille négative, qui choisit la flamme dans le nuanceur.
+  for(const [x,y,z,force,seed]of scene.flashes||[])out.push(x,y,z,Q.muzzle.power*force,seed,0,-Q.muzzle.size);
   return out;
  }
 

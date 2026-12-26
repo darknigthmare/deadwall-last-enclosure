@@ -278,7 +278,7 @@
   function sortieView(b,ground=true){
    const p=g.player;
    return{...b.view(ground),wave:g.wave,phase:g.phase,phaseTime:Math.round((Number(g.phaseTime)||0)*10)/10,night:+(1-(g.daylight?.()??1)).toFixed(2),ammo:Math.floor(Number(g.resources.ammo)||0),
-    host:{x:0,y:0,a:0,away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0,...waits()}};
+    host:{x:0,y:0,a:0,away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0,...waits()},...attempt(()=>g.looks219?.frame()||{},{})};
   }
   function sendFrames(){
    for(const [peer,seat] of peers){const av=avatars.get(seat),b=sorties.get(seat);if(!av&&!b)continue;guarded(seat,()=>{const n=(sent.get(seat)||0)+1;sent.set(seat,n);const frame=session.frame(seat,b?sortieView(b,slot(n,1)):viewFor(av,slot(n,1),slot(n,SECOND)));if(frame)sendTo(peer,frame);});}

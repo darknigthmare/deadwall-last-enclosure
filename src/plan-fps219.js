@@ -58,6 +58,13 @@
    this.solid(ring(r,z),ring(r2,z+d),tint,o.top===undefined?tint:o.top,o.round||(n>=8?v=>[v[0]-x,v[1]-y,(r-r2)/d*Math.max(r,r2)]:null),o.round||null);
    if(r>=.35)this.field.push({box:{x:this.x+x*this.c-y*this.s-r,y:this.y+x*this.s+y*this.c-r,z:this.z+z,w:r*2,h:r*2,d:d*(r2<r?.7:1)},tint});
   }
+  // Roue : cylindre couché en travers, flanc extérieur et jante du côté `side` (0 : des deux).
+  wheel(x,y,r,w,side,tint,rim){
+   const n=this.lod?8:12,ring=(q,e,s)=>Array.from({length:n},(_,i)=>{const a=(i+.5)*Math.PI*2/n;return[x+Math.cos(a)*q,y+e*s,r+Math.sin(a)*q*s];}),round=v=>[v[0]-x,0,v[2]-r];
+   const disc=(p,t,s)=>{for(let i=1;i<n-1;i+=2)this.quad(s>0?[p[0],p[i],p[i+1],p[i+2]||p[i+1]].reverse():[p[0],p[i],p[i+1],p[i+2]||p[i+1]].reverse(),t);};
+   for(const s of side?[side]:[-1,1]){disc(ring(r,w/2,s),tint,s);disc(ring(r*.56,w/2+.012,s),rim,s);}
+   const a=ring(r,-w/2,1),b=ring(r,w/2,1);for(let i=0;i<n;i++){const j=(i+1)%n;this.quad([b[i],b[j],a[j],a[i]],tint,round);}
+  }
   // Cylindre couché le long de x.
   tube(x0,x1,z,r,tint,n=8){
    const p=Array.from({length:n},(_,i)=>{const a=(i+.5)*Math.PI*2/n;return[Math.cos(a)*r,z+Math.sin(a)*r];});
@@ -187,12 +194,12 @@
  // --- Véhicules ---------------------------------------------------------------------------------------------
  // L'avant regarde +x. `l` longueur, `w` largeur, en mètres : celles de l'emprise.
  function vehicle(p,kind,l,w,tint,{looted=false,dead=false,cab:cabTint=null}={}){
-  const paint=dead?shade(tint,.55):tint,glass=ink('#26302f'),tyre=ink('#1c1f1d'),dark=shade(paint,.62),heavy=['truck','utilityTruck','tanker','bus'].includes(kind),r=Math.min(heavy?.5:.33,l*.085);
+  const paint=dead?shade(tint,.55):tint,glass=ink('#26302f'),tyre=ink('#1c1f1d'),rim=ink('#5a5a55'),dark=shade(paint,.62),heavy=['truck','utilityTruck','tanker','bus'].includes(kind),r=Math.min(heavy?.5:.33,l*.085);
   if(['skate','bike','motorcycle'].includes(kind)){
    if(kind==='skate'){p.box(0,0,.12,l,w*.7,.06,paint);return;}
-   for(const x of [-.36,.36])p.box(l*x,0,0,.62,.09,.62,tyre);p.box(0,0,.5,l*.55,kind==='bike'?.06:w*.4,kind==='bike'?.1:.35,paint);p.box(-l*.12,0,.85,l*.2,.2,.08,ink('#2a2723'));p.box(l*.28,0,.95,.07,w*.85,.07,ink('#77756c'));return;
+   for(const x of [-.36,.36])p.wheel(l*x,0,.31,.09,0,tyre,rim);p.box(0,0,.5,l*.55,kind==='bike'?.06:w*.4,kind==='bike'?.1:.35,paint);p.box(-l*.12,0,.85,l*.2,.2,.08,ink('#2a2723'));p.box(l*.28,0,.95,.07,w*.85,.07,ink('#77756c'));return;
   }
-  if(p.lod<2)for(const x of [-.33,.32])for(const y of [-1,1])p.box(l*x,y*(w/2-.13),0,r*2,.27,r*1.7,tyre);
+  if(p.lod<2)for(const x of [-.33,.32])for(const y of [-1,1])p.wheel(l*x,y*(w/2-.13),r*.92,.27,y,tyre,rim);
   const base=r*.9;
   if(kind==='bus'){
    p.box(0,0,base,l,w*.96,2.9-base,paint);p.box(0,0,1.45,l*.97,w*.975,.85,glass);if(p.lod<2)for(let i=1;i<8;i++)p.box(-l/2+l*i/8,0,1.45,.12,w*.985,.85,paint);

@@ -229,12 +229,15 @@
  }
  // `kind` : nature réelle de l'acteur ; `swing` : balancement mesuré par le peintre ; `full` : détail complet ; `fine` : visage et doigts.
  function body(out,skin,q){
-  if(q.giant)return giant(out,skin,q);const {x,y,z,H,r,yaw,swing=0,kind='walker',id=0,full=true,fine=full,guard=false,telegraph=false,mark=''}=q,k=i=>roll(id,i),o={x,y,z,c:Math.cos(yaw),s:Math.sin(yaw),seed:k(0)*7,dim:.78};
+  if(q.giant)return giant(out,skin,q);
+  // Tenue et arme réelles du Commandant et des joueurs (src/arms-fps219.js), qui rappelle ce peintre avec `dress`.
+  if(q.guard&&!q.dress&&root.DeadwallArmsFPS219?.actor(out,skin,q))return;const dress=q.dress||null;
+ const {x,y,z,H,r,yaw,swing=0,kind='walker',id=0,full=true,fine=full,guard=false,telegraph=false,mark=''}=q,k=i=>roll(id,i),o={x,y,z,c:Math.cos(yaw),s:Math.sin(yaw),seed:k(0)*7,dim:.78};
   if(kind==='crawler'){
    const cloth=RAGS[k(1)*6|0],flesh=FLESH[k(2)*4|0],h=H*.42,L=.5;limb(out,skin,o,[-L*.5,0,h*.5],[L*.35,0,h*1.05],r*.42,r*.56,cloth,M.cloth,.7);limb(out,skin,o,[L*.4,0,h*1.1],[L*.78,0,h*1.35],r*.26,r*.32,flesh,M.skin,1,r*.16);
    for(const s of [-1,1]){const g=swing*s*.16;limb(out,skin,o,[L*.3,s*r*.5,h],[L*.72+g,s*r*.86,.05],r*.17,r*.12,flesh,M.skin,1,.05);if(full)limb(out,skin,o,[-L*.45,s*r*.28,h*.5],[-L*1.25-g,s*r*(.4+k(3)*.4),.07],r*.25,r*.14,PANTS[k(4)*4|0],M.cloth,1,.05);}return;}
   const big=kind==='bloated'?1.42:kind==='breacher'||kind==='armored'?1.16:kind==='stalker'||kind==='runner'?.88:1,wide=r*(guard?.62:.66)*big,lean=guard?.02:(kind==='runner'||kind==='charger'?.24:kind==='howler'?-.02:.12+k(5)*.10),tilt=guard?0:(k(6)-.5)*.16,hip=H*.50,neck=H*.815,chest=[lean*H*.55,tilt*r,H*.72],pelvis=[0,0,hip];
-  const cloth=guard?DUTY[kind]||DUTY.worker:mark==='lead'?[.50,.47,.40]:RAGS[k(1)*6|0],pants=guard?[.24,.25,.21]:PANTS[k(4)*4|0],flesh=guard?[.58,.44,.34]:telegraph?[.56,.30,.20]:FLESH[k(2)*4|0],torso=M.cloth;
+  const cloth=dress?.jacket||(guard?DUTY[kind]||DUTY.worker:mark==='lead'?[.50,.47,.40]:RAGS[k(1)*6|0]),pants=dress?.trousers||(guard?[.24,.25,.21]:PANTS[k(4)*4|0]),flesh=guard?[.58,.44,.34]:telegraph?[.56,.30,.20]:FLESH[k(2)*4|0],torso=M.cloth;
   // Bassin et buste, puis épaules.
   limb(out,skin,o,[0,0,hip-H*.04],[chest[0]*.55,chest[1]*.5,H*.62],wide*.74,wide*(kind==='bloated'?1.12:.80),kind==='bloated'?flesh:cloth,kind==='bloated'?M.skin:torso,.68);
   limb(out,skin,o,[chest[0]*.50,chest[1]*.45,H*.60],[chest[0],chest[1],H*.79],wide*(kind==='bloated'?1.12:.80),wide*.86,cloth,torso,.62,H*.035);
@@ -252,11 +255,11 @@
    if(full)limb(out,skin,o,[foot[0]-H*.03,foot[1],H*.024],[foot[0]+H*.075,foot[1],H*.02],H*.027,H*.024,guard?[.13,.12,.10]:k(9)<.3?flesh:[.16,.14,.12],M.rubber,.9,H*.015);}
   if(guard){
    // Fusil tenu devant, les deux mains dessus ; le secouriste porte sa sacoche.
-   const armed=kind!=='medic',grip=[r*.62,-wide*.26,H*.70],fore=[r*1.28,-wide*.12,H*.735];
+   const armed=kind!=='medic'&&!dress?.arm,grip=[r*.62,-wide*.26,H*.70],fore=[r*1.28,-wide*.12,H*.735];
    for(const [s,hand]of [[-1,grip],[1,fore]]){const sh=[chest[0],s*wide*.86,H*.775],elbow=[(sh[0]+hand[0])*.5,s*wide*1.0,H*.63];limb(out,skin,o,sh,elbow,wide*.26,wide*.20,cloth,M.cloth);limb(out,skin,o,elbow,hand,wide*.20,wide*.14,cloth,M.cloth,1,H*.02);
     if(fine){const glove=k(20)<.5?[.17,.16,.14]:flesh;limb(out,skin,o,[hand[0]-H*.006,hand[1]-s*H*.010,hand[2]-H*.014],[hand[0]+H*.030,hand[1]-s*H*.016,hand[2]-H*.004],H*.021,H*.019,glove,glove===flesh?M.skin:M.cloth,.8,H*.006);for(const f of [0,1,2])limb(out,skin,o,[hand[0]+H*(-.002+.013*f),hand[1]-s*H*.026,hand[2]-H*.014],[hand[0]+H*(-.002+.013*f),hand[1]-s*H*.022,hand[2]+H*.014],H*.0072,H*.0062,glove,glove===flesh?M.skin:M.cloth);}}
    if(armed){limb(out,skin,o,[r*.18,-wide*.36,H*.71],[r*.72,-wide*.25,H*.735],H*.024,H*.020,STOCK,M.wood,1.5);limb(out,skin,o,[r*.72,-wide*.25,H*.735],[r*1.45,-wide*.10,H*.745],H*.017,H*.015,GUN,M.steel,1.3);limb(out,skin,o,[r*1.45,-wide*.10,H*.745],[r*2.15,wide*.04,H*.752],H*.008,H*.007,GUN,M.steel);}
-   if(full)limb(out,skin,o,[-r*.52,0,H*.60],[-r*.50,0,H*.77],wide*.46,wide*.42,kind==='medic'?[.55,.20,.17]:[.27,.27,.20],M.cloth,.6,H*.02);
+   if(full)limb(out,skin,o,[-r*.52,0,H*.60],[-r*.50,0,H*.77],wide*.46,wide*.42,dress?.pack||(kind==='medic'?[.55,.20,.17]:[.27,.27,.20]),M.cloth,.6,H*.02);
   }else{
    // Bras tendus, à des hauteurs différentes d'un corps à l'autre ; levés avant le coup.
    for(const s of [-1,1]){const reach=telegraph?1:kind==='howler'?.1:.25+k(11+s)*.75,sway=swing*-s*H*.05,sh=[chest[0],s*wide*.90+chest[1],H*.765],elbow=[sh[0]+H*(.03+.10*reach)+sway,s*wide*1.10,H*(telegraph?.86:.585+.10*reach)],hand=[elbow[0]+H*(.02+.13*reach)+sway,s*wide*(1.0-.28*reach),H*(telegraph?1.02:.40+.27*reach)];
@@ -320,6 +323,7 @@
  }
  // Arme tenue par le regard : affût et canon sous la ligne de visée, dans l'espace du monde. `kick` : recul, tiré des tirs réels.
  function weapon(out,skin,view,yaw,pitch,big,kick=0){
+  if(root.DeadwallArmsFPS219?.mount(out,skin,view,yaw,pitch,kick))return;
   const cp=Math.cos(pitch),sp=Math.sin(pitch),o={x:view.x,y:view.y,z:view.z,c:Math.cos(yaw),s:Math.sin(yaw),seed:0,dim:.78,ring:ROUND},p=(a,s,u)=>[(a-kick)*cp-u*sp,s,(a-kick)*sp+u*cp],side=big?0:.17,w=big?1.15:.82,dark=[.115,.12,.115],olive=[.20,.212,.175];
   const part=(a,b,ra,rb,t,m,flat,tip)=>limb(out,skin,o,p(a[0],a[1]+side,a[2]),p(b[0],b[1]+side,b[2]),ra*w,rb*w,t,m,flat,tip);
   // Carcasse, manchon, canon et frein de bouche ; hausse et guidon ; caisse de munitions du côté de l'œil.

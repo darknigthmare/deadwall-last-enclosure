@@ -2134,6 +2134,13 @@ root.DeadwallCore.Skins219Rules=F({version:1,every:2,frame:200,maxWeapons:64,cat
  look('roadCar','vehicle','Livrée des routes','Bleu-gris, ligne blanche au milieu.',{guarded:6,sites:40})
 ])});})(globalThis);
 
+/* K49 — armes, tenues et livrées en vue FPS (src/arms-fps219.js) : dessin seul. `grain` : échelle
+   de la matière sur une arme ; `armCell` : maille des motifs, en part de la
+   longueur ; `carCell` et `carShare` : maille du
+   véhicule, en mètres et en part de sa longueur (la plus grande des deux) ; `kick` et `flash` : durées en secondes ; `shotReach` : distance, en
+   unités, où un projectile vient de quitter une bouche ; `slung` : longueur montrée de l'arme accrochée à l'affût. */
+globalThis.DeadwallCore.ArmsFps219Rules=Object.freeze({version:1,dim:.78,grain:4,armCell:.022,carCell:.16,carShare:.034,models:64,kick:.11,flash:.12,shotReach:170,slung:.62});
+
 /* 1.34 — field intervention and physical barricade balance. */
 (function(root){'use strict';
 root.DeadwallCore.InterventionRules134=Object.freeze({reach:1.7,localReach:100,danger:5.5,maxRecords:4096,lockChance:.34,moveTolerance:.15,noise:10,lock:{cost:{scrap:1},mistakes:3,pins:3,notches:7},generator:{cost:{scrap:5},mistakes:3,steps:4,repair:100,refuel:4,tank:12,burn:.01,wear:.004},panel:{cost:{scrap:3},mistakes:3,channels:4},localRepair:{health:200,cost:{scrap:6}},lightRadius:9,powerHarvestFactor:1.25});
@@ -4686,7 +4693,7 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Occlusion de contact : rayon (m) et force. Rayons : portée, part ajoutée à la brume, plafond d'exposition (la horde reste lisible).
   ao:{radius:.95,strength:1.15},shafts:{reach:85,night:42,sun:.34,mist:.0016,lamp:2.6,core:5,cap:.17},
   // Halo : seuil et genou en lumière exposée, parts de l'étage fin et de l'étage large ; lampes peintes au plus.
-  bloom:{threshold:1.35,knee:.6,fine:.10,wide:.07},lamps:{max:24,core:.11,halo:.34,power:5},exposure:1.75
+  bloom:{threshold:1.35,knee:.6,fine:.10,wide:.07},lamps:{max:24,core:.11,halo:.34,power:5},muzzle:{size:.24,power:9},exposure:1.75
   });
  // Matières calculées des vues de dessus (src/matter219.js, docs/MATTER_219.md). Présentation seule ; la qualité « Économie » n'en utilise aucune.
  root.DeadwallCore.Matter219Rules=freeze({

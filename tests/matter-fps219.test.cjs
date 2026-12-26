@@ -88,3 +88,17 @@ test('219 matières et passes : présentation seule, publiées',()=>{
   assert.ok(read('index.html').includes('<script src="'+file+'"></script>'));assert.ok(read('sw.js').includes('"'+file+'"'));}
  assert.match(Post.TONE,/\.59719/,'courbe ACES');
 });
+
+test('219 tir et roues : la flamme part de la bouche de l’arme peinte, quelle qu’elle soit ; les roues sont rondes et tournées vers l’extérieur',()=>{
+ const Render=require('../src/vertical-citadel175-render.js'),Paint=require('../src/matter-fps219.js'),Arms=require('../src/arms-fps219.js'),Plan=require('../src/plan-fps219.js'),eye={x:20,y:30,z:1.7};
+ for(const id of ['rifle','pistol','hunting','rampartRifle'])for(const [yaw,pitch]of [[0,0],[2.2,.35],[-1.1,-.4]]){
+  const out=new Render.VertexBuffer(),skin=new Paint.Skin();assert.equal(Arms.held(out,skin,{eye:[eye.x,eye.y,eye.z],yaw,pitch,id}),true);
+  const p=Render.muzzleOf(out.data,0,out.length,eye,yaw,pitch),d=[p[0]-eye.x,p[1]-eye.y,p[2]-eye.z],ahead=(d[0]*Math.cos(yaw)+d[1]*Math.sin(yaw))*Math.cos(pitch)+d[2]*Math.sin(pitch),reach=Arms.model('arm',id).info.muzzle;
+  assert.ok(ahead>.45+reach*.9&&ahead<.75+reach,id+' '+ahead);assert.ok(Math.hypot(...d)-ahead<.12,id+' : près de l’axe');
+ }
+ assert.equal(Render.muzzleOf(new Float32Array(6),0,0,eye,0,0),null,'sans arme : aucune bouche');
+ for(const lod of [0,1])for(const side of [-1,1]){const p=new Plan.Pen();p.lod=lod;p.wheel(0,0,.4,.27,side,[.1,.1,.1],[.4,.4,.4]);const d=p.data;let low=9,high=-9;
+  for(let i=0;i<p.length;i+=18){const v=[0,6,12].map(j=>[d[i+j],d[i+j+1],d[i+j+2]-.4]),a=v[1].map((q,n)=>q-v[0][n]),b=v[2].map((q,n)=>q-v[0][n]),n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],flat=v.every(q=>Math.abs(q[1]-v[0][1])<1e-6),c=[0,1,2].map(j=>(v[0][j]+v[1][j]+v[2][j])/3);
+   for(const q of v){low=Math.min(low,q[2]);high=Math.max(high,q[2]);assert.ok(Math.hypot(q[0],q[2])<.4001);}if(Math.hypot(...n)>1e-9)assert.ok(flat?n[1]*side>0:n[0]*c[0]+n[2]*c[2]>0,'face vers l’extérieur');}
+  assert.ok(low<-.36&&high>.36);assert.ok(p.length/6<=132);}
+});

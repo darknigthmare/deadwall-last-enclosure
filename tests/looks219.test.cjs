@@ -58,6 +58,16 @@ test('looks219 : page de l’armurerie, choix, condition affichée, focus gardé
  assert.equal(ui.open('looks'),true);assert.equal(btn('tab:looks').getAttribute('aria-pressed'),'true');for(const t of ['weapon','outfit','mates','vehicle'])assert.ok(btn('look-target:'+t));
  btn('look:canvas').click();assert.equal(btn('look:canvas').getAttribute('aria-pressed'),'true');const id=g.arsenal134.visualEquipment().id;assert.equal(g.looks219.weapon(id),'canvas');
  const shut=btn('look:d17');assert.equal(shut.disabled,true);assert.match(ui.element.querySelectorAll('small').find(n=>n.id===shut.getAttribute('aria-describedby')).textContent,/Tenir 5 vagues\. 0 \/ 5/);
+ // Vingt armes possédées : une seule liste, l'arme choisie se garde, l'arme en main reste la première proposée.
+ const real=g.arsenal134,twenty=Object.values(C.Arsenal134Rules.catalog).filter(d=>d.category!=='deployed').slice(0,20);g.arsenal134={...real,view:()=>{const v=real.view();return{...v,locker:[...v.locker,...twenty.map((d,i)=>({uid:9000+i,id:d.id,health:1,ammo:0}))]};}};
+ try{btn('tab:looks').click();const pick=()=>ui.element.querySelectorAll('select').find(s=>s.dataset.action==='look-arm');assert.ok(pick().children.length>=20);assert.equal(ui.element.querySelectorAll('.looks219-arms').length,1);assert.equal(pick().value,id);pick().value=twenty[19].id;pick().dispatch('change');assert.equal(pick().value,twenty[19].id);}finally{g.arsenal134=real;}btn('tab:looks').click();
  btn('look-target:outfit').click();btn('look:coat').click();assert.equal(g.looks219.chosen('outfit'),'coat');btn('look:none').click();assert.equal(g.looks219.chosen('outfit'),null);
  btn('tab:catalog').click();assert.ok(btn('feed:bolts')&&btn('feed:flares'));const text=ui.element.querySelectorAll('p').map(p=>p.textContent).join('|');assert.match(text,/Bruit 6 m/);ui.close();
+});
+test('looks219 : la livrée atteint les deux peintres de véhicules, sans changer le véhicule sans livrée',()=>{
+ require('../src/assets136.js');const Art=globalThis.DeadwallAssets136,V=C.WorldEvolution.RULES.vehicles,before=A.vehicle?globalThis.DeadwallLooksArt219:null,calls=[],plain=[];
+ const c=new Proxy({globalAlpha:1},{get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>(o[k]=v,true)}),art={images:new Proxy({},{get:()=>({width:2048,height:2048})}),blit:(...a)=>{plain.push(a[1]);return true;}};
+ globalThis.DeadwallLooksArt219={...before,vehicle:(...a)=>{calls.push(a.at(-1));return true;}};
+ try{for(const type of ['van','bus','truck','buggy']){calls.length=plain.length=0;Art.drawVehicle139(c,art,type,V[type].w,V[type].h,{look:'careCar',identity:1});assert.deepEqual([calls.length,plain.length],[1,0],type);Art.drawVehicle139(c,art,type,V[type].w,V[type].h,{identity:1});assert.equal(calls.length,1);assert.equal(plain.length,1,type);}}
+ finally{globalThis.DeadwallLooksArt219=before;}
 });
