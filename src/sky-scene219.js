@@ -1,7 +1,7 @@
 // Ciel, météo et lumière dans les vues de dessus : cité et sorties régionales (docs/ATMOSPHERE_219.md).
 // Présentation seule : lit l'état dérivé par `atmosphere219.js` et ajoute l'ombre des nuages (les mêmes que dans la vue
 // FPS), l'ombre portée des bâtiments et des arbres selon l'heure, les flaques, les impacts de pluie, la brume du matin,
-// la teinte du jour, le halo des lampes et les éclairs. Ni stock, ni dégât, ni tirage du jeu, ni horloge, ni sauvegarde.
+// la neige, la teinte du jour, le halo des lampes et les éclairs. Ni stock, ni dégât, ni tirage du jeu, ni horloge, ni sauvegarde.
 // La nuit noire garde son masque : rien n'est ajouté au-dessus d'elle.
 (function(root,factory){
  const api=factory(root);
@@ -49,9 +49,26 @@
    stats.cells=w*h;c.x.putImageData(c.image,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(c.el,0,0,g.width,g.height);
   }
   const tint=(ctx,mode,color)=>{ctx.globalCompositeOperation=mode;ctx.fillStyle=color;ctx.fillRect(0,0,g.width,g.height);ctx.globalCompositeOperation='source-over';};
+  // Sol blanchi par la neige, sous les bâtiments et les acteurs. `box` en mètres du repère commun, peinte dans le rectangle `at`.
+  function whiten(ctx,box,at){
+   const a=current();if(a.white<.01)return;
+   if(low()){ctx.save();ctx.fillStyle=`rgba(222,230,236,${(R.snow.veil*.85*a.white).toFixed(3)})`;ctx.fillRect(...at);ctx.restore();return;}
+   const map=A.cloudMap(a.seed^0x5e0),w=S.grid*2,h=Math.max(8,Math.round(w*box[3]/box[2])),c=raster('snow',w,h);if(!c)return;
+   const data=c.image.data;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){const mx=box[0]+(x+.5)*box[2]/w,my=box[1]+(y+.5)*box[3]/h;data[i]=222;data[i+1]=230;data[i+2]=236;data[i+3]=R.snow.veil*A.opacity(A.mapAt(map,mx*5.2,my*5.2),a.white)*255;}
+   c.x.putImageData(c.image,0,0);ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(c.el,...at);ctx.restore();
+  }
+  // Flocons : mêmes règles que les impacts de pluie, position tirée du temps de jeu et du chemin du vent, ancrée au sol.
+  function flakes(ctx){
+   const a=current(),view=viewOf(g);if(!view)return;
+   const still=g.settings?.reducedMotion,time=still?0:g.elapsed,blown=still?0:a.drift[0]/R.driftScale,W=g.width+40,H=g.height+40,ox=view.x*view.scale,oy=view.y*view.scale,wrap=(v,n)=>((v%n)+n)%n,n=Math.round((low()?R.snow.flakesLow:R.snow.flakes)*(.25+.75*a.snow));
+   ctx.save();ctx.fillStyle=`rgba(236,242,246,${(.5+.3*a.snow).toFixed(3)})`;ctx.beginPath();
+   for(let i=0;i<n;i++){const near=i%3,r=.9+near*.55,x=wrap(A.hash(i,3,53)*W+blown*(.5+near*.3)+Math.sin(time*.9+i)*7-ox,W)-20,y=wrap(A.hash(i,5,59)*H+time*(38+near*22+i%7*3)-oy,H)-20;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU);}
+   ctx.fill();ctx.restore();
+  }
   // Au sol de la cité, sous les bâtiments et les acteurs : flaques puis ombres portées.
   function ground(ctx,v){
-   const a=current();stats.casts=0;
+   const a=current(),home=viewOf(g);stats.casts=0;
+   if(home){const o=root.DeadwallAtlasProjection?.home?.(g),w=v.right-v.left,h=v.bottom-v.top;whiten(ctx,[(o?.minX||0)+v.left/UNIT,(o?.minY||0)+v.top/UNIT,w/UNIT,h/UNIT],[v.left,v.top,w,h]);}
    if(a.wet>.08&&!low()){
     const cell=150,x0=Math.floor(v.left/cell),x1=Math.ceil(v.right/cell),y0=Math.floor(v.top/cell),y1=Math.ceil(v.bottom/cell),seed=a.seed,size=g.local?.size||C.WORLD_SIZE,shape=(inset)=>{
      ctx.beginPath();for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const k=A.hash(x,y,seed);if(k>.2+.4*a.wet)continue;const px=(x+.2+A.hash(y,x,seed^5)*.6)*cell,py=(y+.2+A.hash(x,y,seed^9)*.6)*cell,r=(9+A.hash(x+7,y,seed)*20)*(.55+.45*a.wet)*inset;if(px<0||py<0||px>size||py>size)continue;ctx.moveTo(px+r,py);ctx.ellipse(px,py,r,r*.5,0,0,TAU);ctx.moveTo(px+r*1.3,py+r*.35);ctx.ellipse(px+r*.6,py+r*.35,r*.7,r*.33,0,0,TAU);}};
@@ -99,9 +116,11 @@
   }
   const guard=(paint,...args)=>{if(g.state!=='playing')return;try{paint(...args);}catch(error){/* une image sans effet vaut mieux qu'un jeu arrêté */}};
   const drawGround=g.drawGround?.bind(g);if(drawGround)g.drawGround=(ctx,v,...rest)=>{const r=drawGround(ctx,v,...rest);guard(ground,ctx,v);return r;};
-  const rain=g.drawRain.bind(g);g.drawRain=(ctx,...rest)=>{guard(before,ctx);const r=rain(ctx,...rest);guard(after,ctx);return r;};
+  const rain=g.drawRain.bind(g);g.drawRain=(ctx,...rest)=>{guard(before,ctx);let cold=false;guard(()=>{cold=current().snow>.02;if(cold)flakes(ctx);});if(cold)return;const r=rain(ctx,...rest);guard(after,ctx);return r;};
   const night=g.drawNight?.bind(g);if(night)g.drawNight=(ctx,...rest)=>{const r=night(ctx,...rest);guard(above,ctx);return r;};
-  g.skyScene219=Object.freeze({current,view:()=>viewOf(g),diagnostics:()=>({...stats})});return true;
+  g.skyScene219=Object.freeze({current,
+   // Sol d'une sortie régionale : appelé par src/frontier-art.js avant les acteurs, vue en mètres.
+   regionGround:(ctx,v)=>guard(whiten,ctx,[v.l,v.t,v.r-v.l,v.b-v.t],[v.l,v.t,v.r-v.l,v.b-v.t]),view:()=>viewOf(g),diagnostics:()=>({...stats})});return true;
  }
  return Object.freeze({install,viewOf,heightOf,sweep,castVector,castStrength});
 });

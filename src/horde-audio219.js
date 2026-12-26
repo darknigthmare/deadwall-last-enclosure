@@ -24,7 +24,8 @@
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  const lengthOf=motif=>Math.max(...motif.notes.map(n=>n[1]+n[2]));
  const away=g=>Boolean(g.frontier?.active?.()||g.player?.regionAbsent);
- const heard=(g,doc)=>g.state==='playing'&&!g.gameOver&&!g.paused&&!g.activeOverlay&&!away(g)&&!doc?.hidden;
+ // `afar` : le dernier carré ne survient que pendant une sortie ; son motif est le seul à s'entendre de loin.
+ const heard=(g,doc,afar=false)=>g.state==='playing'&&!g.gameOver&&!g.paused&&!g.activeOverlay&&(afar||!away(g))&&!doc?.hidden;
  // Effectifs qui sonnent : ce qui marche sur la carte, et ce qui approche (annoncé à mesure du préavis, puis file d'entrée).
  function counts(g){
   let near=0;for(const z of g.zombies||[])if(!z.dead)near++;
@@ -46,7 +47,7 @@
  }
  function install(g,doc){
   if(!g||g.hordeAudio219)return false;
-  let bed=null,music=null,until=-Infinity,quiet=null,last=-Infinity,lastMotif='',seen=null,sacrificed=false,phase=null,buffer=null;
+  let bed=null,music=null,until=-Infinity,quiet=null,last=-Infinity,lastMotif='',seen=null,sacrificed=false,stood=false,phase=null,buffer=null;
   const audio=()=>{const a=g.audio;return a?.ctx&&a.master&&a.enabled!==false&&!a.muted&&a.volume>0&&a.ctx.state==='running'?a:null;};
   function drop(set){if(!set)return;for(const s of set.sources)try{s.stop();}catch(error){/* déjà arrêté */}for(const n of set.nodes)try{n.disconnect();}catch(error){/* déjà détaché */}}
   const gain=(ctx,value,to)=>{const n=ctx.createGain();n.gain.value=value;n.connect(to);return n;};
@@ -62,7 +63,7 @@
   }
   function play(id){
    const motif=Object.hasOwn(MOTIFS,id)?MOTIFS[id]:null,a=audio();
-   if(!motif||!a||!heard(g,doc)||a.ctx.currentTime<until)return false;
+   if(!motif||!a||!heard(g,doc,id==='lastStand')||a.ctx.currentTime<until)return false;
    const ctx=a.ctx,now=ctx.currentTime,set={sources:[],nodes:[],bus:null};
    try{
     set.bus=gain(ctx,MIX.music,a.master);set.nodes.push(set.bus);
@@ -73,12 +74,15 @@
      o.start(t);o.stop(t+seconds);
     }
    }catch(error){drop(set);return false;}
-   drop(music);music=set;until=now+lengthOf(motif);lastMotif=id;return true;
+   drop(music);music=set;until=now+lengthOf(motif);lastMotif=id;if(id==='lastStand')stood=true;return true;
   }
   // Grands moments, lus sur des faits établis ; une campagne ouverte ou reprise ne rejoue rien.
   function moments(){
-   const lost=Boolean(g.cityRadio217?.sacrificed?.());
+   const lost=Boolean(g.cityRadio217?.sacrificed?.()),stand=Boolean(g.lastStand219?.stand?.());
+   if(!stand)stood=false;else if(seen!==g.world)stood=true;
    if(seen===g.world){
+    // Une fois par dernier carré : dès que la radio porte et qu'aucun autre motif ne sonne.
+    if(stand&&!stood&&(!away(g)||g.outposts217?.radioInRange?.()!==false))play('lastStand');
     if(phase==='calm'&&g.phase==='warning'&&(g.wavePlan?.total||0)>=MIX.tide)play('tide');
     if(sacrificed&&!lost)play('reconquest');
    }
@@ -92,7 +96,7 @@
    if(bed&&bed.ctx!==ctx){drop(bed);bed=null;}
    const want=levels(g,doc),loud=want.rumble>0||want.tread>0;
    if(music){
-    if(now>=until){drop(music);music=null;}else music.bus.gain.setTargetAtTime(heard(g,doc)?MIX.music:0,now,.2);
+    if(now>=until){drop(music);music=null;}else music.bus.gain.setTargetAtTime(heard(g,doc,lastMotif==='lastStand')?MIX.music:0,now,.2);
    }
    if(loud){quiet=null;bed=bed||open(a);}
    if(!bed)return;

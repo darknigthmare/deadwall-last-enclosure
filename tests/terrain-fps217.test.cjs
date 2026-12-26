@@ -42,7 +42,7 @@ function recorder() {
     createShader: () => ({}), createProgram: () => ({}), getShaderParameter: () => true, getProgramParameter: () => true, createBuffer: () => { calls.push(['createBuffer']); return { id: ++sequence }; },
     getAttribLocation: () => 0, getUniformLocation: () => ({}), isContextLost: () => false };
   const data = [];
-  for (const name of ['shaderSource', 'compileShader', 'attachShader', 'linkProgram', 'deleteShader', 'deleteProgram', 'deleteBuffer', 'bindBuffer', 'bufferData', 'bufferSubData', 'enableVertexAttribArray', 'vertexAttribPointer', 'drawArrays', 'viewport', 'clearColor', 'clear', 'enable', 'disable', 'useProgram', 'uniform3f', 'uniform2f', 'uniform1f'])
+  for (const name of ['blendFunc', 'bindAttribLocation', 'shaderSource', 'compileShader', 'attachShader', 'linkProgram', 'deleteShader', 'deleteProgram', 'deleteBuffer', 'bindBuffer', 'bufferData', 'bufferSubData', 'enableVertexAttribArray', 'vertexAttribPointer', 'drawArrays', 'viewport', 'clearColor', 'clear', 'enable', 'disable', 'useProgram', 'uniform3f', 'uniform2f', 'uniform1f'])
     gl[name] = (...args) => { calls.push([name, ...args.map(norm)]); if (name === 'bufferSubData' || name === 'bufferData') data.push(args.find(a => ArrayBuffer.isView(a))); };
   const canvas = { width: 0, height: 0, getContext: () => gl, getBoundingClientRect: () => ({ width: 800, height: 600 }), addEventListener: (e, f) => listeners.set(e, f), removeEventListener: e => listeners.delete(e) };
   return { gl, canvas, calls, data };
@@ -350,4 +350,15 @@ test('O8b : en G1–G11, la vue FPS fait la même séquence d’appels WebGL ave
     assert.notEqual(hash(JSON.stringify(bare)), hash(JSON.stringify(without)), 'les voies sont dessinées');
   }
   assert.equal(flatSave(), before, 'partie inchangée');
+});
+test('219 neige : la vue d’origine ne change ses appels que s’il neige, rend ses programmes, et se passe des dérivées', () => {
+  flatScene(); const dry = flatFrames(Render.createFPS), keep = g.seasons219, weather = g.weather, air = globalThis.DeadwallAtmosphere219, lumen = globalThis.DeadwallLumenFPS219;
+  globalThis.DeadwallAtmosphere219 = require('../src/atmosphere219.js'); globalThis.DeadwallLumenFPS219 = require('../src/lumen-fps219.js');
+  const count = (calls, name) => calls.filter(c => c[0] === name).length;
+  try {
+    g.weather = .7; g.seasons219 = { ...keep, current: () => ({ id: 'autumn' }) }; assert.equal(hash(JSON.stringify(flatFrames(Render.createFPS))), hash(JSON.stringify(dry)), 'pluie d’automne : séquence identique');
+    g.seasons219 = { ...keep, current: () => ({ id: 'winter' }) };
+    const snow = flatFrames(Render.createFPS); assert.equal(count(snow, 'drawArrays'), count(dry, 'drawArrays') + 24, 'une passe de flocons par image, sans dérivées le sol reste nu');
+    assert.equal(count(snow, 'deleteProgram'), count(dry, 'deleteProgram') + 1); assert.equal(count(snow, 'createBuffer'), count(dry, 'createBuffer') + 1); assert.equal(count(snow, 'deleteBuffer'), count(dry, 'deleteBuffer') + 1);
+  } finally { g.seasons219 = keep; g.weather = weather; globalThis.DeadwallAtmosphere219 = air; globalThis.DeadwallLumenFPS219 = lumen; }
 });

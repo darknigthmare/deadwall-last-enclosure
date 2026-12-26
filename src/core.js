@@ -4574,6 +4574,9 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   sun:{rise:.86,south:.5,intensity:20,fade:.09},moon:{intensity:.42},
   fog:{clear:.0011,rain:.0062,mist:.0042,mistStart:.2,mistEnd:.36},
   wet:{from:.04,full:.5,drySeconds:150},
+  // Neige : en hiver, ce qui tombe est de la neige. `from`, `full` : chute à partir de laquelle le sol blanchit, puis est tout blanc ;
+  // `meltSeconds` : durée de la fonte. `veil` : opacité au sol vue de dessus ; `flakes` : flocons à l'écran ; `fps` : couches de flocons par palier.
+  snow:{season:'winter',from:.02,full:.4,meltSeconds:960,veil:.66,flakes:240,flakesLow:70,fps:{low:1,tiers:[2,3,3],drift:.0033,fall:2.2,glare:.38,nightGlare:.76}},
   // Teinte de la lumière par saison (rouge, vert, bleu), lue chez src/seasons219.js.
   seasons:{spring:[1,1.02,.98],summer:[1.05,1.01,.93],autumn:[1.06,.98,.88],winter:[.92,.98,1.08]},
   // Éclairs : forte averse seulement, au plus un par fenêtre, jamais en animations réduites.

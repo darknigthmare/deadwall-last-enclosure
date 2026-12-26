@@ -252,7 +252,7 @@ Corrections de texte à prévoir :
 - « premier responsable de D-17 » → « premier commandant de D-17 » ;
 - « Trois ouvriers ont choisi d'y rester avec vous » doit suivre l'effectif
   réel du départ choisi ;
-- accorder la fiche du Manutentionnaire (« un réfugié ») avec les deux autres
+- accorder la fiche du Manutentionnaire (« un réfugié », corrigé depuis : « Une réfugiée ») avec les deux autres
   relèves, ou assumer trois genres différents de façon explicite.
 
 **[LIVRÉ]**, nouvelles campagnes : la mort du Commandant coûte 25 de moral et suspend les consignes d'absence et les ordres de district (priorités, garnisons, ravitaillement, nouvelles affectations) jusqu'à la fin de la vague suivante. Son corps suit la chance et le délai ordinaires de réanimation ; les marques des compagnons sont conservées. Les trois corrections de texte sont en place.
@@ -371,7 +371,10 @@ Textes validés le 22 décembre 2026 ([RECIT_219.md](RECIT_219.md)). Le chapitre
 
 ### 2.8 Vocabulaire canonique **[PROPOSITION]**
 
-Un mot, un sens. Les textes affichés s'y conforment.
+Un mot, un sens. Les textes affichés s'y conforment en partie : « secteur » et
+« District » suivent la table (`src/sectors219.js`, `src/districts.js`), les noms
+d'infectés aussi (§3.4). L'audit complet Migration / Vague / Assaut / Siège n'est
+pas fait : la table reste à valider dans son ensemble.
 
 | Terme | Sens unique |
 |---|---|
@@ -444,13 +447,13 @@ Assaut / Siège ; §6.2 et §7.9 disent encore « secteurs » pour la deuxième
 échelle.
 
 - Les contacts régionaux utilisent d'autres noms (« Agent protégé », « Ouvrier
-  infecté », « Infecté mobile »). **[PROPOSITION]** Garder leurs profils et
-  leurs valeurs, mais afficher les noms de D-17 quand le rôle est le même :
-  Infecté protégé, Briseur, Traqueur.
-- Hurleur et Engorgé n'existent pas en région. **[PROPOSITION]** L'assumer
+  infecté », « Infecté mobile »). **[LIVRÉ]** Leurs profils et leurs valeurs
+  sont gardés ; le guide affiche les noms de D-17 quand le rôle est le même :
+  Infecté protégé, Briseur, Traqueur (`C.Clarity218Rules`, `src/core.js`).
+- Hurleur et Engorgé n'existent pas en région. **[LIVRÉ]** Assumé
   dans la fiction : ils ne se forment que dans les grandes masses, donc autour
-  des cités.
-- Plusieurs documents annoncent encore « huit profils » (§11).
+  des cités ; le dossier des infectés le dit.
+- « Huit profils » ne figure plus que dans des documents historiques (§11, ligne 3).
 
 ### 3.5 Les abominations
 
@@ -494,8 +497,9 @@ Garde-fous :
 7. **Elles laissent un problème.** Leur dépouille est un obstacle et une
    charge de corps considérable au pied du mur.
 
-**[PROPOSITION]** Donner à chacune un rôle lisible dans le siège, tiré de son
-nom :
+**[LIVRÉ], nouvelles campagnes** (`src/giant-roles219.js`, `C.GiantRoles219Rules`,
+test `tests/giant-roles219.test.cjs`). Chacune a un rôle lisible dans le siège, tiré
+de son nom ; points de vie, pas et coups sont inchangés, seul change ce qu'elle vise :
 
 | Abomination | Rôle dans le siège | Réponse du joueur |
 |---|---|---|
@@ -690,7 +694,7 @@ Remarque de cohérence : **les Éteints ont raison sur le fond**. La signature
 attire réellement les hordes. C'est la faction qui commente le plus
 directement la règle centrale du jeu.
 
-### 4.4 Relations **[PROPOSITION]**
+### 4.4 Relations **[LIVRÉ]**
 
 Cinq états par faction, sans jauge chiffrée affichée :
 
@@ -709,7 +713,7 @@ Cinq états par faction, sans jauge chiffrée affichée :
   districts, l'eau de cité et la filière des corps. Seuls le monde sans bord
   et le relief restent réservés aux nouvelles campagnes.
 
-**[LIVRÉ en partie]** Les quatre voisins de troc utilisent Inconnue, Repérée, En contact, Entente et Tension (Fonderie seulement). La relation change par des actes : troc, ravitaillement, fret rendu, panier. L'oubli la refroidit. « Hostile » ne s'applique à aucun d'eux.
+**[LIVRÉ]** (`src/factions219.js`, un fichier `src/faction-*219.js` par groupe.) Tirage par la graine, activation volontaire au dépôt et module sauvegardé sont en place. Les quatre voisins de troc utilisent Inconnue, Repérée, En contact, Entente et Tension (Fonderie seulement). La relation change par des actes : troc, ravitaillement, fret rendu, panier. L'oubli la refroidit. « Hostile » ne s'applique à aucun de ces quatre-là ; il vaut pour les groupes avec qui l'on peut se battre (`src/faction-combat219.js`), et une trêve se demande au dépôt. Rouleurs et Relais gardent leur règle d'origine (`src/factions217.js`).
 
 ### 4.5 Affrontements, destruction et ralliement **[DÉCISION]**
 
@@ -925,7 +929,7 @@ selon ses règles actuelles, et seul son menu attend l'âge indiqué.
 
 ### 6.3 La première heure
 
-Objectif mesurable **[PROPOSITION]** : un nouveau joueur, sans lire de texte
+Objectif mesurable **[LIVRÉ pour la faisabilité, PROPOSITION pour le reste]** : un nouveau joueur, sans lire de texte
 d'aide, doit en une heure avoir
 
 1. récolté et déposé ;
@@ -935,6 +939,15 @@ d'aide, doit en une heure avoir
 5. recruté un ouvrier et vu la collecte s'automatiser.
 
 Tout écran qui ne sert aucun de ces cinq points est masqué pendant l'âge 1.
+
+**Mesure (décembre 2026)** : `tests/first-hour219.test.cjs` joue une campagne neuve
+par les commandes du joueur, sans ressource ajoutée ni règle changée. Graine 17117,
+difficulté standard, temps simulé : recruter 0 s, chantier 4 s, récolte 8 s, dépôt et
+collecte automatique 11 s, enceinte fermée avec porte 53 s, trois vagues tenues à
+18 min 04 s, cœur à 98 %. Graines 1 et 42 : trois vagues à 18 min 08 s et 19 min 38 s,
+cœur à 57 % et 100 %. Sur les trois, les munitions sont à zéro à la fin de la vague 3.
+Ce test prouve que les cinq points tiennent dans l'heure, pas qu'un nouveau joueur
+les trouve seul : cela demande des parties humaines.
 
 Le calme initial doit avoir **une seule valeur documentée par scénario et par
 difficulté**, lue dans `src/core.js` (§11, point 4).
@@ -1264,7 +1277,8 @@ circuits attend l'âge 6 ou la première batterie.
   **détachements**. Les programmes de `frontier-specialists.js` s'appellent
   **programmes**. **[LIVRÉ en partie]** « Détachements » remplace
   « affectations spéciales » dans l'entretien des lignes ; le dossier
-  d'équipe précise « spécialistes (secouriste et ingénieur) ».
+  d'équipe précise « spécialistes (secouriste et ingénieur) ». `frontier-specialists.js`
+  n'affiche aucun nom de groupe : rien n'y emploie encore « programmes ».
 
 ### 7.8 Armurerie et équipement **[LIVRÉ]**
 
@@ -1402,8 +1416,8 @@ Le besoin « route coupée » et la durée de trajet sont livrés (« Territoire
   - Une saison change la **question logistique** du moment, pas les règles.
   - Elle s'annonce : le joueur prépare l'hiver, il ne le subit pas.
   - **[DÉCISION]** Une saison se **compte en assauts** : « encore deux nuits
-    avant l'hiver ». [PROPOSITION] Six assauts par saison ; la valeur vit
-    dans `src/core.js`.
+    avant l'hiver ». **[LIVRÉ]** Six assauts par saison
+    (`C.Seasons219Rules.assaults`, `src/core.js`).
   - Le calcul des saisons, comme celui de la météo, ne consomme pas le flux
     aléatoire de la simulation.
 - **Direction** :
@@ -1424,7 +1438,8 @@ la vue FPS : vent, courant, profondeur, pluie et ciel s'y lisent. Elle montre l'
 - **Hiver** : fermes et jardins à l'arrêt, serres de moitié, eau gelée (pluie ×0,4, puits ×0,5), corps conservés deux fois plus longtemps au pied des murs, maladie deux fois plus lente, arrivées plus espacées donc assauts plus longs, calme ×1,15. Cuisines, halles, conserveries, élevage et cueillette continuent.
 - **Assauts de jour (§7.6)** : dès la Forteresse, un par saison, jamais deux de suite ni une nuit noire. Effectif ×0,8, préavis entier, annoncé au signal.
 - La lumière du ciel prend une légère teinte de saison, sans effet de jeu.
-- Limites : pas de neige ; les rivières ne débordent ni ne se traversent gelées (seul un lecteur existe) ; pas de feu de végétation ; bûchers et panneaux solaires inchangés ; convois d'avant-poste inchangés ; sol de région à pied inchangé. Aucune campagne humaine n'a éprouvé ces valeurs.
+- **Neige [LIVRÉ], affichage seul, toutes les vues** (`src/atmosphere219.js`, `src/sky-scene219.js`, `src/lumen-fps219.js`, `src/vertical-citadel175-render.js`, `C.Atmosphere219Rules.snow`) : l'hiver, les fronts de pluie tombent en flocons poussés par le vent réel ; le sol, les toits et les appuis blanchissent puis fondent. Qualité légère allégée. Aucun tirage, aucune règle : le gel de l'eau et des cultures reste celui de la saison.
+- Limites : la neige ne ralentit personne ; les textes météo disent encore « pluie » en hiver ; les rivières ne débordent ni ne se traversent gelées (seul un lecteur existe) ; pas de feu de végétation ; bûchers et panneaux solaires inchangés ; convois d'avant-poste inchangés ; sol de région à pied inchangé. Aucune campagne humaine n'a éprouvé ces valeurs.
 
 ### 7.11 Citadelle verticale **[LIVRÉ]**
 
@@ -1437,8 +1452,8 @@ la vue FPS : vent, courant, profondeur, pluie et ciel s'y lisent. Elle montre l'
 
 ### 7.12 Coopération, scénarios, records, sauvegarde **[LIVRÉ]**
 
-- Coopération : présence et repères seulement ; le relais n'a aucune autorité
-  sur le monde.
+- Coopération : l'hôte fait autorité, le relais n'en a aucune sur le monde ;
+  détail dans « État livré » plus bas et `docs/GUIDE_COOPERATION.md`.
 - Quatre départs, trois difficultés. Records locaux, dix campagnes récentes,
   aucun bonus permanent.
 - Sauvegarde v20, migrations en chaîne depuis la v2, puis modules additifs.
@@ -1671,9 +1686,9 @@ d'atlas calée sur l'étendue totale.
   reste jouable sous une autre (« monde révisé ») ; le gel interviendra au
   passage par défaut (T7). Limite à trancher avant le gel : une reprise sous
   une autre révision régénère aussi les cantons déjà visités et la cité, pas
-  seulement les cantons non visités. Restent : atlas sans étendue (O10),
-  graphe macro des coutures (GPS borné à quelques kilomètres), faune et
-  épaves des cantons.
+  seulement les cantons non visités (tranché depuis : « le visité reste »,
+  D-O4). Atlas sans étendue, GPS lointain, faune et épaves des cantons, qui
+  restaient alors, sont livrés plus haut (O10, T5.4).
 - **Siège adossé, plafond du passage unique (hors jeu)** : une cité adossée
   reçoit la même horde, mais son unique passage ne laisse entrer qu'un flot
   limité — au plus 1,5 par seconde, quelle que soit la largeur — et le reste
@@ -1762,8 +1777,9 @@ d'atlas calée sur l'étendue totale.
   parcourent plus la liste complète des lieux mais leur voisinage, sur les
   deux mondes. Sorties identiques au bit près sur les campagnes actuelles.
   Restent : les validateurs de sauvegarde (avec O3), la chronique, et la
-  règle de sélection des lieux remarquables dans un monde sans bord (à
-  trancher : espacement vérifié par cantons voisins, sans plafond global).
+  règle de sélection des lieux remarquables dans un monde sans bord
+  (livrée depuis : par blocs de cantons, `C.WorldGradient219Rules.remarkable`,
+  `src/remarkable217.js`).
 - **[DÉCISION]** Ouverture du monde sans bord : une falaise arrête la vue
   et les tirs d'en bas, pas ceux d'en haut ; une cité à deux côtés ouverts
   reçoit la même vague, concentrée sur ces côtés ; la vue à la première
@@ -1851,9 +1867,9 @@ Trois rangs de lieux, pour que l'exploration ait des souvenirs :
 |---|---|---|---|---|
 | **Ordinaire** [LIVRÉ] | Des milliers par région | Maison, commerce, atelier | Butin courant | Un à quatre occupants |
 | **Remarquable** [LIVRÉ, première tranche] | Quelques-uns par canton | Hôpital, caserne, dépôt de carburant, silo, gare de triage, barrage, émetteur | Une chose que la cité ne fabrique pas encore : machine, plan, pièce de grand ouvrage, recrue qualifiée | Un **nid** : des infectés qui stagnent en masse |
-| **Singulier** [PROPOSITION] | Un par grande distance | Un lieu nommé, lié au récit ou à une faction | Une trace, une rencontre, une décision | Propre au lieu |
+| **Singulier** [LIVRÉ, `src/singular219.js`, nouvelles campagnes] | Trois à cinq par région | Un lieu nommé, lié au récit ou à une faction | Une trace, une rencontre, une décision | Propre au lieu |
 
-**Aménagement des lieux ordinaires [LIVRÉ]** (`src/site-design219.js`, audit `scripts/audit-sites219.cjs`). Un lieu régional se lit d'un coup d'œil : l'allée joint la route, les places joignent l'allée, un sentier part d'une porte et mène à ce qu'on vient chercher. Dedans, les meubles s'adossent, les portes restent libres et chaque objet convient à l'usage de la pièce. Aucun meuble de finition ne contient de butin. Un lieu déjà vu ne change pas sans l'accord du joueur. Une grande pièce montre son usage : rangées face au bureau, rayonnages en travées, guichets et file, îlots d'atelier, palettes en travées, avec des allées d'au moins 1,2 m. Un sentier ne mène qu'à un équipement utile, par un tronc commun et des embranchements. Réserves : les 95 territoires G10 ouverts (routes, quais, digues) sont inchangés ; trois accès restent non raccordés à la route.
+**Aménagement des lieux ordinaires [LIVRÉ]** (`src/site-design219.js`, audit `scripts/audit-sites219.cjs`). Un lieu régional se lit d'un coup d'œil : l'allée joint la route, les places joignent l'allée, un sentier part d'une porte et mène à ce qu'on vient chercher. Dedans, les meubles s'adossent, les portes restent libres et chaque objet convient à l'usage de la pièce. Aucun meuble de finition ne contient de butin. Un lieu déjà vu ne change pas sans l'accord du joueur. Une grande pièce montre son usage : rangées face au bureau, rayonnages en travées, guichets et file, îlots d'atelier, palettes en travées, avec des allées d'au moins 1,2 m. Un sentier ne mène qu'à un équipement utile, par un tronc commun et des embranchements. Les 95 territoires G10 ouverts (routes, quais, digues) et le raccord des accès sont traités par `src/open-ground219.js` (§7.14, « Territoires ouverts »).
 
 **Codex des bâtiments et des zones [LIVRÉ], toutes campagnes.** Le Guide de survie décrit chaque bâtiment constructible (130 fiches) et chaque type de zone (148 fiches, dont 7 pour le monde sans bord). Les chiffres sont lus dans les règles à l'affichage ; seuls l'usage et le conseil de pose sont écrits. Une zone ne cite que les lieux déjà repérés. Le filtre « Utile maintenant » relie les besoins de la cité aux bâtiments accessibles à l'âge atteint et aux lieux qui fournissent la ressource manquante. « Construire » ouvre le catalogue sur le bâtiment ; le catalogue et l'inspection mènent à sa fiche. Textes provisoires (`src/codex-guide219-data.js`). Restent à faire : une fiche propre aux huit lieux `campaign205-*` ; les réserves des routes, ports, réseaux et quartiers, absentes du filtre.
 
@@ -1938,14 +1954,14 @@ Les huit traces de danger sont validées (`docs/RECIT_219.md`). Réserves : dix 
 Le moteur est en 2D et 2,5D : la transformation du terrain se fait **par
 cases sur la grille existante**, pas par blocs en volume.
 
-| Travail [PROPOSITION] | Effet de jeu | Lien de cohérence |
+| Travail [LIVRÉ, nouvelles campagnes] | Effet de jeu | Lien de cohérence |
 |---|---|---|
-| Fossé | Ralentit et canalise la horde | Les corps finissent par le combler : il se déblaie comme un mur. |
-| Douve | Fossé en eau | Consomme l'eau de cité (§7.3). |
-| Talus | Protège un tireur, surélève un mur | Fait avec la terre du fossé : l'un ne va pas sans l'autre. |
-| Défrichage | Dégage un champ de tir | Le bois récolté est un prélèvement ordinaire. |
-| Carrière | Gisement de pierre creusé par le joueur | Reste une cicatrice visible sur la carte. |
-| Remblai | Referme un fossé, répare une route | Coûte de la pierre ou de la terre. |
+| Fossé (`src/earthworks217.js`) | Ralentit et canalise la horde | Les corps finissent par le combler : il se déblaie comme un mur. |
+| Douve (`src/earthworks217.js`) | Fossé en eau | Consomme l'eau de cité (§7.3). |
+| Talus (`src/earthworks217.js`, couvert dans `src/groundworks219.js`) | Protège un tireur, surélève un mur | Fait avec la terre du fossé : l'un ne va pas sans l'autre. |
+| Défrichage (`src/groundworks219.js`) | Dégage un champ de tir | Le bois récolté est un prélèvement ordinaire. |
+| Carrière (`src/groundworks219.js`) | Gisement de pierre creusé par le joueur | Reste une cicatrice visible sur la carte. |
+| Remblai (`src/earthworks217.js`) | Referme un fossé ; réparer une route n'est pas fait | Coûte de la pierre ou de la terre. |
 
 Règles :
 
@@ -2196,7 +2212,7 @@ Réserves : aucune vague réelle n'a été jouée. Dans la vue à la première
 personne, un fossé est une dalle sombre bordée de déblais, pas un creux. Le
 couvert des arbres est une règle nouvelle, jamais éprouvée. Les soldats ne
 vont pas d'eux-mêmes se poster sur un talus. Les invités de la coopération
-ne voient pas ces travaux.
+voient ces travaux depuis « Ce que voit l'invité » (§7.14).
 
 **Travaux de terrain et convoi d'eau [LIVRÉ].** La garnison ravitaillée creuse un fossé, puis lève un talus, un chantier à la fois, payés au dépôt et décidés sur place. Ils augmentent l'effectif que l'avant-poste tient face à une migration. Une migration tenue éboule le fossé ; la garnison le recreuse. Un avant-poste à 300 m au plus d'une eau douce peut envoyer de l'eau aux citernes à la place du butin, par la même route, avec les mêmes pertes.
 
@@ -2209,33 +2225,36 @@ ne voient pas ces travaux.
 **[LIVRÉ]** Neuf véhicules pilotables : skate, vélo, moto, compacte, break,
 buggy, fourgon, bus, camion. Vitesses de 6,2 à 20 m/s, coffres de 4 à 260,
 réservoirs de 10 à 65. Santé de 45 à 760 ; épave à zéro. Une révision du
-moteur réduit la consommation de 20 % sur 2 000 m. Aucune panne.
+moteur réduit la consommation de 20 % sur 2 000 m. Aucune panne au hasard.
 
-**[PROPOSITION]**
+**[LIVRÉ], nouvelles campagnes** (`src/roads219.js`, `src/garage219.js` ; détail plus bas)
 
 - **Usure plutôt que hasard** : une panne vient d'un entretien négligé, que
   le joueur pouvait prévoir.
 - **Remorquage** d'une épave par un véhicule plus lourd.
 - **Bruit** : un moteur attire, selon sa taille. Le vélo reste le véhicule de
   l'éclaireur.
-- **Garage** de cité : entretien, modification, chargement des convois.
+- **Garage** de cité : entretien, remise en état, abri. Reste **[PROPOSITION]** :
+  la modification des véhicules et le chargement des convois au garage.
 
 #### Avant-postes bâtis
 
 **[LIVRÉ]** Un relais s'ouvre dans un lieu sécurisé ou allié : 8 s, 8 bois et
 4 ferraille, capacité 120, repos possible. Un lieu sécurisé peut être
-réinfesté. Rien ne se construit au loin.
+réinfesté. Dans une campagne d'avant les avant-postes, rien ne se construit au loin.
 
-**[PROPOSITION]** Le relais devient le premier rang d'un **avant-poste** :
+**[LIVRÉ], nouvelles campagnes** (`src/outposts217.js`, `C.Outposts217Rules.ranks`).
+Le relais devient le premier rang d'un **avant-poste** :
 
 | Rang | Ce que c'est | Ce qu'il permet |
 |---|---|---|
-| Relais [LIVRÉ] | Un coffre et un lit | Point de retour, dépôt, repos |
-| Poste | Une petite enceinte et un dépôt de carburant | Ravitaillement des véhicules, guet d'une route |
-| Avant-poste | Une garnison, un émetteur, un garage | Convois automatiques, radio, base d'opérations lointaines |
+| Relais | Un coffre et un lit | Point de retour, dépôt, repos |
+| Poste | Une garnison deux fois plus solide, fossé et talus possibles | Lot de convoi et portée radio plus grands |
+| Avant-poste | Une garnison trois fois plus solide | Convois les plus lourds, radio la plus longue ; plus bruyant |
 
-- Mêmes règles que la cité : chantier, enceinte réellement fermée, garnison
-  nourrie, signature locale.
+- Mêmes règles que la cité : chantier, garnison nourrie, signature locale.
+  Reste **[PROPOSITION]** : enceinte réellement fermée, dépôt de carburant et
+  garage au loin.
 - Un avant-poste **peut tomber**. Il n'attire pas de vague numérotée mais des
   migrations et, plus tard, des factions (§4).
 - **Aucun plafond fixe [DÉCISION]** : on tient autant d'avant-postes qu'on
@@ -2244,15 +2263,14 @@ réinfesté. Rien ne se construit au loin.
 
 #### Routes à sécuriser
 
-**[LIVRÉ]** Les routes servent au guidage et aux chemins de retour ; aucune
-ne se sécurise.
-
-**[PROPOSITION]** Quatre états par tronçon :
+**[LIVRÉ]** Les routes servent au guidage et aux chemins de retour. Dans les
+nouvelles campagnes elles se sécurisent (`src/roads219.js`), par quatre états par
+tronçon :
 
 `Inconnue → Reconnue → Dégagée → Gardée`
 
 - **Dégager** : retirer les épaves, déjà démontables aujourd'hui.
-- **Garder** : un poste à chaque extrémité.
+- **Garder** : un avant-poste ravitaillé au bout de la route.
 - Une route gardée est **rapide et sûre** ; les fourgons des territoires et
   les convois l'empruntent seuls.
 - Règle déjà vraie dans la cité et qui reste vraie ici : **une bonne route
@@ -2264,7 +2282,8 @@ ne se sécurise.
 repos contre 3 vivres. Torche, feu de camp et lanterne fonctionnent en
 région. Un bivouac n'arrête ni la nuit ni les vagues.
 
-**[PROPOSITION]** Faire peser la nuit dehors :
+**[LIVRÉ], nouvelles campagnes** (`src/roads219.js` ; l'obscurité est peinte par
+`src/frontier-art.js` et `src/visibility146.js`). La nuit dehors pèse :
 
 - un feu **protège et signale** à la fois : chaleur et visibilité contre
   attraction locale ;
@@ -2338,7 +2357,8 @@ Réserves : jamais joué. Les hordes de la région ne marchent qu'en sortie :
 un avant-poste ne tombe jamais pendant que le Commandant est dans la cité.
 La diversion est faible (environ 14 % du cap d'une migration) et ne réduit
 pas les vagues. Un Relais risque d'être très fragile pendant les sorties
-longues. « Une bonne route sert aussi l'ennemi » n'est pas fait.
+longues. « Une bonne route sert aussi l'ennemi » est livré par la tranche
+suivante.
 
 #### Quatrième tranche livrée **[LIVRÉ]** : états de route, entretien, nuit dehors
 
@@ -2361,7 +2381,7 @@ Réserves : jamais joué en partie réelle. L'usure ne ralentit pas dans D-17.
 
 **Territoires ouverts [LIVRÉ], toutes campagnes.** Un lieu sans bâtiment montre son usage au sol (`src/open-ground219.js`) : chaque voie mène quelque part, et chaque accès rejoint une route.
 
-**Garage de la cité [LIVRÉ], nouvelles campagnes.** Il abrite les véhicules rentrés, avec leur coffre, leur réservoir et leur usure. Il a six places. Il remet structure et usure à neuf, au calme, pour moins cher que dehors, et reçoit directement ce qu'une dépanneuse ramène. Un seul véhicule roule à la fois. Un garage détruit emporte tout ce qu'il contient ; occupé, il ne se démonte pas. Réserves : équilibrage non joué ; les véhicules garés ne se voient pas en FPS ; l'invité ne voit ni garage, ni terrassements, ni fuites.
+**Garage de la cité [LIVRÉ], nouvelles campagnes.** Il abrite les véhicules rentrés, avec leur coffre, leur réservoir et leur usure. Il a six places. Il remet structure et usure à neuf, au calme, pour moins cher que dehors, et reçoit directement ce qu'une dépanneuse ramène. Un seul véhicule roule à la fois. Un garage détruit emporte tout ce qu'il contient ; occupé, il ne se démonte pas. Réserves : équilibrage non joué. Les véhicules garés se voient en FPS (`src/plan-fps219.js`) et chez l'invité (« Ce que voit l'invité »).
 
 ### 7.15 La cité autonome **[DÉCISION]**
 
@@ -2529,14 +2549,14 @@ Limites : jamais joué à la main. L'estimation ignore le terrain, les fronts et
 Une nuit réussie se raconte en une phrase : « La porte est a cédé, on a tenu
 la deuxième enceinte, on a repris l'atelier au matin. »
 
-| Besoin | État livré | Direction [PROPOSITION] |
+| Besoin | État d'origine | Direction, et ce qui en est livré |
 |---|---|---|
-| Lire les fronts | Annonce du ou des fronts | Chaque front porte un nom de lieu (« front de la porte nord ») et un effectif estimé. |
-| Vivre la brèche | Chute d'un mur ou d'une porte | La brèche devient un **événement nommé** : alerte, repère sur la carte, compte des infectés entrés. |
-| Se replier | Repli des escouades vers une redoute | Un **ordre de repli par enceinte**, qui déplace garnison et ouvriers d'un seul geste. |
-| Choisir | Secteurs sacrifiables en phase d'alerte | Le choix se fait sur la carte, avant l'assaut, et s'affiche pendant. |
-| Gérer le terrain | Pression des cadavres | Rendre l'amas **visible et lisible** : hauteur, seuil, franchissement imminent. |
-| Conclure | Récompenses de vague | Un **bilan de nuit** : secteurs tenus, perdus, repris ; pertes ; munitions tirées. |
+| Lire les fronts | Annonce du ou des fronts | **[LIVRÉ en partie]** Le front nomme son côté et la ligne exposée (`siege-readout.js`, `sectors219.js`) ; l'effectif annoncé est celui de toute la vague, le jeu tirant le front de chaque arrivée à son entrée. |
+| Vivre la brèche | Chute d'un mur ou d'une porte | **[LIVRÉ]** La brèche est un **événement nommé** : alerte, côté, ouvrage, compte des infectés entrés (`fallback-order.js`, `breach217.js`, `breach-signs219.js`). |
+| Se replier | Repli des escouades vers une redoute | **[LIVRÉ]** Un **ordre de repli par enceinte**, qui déplace garnison et ouvriers d'un seul geste (`fallback-order.js`). |
+| Choisir | Secteurs sacrifiables en phase d'alerte | **[LIVRÉ]** Sacrifice depuis le dossier des secteurs, tant que la ligne est fermée (`sectors219.js`) ; la carte du pan menacé propose tenir, évacuer, sacrifier (`breach-signs219.js`). |
+| Gérer le terrain | Pression des cadavres | **[LIVRÉ]** Amas **visible et lisible** : hauteur, seuil, franchissement imminent (`corpse-heaps217.js`). |
+| Conclure | Récompenses de vague | **[LIVRÉ]** Un **bilan de nuit** : secteurs perdus et repris ; pertes ; munitions tirées (`siege-readout.js`). |
 
 Aucune de ces directions n'ajoute de vie aux infectés. Toutes ajoutent de la
 géographie.
@@ -2727,7 +2747,7 @@ Reconquête, lue sur l'état réel :
 - Les campagnes commencées avant gardent l'état des côtés, simple constat.
 - **Bâtir dans un secteur perdu** : l'ouvrage reste arrêté jusqu'à la reprise ; un mur, lui, sert à isoler.
 
-Limites : jamais joué à la main. Déblayer les corps n'est pas exigé pour rétablir. Rien ne marque encore le secteur perdu sur la carte.
+Limites : jamais joué à la main. Déblayer les corps n'est pas exigé pour rétablir. Le secteur perdu figure parmi les dangers de la carte à trois échelles (`src/one-map219.js`).
 
 ### 8.4 Grands ouvrages **[DÉCISION]**
 
@@ -2946,9 +2966,10 @@ immense, s'y entasse jusqu'à le déborder, et parfois le perce.
 **[LIVRÉ]** Les infectés apparaissent au bord du carré local de 128 m, après
 un préavis de 10 s (15 s avec la doctrine de reconnaissance), un message et
 une sirène. Rien n'est visible de loin. Les hordes régionales (jusqu'à
-18 groupes de 360) n'existent que lorsque le joueur est en région.
+18 groupes de 360) n'existent que lorsque le joueur est en région. C'était
+l'état d'origine, et c'est encore celui des campagnes qui n'ont pas adopté la marée.
 
-**[PROPOSITION]**
+**[LIVRÉ], nouvelles campagnes** (`src/tide219.js`, `src/horde-horizon217.js` ; tranches plus bas)
 
 - **Une seule horde, deux échelles.** La vague qui frappe D-17 est une
   migration qui a traversé la région. Elle ne naît plus au bord de la carte.
@@ -3031,10 +3052,13 @@ Réserves de cette tranche : si le Commandant l'a sous les yeux à l'assaut, ell
   commence quand l'amas atteint le sommet ; 24 grimpeurs au plus. Le rendu
   est un empilement de six gradins.
 - **Limite constatée** : un rempart de 48 m demande une charge de 768, soit
-  plus de vivants que le plafond de 720 infectés simultanés. Il est donc
-  aujourd'hui presque inatteignable.
+  plus de vivants que le plafond de 720 infectés simultanés. Il était donc
+  presque inatteignable ; les masses agrégées lèvent cette limite dans les
+  nouvelles campagnes (`src/horde-mass219.js`).
 
-**[PROPOSITION]**
+**[LIVRÉ]** (`src/corpse-heaps217.js`, `src/horde-mass219.js`, `src/corpse-chain217.js`,
+`src/siege-view219.js` ; détail plus bas). Les corps de l'amas sont dessinés un à un,
+600 au plus :
 
 - **Montrer la pyramide** : des corps et des vivants dessinés un à un sur
   l'amas, à partir de la même charge. Le calcul ne change pas ; l'image, si.
@@ -3107,7 +3131,8 @@ L'invité voit aussi la poussière des murs frappés et les bâtiments en feu, e
 **[LIVRÉ]** Remparts de 12, 24 et 48 m, dalles jusqu'à 72 m, quatre affûts,
 logements et réserves suspendus, vue à la première personne.
 
-**[PROPOSITION]**
+**[LIVRÉ]** (`src/great-works219.js`, « Rempart colossal » plus haut), sauf la relève
+de la garnison, qui reste **[PROPOSITION]** :
 
 - Un rempart colossal est un **grand ouvrage** (§8.4) : bâti par tranches,
   sur plusieurs nuits, visible pendant qu'il monte.
@@ -3123,7 +3148,8 @@ logements et réserves suspendus, vue à la première personne.
 **[LIVRÉ]** Une notification signale qu'une structure détruite ouvre le
 secteur. La chute d'un rempart ne termine pas la partie.
 
-**[PROPOSITION]** En faire le moment le plus fort du jeu, et le plus rare :
+**[LIVRÉ], nouvelles campagnes** (`src/breach217.js`, `src/breach-signs219.js`,
+`src/siege-view219.js`, `src/sectors219.js`). Le moment le plus fort du jeu, et le plus rare :
 
 1. **Des signes avant-coureurs** : intégrité basse, fissures visibles, poids
    de la pyramide, abomination en approche. Une brèche catastrophe se
@@ -3357,10 +3383,13 @@ déclenche par un fait de jeu, s'ajoute au registre et ne termine rien.
 
 ### 9.4 Pistes ouvertes **[PROPOSITION]**
 
-- **Chaîne de quarantaine** : arrivants, morsures, isolement. Cohérente avec
-  la loi de quarantaine (§8.5) et la règle de réanimation.
+- **Chaîne de quarantaine** : arrivants, morsures, isolement. La règle est livrée
+  (loi de quarantaine, `src/city-laws219.js`, §8.5) ; le récit qui l'accompagne ne
+  l'est pas.
 - **Voix des Relais** : quelques visages vivants hors de D-17, sans jamais
-  confirmer le sort de « ceux d'avant ».
+  confirmer le sort de « ceux d'avant ». Aucun visage ni témoignage
+  n'est écrit : les Relais demandent de l'aide, échangent et proposent une recrue
+  (`src/factions217.js`).
 
 ---
 
@@ -3403,12 +3432,12 @@ un costume de fiction.
 
 **Son de la horde, première tranche [LIVRÉ]** (`src/horde-audio219.js`, présentation seule, sans fichier audio)
 
-- **La rumeur suit l'effectif réel** : un grondement synthétisé lit, pendant l'alerte, la vague annoncée à mesure que le préavis s'écoule, puis les infectés debout et ceux qui restent à entrer. Le piétinement suit les seuls infectés présents. Au calme sans infecté, en pause, en sortie ou onglet caché, tout se tait.
-- **Musique aux grands moments** : un motif grave de neuf secondes au plus à la marée (alerte d'au moins 120 contacts), à la rupture d'un pan et à la reprise d'un district sacrifié. Le motif du dernier carré est prêt et attend son système. Un motif n'en recouvre jamais un autre et ne se rejoue pas à la reprise d'une partie.
+- **La rumeur suit l'effectif réel** : un grondement synthétisé lit, pendant l'alerte, la vague annoncée à mesure que le préavis s'écoule, puis les infectés debout et ceux qui restent à entrer. Le piétinement suit les seuls infectés présents. Au calme sans infecté, en pause, en sortie ou onglet caché, la rumeur se tait.
+- **Musique aux grands moments** : un motif grave de neuf secondes au plus à la marée (alerte d'au moins 120 contacts), à la rupture d'un pan et à la reprise d'un district sacrifié. Le motif du dernier carré se joue une fois, quand le centre tombe et que le réduit se forme (`src/last-stand219.js`). Le Commandant est alors en sortie : il l'entend si la radio porte jusqu'à lui. Un motif n'en recouvre jamais un autre et ne se rejoue pas à la reprise d'une partie.
 - Tout passe par le volume général. Coût fixe d'une dizaine de nœuds pour la nappe, libérée après trois secondes de silence.
 - Test `tests/horde-audio219.test.cjs`.
 
-Restent à faire : les enregistrements avec fiche de provenance et de licence ; le réglage à l'oreille ; le déclencheur du dernier carré.
+Restent à faire : les enregistrements avec fiche de provenance et de licence ; le réglage à l'oreille.
 
 ---
 
@@ -3456,9 +3485,9 @@ Passe du 10 novembre 2026 :
 | 9, 10 | **Non confirmées** à la relecture : les formulations relevées n'ont pas été retrouvées telles quelles. Aucun changement. |
 | 16 | **Vérifiée** : `D17:` est une clé interne de l'espace de coopération, validée par motif et jamais affichée. Aucun changement. |
 | 17 | **Résolue** par « tout simuler » (§7.15, première tranche). |
-| 18 | **Ouverte** : chantier de jeu (§12, rang 14). |
+| 18 | **Résolue** dans les nouvelles campagnes par les masses agrégées (`src/horde-mass219.js`, §8.6) ; ailleurs, sur décision au dépôt. |
 
-L'accord de la fiche du Manutentionnaire (§2.5) reste à trancher.
+L'accord de la fiche de la Manutentionnaire (§2.5) est corrigé : « Une réfugiée ».
 
 ### 11.2 Défauts du jeu relevés en passant
 
@@ -3467,7 +3496,7 @@ intermittence, quel que soit le contenu d'une demande de fusion.
 
 | Défaut | Constat | Correction |
 |---|---|---|
-| **Nouvelle partie impossible sur certaines graines** | En contenu actuel, le décor métrique ne trouvait aucune parcelle libre sur de rares graines (relevées : 3033422227, 139741324, 4075956896 ; aucune sur 60 tirées en série). La création s'interrompait à mi-chemin. | `src/map-recovery216.js` reprend la création avec une autre carte et l'annonce au joueur. Une graine qui fonctionne donne exactement le même monde qu'avant. Test `tests/map-recovery216.test.cjs`. |
+| **Nouvelle partie impossible sur certaines graines** | En contenu actuel, le décor métrique ne trouvait aucune parcelle libre sur de rares graines (relevées : 3033422227, 139741324, 4075956896 ; aucune sur 60 tirées en série). La création s'interrompait à mi-chemin. | Cause : `packMetricScenery202`, `src/exploration-125.js`. `src/map-recovery216.js` reprend la création avec une autre carte et l'annonce au joueur. Une graine qui fonctionne donne exactement le même monde qu'avant. Test `tests/map-recovery216.test.cjs`. |
 | **Test de libellés sensible à la police** | `tests/expedition-art159.test.cjs` mesurait du texte avec la police du système et échouait sur l'image actuelle des machines de CI. | Le test vérifie le contrat de retour à la ligne sur n'importe quelle police, et les vrais noms avec une largeur de caractère fixe. |
 
 ### 11.3 La signature cesse d'agir avant la fin de partie
@@ -3544,9 +3573,10 @@ pèse sur la cité, pas sur la maniabilité du personnage joué. « Le
 déplacement de tous » s'entend des habitants et des équipes.
 
 Restent à décider : si les spécialistes, les gardes de palier et les travaux
-affectés (routes, récupération, expéditions) suivent aussi les paliers ; une
-activation pour les anciennes campagnes ; puis
-brancher les décisions de fin de jeu fondées sur la signature.
+affectés (routes, récupération, expéditions) suivent aussi les paliers.
+L'activation pour les anciennes campagnes est livrée (paragraphe suivant).
+Les grands ouvrages, le beffroi et les Éteints pèsent désormais sur une
+signature qui compte jusqu'au bout.
 
 **Nouveautés des campagnes plus anciennes [LIVRÉ]** (`src/campaign-renewal219.js`, `C.CampaignRenewal219Rules`, inventaire dans `docs/CAMPAIGN_RENEWAL_219.md`). Une campagne commencée avant un système peut l'adopter par lot : cité, défense, horde, région, autres vivants, grands ouvrages. La décision se prend au dépôt, à pied et au calme ; elle est gratuite et sans retour. Rien ne s'ouvre seul. Le monde, les stocks, les bâtiments et les tirages ne changent pas à l'ouverture, et un échec rend l'état antérieur. Pas de rattrapage : l'année commence au printemps, la vague en cours n'a pas de Meneuse, les Éteints attendent un intervalle. Restent fermés, raison dite au joueur : lieux remarquables et trouvailles, richesse des gisements, monde sans bord. Là où ce document dit « nouvelles campagnes seulement », lire « d'office dans les nouvelles, sur décision dans les autres », sauf pour ces trois-là.
 
@@ -3584,13 +3614,6 @@ Limites de la première correction du défaut de génération (§11.2) :
   elle aussi, avec l'annonce. Une **recette de carte rejouée** n'est jamais
   remplacée : l'erreur d'origine est conservée.
 
----|---|---|
-| **Nouvelle partie impossible sur certaines graines** | En contenu actuel, quelques graines font échouer la génération du décor : « Décor métrique sans parcelle libre ». Trois graines relevées : 3033422227, 139741324, 4075956896. Rare : aucune sur 60 graines tirées en série. La partie ne démarre pas. | `packMetricScenery202`, `src/exploration-125.js` |
-| **Test de libellés sensible à la police** | `tests/expedition-art159.test.cjs` mesure du texte avec la police du système ; il échoue sur l'image actuelle des machines de CI et passe ailleurs. | `tests/expedition-art159.test.cjs` |
-
-Ces deux défauts font échouer la CI par intermittence, indépendamment du
-contenu d'une demande de fusion.
-
 La fiche du Commandant est corrigée (« premier commandant de D-17 ») depuis
 le chantier de l'eau de cité, qui modifiait déjà `src/core.js`. Ce fichier est
 couvert par les preuves d'inspection du codex
@@ -3605,33 +3628,37 @@ Ordre **validé** : la prise en main d'abord, pour rendre lisible ce qui
 existe avant d'ajouter. Chaque chantier passe par une spécification, suit le test de
 cohérence (§5.3) et se termine par `npm run check`.
 
+État vérifié dans le code en décembre 2026. « Livré » : le parcours de la dernière
+colonne existe dans le jeu, en général dans les nouvelles campagnes et sur décision
+au dépôt dans les autres (§11.3). Presque aucun n'a encore été joué par une personne.
+
 | Rang | Chantier | Pilier servi | Propriétaires principaux | Parcours joueur observable |
 |---:|---|---|---|---|
-| 0 | Nettoyage documentaire (§11) | Tous | `docs/`, `PROJECT_MANIFEST.md`, `CHANGELOG.md` | Les documents disent la même chose que le jeu. |
-| 1 | Révélation par âge (§6) — première tranche livrée (§6.4) | Clarté | `age-reveal.js`, `ui.js` | Une nouvelle partie masque douze menus, rouverts âge par âge. |
-| 2 | Signature visible et bilan de nuit (§7.4, §8.1) — première tranche livrée | Siège | `urban.js`, `battlefield.js`, `command-ui.js` | Le joueur voit pourquoi la horde grossit et ce qu'il a tenu. |
-| 3 | Brèche nommée et repli par enceinte (§8.1) — première tranche livrée | Siège | `tactics.js`, `squads.js`, `game.js` | Une porte cède, un ordre replie la garnison. |
-| 4 | Eau de cité (§7.3) — première tranche livrée | Chaîne | `core.js`, `urban.js`, `husbandry191.js`, `weather193.js` | Une sécheresse fait baisser les fermes. |
-| 5 | Exploration en trois échelles (§7.9) — première tranche livrée | Monde | `frontier-*.js`, `expeditions.js`, `field-atlas*.js` | Une seule carte, trois zooms, un besoin affiché. |
-| 6 | Sacrifice et reconquête (§8.3) — première tranche livrée | Siège | `tactics.js`, `game.js`, `core.js` | Un secteur est abandonné puis repris au matin. |
-| 7 | Districts (§8.2) — première tranche livrée | Mégacité | `urban.js`, `tactics.js`, `squads.js` | Un compagnon tient un district sans le joueur. |
-| 8 | Lois (§8.5) — première tranche livrée | Mégacité | `command-ui.js`, `urban.js`, `core.js` | Une loi change un chiffre et son contraire. |
-| 9 | Grands ouvrages (§8.4) — première tranche livrée | Mégacité | `core.js`, `settlement-plans.js`, `vertical-citadel175*.js` | La silhouette de la cité change en plusieurs nuits. |
-| 10 | Récit relié et arcs des compagnons (§2.6, §2.7) — première tranche livrée | Récit | `narrative.js`, `chronicles131-data.js`, `companions-pack.js` | Un entretien suit une nuit difficile. |
-| 11 | Factions (§4) — première tranche livrée | Monde | `frontier-*.js`, `expeditions.js`, nouveau module additif | Un fourgon est intercepté ; un relais demande de l'aide. |
-| 12 | Cité autonome cohérente : siège vertical actif (livré), consignes et radio (première tranche livrée) (§7.15) | Siège, Monde | `frontier.js`, `departure130.js`, `vertical-siege176.js` | Un message radio annonce une brèche pendant une sortie. |
-| 13 | Marée à l'horizon (§8.6) — première tranche livrée | Siège | `game.js`, `world-evolution.js`, `vertical-citadel175-render.js` | La horde se voit depuis le rempart avant la sirène. |
-| 14 | Pyramides visibles (livré) et masses agrégées (§8.6) | Siège | `vertical-siege176.js`, `art.js`, `core.js` | Un amas déborde un rempart de 24 m ; tirer dans sa base l'affaisse. |
-| 15 | Brèche catastrophe (§8.6) — première tranche livrée | Siège | `tactics.js`, `game.js`, `battlefield.js` | Un pan cède, la horde s'engouffre, un district est sacrifié. |
-| 16 | Avant-postes et routes gardées (première tranche livrée), entretien des véhicules (§7.14) | Monde | `world-pack131.js`, `frontier-routing.js`, `return-routes.js` | Un convoi roule seul sur une route gardée. |
-| 17 | Travaux de terrain : fossés (livré), talus, douves (§7.13) | Siège | `core.js`, `game.js`, `barricades134.js` | Un fossé ralentit un front, puis se comble de corps. |
-| 18 | Lieux remarquables et nids (§7.13) — première tranche livrée | Monde | `frontier-geometry.js`, `codex-campaign205.js` | Un château d'eau vu de loin devient un objectif de sortie. |
-| 19 | Monde sans bord et relief par paliers (§7.13) | Monde | `frontier-world.js`, `frontier-state.js`, `geography135.js` | Une nouvelle campagne n'a plus de bord ; une falaise sert d'enceinte. |
-| 20 | Filière des corps et maladie (§8.7) — première tranche livrée | Siège, Chaîne | `game.js`, `core.js`, `urban.js` | Un bûcher fume après l'assaut ; un secteur négligé tombe malade. |
-| 21 | Nouvelles abominations, dont celles de région (§3.5) — Meneuse au siège livrée | Siège, Monde | `core.js`, `vertical-siege176.js`, `world-evolution.js` | Abattre une Meneuse au loin réduit la vague suivante. |
-| 22 | Vraie coopération (§7.12) | Tous | `coop.js`, `scripts/coop-server.mjs`, `game.js` | Un joueur tient le mur pendant qu'un autre explore. |
+| 0 | Nettoyage documentaire (§11) — livré ; à refaire à chaque lot | Tous | `docs/`, `PROJECT_MANIFEST.md`, `CHANGELOG.md` | Les documents disent la même chose que le jeu. |
+| 1 | Révélation par âge (§6) — livrée | Clarté | `age-reveal.js`, `ui.js` | Une nouvelle partie masque douze menus, rouverts âge par âge. |
+| 2 | Signature visible et bilan de nuit (§7.4, §8.1) — livré | Siège | `siege-readout.js`, `urban.js`, `balance217.js` | Le joueur voit pourquoi la horde grossit et ce qu'il a tenu. |
+| 3 | Brèche nommée et repli par enceinte (§8.1) — livré | Siège | `fallback-order.js`, `breach217.js`, `sectors219.js` | Une porte cède, un ordre replie la garnison. |
+| 4 | Eau de cité (§7.3) — livrée | Chaîne | `city-water215.js`, `city-water219.js`, `water-surface219.js` | Une sécheresse fait baisser les fermes. |
+| 5 | Exploration en trois échelles (§7.9) — livrée | Monde | `exploration-needs217.js`, `one-map219.js`, `field-atlas*.js` | Une seule carte, trois zooms, un besoin affiché. |
+| 6 | Sacrifice et reconquête (§8.3) — livré | Siège | `sectors219.js` | Un secteur est abandonné puis repris au matin. |
+| 7 | Districts (§8.2) — livrés | Mégacité | `districts.js`, `district-command219.js` | Un compagnon tient un district sans le joueur. |
+| 8 | Lois (§8.5) — livrées | Mégacité | `city-laws217.js`, `city-laws219.js` | Une loi change un chiffre et son contraire. |
+| 9 | Grands ouvrages (§8.4) — livrés | Mégacité | `great-works217.js`, `great-works219.js` | La silhouette de la cité change en plusieurs nuits. |
+| 10 | Récit relié et arcs des compagnons (§2.6, §2.7) — livré | Récit | `narrative.js`, `chronicles131-data.js`, `companions-pack.js`, `companion-wounds219.js` | Un entretien suit une nuit difficile. |
+| 11 | Factions (§4) — livrées | Monde | `factions217.js`, `factions219.js`, `faction-*219.js` | Un fourgon est intercepté ; un relais demande de l'aide. |
+| 12 | Cité autonome cohérente (§7.15) : siège vertical, consignes, radio, dernier carré — livrée | Siège, Monde | `city-radio217.js`, `last-stand219.js`, `frontier.js` | Un message radio annonce une brèche pendant une sortie. |
+| 13 | Marée à l'horizon (§8.6) — livrée | Siège | `tide219.js`, `horde-horizon217.js` | La horde se voit depuis le rempart avant la sirène. |
+| 14 | Pyramides visibles et masses agrégées (§8.6) — livrées | Siège | `corpse-heaps217.js`, `horde-mass219.js`, `siege-view219.js` | Un amas déborde un rempart de 24 m ; tirer dans sa base l'affaisse. |
+| 15 | Brèche catastrophe (§8.6) — livrée | Siège | `breach217.js`, `breach-signs219.js`, `sectors219.js` | Un pan cède, la horde s'engouffre, un district est sacrifié. |
+| 16 | Avant-postes, routes gardées, entretien des véhicules (§7.14) — livrés ; modification au garage et enceinte d'avant-poste non faites | Monde | `outposts217.js`, `roads219.js`, `garage219.js` | Un convoi roule seul sur une route gardée. |
+| 17 | Travaux de terrain : fossés, talus, douves, carrière, défrichage (§7.13) — livrés | Siège | `earthworks217.js`, `groundworks219.js` | Un fossé ralentit un front, puis se comble de corps. |
+| 18 | Lieux remarquables, nids et lieux singuliers (§7.13) — livrés | Monde | `remarkable217.js`, `singular219.js`, `site-prizes219.js` | Un château d'eau vu de loin devient un objectif de sortie. |
+| 19 | Monde sans bord et relief par paliers (§7.13) — livré en option expérimentale (génération 12), pas encore par défaut | Monde | `openworld217.js`, `world-open217.js`, `world-*217.js` | Une nouvelle campagne n'a plus de bord ; une falaise sert d'enceinte. |
+| 20 | Filière des corps et maladie (§8.7) — livrée | Siège, Chaîne | `corpse-chain217.js`, `citizens218.js`, `unit-remains218.js` | Un bûcher fume après l'assaut ; un secteur négligé tombe malade. |
+| 21 | Nouvelles abominations, dont celles de région (§3.5) — livrées ; planches propres non faites | Siège, Monde | `abominations217.js`, `giant-roles219.js`, `region-abominations219.js` | Abattre une Meneuse au loin réduit la vague suivante. |
+| 22 | Vraie coopération (§7.12) — livrée ; chef de sortie refusé sur une carte sans bord | Tous | `coop-host217.js`, `coop-session217.js`, `coop-sortie218.js`, `coop-ui217.js` | Un joueur tient le mur pendant qu'un autre explore. |
 
-Le dernier carré se traite avec le rang 12. Le monde sans bord et la
+Le dernier carré est livré avec le rang 12. Le monde sans bord et la
 coopération sont placés en fin de liste parce qu'ils touchent la génération,
 les identifiants, la sauvegarde et l'autorité sur la simulation. Les rangs 12 à 18 lui donnent d'abord une
 raison d'exister : sans avant-postes ni routes, un monde plus grand n'est
@@ -3650,13 +3677,16 @@ se décide au début du chantier concerné.
 1. **Mesure de durée** : qui joue les campagnes de référence qui vérifient
    la cible de 15 à 25 h ?
 2. **Valeurs** : assauts par saison, délais des lois, seuils de maladie et de
-   pénurie, portée de la radio. À fixer dans `src/core.js`, avec tests.
+   pénurie, portée de la radio sont fixés dans `src/core.js`, avec tests. Reste à
+   les éprouver dans des parties humaines.
 3. **Enregistrements sonores** : quelle source et quelle licence ?
-4. **Textes** : qui écrit les chapitres V à VII et les entretiens des
-   compagnons ?
-5. **Propositions restantes** : les mentions [PROPOSITION] encore présentes
-   (états des routes, rangs d'avant-poste, travaux de terrain, rangs de
-   lieux, rôles des trois géants livrés) sont à valider avec leur chantier.
+4. **Textes** : les chapitres V à VII, les répliques et les témoins sont écrits,
+   validés et dans le jeu ([RECIT_219.md](RECIT_219.md)). Restent les libellés
+   d'interface provisoires signalés par chaque chantier.
+5. **Propositions restantes** : le vocabulaire canonique (§2.8, §7.7), la
+   première heure vue par un nouveau joueur (§6.3), la modification des véhicules
+   au garage, l'enceinte, le carburant et le garage d'un avant-poste (§7.14), la
+   relève sur un rempart colossal (§8.6), les pistes de récit du §9.4.
 
 ## 14. Faire vivre ce document
 

@@ -15,6 +15,7 @@ intensité de pluie. Le même instant redonne le même ciel, en pause comme apr�
 | Couverture nuageuse | front en cours, fondue sur 70 s ; il ne pleut jamais d'un ciel clair |
 | Dérive des nuages | vent des fronts, intégré dans le temps |
 | Sol mouillé | pluie réelle, puis séchage en 150 s après un front pluvieux |
+| Neige | en hiver, ce qui tombe est de la neige ; le sol blanchit avec la chute et fond en 960 s de partie |
 | Brume | petit matin, et pluie |
 | Éclairs | forte averse seulement, au plus un toutes les 9 s |
 
@@ -32,6 +33,8 @@ l'ombre qui passe sur la cité vue de dessus. Une couverture de 40 % couvre bien
 - **lumière indirecte** : un champ de hauteur coloré de 128 × 128 m, un cache de surface et un volume d'irradiance de
   64 × 64 × 8 points. Une lampe éclaire un mur, qui éclaire le sol. Les rebonds s'accumulent d'image en image ;
 - **ombres** : deux cascades, 26 m (acteurs compris) et 112 m (décor) ;
+- **neige** (hiver) : flocons poussés par le vent réel, une à trois couches selon le palier, et sol à découvert blanchi par
+  plaques puis entièrement ; les acteurs et les surfaces abritées restent nus ;
 - **pluie** : filets, sol assombri, flaques qui reflètent le ciel ; perspective aérienne à la couleur du ciel ;
 - **niveaux de détail** : arbres et rochers à trois niveaux (34 et 95 m), infectés simplifiés au-delà de 48 m ;
 - **diffusion du relief** : carrés de 32 m envoyés du plus proche au plus lointain, 90 000 sommets au plus par image, et
@@ -53,6 +56,10 @@ tracé échoue ou si la machine n'a pas de carte graphique.
 `src/sky-scene219.js` ajoute l'ombre des nuages, l'ombre portée des bâtiments et des arbres selon l'heure, les flaques, les
 impacts de pluie, la brume du matin, la teinte du jour, le halo des lampes et les éclairs. En région, seuls les nuages, la
 teinte, la brume et la pluie s'appliquent. À l'intérieur d'un lieu, rien n'est ajouté.
+
+En **hiver**, le sol de la cité et de la région blanchit sous les bâtiments et les acteurs, et des flocons remplacent les
+traits et les impacts de pluie. La neige ne change aucune règle : ni vitesse, ni visibilité, ni bruit. La qualité
+« Économie » garde un voile uni, moins de flocons, et en vue FPS une seule couche.
 
 La **nuit noire** garde son masque : ni lune, ni étoile, ni halo au-dessus. Les animations réduites coupent les éclairs et
 les impacts de pluie.
