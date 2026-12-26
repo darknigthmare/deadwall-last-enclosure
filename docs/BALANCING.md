@@ -835,3 +835,7 @@ Présentation seule. `C.CoopSuite219Rules.land` : 256 fossés, 256 talus, 8 puit
 **Neige (`C.Atmosphere219Rules.snow`)**, présentation seule : blanchiment dès 0,02 d'intensité, plein à 0,4 ; fonte en 960 s ; 240 flocons (70 en qualité légère).
 
 **Première heure mesurée** (joueur automatique, standard, graines 17117 / 1 / 42) : enceinte à 53 / 111 / 117 s ; vague 3 tenue à 1084 / 1088 / 1178 s ; cœur à 98 / 57 / 100 % ; munitions à 0 à la fin de la vague 3 dans les trois cas. Aucune valeur modifiée ; source de munitions précoce à trancher.
+
+## Rendu FPS — 219
+
+`C.MatterFps219Rules` et `C.Atmosphere219Rules.fps.tiers` ne règlent que l'image : matières, pénombre, occlusion (0,95 m), rayons (85 m, plafond 0,17), bloom (seuil 1,35), exposition (1,75), corps détaillés (16 m en Automatique, 26 m en Élevée). Aucune valeur de jeu n'en dépend.

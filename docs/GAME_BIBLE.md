@@ -2377,6 +2377,8 @@ Réserves : jamais joué en partie réelle. L'usure ne ralentit pas dans D-17.
 
 **Un seul lieu, deux regards [LIVRÉ], toutes campagnes.** La vue FPS de la citadelle montre le quartier de la vue 2,5D : mêmes maisons et mêmes toits, mêmes stations, clôtures, épaves et arbres. `src/plan-fps219.js` lit le plan, les nœuds, le garage et le véhicule en service ; il ne crée ni stock, ni tirage, ni collision. Un gisement épuisé disparaît ; un grand véhicule fouillé reste, portière ouverte. Ces volumes ne bloquent pas la visée : ce choix relève de la simulation, pas du rendu.
 
+**Lumière et matière en vue FPS [LIVRÉ].** Le rendu reste sobre : terre, acier patiné, béton, lumière sodium. Un effet de lumière vient toujours d'une source présente dans la partie. Rayons, brume et halo sont plafonnés pour que la horde se lise de nuit comme à contre-jour. Une silhouette dit la nature réelle de l'infecté ; elle ne change ni sa taille, ni sa zone touchée, ni sa force.
+
 **Ce que voit l'invité [LIVRÉ].** Il lit la même ville que l'hôte : eau, terrassements, garage, avant-postes, lieux singuliers et volumes du plan. L'hôte envoie des états ; l'invité refait depuis la graine ce qui ne change pas. Aucun de ces dessins ne crée de stock, de dégât ni de tirage. Au loin, il voit moins d'arbres que l'hôte, car il ne reçoit que les 160 gisements les plus proches.
 
 **Territoires ouverts [LIVRÉ], toutes campagnes.** Un lieu sans bâtiment montre son usage au sol (`src/open-ground219.js`) : chaque voie mène quelque part, et chaque accès rejoint une route.
