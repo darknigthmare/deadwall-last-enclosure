@@ -829,3 +829,9 @@ Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point l
 ## Images de coopération et sols ouverts — 219
 
 Présentation seule. `C.CoopSuite219Rules.land` : 256 fossés, 256 talus, 8 puits, 32 citernes, 8 fuites, 24 bâtiments à sec, 48 bâtiments trop loin de l'eau, 36 véhicules garés. `C.CoopSuite219Rules.region` : 3 avant-postes, 160 points par ligne, 6 lieux singuliers, 420 caractères de trace, 96 obstacles. Le second décor part une image sur 8, jamais avec le premier ; plafond de 30 000 octets et révision 222 inchangés. `C.OpenGround219Rules` : évasement de 7 m, accotement de 0,7 m, berge de 1,1 m, accès dessiné jusqu'à 120 m. Aucune de ces valeurs n'entre dans la simulation ni dans la sauvegarde.
+
+## Neige et première heure — 219
+
+**Neige (`C.Atmosphere219Rules.snow`)**, présentation seule : blanchiment dès 0,02 d'intensité, plein à 0,4 ; fonte en 960 s ; 240 flocons (70 en qualité légère).
+
+**Première heure mesurée** (joueur automatique, standard, graines 17117 / 1 / 42) : enceinte à 53 / 111 / 117 s ; vague 3 tenue à 1084 / 1088 / 1178 s ; cœur à 98 / 57 / 100 % ; munitions à 0 à la fin de la vague 3 dans les trois cas. Aucune valeur modifiée ; source de munitions précoce à trancher.

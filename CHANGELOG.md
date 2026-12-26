@@ -1,5 +1,9 @@
 # 1.74.0 — Récupérateurs et eau de service
 
+- **Neige** : l'hiver, les fronts de pluie tombent en flocons poussés par le vent, et le sol blanchit puis fond, en FPS comme en vue de dessus. Affichage seul, allégé en qualité légère.
+- **Dernier carré** : son motif musical s'entend en sortie, une fois, si la radio porte jusqu'au Commandant.
+- **Correction** : un infecté pouvait rester figé contre l'angle d'une maison de la carte et empêcher la vague de finir.
+- **Correction** : sur un téléphone en paysage, la liste de construction était masquée par le bouton de fiche.
 - **Vue FPS de la cité** : maisons, arrière-cours, stations, ruines, clôtures, épaves, réservoirs, conteneurs, tentes, pylônes, lampadaires, arbres et gisements apparaissent aux mêmes places, orientations et dimensions que sur la carte. Les véhicules rentrés se voient à la porte du garage, le véhicule en service là où il est garé. La qualité basse simplifie ces volumes. Aucun effet sur le tir, les collisions ou la sauvegarde.
 - **Coopération, eau et terrain** : l'invité voit les puits, le niveau des citernes, les fuites, les véhicules au garage, les fossés et les talus. En sortie, il voit les travaux d'avant-poste, les lieux singuliers et leurs traces. Sa vue FPS montre les maisons, stations, clôtures, arbres et véhicules aux mêmes places que chez l'hôte.
 - **Faisceaux de nuit** : plus de bandes entre deux projecteurs, et un voile environ quatre fois moins coûteux dans nos mesures.
