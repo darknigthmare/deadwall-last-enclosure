@@ -11,7 +11,9 @@
     windowMilliseconds: 1000, minimumFrames: 8,
     slowFrameMilliseconds: 26, fastFrameMilliseconds: 18.5,
     settleMilliseconds: 1500, recoverMilliseconds: 15000,
-    longestSampleMilliseconds: 250
+    longestSampleMilliseconds: 250,
+    // Fenêtres lentes de suite, déjà à la définition minimale, avant de renoncer aux matières calculées (src/matter219.js).
+    strainWindows: 4
   });
   const cap = value => Math.max(LIMITS.minDpr, Math.min(LIMITS.maxDpr, Number(value) || 1));
   class Quality {
@@ -20,6 +22,7 @@
       this.maximum = cap(maxDpr); this.dpr = this.maximum;
       this.elapsed = 0; this.settleUntil = 0; this.goodSince = null;
       this.windowTime = 0; this.windowFrames = 0;
+      this.slowWindows = 0; this.strained = false;
       return this.dpr;
     }
     clearWindow() { this.windowTime = 0; this.windowFrames = 0; }
@@ -35,9 +38,10 @@
       this.clearWindow();
       if (average > LIMITS.slowFrameMilliseconds) {
         this.goodSince = null;
+        if (this.dpr === LIMITS.minDpr && ++this.slowWindows >= LIMITS.strainWindows) this.strained = true;
         const next = Math.max(LIMITS.minDpr, this.dpr - LIMITS.step);
         if (next !== this.dpr) { this.dpr = next; this.settleUntil = this.elapsed + LIMITS.settleMilliseconds; }
-      } else if (average <= LIMITS.fastFrameMilliseconds) {
+      } else if (this.slowWindows = 0, average <= LIMITS.fastFrameMilliseconds) {
         if (this.goodSince === null) this.goodSince = this.elapsed;
         if (this.elapsed - this.goodSince >= LIMITS.recoverMilliseconds && this.dpr < this.maximum) {
           this.dpr = Math.min(this.maximum, this.dpr + LIMITS.step);

@@ -839,3 +839,7 @@ Présentation seule. `C.CoopSuite219Rules.land` : 256 fossés, 256 talus, 8 puit
 ## Rendu FPS — 219
 
 `C.MatterFps219Rules` et `C.Atmosphere219Rules.fps.tiers` ne règlent que l'image : matières, pénombre, occlusion (0,95 m), rayons (85 m, plafond 0,17), bloom (seuil 1,35), exposition (1,75), corps détaillés (16 m en Automatique, 26 m en Élevée). Aucune valeur de jeu n'en dépend.
+
+## Matières des vues de dessus — 219
+
+`C.Matter219Rules`, présentation seule : 44 lignes et une carte de relief calculées au plus par image ; 56 carrés de sol de 1 Mio, 96 reliefs et 24 Mio d'images détaillées gardés au plus ; contraste de l'herbe 0,55 ; assise des acteurs 0,5 ; force des ombres 1,7 (plafond 0,5). `display-quality153.js` : `strainWindows` 4 avant repli.

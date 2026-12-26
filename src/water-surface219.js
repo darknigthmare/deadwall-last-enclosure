@@ -233,7 +233,9 @@
   vec3 c=ground*exp(-k*path)*1.15+body*(1.-exp(-k*path*1.15));
   // Ciel reflété : mêmes nuages que l'ombre au sol et que la vue FPS.
   float m=texture2D(cloud,(p+rf.xy/rf.z*LAYER-drift)/MAPM).r,cl=smoothstep(1.-cover-SOFT*.5,1.-cover+SOFT*1.6,m);
-  vec3 sky=mix(mix(skyLow,skyHigh,smoothstep(.45,.95,rf.z)),cloudCol,cl*.8);float fr=${f(R.view.mirror)}+(1.-${f(R.view.mirror)})*pow(1.-clamp(dot(n,eye),0.,1.),3.4);c=mix(c,sky,clamp(fr,0.,.8)*smoothstep(-.1,.5,d));
+  vec3 sky=mix(mix(skyLow,skyHigh,smoothstep(.45,.95,rf.z)),cloudCol,cl*.8);// Reflet de berge : le rayon réfléchi part vers le nord ; s'il croise la rive avant de s'élever, l'eau montre herbe et talus sombres.
+  vec2 rb=u+rf.xy/rf.z*2.2/(field.x*field.y);float land=smoothstep(.515,.46,texture2D(shoreA,rb).r)*smoothstep(.02,.3,rb.y)*smoothstep(0.,.8,d);sky=mix(sky,vec3(.075,.088,.045)*(.5+nz(p+rf.xy*3.,97.))*(day*1.2+.03),land*.9);
+  float fr=max(${f(R.view.mirror)},land*.34)+(1.-${f(R.view.mirror)})*pow(1.-clamp(dot(n,eye),0.,1.),3.4);c=mix(c,sky,clamp(fr,0.,.8)*smoothstep(-.1,.5,d));
   // Soleil ou lune : éclats là où la pente renvoie la lumière vers l'œil.
   vec3 hv=normalize(light+eye);vec2 off=-hv.xy/hv.z-slope*1.5;float tight=dot(off,off);c+=sunCol*(exp(-tight*70.)*1.7+exp(-tight*6.)*.05)*glow*(1.-cl*.85);
   float w=foam(p,d,flow,swell,s);c=mix(c,vec3(.86,.90,.89)*(day*.95+.06),w);
