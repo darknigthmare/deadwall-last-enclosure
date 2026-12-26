@@ -92,6 +92,9 @@ const LEGACY=Object.freeze({pistol:[0,3],rifle:[1,3],pickaxe:[2,3],shovel:[3,3]}
 const PATHS=Object.freeze({
  firearm:'M12 24H87V33H48L42 52H30L35 33H12ZM87 26H112V31H87M16 25L6 41H27',
  shotgun:'M8 33L28 23H111V28H52V36H31L14 46ZM63 26V33H88V26',
+ rampartPike:'M8 34H92V28L114 33L92 38V34M88 34L96 47L82 44Z',
+ doorShield:'M42 8H78L88 24V58H36V24ZM46 13L42 25H82L75 13Z',
+ fireAxe:'M14 50L82 20L86 28L18 58ZM76 10L88 4L112 26L94 42L84 26L74 24Z',
  knife:'M18 50L40 30L49 39L28 58ZM40 30L106 7L77 39L49 39Z',
  machete:'M13 49L33 34L43 42L25 57ZM33 34L97 9L111 17L95 32L43 42Z',
  hatchet:'M26 58L78 9L86 17L33 62ZM66 14L76 3L109 19L98 39L84 24Z',
@@ -138,7 +141,7 @@ function drawSprite(ctx,art,key,x,y,width,height=width,{alpha=1,angle=0}={}){
 function drawHeld(ctx,id,art=root.DEADWALL?.art,opts={}){
  if(Equipment159?.drawHeld(ctx,art,id,9,8,0,opts))return true;
  ctx.save();ctx.translate(9,8);ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=['pipe','crowbar','riotBaton'].includes(id)?'#a4aaa1':'#a58b60';ctx.fillStyle='#b5b8a9';
- const long=['spear','longSpear'].includes(id),len=long?42:id==='hatchet'?16:id==='hammer'?13:id==='assemblyHammer'?22:id==='wreckingBar'?34:id==='knife'?13:id==='machete'?23:28;
+ const long=['spear','longSpear','rampartPike'].includes(id),len=long?42:id==='hatchet'?16:id==='hammer'?13:id==='assemblyHammer'?22:id==='wreckingBar'?34:id==='knife'?13:id==='machete'?23:28;
  ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(len,0);ctx.stroke();
  if(long){ctx.beginPath();ctx.moveTo(len-3,-3);ctx.lineTo(len+12,0);ctx.lineTo(len-3,3);ctx.closePath();ctx.fill();}
  else if(id==='knife'||id==='machete'){ctx.beginPath();ctx.moveTo(4,-3);ctx.lineTo(len+7,-2);ctx.lineTo(len+11,0);ctx.lineTo(4,3);ctx.closePath();ctx.fill();}
@@ -146,6 +149,8 @@ function drawHeld(ctx,id,art=root.DEADWALL?.art,opts={}){
  else if(id==='crowbar'){ctx.beginPath();ctx.moveTo(len,0);ctx.quadraticCurveTo(len+8,-9,len-1,-9);ctx.stroke();}
  else if(id==='assemblyHammer'){ctx.fillRect(len-5,-5,10,10);ctx.beginPath();ctx.moveTo(len-5,-4);ctx.lineTo(len-11,-9);ctx.lineTo(len-14,-6);ctx.stroke();}
  else if(id==='wreckingBar'){ctx.beginPath();ctx.moveTo(len,0);ctx.quadraticCurveTo(len+9,-11,len-2,-11);ctx.moveTo(-5,0);ctx.lineTo(-11,4);ctx.lineTo(-13,1);ctx.stroke();}
+ else if(id==='fireAxe')ctx.fillRect(len-4,-8,7,12);
+ else if(id==='doorShield'){ctx.fillRect(len-22,-16,5,32);}
  else if(id==='shovel'){ctx.beginPath();ctx.ellipse(len+4,0,9,5,0,0,Math.PI*2);ctx.fill();}
  else if(id==='riotBaton'){ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(7,-9);ctx.stroke();}
  else if(['bat','plank','bottleClub'].includes(id)){ctx.lineWidth=id==='plank'?7:6;ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(len+2,0);ctx.stroke();}

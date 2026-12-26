@@ -99,7 +99,7 @@
   const ukinds=Array.isArray(view.ukinds)?view.ukinds:[];
   const units=(Array.isArray(view.u)?view.u:[]).filter(Array.isArray).map(u=>({id:u[0],kind:String(ukinds[u[1]]??'worker'),x:+u[2]||0,y:+u[3]||0,facing:(+u[4]||0)/100,hp:u[5]===undefined?100:+u[5]||0}));
   const decks=(Array.isArray(view.decks)?view.decks:[]).filter(d=>Array.isArray(d)&&d.slice(1,7).every(Number.isFinite)).map(d=>({owner:d[0],x:d[1],y:d[2],z:d[3],w:d[4],h:d[5],d:d[6],module:d[7]===1}));
-  return{...view,buildings,zombies,units,decks,...extras(view,before)};
+  return{...view,looks:root.DeadwallLooks219?.readFrame(view.looks)||null,buildings,zombies,units,decks,...extras(view,before)};
  }
  // Position d'affichage d'un corps entre deux images (interpolation), sans rien écrire.
  function blend(prev,cur,t){

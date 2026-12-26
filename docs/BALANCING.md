@@ -843,3 +843,7 @@ Présentation seule. `C.CoopSuite219Rules.land` : 256 fossés, 256 talus, 8 puit
 ## Matières des vues de dessus — 219
 
 `C.Matter219Rules`, présentation seule : 44 lignes et une carte de relief calculées au plus par image ; 56 carrés de sol de 1 Mio, 96 reliefs et 24 Mio d'images détaillées gardés au plus ; contraste de l'herbe 0,55 ; assise des acteurs 0,5 ; force des ombres 1,7 (plafond 0,5). `display-quality153.js` : `strainWindows` 4 avant repli.
+
+## Armes et apparences — 219
+
+`C.Arsenal134Rules.catalog`, `C.Arsenal219Rules` : aucune arme ne domine une autre sur l'ensemble cadence, dégâts soutenus, coup unique, portée, bruit, masse, usure, coût et palier (`tests/arsenal219.test.cjs`). Traits : lot de 8, bois 3 + ferraille 2, 6 s, 24 au plus, reprise 75 %. Fusées : lot de 2, ferraille 5 + carburant 1, 5 s, 6 au plus. Fouille : 1 contenant sur 90, état 30 à 70 %, nouvelles campagnes. `C.Skins219Rules` : seuils de déblocage seulement, relevé toutes les 2 s de jeu.

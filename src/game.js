@@ -175,7 +175,12 @@
       });
     }
     shot(weapon) {
-      if (weapon === 'shotgun') { this.noise(.18, .25, 900); this.tone(70, .14, 'sawtooth', .11, -35); }
+      // Armes alternatives : corde, petite charge, fusée et gros calibre (C.Arsenal134Rules, champ `sound`).
+      if (weapon === 'string') { this.noise(.05, .045, 900); this.tone(190, .07, 'triangle', .035, -90); }
+      else if (weapon === 'light') { this.noise(.045, .07, 1900); this.tone(170, .04, 'square', .03, -60); }
+      else if (weapon === 'flare') { this.noise(.45, .12, 1500); this.tone(420, .35, 'triangle', .03, 240); }
+      else if (weapon === 'heavy') { this.noise(.32, .3, 700); this.tone(55, .24, 'sawtooth', .13, -25); }
+      else if (weapon === 'shotgun') { this.noise(.18, .25, 900); this.tone(70, .14, 'sawtooth', .11, -35); }
       else if (weapon === 'rifle') { this.noise(.065, .13, 1600); this.tone(110, .055, 'square', .07, -50); }
       else { this.noise(.09, .13, 1350); this.tone(135, .08, 'square', .06, -70); }
     }
@@ -1572,7 +1577,7 @@
       const up = this.input.keys.has('KeyW') || this.input.keys.has('KeyZ') || this.input.keys.has('ArrowUp');
       const down = this.input.keys.has('KeyS') || this.input.keys.has('ArrowDown'); const left = this.input.keys.has('KeyA') || this.input.keys.has('KeyQ') || this.input.keys.has('ArrowLeft'); const right = this.input.keys.has('KeyD') || this.input.keys.has('ArrowRight');
       let dx = (right ? 1 : 0) - (left ? 1 : 0), dy = (down ? 1 : 0) - (up ? 1 : 0), len = Math.hypot(dx, dy); if (len) { dx /= len; dy /= len; }
-      const sprint = !this.essentials?.carrying() && !this.campaignPack?.carrying() && this.input.keys.has('ShiftLeft') && p.stamina > 2 && len > 0; const speed = (sprint ? 205 : 136) * (this.essentials?.carrying()?C.Essentials.RULES.packSpeed:1) * (this.campaignPack?.movementFactor?.()??1);
+      const sprint = !this.essentials?.carrying() && !this.campaignPack?.carrying() && this.input.keys.has('ShiftLeft') && p.stamina > 2 && len > 0; const speed = (sprint ? 205 : 136) * (this.essentials?.carrying()?C.Essentials.RULES.packSpeed:1) * (this.campaignPack?.movementFactor?.()??1) * (this.arsenal219?.pace()??1);
       if (sprint) p.stamina = Math.max(0, p.stamina - dt * 25); else p.stamina = Math.min(p.maxStamina, p.stamina + dt * 17);
       p.vx = dx * speed; p.vy = dy * speed; this.moveFriendly(p, p.vx * dt, p.vy * dt);
       if(this.input.touchFire){if(this.nightwatch?.isBlackout())p.facing=Math.atan2(this.input.mouseWorldY-p.y,this.input.mouseWorldX-p.x);const target=this.fireTarget217(p.x,p.y,720);if(target)p.facing=Math.atan2(target.y-p.y,target.x-p.x);}else p.facing = Math.atan2(this.input.mouseWorldY - p.y, this.input.mouseWorldX - p.x);
@@ -1684,7 +1689,7 @@
       const p = this.player, w = this.arsenal134?.weaponSpec() || WEAPONS[p.weapon]; if (p.dead || p.reload > 0 || p.shootCooldown > 0) return;
       if (this.arsenal134 && !this.arsenal134.beforeShot()) return;
       if (p.magazine[p.weapon] <= 0) { this.startReload(); return; }
-      p.magazine[p.weapon]--; this.arsenal134?.afterShot(); p.shootCooldown = 1 / w.fireRate; this.stats.shots++; this.audio.shot(p.weapon); this.camera.shake = Math.max(this.camera.shake, p.weapon === 'shotgun' ? 8 : p.weapon === 'rifle' ? 3 : 4);
+      p.magazine[p.weapon]--; this.arsenal134?.afterShot(); p.shootCooldown = 1 / w.fireRate; this.stats.shots++; this.audio.shot(w.sound || p.weapon); this.camera.shake = Math.max(this.camera.shake, p.weapon === 'shotgun' ? 8 : p.weapon === 'rifle' ? 3 : 4);
       for (let i = 0; i < w.pellets; i++) {
         const angle = p.facing + this.random.range(-w.spread, w.spread), speed = 970;
         const radius=p.weapon==='shotgun'?1.4:2,origin=this.projectileOrigin(p.x,p.y,angle,22,radius);
@@ -1715,7 +1720,7 @@
     }
 
     damagePlayer(amount) {
-      const p=this.player;if(p.dead||p.invulnerable>0)return;amount=this.playerOps131?.absorbDamage(amount)??amount;p.health-=amount;if(amount>0)this.survivalPack?.damageReceived?.();this.damageFlash=.32;this.camera.shake=Math.max(this.camera.shake,5);
+      const p=this.player;if(p.dead||p.invulnerable>0)return;amount=this.arsenal219?.guarded(amount,this.zombieStrike219)??amount;amount=this.playerOps131?.absorbDamage(amount)??amount;p.health-=amount;if(amount>0)this.survivalPack?.damageReceived?.();this.damageFlash=.32;this.camera.shake=Math.max(this.camera.shake,5);
       if(p.health<=0){p.health=0;p.dead=true;p.downTimer=8;this.input.mouseDown=false;this.notify(this.succession133?'Le survivant est mort. Son équipement reste sur place.':'Commandant à terre — évacuation médicale en cours.','danger');}
     }
 
@@ -2373,7 +2378,7 @@
         // Generated buildings and opening reinforcements stop shots at their first surface.
         // The established low fortification firing rules remain separate.
         for (const z of this.nearbyZombies(p.x + dx / 2, p.y + dy / 2, length / 2 + maxRadius + p.radius + 3)) {
-          if (z.dead || this.vertical175?.enemyPose?.(z)?.z > C.VerticalSiege176.groundShotHeight) continue;
+          if (z.dead || p.hits219?.has(z.id) || this.vertical175?.enemyPose?.(z)?.z > C.VerticalSiege176.groundShotHeight) continue;
           const ox = p.x - z.x, oy = p.y - z.y, radius = z.radius + p.radius + 3, c = ox * ox + oy * oy - radius * radius;
           let time = 0;
           if (c > 0) {
@@ -2390,7 +2395,7 @@
           let damage = p.damage, head = false;
           if (p.owner === 'player' && this.random.chance(p.headshotChance)) { damage *= p.headshotMultiplier; head = true; this.stats.headshots++; }
           const bulletDamage=this.zombieBulletDamage(target,damage,{x:target.x-p.vx,y:target.y-p.vy}),shielded=bulletDamage<damage;damage=bulletDamage;if(shielded)target.shieldImpact=.12;
-          target.health -= damage; target.stagger = Math.max(target.stagger, .08); p.dead = true; this.audio.hit();
+          target.health -= damage; target.stagger = Math.max(target.stagger, .08); p.dead = !this.arsenal219?.struck(p, target); this.audio.hit();
           for (let i = 0; i < 4; i++) this.particles.push(new Particle(target.x, target.y, this.random.range(-45,45), this.random.range(-45,45), .45, 2.5, shielded?'#b4b8ae':'#6d2928', shielded?'spark':'blood'));
           if (head) this.floaters.push({x:target.x,y:target.y-16,text:'TÊTE',color:'#d9b56a',life:.75,maxLife:.75});
           if (target.health <= 0) this.killZombie(target, head);

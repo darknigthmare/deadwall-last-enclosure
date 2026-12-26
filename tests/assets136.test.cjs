@@ -32,11 +32,11 @@ test('136 présentation : recul bref du fusil à verrou et du pistolet mitraille
  g.player.shootCooldown=1.45;g.stats.shots++;assert.equal(g.actorPresentation.player().visualRecoil,true,'départ du coup à verrou');g.player.shootCooldown=.5;assert.equal(g.actorPresentation.player().visualRecoil,false,'le recul cesse avant la fin du verrouillage');
  equipment={id:'smg',category:'firearm',condition:100,fireRate:10};g.player.shootCooldown=.03;g.stats.shots++;assert.equal(g.actorPresentation.player().visualRecoil,true,'rafale rapide encore dans sa fenêtre de recul');g.player.shootCooldown=.01;assert.equal(g.actorPresentation.player().visualRecoil,false);
 });
-test('136 inventaire : les 17 équipements de contact gardent leur identité visuelle réelle',()=>{
+test('136 inventaire : les 20 équipements de contact gardent leur identité visuelle réelle',()=>{
  const {boot127}=require('./helpers/expansions127.cjs'),Loadout=require('../src/loadout129.js'),e=boot127(),g=e.game;g.startNew('standard','17117');Loadout.install(g);
  const items=Object.values(C.Arsenal134Rules.catalog).filter(d=>['melee','tool','improvised'].includes(d.category)).map((d,i)=>({uid:i+1,id:d.id,condition:80,rounds:0}));
  g.arsenal134={view:()=>({carried:items,equipped:1,weight:12,capacity:22})};const weapons=g.loadout.equipment().weapons;
- assert.equal(weapons.length,17);for(const w of weapons){assert.equal(w.icon,w.catalogId);assert.notEqual(w.icon,'pistol');}
+ assert.equal(weapons.length,20);for(const w of weapons){assert.equal(w.icon,w.catalogId);assert.notEqual(w.icon,'pistol');}
 });
 test('136 sprites : alpha, angle et taille physique restent sous le contrôle du peintre',()=>{
  const{c,calls}=context(),img={width:1024,height:1024},art={images:{art136Limestone:img},rects:{'art136Limestone:sprite':[100,200,600,400]}};c.globalAlpha=.32;

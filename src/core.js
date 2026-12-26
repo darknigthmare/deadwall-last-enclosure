@@ -2065,8 +2065,74 @@ post('heavyNest','Nid de tir lourd',3,66,1.8,28,48,12,{wood:20,scrap:95,stone:15
 post('boltNest','Lance-traits de défense',1,65,.48,12,20,6,{wood:28,scrap:30},140,.35,1);
 post('spikeFrame','Chevalet à pointes',0,50,.65,1.4,0,5,{wood:18,scrap:9},115,1.5,0);
 for(const item of list)if(['knife','machete'].includes(item.id))item.workBonuses={...(item.workBonuses||{}),butcher:1.2};
+/* K49 — armes alternatives. Chaque arme a un emploi que les autres n'ont pas : portée, bruit, munition, recul, masse, usure.
+   Champs propres à ces armes (lus par src/arsenal219.js, absents des anciennes) :
+   `noise` : portée du bruit d'un tir en région, en mètres (sinon le bruit de la famille) ; `feed` : munition particulière
+   (sac de tir `bolts`/`flares`, ou ressource transportée) ; `effort` : endurance par tir ; `kick` : dispersion ajoutée par tir
+   rapproché, jusqu'à `kickMax` ; `push` : recul imposé en mètres ; `pin` : secondes d'arrêt imposées ; `pierce` : cibles
+   traversées ; `braced` : dispersion multipliée si le tireur bouge ; `pace` : allure à pied, arme en main ; `overWall` : frappe
+   par-dessus un ouvrage de D-17 ; `guard` : part d'un coup de face arrêtée ; `lure` : bruit au point d'impact. */
+const alt=(id,name,category,base,tier,damage,rate,range,magazine,reload,spread,kg,cost,wear,description,more={})=>list.push({id,name,category,base,tier,damage,fireRate:rate,range,magazine,reload,spread,kg,cost,wear,pellets:1,ammoPerReload:category==='firearm'?1:0,headshotChance:category==='firearm'?.13:0,headshotMultiplier:category==='firearm'?1.75:1,stamina:0,arc:0,targets:1,description,...more});
+alt('bow','Arc de chasse','firearm','rifle',0,46,.9,21,1,1.1,.03,.9,{wood:9,scrap:2},.4,'Presque silencieux. Chaque trait demande de l’endurance et se reprend souvent au sol.',{noise:4,feed:'bolts',effort:9,sound:'string'});
+alt('crossbow','Arbalète de récupération','firearm','rifle',1,96,1,27,1,3,.012,3.3,{wood:14,scrap:24},.35,'Silencieuse et précise, un seul trait avant un long rechargement. Les traits se reprennent souvent au sol.',{noise:6,feed:'bolts',sound:'string'});
+alt('slingshot','Lance-pierres','firearm','pistol',0,5,1.2,24,6,1.4,.03,.25,{wood:3,scrap:1},.5,'Ne tue pas. La pierre fait du bruit où elle tombe : les infectés de la région vont voir ailleurs.',{noise:3,feed:'stone',ammoPerReload:.1,headshotChance:0,lure:{radius:26,seconds:0},sound:'string'});
+alt('flareGun','Pistolet de détresse','firearm','pistol',1,30,1,18,1,2.6,.05,.9,{scrap:18},1.2,'La fusée éclaire son point de chute. En région, elle attire aussi les infectés pendant qu’elle brûle.',{noise:30,feed:'flares',headshotChance:0,lure:{radius:48,seconds:22,light:9},sound:'flare'});
+alt('rimfire','Carabine de petit calibre','firearm','rifle',1,27,2.2,30,10,2.1,.012,2.1,{wood:4,scrap:16},.12,'Deux coups par munition, bruit contenu, usure faible. Impact léger contre les infectés lourds.',{noise:17,ammoPerReload:.5,sound:'light'});
+alt('shopSmg','Mitraillette d’atelier','firearm','rifle',1,21,11,13,25,2,.07,2.6,{scrap:26},.55,'À monter auprès d’un atelier alimenté. Bon marché tôt dans la campagne ; se disperse en rafale et s’use vite.',{requires:'workshop',kick:.028,kickMax:.2,noise:54});
+alt('sawnOff','Canon scié','firearm','shotgun',0,13,1,6.5,1,1.9,.42,1.9,{scrap:14},.7,'Une double décharge à bout portant qui repousse le groupe. Quatre munitions par coup, très bruyant.',{pellets:14,ammoPerReload:4,headshotChance:.03,push:1.1,noise:68});
+alt('nailGun','Cloueuse de chantier','firearm','rifle',2,17,4.5,7,30,2.6,.06,3.6,{scrap:34},.2,'À monter auprès d’un atelier alimenté. Tire de la ferraille, sans munition ; cloue sur place à courte portée.',{requires:'workshop',feed:'scrap',ammoPerReload:.1,headshotChance:0,pin:.5,noise:14,sound:'light'});
+alt('rampartRifle','Fusil de rempart','firearm','rifle',3,215,.4,48,1,3.6,.008,8.4,{wood:12,scrap:66},.8,'À monter auprès d’un atelier alimenté. Traverse trois infectés, mais seulement tiré à l’arrêt. Lourd, lent, assourdissant.',{requires:'workshop',ammoPerReload:4,pierce:3,braced:16,pace:.8,noise:84,sound:'heavy'});
+alt('rampartPike','Perche de rempart','melee','pistol',1,44,.8,4.2,0,0,0,4.2,{wood:14,scrap:12},.6,'Frappe une cible par-dessus un mur ou une porte de D-17. Geste étroit et fatigant ; les corps restent au pied du mur.',{stamina:15,arc:.22,overWall:true});
+alt('doorShield','Portière-bouclier','improvised','pistol',1,12,.8,1.5,0,0,0,6.4,{scrap:16},.9,'Repousse jusqu’à cinq infectés et arrête une part des coups reçus de face. Blesse peu, ralentit la marche.',{stamina:18,arc:1.3,targets:5,push:1.6,guard:.45,guardArc:1.1,guardWear:1.5,pace:.88});
+alt('fireAxe','Hache de secours','tool','pistol',1,82,.8,1.6,0,0,0,3,{wood:4,scrap:20},.5,'Un coup lourd sur une seule cible. Accélère aussi l’abattage et le démontage des barricades.',{stamina:17,arc:.85,workBonuses:{wood:1.35,dismantle:1.3},workWear:.2});
 C.Arsenal134Rules=Object.freeze({version:1,carryKg:22,maxItems:512,maxPosts:32,homeReach:105,danger:135,deployDistance:62,postRadius:17,maxStep:.1,repairFraction:.42,craftSeconds:4,repairSeconds:3,postReach:100,meleeStagger:.3,buttRange:1.72,buttArc:1.15,buttCooldown:.65,toolWear:.12,toolBonuses:{wood:{id:'hatchet',factor:1.25},stone:{id:'pickaxe',factor:1.25},scrap:{id:'crowbar',factor:1.2},barricade:{id:'hammer',factor:1.25},dismantle:{id:'crowbar',factor:1.2},lock:{id:'crowbar',factor:1.2},repair:{id:'hammer',factor:1.25}},legacy:['pistol','rifle','shotgun'],catalog:Object.freeze(Object.fromEntries(list.map(w=>[w.id,Object.freeze(w)])))});
 })(globalThis);
+
+/* K49 — munitions particulières, armes trouvées en fouille et armes alternatives (src/arsenal219.js). Distances en mètres.
+   `feeds` : lots faits au dépôt (prix, secondes, taille, réserve portée) ; `recover` : part des traits encore bons au sol ;
+   `kickCalm` : dispersion perdue par seconde ; `still` : secondes d'arrêt avant un tir appuyé ; `drain` : dégâts gardés après
+   chaque cible traversée ; `find` : nouvelles campagnes, un contenant sur `every` garde une arme (fonction pure de la graine
+   et de l'identifiant du contenant), état entre `worn` et `fair`, poids de chaque arme dans `pool`. */
+(function(root){'use strict';root.DeadwallCore.Arsenal219Rules=Object.freeze({version:1,
+ feeds:Object.freeze({
+  bolts:Object.freeze({name:'Traits',one:'trait',batch:8,max:24,tier:0,seconds:6,cost:Object.freeze({wood:3,scrap:2})}),
+  flares:Object.freeze({name:'Fusées',one:'fusée',batch:2,max:6,tier:1,seconds:5,cost:Object.freeze({scrap:5,fuel:1})})}),
+ recover:.75,pickup:1.6,maxGround:48,kickCalm:.12,still:.6,stillMove:.3,pinRest:2.5,drain:.7,maxLures:6,lurePulse:1,
+ find:Object.freeze({every:90,worn:30,fair:70,max:256,pool:Object.freeze({bow:4,slingshot:3,sawnOff:4,rimfire:4,crossbow:3,flareGun:3,fireAxe:3,doorShield:2,rampartPike:2,shopSmg:2,nailGun:1,rampartRifle:1})})});})(globalThis);
+
+/* K49 — apparences (src/looks219.js) : dessin seul, aucun effet de jeu, aucun prix, aucun tirage. `need` : faits lus dans la
+   campagne, un seul suffit ; `season` compte les vagues tenues dans la saison, `held` les vagues tenues. `every` : cadence du
+   relevé en secondes de jeu ; `frame` : octets au plus de la clé facultative de l'image coopérative. */
+(function(root){'use strict';const F=Object.freeze,look=(id,target,name,text,need)=>F({id,target,name,text,need:F(need),provisoire:true});
+root.DeadwallCore.Skins219Rules=F({version:1,every:2,frame:200,maxWeapons:64,catalog:F([
+ look('canvas','weapon','Toile enroulée','Bandes de toile sur la crosse et le fût.',{held:1}),
+ look('d17','weapon','Marquage de D-17','Bois sombre, bandes ocre, marquage au pochoir.',{held:5}),
+ look('brushed','weapon','Acier brossé','Métal remis à nu, bois d’origine.',{tier:2}),
+ look('carved','weapon','Crosse sculptée','Bois verni, entailles régulières.',{lost:1,fallen:1}),
+ look('notched','weapon','Entailles de compte','Bois noirci, un trait par nuit.',{kills:1000}),
+ look('blued','weapon','Bleui à l’huile','Métal bleui, bois huilé.',{headshots:100}),
+ look('minium','weapon','Minium','Apprêt antirouille, écaillé par l’usage.',{works:1}),
+ look('autumn','weapon','Camouflage d’automne','Taches ocre, rouille et brun.',{autumn:1,held:18}),
+ look('winter','weapon','Bandes d’hiver','Toile blanche nouée, métal givré.',{winter:1,held:24}),
+ look('convoy','weapon','Bandes de convoi','Peinture grise et repères clairs.',{guarded:3,sites:25}),
+ look('patched','outfit','Toile rapiécée','Veste reprise avec cinq tissus.',{fallen:1,held:3}),
+ look('work','outfit','Bleu de travail','Veste d’atelier, délavée aux plis.',{tier:1}),
+ look('nightwatch','outfit','Tenue de veille','Toile sombre, sans reflet.',{held:10}),
+ look('coat','outfit','Manteau de D-17','Laine brun-rouge, sac de cuir.',{held:20}),
+ look('dust','outfit','Poussière de route','Toile claire, passée par la route.',{sites:20}),
+ look('oilskin','outfit','Ciré','Toile huilée pour la pluie.',{spring:3,held:12}),
+ look('summer','outfit','Camouflage d’été','Taches vertes et sable.',{summer:1,held:15}),
+ look('snow','outfit','Tenue d’hiver','Toile blanche doublée.',{winter:1,held:24}),
+ look('mourning','outfit','Tenue de deuil','Noir, sans marque.',{lost:1,fallen:2}),
+ look('platesCar','vehicle','Tôles rapiécées','Panneaux de récupération rivetés.',{outposts:1,sites:12}),
+ look('convoyCar','vehicle','Livrée de convoi','Gris-vert, bandes et chevrons.',{guarded:1,sites:15}),
+ look('careCar','vehicle','Bande de soins','Caisse claire, bande verte.',{clinics:1}),
+ look('forestCar','vehicle','Camouflage de forêt','Taches vertes et brunes.',{summer:1,held:15}),
+ look('nightCar','vehicle','Noir de nuit','Peinture mate, feux masqués.',{held:15}),
+ look('roofCar','vehicle','Numéro de toit','Le 17 de la cité, lisible d’en haut.',{tier:3}),
+ look('snowCar','vehicle','Lavis d’hiver','Blanc passé au rouleau.',{winter:1,held:24}),
+ look('roadCar','vehicle','Livrée des routes','Bleu-gris, ligne blanche au milieu.',{guarded:6,sites:40})
+])});})(globalThis);
 
 /* 1.34 — field intervention and physical barricade balance. */
 (function(root){'use strict';

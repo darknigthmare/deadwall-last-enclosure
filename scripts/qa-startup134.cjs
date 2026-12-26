@@ -333,7 +333,7 @@ function armoryUIScenario(){
  const count=Object.keys(globalThis.DeadwallCore.Arsenal134Rules.catalog).length;
  assert.equal(views,1,'Un seul aperçu d’armurerie par rafraîchissement, partagé par toutes les cartes');
  assert.ok(accesses<=count*2+1,'Travail d’accès linéaire dans le nombre de profils');
- assert.equal(g.arsenalUI134.element.querySelectorAll('.arsenal134-card').length,count,'Toutes les cartes restent présentes');
+ assert.equal(g.arsenalUI134.element.querySelectorAll('.arsenal134-card').length,count+Object.keys(globalThis.DeadwallCore.Arsenal219Rules.feeds).length,'Toutes les cartes restent présentes');
  g.arsenal134=original;
  return {scenario:'armory_ui',status:'passed',browser:false,catalogProfiles:count,views,workerCanWorkAt:accesses,durationMs};
 }
