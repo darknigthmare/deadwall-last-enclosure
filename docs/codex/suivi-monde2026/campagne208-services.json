@@ -1528,7 +1528,7 @@
     {
       "path": "src/world-codex.js",
       "bytes": 29167,
-      "sha256": "f7fc3f6c9d4bee841019f8e4b478e05f83c0ef2fb7d4afe1e0679535f35d91a8"
+      "sha256": "3d643e57027425fe69f232d72598412dff0612768f35079a208c23aa98dc03fd"
     },
     {
       "path": "src/world-content.js",
@@ -3180,7 +3180,7 @@
     {
       "path": "src/world-codex.js",
       "bytes": 29167,
-      "sha256": "f7fc3f6c9d4bee841019f8e4b478e05f83c0ef2fb7d4afe1e0679535f35d91a8"
+      "sha256": "3d643e57027425fe69f232d72598412dff0612768f35079a208c23aa98dc03fd"
     },
     {
       "path": "src/world-content.js",
