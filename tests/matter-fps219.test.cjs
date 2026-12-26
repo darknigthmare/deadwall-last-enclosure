@@ -46,6 +46,21 @@ test('219 corps : chaque infecté garde sa taille, un volume et ses octets ; auc
   assert.ok(low>-.08&&top<=1.95&&wide<1.7,kind+' '+[low,top,wide]);if(kind!=='crawler')assert.ok(top>1.6,kind);if(full)shapes.add(out.length+':'+top.toFixed(3)+':'+wide.toFixed(3));}
  assert.ok(shapes.size>=8,'silhouettes distinctes : '+shapes.size);
 });
+test('219 géants et abominations : silhouettes propres, à la hauteur que touche le tir, sans déborder plus que l’ancien corps',()=>{
+ const V=C.VerticalCitadel175.siege.kinds,shapes=new Set();
+ for(const [kind,d]of Object.entries(V))for(const telegraph of [false,true]){const out=new Render.VertexBuffer(),kit=new M.Skin();M.body(out,kit,{x:0,y:0,z:0,H:d.height,r:d.radius,yaw:.4,swing:1,kind,id:4,telegraph,giant:true});assert.equal(out.length/6,kit.count);
+  let top=0,low=9,wide=0;for(let i=0;i<out.length;i+=6){top=Math.max(top,out.data[i+2]);low=Math.min(low,out.data[i+2]);wide=Math.max(wide,Math.hypot(out.data[i],out.data[i+1]));}assert.ok(top>d.height*.93&&top<=d.height*1.08&&low>-.25&&wide<=d.radius*2.55,kind+' '+[top,low,wide,d.radius]);if(!telegraph)shapes.add(out.length);}
+ assert.equal(shapes.size,3);
+ const plain=mark=>{const out=new Render.VertexBuffer();M.body(out,new M.Skin(),{x:0,y:0,z:0,H:1.8,r:.34,yaw:0,kind:'walker',id:3,mark});return out.length;};assert.equal(new Set(['','lead','fill','drag'].map(plain)).size,4);
+});
+test('219 chaussée : le chant d’une dalle mince garde la normale du sol, sans liseré',()=>{
+ const kit=M.staticSkin(null,[{box:{x:0,y:0,z:0,w:5,h:40,d:.06},tint:[.25,.29,.26]}],new Int8Array(0));for(let v=0;v<36;v++)assert.equal(kit.data[v*4+2],127);
+});
+test('219 passes : aucune sans source ; reflet plan seulement devant une nappe ou un sol mouillé',()=>{
+ const run=(g,s={})=>{const p=L.create(hdrGL(),{quality:'high',strict:true});p.render(g,{...scene(),flashes:[],...s});const d=p.diagnostics();p.dispose();return d;},dark={nightwatch:{isBlackout:()=>false,sources:()=>[]}};
+ assert.equal(run(game({...dark,weather:0})).passes,4,'nuit noire : ni halo ni reflet');assert.equal(run(game({weather:0})).passes,10,'lampes : halo');
+ assert.equal(run(game()).mirrored,1);assert.equal(run(game(),{pitch:.6}).mirrored,0,'regard au ciel');assert.equal(run(game(),{view:{x:96,y:96,z:40}}).mirrored,0,'trop haut');
+});
 test('219 passes : tampon flottant, aucune boucle de lecture-écriture, tout est rendu ; pluie et reflet plan compris',()=>{
  const gl=hdrGL(),p=L.create(gl,{quality:'high',strict:true}),g=game(),s=scene(),before=JSON.stringify(g);assert.ok(p);
  for(let i=0;i<40;i++)assert.equal(p.render(g,{...s,staticsChanged:i===0}),true);const d=p.diagnostics();assert.equal(d.hdr,true);assert.equal(d.air,true);assert.equal(d.mirrored,1);assert.equal(gl.feedback,0);assert.equal(JSON.stringify(g),before);
