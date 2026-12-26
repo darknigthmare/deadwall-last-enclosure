@@ -8,4 +8,6 @@
 .codex-guide-facts219{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:5px 12px;margin:10px 0;font-size:13px;line-height:1.5}.codex-guide-facts219 dt{font-weight:600}.codex-guide-facts219 dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .world-codex-card .codex-guide-why219{font-weight:600}.codex-guide219:focus-visible{outline:2px solid #d5bd7e;outline-offset:3px}
 #selectionFiche219{grid-column:1/-1}#buildFiche219{flex-shrink:0;margin:8px 10px;min-height:36px;padding:6px 8px;font-size:10px;white-space:normal}#buildFiche219:disabled{opacity:.6}.build-panel.is-collapsed #buildFiche219{visibility:hidden;pointer-events:none}
+/* Écran bas (téléphone en paysage) : la liste de construction garde toute la place ; la fiche s'ouvre par le codex ou le bâtiment. */
+@media(max-height:500px){#buildFiche219{display:none}}
 @media(max-width:720px){.codex-guide-facts219{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}.codex-guide219 .world-codex-actions button,#buildFiche219{min-height:44px}}
