@@ -109,7 +109,7 @@
           if (verticalRules?.bases[world.buildings.get(p.id)?.type] && !p.fire) continue;
           light('local', p, undefined, p.z ? { altitude: p.z, eye: 0 } : null);
         }
-        for (const p of [...(g.essentials?.lights?.('region') || []), ...(g.nightGear?.lights?.('region') || []), ...(g.interventions134?.lights?.() || [])]) light('region', p);
+        for (const p of [...(g.essentials?.lights?.('region') || []), ...(g.nightGear?.lights?.('region') || []), ...(g.interventions134?.lights?.() || []), ...(g.arsenal219?.lights('region') || [])]) light('region', p);
         if (f.active && alive(player)) {
           const vehicle = g.expeditions?.car?.(), driving = f.car?.driving && vehicle?.fuel > 0;
           const torch = Boolean(g.urban?.lightingState?.().flashlight);

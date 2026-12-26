@@ -64,15 +64,16 @@ function install(g){
   t.elapsed+=Math.min(dt,R.maxStep);g.interactionText=R[t.kind].name+' · '+Math.floor(t.elapsed/t.seconds*100)+' % · déplacement pour annuler';
   if(t.elapsed+1e-7>=t.seconds)finish(t,q);
  }
- function reloadAvailable(){
+ // `resource` : une arme peut se charger avec une autre ressource (src/arsenal219.js) ; la cartouchière ne sert qu'aux munitions.
+ function reloadAvailable(resource='ammo'){
   if(!alive()||driving())return 0;
-  return state.reserve+Math.max(0,g.player.carry.ammo)+(depot()?Math.max(0,g.resources.ammo):0);
+  return (resource==='ammo'?state.reserve:0)+Math.max(0,g.player.carry[resource])+(depot()?Math.max(0,g.resources[resource]):0);
  }
- function spendReload(amount){
-  if(!Number.isFinite(amount)||amount<=0||!alive()||driving()||amount>reloadAvailable()+1e-8)return false;
-  let left=amount,used=Math.min(state.reserve,left);state.reserve-=used;left-=used;
-  used=Math.min(g.player.carry.ammo,left);g.player.carry.ammo-=used;left-=used;
-  if(left>1e-8)g.resources.ammo-=left;
+ function spendReload(amount,resource='ammo'){
+  if(!Number.isFinite(amount)||amount<=0||!alive()||driving()||amount>reloadAvailable(resource)+1e-8)return false;
+  let left=amount,used=resource==='ammo'?Math.min(state.reserve,left):0;state.reserve-=used;left-=used;
+  used=Math.min(g.player.carry[resource],left);g.player.carry[resource]-=used;left-=used;
+  if(left>1e-8)g.resources[resource]-=left;
   return true;
  }
  function storeAmmo(){
