@@ -159,6 +159,16 @@ test('C6.2 vue FPS : le peintre WebGL de la citadelle peint depuis l’œil de l
  views.dispose();assert.equal(r.listeners.size,0,'contexte libéré');
 });
 
+test('219 fardeau des abominations : clé facultative, lue par l’invité ; image ancienne ou abîmée sans erreur',()=>{
+ const {g}=campaign();const s=seat(g);steps(g,2);const av=g.coopHost217.avatars()[0];for(let i=0;i<4;i++){g.spawnZombie('walker');Object.assign(g.zombies.at(-1),{x:av.x+60+i*20,y:av.y+40});}
+ const bare=g.coopHost217.view(1);assert.ok(!('marks'in bare),'aucune clé sans abomination');const [a,b]=g.zombies.slice(-2),A=g.abominations217,B=g.abominationsSiege217;
+ g.abominations217={leader:()=>({id:a.id})};g.abominationsSiege217={mark:()=>({x:b.x,y:b.y,kind:'drag'})};const view=g.coopHost217.view(1);g.abominations217=A;g.abominationsSiege217=B;
+ assert.deepEqual(view.marks,[[a.id,0],[b.id,2]]);assert.ok(JSON.stringify(view.marks).length<60);assert.equal(C.CoopSuite219Rules.revision,222);
+ const face=raw=>{const cur=UI.decode(raw),scene=VW.createScene().read({prev:null,cur,t:1,self:cur.self});return VW.fpsFacade(scene,{aim:0,settings:{}});},f=face(view);
+ assert.equal(f.abominations217.leader().id,a.id);const m=f.abominationsSiege217.mark(),z=f.zombies.find(q=>q.id===b.id);assert.equal(m.kind,'drag');assert.ok(m.x===z.x&&m.y===z.y);
+ assert.equal(face(bare).abominations217,undefined);for(const marks of [null,'x',[[1]],[[a.id,9]],[[-5,1]],[['a',1]]]){const q=face({...view,marks});assert.equal(q.abominations217?.leader()||null,null);assert.equal(q.abominationsSiege217?.mark()||null,null);}
+});
+
 test('C6.2 marche FPS : l’avant suit le regard ; intention toujours unitaire',()=>{
  assert.deepEqual(VW.turnMove({x:0,y:-1},0),{x:1,y:0});
  const back=VW.turnMove({x:0,y:1},Math.PI/2);assert.ok(Math.abs(back.x)<1e-4&&Math.abs(back.y+1)<1e-4);

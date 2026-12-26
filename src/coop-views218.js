@@ -319,11 +319,14 @@
   const V=Object.freeze({presentation:()=>presentation,moduleRef:id=>id===GUEST_MODULE?q:null,muzzle:()=>camera,geometry:()=>boxes,pressure:()=>cur.piles||[],
    sightQuery:(origin,reach)=>e=>Boolean(e)&&!e.dead&&Math.hypot(e.x/TILE-origin.x,e.y/TILE-origin.y)<=reach,
    enemyPose:poseOf(scene),population:Object.freeze({pose:u=>scene.perches?.get(u?.id)||flat}),network:Object.freeze({presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]})});
+  // Fardeau des abominations : le peintre de la citadelle le lit dans les mêmes vues que chez l'hôte.
+  const marked=want=>{for(const [id,kind]of cur.marks||[])if(want(kind)){const e=scene.zombies.find(z=>z.id===id);if(e)return{id,kind,x:e.x,y:e.y};}return null;};
+  const bearers=cur.marks?.size?{abominations217:Object.freeze({leader:()=>marked(k=>k==='lead')}),abominationsSiege217:Object.freeze({mark:()=>marked(k=>k!=='lead')})}:{};
   const night=clamp(Number(cur.night)||0,0,1);
   const quarters=cur.quarters||[],plan=world.terrain217&&quarters.length?(PLANS.get(quarters)||PLANS.set(quarters,{quarters}).get(quarters)):null;
   // Puits, jauges et ruptures (K45) : volumes du même propriétaire que chez l'hôte.
   const water=waterOf(cur,scene),sky=skyOf({world,elapsed:scene.elapsed,weather:clamp(Number(cur.w)||0,0,1),dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5,nightwatch:{isBlackout:()=>cur.blackout===1},settings:options.settings,frozen219:cur.water219?.frozen},water),wet=sky&&root.DeadwallCityWater219?.volumes?.(sky,water)||null;
-  return{...siege.own,...abordsOf(scene,options),cityWater219:Object.freeze({waterView:()=>wet}),vertical175:V,world,dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5-night*.5,nightwatch:Object.freeze({sources:()=>lampsOf(scene),isBlackout:()=>cur.blackout===1}),greatWorks219:Object.freeze({silhouettes:()=>works,wear:id=>works.find(v=>v.id===id)?.wear||0,stair:()=>cur.pan?.stair||[],lampPosts:()=>cur.pan?.lamps||[]}),quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
+  return{...siege.own,...bearers,...abordsOf(scene,options),cityWater219:Object.freeze({waterView:()=>wet}),vertical175:V,world,dayClock:finite(cur.dc)?clamp(cur.dc,0,1):.5-night*.5,nightwatch:Object.freeze({sources:()=>lampsOf(scene),isBlackout:()=>cur.blackout===1}),greatWorks219:Object.freeze({silhouettes:()=>works,wear:id=>works.find(v=>v.id===id)?.wear||0,stair:()=>cur.pan?.stair||[],lampPosts:()=>cur.pan?.lamps||[]}),quarterDecor218:{plan:()=>plan},local:{size,tiles:Math.round(size/TILE)},
    zombies:scene.zombies,units:[scene.host,...scene.mates,...posted].filter(u=>!u.dead).map(u=>u),elapsed:scene.elapsed,
    daylight:()=>1-night};
  }

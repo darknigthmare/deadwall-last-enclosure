@@ -47,7 +47,10 @@ l'ombre qui passe sur la cité vue de dessus. Une couverture de 40 % couvre bien
   qui part de sa lampe et s'éteint avec la distance : hors de lui, l'air de la nuit reste noir. Le halo ne tourne que s'il a
   une source, et la profondeur est tracée d'abord : la matière n'est calculée que pour les pixels vus ;
 - **géants et abominations** : Porte-faille aux poings de béton, Porte-charniers et sa hotte de morts, Colosse bardé de tôle,
-  dans la hauteur que touche le tir ; Comble-fossé, Traîne-épave et Meneuse portent leur fardeau, lu dans leur vue ;
+  dans la hauteur que touche le tir ; Comble-fossé, Traîne-épave et Meneuse portent leur fardeau, lu dans leur vue, que l'image
+  de l'invité transmet (clé facultative `marks`). L'ombre d'un géant entre dans la cascade lointaine, refaite toutes les six images ;
+- **visages et mains** : crâne, arcade, orbites, nez, mâchoire, cheveux ou coiffe des corps proches, tirés de l'identité ;
+- **saut d'heure ou de météo** (partie rechargée, avance rapide) : la lumière accumulée est effacée puis refaite aussitôt ;
 - **neige** (hiver) : flocons poussés par le vent réel, une à trois couches selon le palier, et sol à découvert blanchi par
   plaques puis entièrement ; les acteurs et les surfaces abritées restent nus. La nuit, le sol reste sombre et bleuté, les lampes l'éclairent
   pleinement. Flocons et pluie ajoutent leur lumière : ils n'assombrissent jamais ce qu'ils recouvrent ;

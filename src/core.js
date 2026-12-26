@@ -4653,7 +4653,7 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   fps:{
    window:128,volume:64,slices:8,directions:12,traceSteps:7,surfaceEvery:4,blend:.34,lights:6,
    dome:512,domeHigh:1024,domeStrips:32,cloudSteps:44,farShadow:112,nearShadow:26,shadowDepth:170,shadowTurn:.006,
-   terrainChunk:32,terrainBudget:90000,terrainRange:210,giveUp:45,
+   terrainChunk:32,terrainBudget:90000,terrainRange:210,giveUp:45,giantShadow:6,
    detail:{near:34,far:95,actor:48},
    // Paliers. `hdr` : tampon de lumière, halo des sources et lissage des contours ; `ao` et `shafts` : lectures de l'occlusion de
    // contact et pas des rayons dans la brume ; `penumbra` : prises de la pénombre ; `mirror` : échelle du reflet plan ; `bodies` :
@@ -4679,6 +4679,8 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   detail:{size:256,cells:8,octaves:5},
   // Bâtiments de la cité habillés jusqu'à `near` ; corps moyens jusqu'à `Atmosphere219Rules.fps.detail.actor`.
   dress:{near:75},
+  // Visages et doigts : portée (m) et nombre par image, dans la portée des corps complets.
+  face:{reach:14,max:24},
   // Pénombre : demi-angle apparent du soleil (grossi), plafond en mètres. Reflet plan : épaisseur admise, portée du décor réfléchi.
   sun:{spread:.032,widest:.3},mirror:{slack:.14,reach:95,wet:.25,rise:26},
   // Occlusion de contact : rayon (m) et force. Rayons : portée, part ajoutée à la brume, plafond d'exposition (la horde reste lisible).

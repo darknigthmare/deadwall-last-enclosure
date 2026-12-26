@@ -53,6 +53,18 @@ test('219 géants et abominations : silhouettes propres, à la hauteur que touch
  assert.equal(shapes.size,3);
  const plain=mark=>{const out=new Render.VertexBuffer();M.body(out,new M.Skin(),{x:0,y:0,z:0,H:1.8,r:.34,yaw:0,kind:'walker',id:3,mark});return out.length;};assert.equal(new Set(['','lead','fill','drag'].map(plain)).size,4);
 });
+test('219 visages : traits et mains stables par identité, variés d’un corps à l’autre, réservés aux corps proches',()=>{
+ const draw=(id,full,o={})=>{const out=new Render.VertexBuffer();M.body(out,new M.Skin(),{x:0,y:0,z:0,H:1.8,r:.34,yaw:0,kind:'walker',id,full,...o});return[...out.data.subarray(0,out.length)].map(v=>v.toFixed(4)).join();};
+ assert.equal(draw(12,true),draw(12,true));const seen=new Set();for(let id=1;id<=24;id++)seen.add(draw(id,true).length);assert.ok(seen.size>=10,'variété '+seen.size);
+ assert.ok(draw(5,true).length>draw(5,false).length*1.6);for(let id=1;id<=40;id++)assert.ok(draw(id,true).split(',').length<=6*2900,'corps '+id);
+});
+test('219 saut d’horloge : la lumière accumulée est effacée ; ombre lointaine refaite pour un géant seulement',()=>{
+ const gl=hdrGL(),p=L.create(gl,{quality:'high',strict:true}),s=scene(),clears=()=>{const n=gl.calls.filter(c=>c[0]==='clear').length;gl.calls.length=0;return n;};
+ for(let i=0;i<9;i++)p.render(game({dayClock:.5,weather:0}),{...s,staticsChanged:i===0});clears();p.render(game({dayClock:.5,weather:0}),{...s,staticsChanged:false});const calm=clears();
+ p.render(game({dayClock:.02,weather:0}),{...s,staticsChanged:false});const jump=clears();assert.ok(jump>=calm+2,jump+' / '+calm);
+ for(let i=0;i<9;i++)p.render(game({dayClock:.02,weather:0}),{...s,staticsChanged:false});clears();
+ const run=giants=>{for(let i=0;i<12;i++)p.render(game({dayClock:.02,weather:0}),{...s,staticsChanged:false,giants});return clears();},none=run({first:0,count:0});assert.equal(run({first:0,count:36}),none+2);p.dispose();
+});
 test('219 chaussée : le chant d’une dalle mince garde la normale du sol, sans liseré',()=>{
  const kit=M.staticSkin(null,[{box:{x:0,y:0,z:0,w:5,h:40,d:.06},tint:[.25,.29,.26]}],new Int8Array(0));for(let v=0;v<36;v++)assert.equal(kit.data[v*4+2],127);
 });
