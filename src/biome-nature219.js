@@ -6,16 +6,20 @@
    - nature : cadence de la cueillette et du ramassage, de la préparation du gibier et de la pêche (la durée du geste
      est divisée par le facteur ; les quantités, finies, ne changent pas) ;
    - gisements de D-17 : une seule fois, à la fondation (avant tout pas de simulation), la quantité des gisements du type avantagé monte et celle du
-     type contraint baisse. Aucun gisement n'est créé, déplacé ni retiré : la génération et ses flux sont intacts.
+     type contraint baisse. Aucun gisement n'est créé ni retiré ;
+   - placement des gisements (`C.DepositLayout219Rules`, version 1) : au plan métrique, la famille groupe les gisements à la
+     création de la campagne. La marque `exploration125.depositLayout` garde version et famille dans la sauvegarde et dans la
+     recette de rejeu ; sans elle, la carte est celle d'avant, au bit près. Aucun tirage : tout vient du hachage de la graine
+     et de l'identifiant du gisement.
    Ce module lit la famille chez biome217 et n'y écrit rien. Une campagne commencée avant cette règle garde tous ses
    facteurs à 1 et ses gisements tels quels, sauf décision du joueur ;
    les gisements, eux, restent alors tels quels (src/campaign-renewal219.js). */
 (function(root){'use strict';
- const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.BiomeNature219Rules,F=C.Biome217Rules.families;
+ const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.BiomeNature219Rules,F=C.Biome217Rules.families,L=C.DepositLayout219Rules;
  const KEYS=['version','active','deposits'],NEUTRAL='neutral',DEPOSITS=Object.keys(R.production),GESTURES=['forage','game','fish'];
  // Famille relevée par la sonde, par graine et versions du monde : fonction pure, gardée pour ne pas la recalculer.
  const PROBED=new Map();
- const LABELS=Object.freeze({forage:'cueillette et ramassage',game:'préparation du gibier',fish:'pêche',wood:'bois',stone:'pierre',scrap:'ferraille'});
+ const LABELS=Object.freeze({food:'nourriture',fuel:'carburant',forage:'cueillette et ramassage',game:'préparation du gibier',fish:'pêche',wood:'bois',stone:'pierre',scrap:'ferraille'});
  function initial(){return{version:1,active:false,deposits:null};}
  function fresh(){return{version:1,active:true,deposits:null};}
  function validate(raw){
@@ -40,6 +44,61 @@
   const d=F[family];return d.bonus.key===type?R.deposits.rich:d.malus.key===type?R.deposits.poor:1;
  }
  const percent=factor=>(factor>=1?'+':'−')+Math.round(Math.abs(factor-1)*100)+' %';
+ // Famille relevée par la sonde pour une graine et des versions de région ; `neutral` sans milieu, exception si la sonde échoue.
+ function familyFor(seed,p){
+  const key=p.generation===12?null:[seed,p.generation,p.ecologyVersion,p.hydrologyVersion,p.landscape189||'classic'].join('|');
+  if(key&&PROBED.has(key))return PROBED.get(key);
+  const W=root.DeadwallFrontierWorld||require('./frontier-world.js'),B=root.DeadwallBiome217||require('./biome217.js');
+  const world=W.biomeProbe(seed,p.generation,{detailVersion:p.detailVersion,ecologyVersion:p.ecologyVersion,hydrologyVersion:p.hydrologyVersion,...(p.landscape189?{landscape189:p.landscape189}:{})});
+  const f=world?B.dominant(world):null,family=known(f)?f:NEUTRAL;
+  if(key){if(PROBED.size>=64)PROBED.clear();PROBED.set(key,family);}
+  return family;
+ }
+ // Marque de placement d'une campagne neuve, `undefined` sans milieu relevé : la carte garde alors la place de la graine.
+ function newLayout(seed,landscape){
+  try{const v=root.DeadwallWorldPack131.startVersions(C.Frontier.normalize(C.Frontier.initial()),undefined,true,landscape),family=familyFor(seed,v);return known(family)?Object.freeze({version:L.version,family}):undefined;}
+  catch{return undefined;}
+ }
+ function validateLayout(raw){
+  if(raw===undefined)return undefined;
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==2||raw.version!==L.version||!known(raw.family))throw RangeError('Placement des gisements invalide.');
+  return Object.freeze({version:raw.version,family:raw.family});
+ }
+ // Pose les gisements mobiles type par type, dans l'ordre de la table : le premier prend les meilleures poches libres.
+ // `fits(node,x,y)` : place libre à cet instant ; `pack(nodes)` : rangement qui respecte routes, bâtis et voisins, faux s'il
+ // échoue. `nodes` arrive déjà trié, les autres types gardent la place de la graine. Rend faux au premier échec.
+ function group(layout,nodes,seed,centre,fits,pack){
+  const table=L.families[layout.family],spots={};
+  // Hachage entier mélangé (graine, identifiant, usage) → [0, 1[.
+  const hash=(a,b)=>{let h=Math.imul(seed^0x219D39,0x9E3779B1)^Math.imul(a+1,0x85EBCA6B)^Math.imul(b+1,0xC2B2AE35);h=Math.imul(h^h>>>15,0x2C1B3C6D);h=Math.imul(h^h>>>12,0x297A2D39);return((h^h>>>15)>>>0)/4294967296;};
+  // Point `k` de l'ellipse d'un amas : réparti au hasard du hachage, uniforme en surface.
+  const inside=(p,r,k)=>{const a=hash(k,5)*Math.PI*2,d=Math.sqrt(hash(k,6)),u=Math.cos(a)*d*r.long,v=Math.sin(a)*d*r.wide,c=Math.cos(p.turn),s=Math.sin(p.turn);return{x:Math.round((p.x+u*c-v*s)*100)/100,y:Math.round((p.y+u*s+v*c)*100)/100};};
+  // Les véhicules des types absents de la table passent d'abord : ils sont les plus longs à loger et gardent la place de la graine.
+  const others=nodes.filter(n=>!Object.hasOwn(table,n.type));if(!pack(others.filter(n=>n.body202)))return false;
+  const axis=v=>centre+Math.max(-L.edge,Math.min(L.edge,v));
+  for(const [t,type]of Object.keys(table).entries()){
+   const r=table[type],own=nodes.filter(n=>n.type===type);if(!own.length)continue;
+   if(!r.beside){
+    const chosen=spots[type]=[];
+    for(let i=0;i<r.groups;i++){
+     let best=null;
+     for(let c=0;c<L.spots;c++){
+      const k=100+t*1000+i*40+c,a=hash(k,1)*Math.PI*2,d=r.from+hash(k,2)*(r.to-r.from),p={x:axis(Math.cos(a)*d),y:axis(Math.sin(a)*d),turn:hash(k,3)*Math.PI,room:0};
+      // Place réellement libre dans l'ellipse, sans recouvrir un amas déjà choisi du même type.
+      for(let q=0;q<L.samples;q++){const at=inside(p,r,q);if(!chosen.some(o=>Math.hypot(o.x-at.x,o.y-at.y)<r.long)&&fits(own[0],at.x,at.y))p.room++;}
+      if(!best||p.room>best.room)best=p;
+     }
+     chosen.push(best);
+    }
+   }
+   const centres=spots[r.beside||type];
+   if(centres)for(const node of own)Object.assign(node,inside(centres[Math.floor(hash(node.id,4)*centres.length)],r,node.id));
+   if(!pack(own))return false;
+  }
+  return pack(others.filter(n=>!n.body202));
+ }
+ // Phrase lisible d'un placement : « bois : massifs serrés, … ».
+ const placing=layout=>layout?Object.entries(L.families[layout.family]).map(([type,r])=>LABELS[type]+' : '+r.name).join(' ; '):'';
  // Effets lisibles d'une famille : `{nature:[…],production:[…],deposits:[…]}`, chaque ligne `{key,factor,text}`.
  function describe(family){
   const line=(key,factor,label)=>Object.freeze({key,factor,text:label+' '+percent(factor)});
@@ -76,15 +135,7 @@
   // les paramètres que src/frontier.js passera à `create()` et rend le même relevé que biome217 fera plus tard.
   function probe(){
    if(g.biome217?.active?.()!==true)return NEUTRAL;
-   try{
-    const p=g.frontier?.position?.(),seed=g.world?.seed;if(!p||!Number.isInteger(seed))return null;
-    const key=p.generation===12?null:[seed,p.generation,p.ecologyVersion,p.hydrologyVersion,p.landscape189||'classic'].join('|');
-    if(key&&PROBED.has(key))return PROBED.get(key);
-    const W=root.DeadwallFrontierWorld||require('./frontier-world.js'),B=root.DeadwallBiome217||require('./biome217.js');
-    const world=W.biomeProbe(seed,p.generation,{detailVersion:p.detailVersion,ecologyVersion:p.ecologyVersion,hydrologyVersion:p.hydrologyVersion,...(p.landscape189?{landscape189:p.landscape189}:{})});
-    const f=world?B.dominant(world):null,family=known(f)?f:NEUTRAL;
-    if(key){if(PROBED.size>=64)PROBED.clear();PROBED.set(key,family);}
-    return family;
+   try{const p=g.frontier?.position?.(),seed=g.world?.seed;return p&&Number.isInteger(seed)?familyFor(seed,p):null;
    }catch{return null;}
   }
   // Richesse des gisements : appliquée une seule fois, à la fondation (enveloppe de `startNew`), avant tout pas de
@@ -118,13 +169,14 @@
    if(!state.active)return{summary:'Cette campagne a commencé avant cette règle : le milieu de D-17 ne pèse ni sur la production, ni sur la nature, ni sur les gisements. Elle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',
     rows:[{label:'Production',value:'Sans effet.'},{label:'Nature',value:'Sans effet.'},{label:'Gisements',value:'Inchangés.'}]};
    const f=shown(),d=describe(f),rich=known(state.deposits)?describe(state.deposits).deposits:[];
+   const placed=placing(g.exploration125?.depositLayout),where={label:'Placement',value:placed?capital(placed)+'. Fixé à la fondation ; les premiers gisements autour du centre n’ont pas bougé.':'Celui de la graine.'};
    if(!f)return{summary:state.deposits===NEUTRAL?'Cette région n’a pas de milieu marqué autour de D-17 : rien n’est modifié.':'Le milieu de la cité n’est pas encore relevé : ses effets suivront.',
-    rows:[{label:'Production',value:'Sans effet.'},{label:'Nature',value:'Sans effet.'},{label:'Gisements',value:rich.length?join(rich)+' Appliqué une fois, à la fondation ; aucun gisement déplacé.':state.deposits===null?'Relevé en attente.':'Inchangés.'}]};
+    rows:[{label:'Production',value:'Sans effet.'},{label:'Nature',value:'Sans effet.'},{label:'Gisements',value:rich.length?join(rich)+' Appliqué une fois, à la fondation.':state.deposits===null?'Relevé en attente.':'Inchangés.'},where]};
    return{summary:'D-17 est bâtie en '+F[f].name.toLowerCase()+' : le milieu pèse aussi sur la production automatisée, sur les gestes de terrain et sur la richesse des gisements de la cité.',
     rows:[
      {label:'Production',value:join(d.production)+' Les autres bâtiments gardent leur débit.'},
      {label:'Nature',value:join(d.nature)+' C’est la durée du geste qui change ; les quantités, finies, restent les mêmes.'},
-     {label:'Gisements',value:rich.length?join(rich)+' Appliqué une fois, à la fondation ; aucun gisement déplacé.':state.deposits===null?'Relevé en attente.':'Inchangés.'}
+     {label:'Gisements',value:rich.length?join(rich)+' Appliqué une fois, à la fondation.':state.deposits===null?'Relevé en attente.':'Inchangés.'},where
     ]};
   }
   const update=g.update;
@@ -142,6 +194,6 @@
   g.expansions.register({id:'biomeNature219',title:'Milieu et nature',overview,actions:api.actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);},reset:()=>{state=fresh();}});
   return api;
  }
- const api=Object.freeze({initial,fresh,validate,natureFactor,productionFactor,depositFactor,describe,install});root.DeadwallBiomeNature219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({initial,fresh,validate,natureFactor,productionFactor,depositFactor,newLayout,validateLayout,group,describe,install});root.DeadwallBiomeNature219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

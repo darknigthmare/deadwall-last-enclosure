@@ -16,12 +16,12 @@ test('164 ecology is an explicit independent save axis and historical records de
  assert.equal(S.normalize(historical).ecologyVersion,0);
  for(let generation=1;generation<=10;generation++){
   assert.equal(S.normalize({...historical,generation,ecologyVersion:0}).ecologyVersion,0);
-  if(generation>=7)for(const detailVersion of [0,1,12,13])assert.equal(S.normalize({...historical,generation,detailVersion,ecologyVersion:1}).ecologyVersion,1);
+  if(generation>=7)for(const detailVersion of [0,1,12,13,14])assert.equal(S.normalize({...historical,generation,detailVersion,ecologyVersion:1}).ecologyVersion,1);
   else assert.throws(()=>S.normalize({...historical,generation,ecologyVersion:1}),/Écologie incompatible/);
  }
  for(const ecologyVersion of [-1,2,.5,'1',true,null,{},[]])assert.throws(()=>S.normalize({...historical,ecologyVersion}),/Écologie régionale/);
  assert.equal(S.normalize({...historical,detailVersion:13}).detailVersion,13);
- assert.throws(()=>S.normalize({...historical,detailVersion:14}),/Détail/);
+ assert.throws(()=>S.normalize({...historical,detailVersion:15}),/Détail/);
 });
 
 test('164 validator cache separates ecology revisions and uses the world enemy profile as authority',()=>{

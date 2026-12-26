@@ -12,7 +12,7 @@ const SHELLS=['ruinedHouse','ruinedShop','warehouseShell'];
 const current=(g,seed)=>g.startNew('standard',seed,'classic','classic',true);
 const rows=g=>g.world.nodes.map(n=>[n.id,n.type,n.sceneryKind||'',n.x,n.y,n.amount,n.depleted?1:0]);
 // Empreinte de la carte telle que la graine l'a générée (quantités de graine, richesse du milieu contrôlée à part).
-const {seedStock}=require('./helpers/seed-stock219.cjs');
+const {seedStock}=require('./helpers/seed-stock219.cjs'),{before219}=require('./helpers/map-recipe219.cjs');
 const seedRows=g=>g.world.nodes.map(n=>[n.id,n.type,n.sceneryKind||'',n.x,n.y,seedStock(n).amount,n.depleted?1:0]);
 const print=g=>crypto.createHash('sha256').update(JSON.stringify(seedRows(g))).digest('hex');
 const padded=(b,m)=>({x:b.x-m,y:b.y-m,w:b.w+m*2,h:b.h+m*2});
@@ -88,7 +88,7 @@ const FROZEN={
 test('217 une graine saine garde son décor au bit près, et son mètre de dégagement',{timeout:600000},()=>{
   const {g}=bootDocument134();
   for(const [seed,[count,hash]] of Object.entries(FROZEN)){
-    assert.notEqual(current(g,seed),false);
+    assert.notEqual(g.startNew('standard',seed,'classic','classic',true,before219('classic')),false);
     assert.equal(g.world.nodes.length,count);assert.equal(print(g),hash,`graine ${seed} : le décor a changé`);
     assert.equal(g.mapRecovery216.last(),null);
     const {scenery,free,u}=survey(g);

@@ -362,9 +362,9 @@ test('grands ouvrages : la Nécropole achevée hâte le bûcher et agrandit les 
   A.receive(K.pit.capacity*N.pitCapacity+50);ok(A.openPit());step(g,K.pit.digSeconds);assert.equal(A.pit().open,true);
   step(g,40);near(A.pit().fill,40*K.pit.perSecond/N.pitCapacity);assert.match(A.overview().rows.find(r=>r.label==='Fosse').value,new RegExp('/ '+K.pit.capacity*N.pitCapacity+' corps'));
   const saved=JSON.parse(JSON.stringify(g.serialize()));assert.equal(g.restoreSave(saved),true);g.phase='calm';g.phaseTime=1e6;near(g.corpseChain217.pit().fill,40*K.pit.perSecond/N.pitCapacity);
-  const buried=chain(g).buried;
-  step(g,(K.pit.capacity*N.pitCapacity-40*K.pit.perSecond)/K.pit.perSecond+1);assert.equal(g.corpseChain217.pit().open,false,'refermée pleine');assert.equal(g.corpseChain217.pit().closed,1);
-  near(chain(g).buried,buried+K.pit.capacity*N.pitCapacity-40*K.pit.perSecond,'chaque corps compté une fois');
+  const buried=chain(g).buried,seconds=(K.pit.capacity*N.pitCapacity-40*K.pit.perSecond)/K.pit.perSecond+1;
+  step(g,seconds);assert.equal(g.corpseChain217.pit().open,false,'refermée pleine');assert.equal(g.corpseChain217.pit().closed,1);
+  near(chain(g).buried,buried+K.pit.capacity*N.pitCapacity-40*K.pit.perSecond+seconds*K.necropolis.perSecond,'chaque corps compté une fois, à la fosse ou au tombeau');
 });
 
 test('grands ouvrages : campagne de la première tranche convertie, avancement gardé, emprise facultative',()=>{

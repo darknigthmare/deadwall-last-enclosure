@@ -17,7 +17,7 @@ function currentRegion(env, seed) {
   const g = env.g, world = g.frontier.world();
   assert.equal(g.state, 'playing');
   assert.equal(g.frontier.position().generation, 11);
-  assert.equal(g.frontier.position().detailVersion, 13);
+  assert.equal(g.frontier.position().detailVersion, 14);
   assert.equal(world.generation, 11);
   assert.equal(g.world.seed, seed);
   assert.equal(world.seed, seed);
@@ -33,7 +33,7 @@ function currentRegion(env, seed) {
   assert.equal(g.worldOps131.actions().some(a => a.id === 'expandCodex3000'), false, 'New campaigns require no manual Codex activation');
   const saved = globalThis.DeadwallSave.parse(env.storage.get(globalThis.DeadwallCore.SAVE_KEY));
   assert.equal(saved.frontier.generation, 11, 'The first automatic save must already use G11');
-  assert.equal(saved.frontier.detailVersion, 13);
+  assert.equal(saved.frontier.detailVersion, 14);
   assert.equal(saved.worldSeed, seed);
   assert.equal(saved.runId, g.runId);
   return world;

@@ -47,7 +47,7 @@ try{
    // Intentionally do not change any selector or even open its settings.
    await click('#newGameButton');await page.waitForFunction(()=>DEADWALL.campaignIntro132?.isOpen());
    profile.start=await page.evaluate(()=>({seed:DEADWALL.world.seed,run:DEADWALL.runId,frontier:DEADWALL.frontier.position()}));
-   const f=profile.start.frontier;check('Default campaign is G11/detail13 with ecology, water and natural biomes',f.generation===11&&f.detailVersion===13&&f.ecologyVersion===1&&f.hydrologyVersion===1&&f.landscape189==='balanced');
+   const f=profile.start.frontier;check('Default campaign is G11/detail14 with ecology, water and natural biomes',f.generation===11&&f.detailVersion===14&&f.ecologyVersion===1&&f.hydrologyVersion===1&&f.landscape189==='balanced');
    await click('#campaignIntro132Skip');await page.waitForFunction(()=>!DEADWALL.paused&&!DEADWALL.activeOverlay);await shot('first-field');
    await click('#pauseButton');await click('#pauseCommandButton');await page.locator('#commandModal').waitFor({state:'visible'});const before=await snapshot(page);
    check('Notebook begins with the actual next gameplay objective',await page.evaluate(()=>document.getElementById('playerObjectiveTitle194').textContent===DEADWALL.ui.objectiveTitle.textContent&&!!DEADWALL.ui.objectiveTitle.textContent));
@@ -60,7 +60,7 @@ try{
     return p.checkVisibility()&&!s.querySelector('.expansion-groups').checkVisibility()&&!s.querySelector('.expansion-tabs').checkVisibility()&&new Set([...p.options].map(o=>o.value)).size===DEADWALL.expansions.entries().length;
    }));
    const cards=await page.locator('#field-expansions .expansion-action button').evaluateAll(ns=>ns.map(n=>n.id));
-   check('Player operations exclude compatibility conversions',cards.length>0&&cards.every(id=>!/(metricVehicle174|expandTerritories160|sanitationMedical164|packing173|expandCodex4000)$/.test(id)));
+   check('Player operations exclude compatibility conversions',cards.length>0&&cards.every(id=>!/(metricVehicle174|expandTerritories160|siteDesign219|sanitationMedical164|packing173|expandCodex4000)$/.test(id)));
    const disclosure=page.locator('#unavailableActions194');check('Unavailable actions are grouped, not lost',await disclosure.count()===1&&await disclosure.locator('button').count()>0&&await disclosure.locator('button').evaluateAll(ns=>ns.every(n=>n.disabled)));
    await page.locator('.command-body').evaluate(n=>n.scrollTop=0);await shot('field-dossiers');
    for(const [folder,key,expected]of [['city','logistics','field-logistics'],['reference','world-codex','field-world-codex'],['terrain','operations','field-operations']]){
@@ -89,7 +89,7 @@ try{
    check('Inspecting compatibility applies no migration or stock change',await snapshot(page)===afterOrders);
    await click('#maintenanceReturn194');await click('#settingsClose');check('Nested settings retain the deliberate pause',await page.evaluate(()=>DEADWALL.paused&&DEADWALL.activeOverlay===DEADWALL.ui.pauseMenu));await click('#resumeButton');
    profile.recovery=await saveReloadContinue(page,!!viewport.touch);check('Native save/menu/reload/Continue restores every persistent owner',profile.recovery.pass);
-   check('Continue keeps G11/detail13 without a second introduction',await page.evaluate(()=>DEADWALL.frontier.position().generation===11&&DEADWALL.frontier.position().detailVersion===13&&!DEADWALL.campaignIntro132.isOpen()));
+   check('Continue keeps G11/detail14 without a second introduction',await page.evaluate(()=>DEADWALL.frontier.position().generation===11&&DEADWALL.frontier.position().detailVersion===14&&!DEADWALL.campaignIntro132.isOpen()));
    await click('#pauseButton');await click('#quitButton');const menuSnapshot=await snapshot(page);page.once('dialog',d=>d.dismiss());await click('#newGameButton');check('Cancelling replacement preserves the current campaign',await snapshot(page)===menuSnapshot);
    await shot('returned-title');
   }catch(e){profile.failure=String(e.stack||e);await shot('failure').catch(()=>{});}finally{await context.close();}

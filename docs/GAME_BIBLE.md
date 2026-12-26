@@ -620,11 +620,13 @@ Réserves : équilibrage non joué. Une Porte-charniers au pied d'une porte doub
 
 Décision du 5 décembre 2026 : tuer la Meneuse en région rend la vague ordinaire ; cela n'applique pas la réduction de 12 % réservée à la Meneuse abattue au bord de la carte.
 
-Réserves : jamais joué en vraie sortie. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun convoi, et son épave n'est pas un objet de décor. Pas de marque sur la carte régionale ni l'atlas. Pas de silhouette propre.
+Réserves : jamais joué en vraie sortie. Atteindre le premier infecté d'une horde de 70 à 360 contacts à plus de 6 km est peut-être trop dur. La Traîne-épave ne ruine aucun convoi. Pas de silhouette propre.
 
 **Suite livrée [LIVRÉ] : elles pèsent sur la carte.** La migration de la Meneuse marche vers D-17, en sortie comme hors sortie, et agrège les hordes à moins de 2 km, hors de vue, effectif conservé, 360 au plus ; sa vague reste ordinaire. Une Traîne-épave à moins de 2 km d'un avant-poste sans ravitaillement marche sur lui : annoncée au départ, puis à l'arrivée, elle le ruine en 120 s, sauf ravitaillement ou Commandant à moins de 400 m. La garnison survit et le poste se relève au dépôt. Un raid arrêté par l'eau peut ne jamais arriver.
 
-Restent à faire : silhouettes propres (planches), épave comme objet de décor, repères sur la carte régionale.
+**Suite livrée [LIVRÉ] : l'épave et les cartes** (nouvelles campagnes pour l'épave). Abattue, la Traîne-épave laisse un objet du décor : la caisse d'un fourgon, en travers de la route la plus proche. Elle arrête le pas, les véhicules, la vue et les balles : on la contourne ou on s'en couvre. Elle ne devient solide que lorsque son emprise est libre, pour n'enfermer personne. Elle se dégage à pied comme avant. La Meneuse, la Traîne-épave et l'épave sont portées sur l'atlas et la minicarte : depuis la cité, un arc (direction et distance de la fiche) ; en sortie, le point que la vue de région montre déjà.
+
+Restent à faire : silhouettes propres (planches).
 
 ---
 
@@ -734,8 +736,9 @@ Cinq états par faction, sans jauge chiffrée affichée :
 - Un ralliement n'est jamais offert : il se demande après des actes.
 - Certaines factions ne se rallient pas : la Tablée ne peut être que tenue à
   distance ou détruite ; la Colonne ne s'arrête jamais.
-- [PROPOSITION] Les Éteints ne se rallient qu'à une cité qui applique
-  l'extinction des feux (§8.5).
+- [LIVRÉ] Les Éteints n'entrent que dans une cité où l'extinction des feux est
+  appliquée. Une campagne qui ne peut pas appliquer cette loi garde la lecture
+  des faits. Abroger la loi rompt l'accord aussitôt.
 
 ### 4.6 Ce que les factions ne sont pas
 
@@ -1059,14 +1062,8 @@ Direction :
   `src/city-water215.js`, test `tests/city-water215.test.cjs`. État
   sauvegardé comme module additif, sans changer la version de sauvegarde.
 
-Restent à faire :
-
-- les deux autres temps de la pénurie : départs d'habitants, puis morts ;
-- les débouchés cultures, élevage et clinique ;
-- l'unité commune avec les abreuvoirs et les tonneaux, qui restent des
-  réserves séparées, reliées par le seau ;
-- puits, château d'eau et réseau (livrés depuis) ;
-- le lien avec les saisons.
+Les suites annoncées ici (temps de la pénurie, débouchés, puits, réseau, unité
+commune, saisons) sont livrées : voir les tranches suivantes et le §7.10.
 
 Ces valeurs n'ont été éprouvées par aucune campagne humaine.
 
@@ -1176,7 +1173,7 @@ usages de l'eau », révélée à l'âge Ville.
 
 Réserves : trajet complet vers un enclos non joué ; équilibrage jamais éprouvé en partie longue ; un puits réserve sa place mais n'arrête personne, comme les grands ouvrages.
 
-Restent à faire : transport de l'eau par un fourgon ou un avant-poste ; rupture visible d'un point du réseau.
+**Eau par la route et ruptures [LIVRÉ], nouvelles campagnes.** Les bidons d'un véhicule garé à 8 m au plus se remplissent à une berge d'eau douce de la région, sauf gel, et se vident dans les citernes au dépôt, sans perte ; ce qui n'entre pas reste à bord. Un puits, une citerne ou un château d'eau détruit fuit deux minutes : flaque visible du dessus et en vue FPS, trait vers les bâtiments qu'il laisse à demi-eau, avis et ligne « Rupture ». La fuite montre la perte, elle n'en ajoute pas.
 
 ### 7.4 Économie urbaine, énergie et signature **[LIVRÉ]**
 
@@ -1338,11 +1335,15 @@ Le carnet affiche, en tête des dossiers « Sur le terrain » :
   les défenses et de tous les fusiliers : c'est le seul critère construit
   pour cette tranche.
 
-Restent à faire : une seule carte à trois niveaux de zoom ; la position fixe
-des six quartiers ; le lien entre un besoin et
-un lieu précis encore approvisionné ; la révélation par âge des fiches
-d'opérations ; un vocabulaire unifié, car « secteurs » désigne encore
-l'onglet des vestiges **et** la deuxième échelle.
+**Une seule carte, trois échelles [LIVRÉ], toutes campagnes.** L'atlas porte une barre « La cité et ses abords / Les routes / La région ». L'échelle se lit dans le zoom : molette, pincement, boutons, touches 1, 2, 4, Page précédente et Page suivante passent de l'une à l'autre sans changer de carte. Sous la carte, chaque échelle montre ses besoins, ses lieux connus et ses dangers connus, avec « Centrer » quand la position est connue. Un anneau doré marque un lieu qui répond à un besoin, un triangle rouge un danger connu.
+
+| Échelle | Lieux | Dangers |
+|---|---|---|
+| La cité et ses abords | gisements, vestiges, cueillette, gibier | fronts en alerte et à l'assaut, secteurs menacés, disputés ou perdus |
+| Les routes | avant-postes, convois, relais, quartiers, haltes | routes coupées ou menacées, quartiers disputés ou perdus |
+| La région | repère choisi, factions rencontrées, sites repérés, villes nommées | factions hostiles, migration annoncée, lieux notés dangereux |
+
+La feuille de D-17 (M) se dézoome vers cette carte, et chaque échelle du carnet y mène. Aucun contrôle retiré ; « secteur » ne désigne plus que la cité. Module `src/one-map219.js`, présentation seule. Réserves : avant-postes, convois, routes coupées, factions et migration vérifiés par tests, pas joués ; le triangle d'une route coupée est posé sur le lieu desservi, pas sur le tronçon ; la première ouverture construit la région (environ 3 s).
 
 #### Deuxième tranche livrée **[LIVRÉ]**
 
@@ -1852,6 +1853,10 @@ Trois rangs de lieux, pour que l'exploration ait des souvenirs :
 | **Remarquable** [LIVRÉ, première tranche] | Quelques-uns par canton | Hôpital, caserne, dépôt de carburant, silo, gare de triage, barrage, émetteur | Une chose que la cité ne fabrique pas encore : machine, plan, pièce de grand ouvrage, recrue qualifiée | Un **nid** : des infectés qui stagnent en masse |
 | **Singulier** [PROPOSITION] | Un par grande distance | Un lieu nommé, lié au récit ou à une faction | Une trace, une rencontre, une décision | Propre au lieu |
 
+**Aménagement des lieux ordinaires [LIVRÉ]** (`src/site-design219.js`, audit `scripts/audit-sites219.cjs`). Un lieu régional se lit d'un coup d'œil : l'allée joint la route, les places joignent l'allée, un sentier part d'une porte et mène à ce qu'on vient chercher. Dedans, les meubles s'adossent, les portes restent libres et chaque objet convient à l'usage de la pièce. Aucun meuble de finition ne contient de butin. Un lieu déjà vu ne change pas sans l'accord du joueur. Une grande pièce montre son usage : rangées face au bureau, rayonnages en travées, guichets et file, îlots d'atelier, palettes en travées, avec des allées d'au moins 1,2 m. Un sentier ne mène qu'à un équipement utile, par un tronc commun et des embranchements. Réserves : les 95 territoires G10 ouverts (routes, quais, digues) sont inchangés ; trois accès restent non raccordés à la route.
+
+**Codex des bâtiments et des zones [LIVRÉ], toutes campagnes.** Le Guide de survie décrit chaque bâtiment constructible (130 fiches) et chaque type de zone (148 fiches, dont 7 pour le monde sans bord). Les chiffres sont lus dans les règles à l'affichage ; seuls l'usage et le conseil de pose sont écrits. Une zone ne cite que les lieux déjà repérés. Le filtre « Utile maintenant » relie les besoins de la cité aux bâtiments accessibles à l'âge atteint et aux lieux qui fournissent la ressource manquante. « Construire » ouvre le catalogue sur le bâtiment ; le catalogue et l'inspection mènent à sa fiche. Textes provisoires (`src/codex-guide219-data.js`). Restent à faire : une fiche propre aux huit lieux `campaign205-*` ; les réserves des routes, ports, réseaux et quartiers, absentes du filtre.
+
 - Les 4 000 plans du codex servent de matière première ; il manque surtout
   des **lieux qui comptent**, pas des plans.
 - Un lieu remarquable se **voit de loin** (château d'eau, cheminée, pylône) :
@@ -1918,9 +1923,15 @@ corriger aurait changé la liste des lieux des campagnes existantes.
   - Un plan ou une machine que la cité a déjà vaut une pièce.
 - **Rang singulier [DÉCISION : trois à cinq par région]** : des lieux déjà générés, à 3 km au moins de D-17, espacés de 4 km, jamais remarquables. Vus de loin sans nom, repérés en sortie à 600 m (nom et trace), puis une décision sur place à deux issues, prise une seule fois : emporter (un lot dans le sac, le moral baisse) ou laisser (le moral monte). Le prix est annoncé avant le choix. Chaque lieu est lié au récit ou à une faction ; le lien est gardé avec la décision.
 
-Réserves : rien n'a été joué en partie réelle. Les huit textes sont validés (22 décembre 2026). Le lieu hôte est tiré sans regard pour son usage (un « Relais muet » peut tomber dans une librairie). La « menace propre au lieu » n'existe pas. Le lien de faction ne change aucune relation. Le plan est une remise après la pose. La recrue ignore l'âge et le bâtiment requis. Aucun lieu singulier en génération 12. Les trouvailles n'ont aucun repère sur l'atlas.
+Réserves : rien n'a été joué en partie réelle. Les huit textes sont validés (22 décembre 2026). Le lieu hôte est tiré sans regard pour son usage (un « Relais muet » peut tomber dans une librairie).  Le plan est une remise après la pose. La recrue ignore l'âge et le bâtiment requis.
 
-Restent à faire : la menace propre au lieu, l'effet d'une décision sur une faction.
+**Suite livrée [LIVRÉ] : des lieux qui se défendent et dont on se souvient** (`src/singular219.js`, nouvelles campagnes).
+- **Menace propre** : chaque lieu singulier a son danger, dit par sa trace au repérage, sur la fiche et avant le choix. Des infectés ordinaires de plus (2 à 10), un geste qui s'entend (Relais muet 300 m, Citerne 200 m) ou une approche fermée aux véhicules (Péage, blocs, pneus et piquets visibles jusqu'à la décision). Jamais de points de vie. On ne décide pas avec un infecté en vue à moins de 5,5 m. Ces infectés comptent pour vider un lieu avant d'y fonder un avant-poste.
+- **Faction liée** : vider un lieu des Relais ou des Rouleurs coûte un cran de relation, le respecter en rend un. C'est dit avant le choix. Faction jamais rencontrée : le cran attend la rencontre, sans révéler si elle existe.
+- **Monde sans bord** : un lieu par histoire, huit en tout, d'environ 5 à 16 km de D-17, lus canton par canton à l'approche.
+- **Repères** : lieux singuliers aussi sur la minicarte ; trouvailles connues marquées d'une étoile tant qu'elles restent à prendre.
+
+Les huit traces de danger sont validées (`docs/RECIT_219.md`). Réserves : dix infectés de plus au Dernier poste, c'est peut-être dur au pistolet. Vue de l'invité non vérifiée pour l'épave.
 
 #### Direction : un terrain modifiable
 
@@ -2028,9 +2039,26 @@ littorale. Sur les huit graines de référence, quatre tombent en forêt.
 
 - **Gisements de D-17 [DÉCISION du 5 décembre 2026 : ±15 %]** : une seule fois, à la fondation, la quantité des gisements du type avantagé monte de 15 % et celle du type contraint baisse de 15 % (bois, pierre, ferraille seulement). Aucun gisement n'est créé, déplacé ni retiré ; la génération ne change pas. La fiche de graine continue d'afficher les quantités générées. L'ajustement est posé à la fondation de la campagne, avant tout pas de simulation : la famille est relevée par une sonde des milieux (`biomeProbe`, même relevé que `biome217`, sans construire la région). Les petits décors récoltables (souches, gravats) gardent la quantité de la graine. Une sauvegarde de fondation écrite avant ce correctif reçoit la richesse à sa reprise ; aucun pas de simulation ne modifie la quantité d'un gisement.
 
-Réserves : jamais joué en partie réelle. Le **placement** des gisements ne varie toujours pas ; seule leur quantité change. Le facteur de nature vaut pour toute la région.
+Réserves : jamais joué en partie réelle. Le **placement** suit aussi le milieu depuis la troisième tranche, plus bas. Le facteur de nature vaut pour toute la région.
 
-Restent à faire : faire varier le placement des gisements locaux (nouvelle version de génération).
+**Troisième tranche livrée [LIVRÉ] : le placement des gisements de D-17**, nouvelles campagnes au plan métrique seulement (`src/biome-nature219.js`, valeurs dans `C.DepositLayout219Rules`, test `tests/deposit-layout219.test.cjs`)
+
+**Carte de D-17 [LIVRÉ]** (`C.CityLayout219Rules`, audit `scripts/audit-city-layout219.cjs`, test `tests/city-layout219.test.cjs`). Elle se lit par l'usage. Une voie secondaire s'arrête au bord de la chaussée, une impasse finit en placette, chaque maison de hameau a son allée. Dans une campagne neuve au plan métrique, les ruines bordent les rues, les véhicules, postes et tentes tiennent le bord des voies, les réservoirs et conteneurs s'adossent à un point de service, les gravats et arbres calcinés à une ruine ; chaque décor cherche sa place d'usage à moins de 35 m de son lieu. Une carte trop pleine garde la place de la graine. Les anciennes campagnes gardent leur placement et reçoivent seulement le nouveau dessin des voies. Le quart nord-est reste la réserve de construction. Réserve : la création d'une carte très pleine prend 1 à 3 s de plus (2 cartes sur 12 mesurées).
+
+| Famille | Gisements groupés |
+|---|---|
+| Forêt | Bois en massifs serrés, nourriture en lisière, pierre en affleurements écartés |
+| Plaine cultivée | Nourriture en champs groupés, bois en haies et bosquets, pierre en tas d'épierrement |
+| Zone humide | Nourriture en fourrés de cueillette, bois en rideaux d'arbres, ferraille regroupée au sec |
+| Hauteurs pierreuses | Pierre en barres rocheuses, bois en bosquets abrités |
+| Friche urbaine | Ferraille en casses, carburant au milieu des casses, bois en bosquets à l'écart |
+
+- Ni les quantités, ni les types, ni les identifiants ne changent. Les deux gisements de chaque type les plus proches du centre restent en place, comme le décor.
+- La campagne garde la version et la famille du placement ; « Rejouer cette carte » rend la même carte. Une campagne d'avant garde la sienne au bit près.
+- Une carte trop pleine pour ses amas garde la place de la graine, et la fiche « Milieu et nature » le dit.
+- Mesure sur 320 graines : aucun échec, un repli, distance moyenne au centre inchangée (médiane +0,3 %, de −3,4 % à +4,4 %).
+
+Réserves : jamais joué en partie réelle. Hors gisements de départ, la nourriture à moins de 37,5 m baisse en plaine (399 → 153) et en zone humide (437 → 162) : ouverture à surveiller. La friche urbaine est rare (2 graines sur 320). Le monde sans bord garde ses propres gisements.
 
 **Première tranche livrée [LIVRÉ] : la fiche de graine**, toutes campagnes
 (`src/seed-card217.js`, présentation seule, test
@@ -2170,7 +2198,7 @@ couvert des arbres est une règle nouvelle, jamais éprouvée. Les soldats ne
 vont pas d'eux-mêmes se poster sur un talus. Les invités de la coopération
 ne voient pas ces travaux.
 
-Reste à faire : travaux de terrain aux avant-postes.
+**Travaux de terrain et convoi d'eau [LIVRÉ].** La garnison ravitaillée creuse un fossé, puis lève un talus, un chantier à la fois, payés au dépôt et décidés sur place. Ils augmentent l'effectif que l'avant-poste tient face à une migration. Une migration tenue éboule le fossé ; la garnison le recreuse. Un avant-poste à 300 m au plus d'une eau douce peut envoyer de l'eau aux citernes à la place du butin, par la même route, avec les mêmes pertes.
 
 **[LIVRÉ, expérimental] Gradient de distance.** Dans le monde sans bord, s'éloigner de D-17 est plus dangereux et plus riche. Cinq bandes : Environs (moins de 2 km, inchangés), Arrière-pays (6 km), Lointain (12 km), Confins (24 km), Au-delà des confins. Les relais s'espacent, les lieux infestés se multiplient, les infectés et les hordes sont plus nombreux, les réserves plus garnies. Les points de vie ne changent jamais. Les lieux remarquables existent aussi dans les cantons ; leur nid et leur lot grossissent avec la distance. Le poste affiche la bande et un message annonce l'entrée dans une bande plus lointaine. Le visité reste : une campagne antérieure garde sa cité et ses cantons vus ; seuls ses cantons jamais vus suivent le gradient. [DÉCISION Q21] La génération 12 reste une option expérimentale, sans gel des règles.
 
@@ -2327,7 +2355,7 @@ Réserves : jamais joué en partie réelle. L'usure ne ralentit pas dans D-17.
 
 **Territoires et routes [LIVRÉ]** (`src/roads219.js`, `src/outposts217.js`). Un territoire vaut ce que vaut sa route. Le lot d'un avant-poste quitte le lieu et roule vers D-17 pendant un temps qui suit la distance, l'état de la route et la saison ; ce qui part est ce qui arrive ou ce qui est perdu. Une horde proche en prend une part, moindre si la route est gardée ; une Traîne-épave l'arrête. Une route coupée se dit : le carnet nomme le tronçon et ce qui le rouvre. Un véhicule en panne se fait remorquer depuis D-17, plus cher et plus lentement qu'un retour au volant. Le moteur attire selon le véhicule et l'allure. Le Commandant rappelé gagne du temps sur les routes gardées, sans jamais être déplacé. Campagnes neuves seulement.
 
-Reste à faire : garage de cité.
+**Garage de la cité [LIVRÉ], nouvelles campagnes.** Il abrite les véhicules rentrés, avec leur coffre, leur réservoir et leur usure. Il a six places. Il remet structure et usure à neuf, au calme, pour moins cher que dehors, et reçoit directement ce qu'une dépanneuse ramène. Un seul véhicule roule à la fois. Un garage détruit emporte tout ce qu'il contient ; occupé, il ne se démonte pas. Réserves : équilibrage non joué ; les véhicules garés ne se voient pas en FPS ; l'invité ne voit ni garage, ni terrassements, ni fuites.
 
 ### 7.15 La cité autonome **[DÉCISION]**
 
@@ -2527,8 +2555,14 @@ Détails :
   au fond d'un dossier.
 - Une campagne reprise ne répète pas l'annonce de l'ancienne nuit.
 
-Restent à faire dans ce rang : munitions tirées par la garnison. Fronts
-nommés et secteurs perdus ou repris : §8.3.
+**Munitions de la garnison [LIVRÉ].** Le bilan de nuit sépare les tirs du
+Commandant, les munitions des équipiers (fusiliers, gardes de rempart,
+ouvriers armés) et celles des tourelles (au sol, caissons, affûts de
+citadelle). Elles sont comptées au tir, jamais au ravitaillement. Une nuit
+antérieure au relevé n'affiche pas ces lignes. Le poste de tir tenu par le
+Commandant et les tirs des invités ne sont comptés nulle part.
+
+Fronts nommés et secteurs perdus ou repris : §8.3.
 
 #### Repli sur l'enceinte intérieure et brèches nommées **[LIVRÉ]**
 
@@ -2561,10 +2595,14 @@ Limites :
   précédent, les brèches ouvertes et la ligne de repli choisie sont
   **sauvegardés** (module additif `fallback217`). Une reprise ne réannonce
   rien ; une sauvegarde plus ancienne se charge sans ordre ni brèche.
-- Le repli vise toujours le centre. Le repli **enceinte par enceinte**, avec
-  le choix de la ligne à tenir, viendra avec les districts (§8.2).
+- Le repli des seuls combattants vise toujours le centre, comme le repli
+  général des campagnes déjà commencées.
 - Le repli général est le premier pas du sacrifice de secteur (§8.3), sans
   encore l'évacuation des stocks ni l'état « perdu ».
+
+**Repli dans l'enceinte choisie [LIVRÉ], nouvelles campagnes** (`src/fallback-order.js`, test `tests/sectors219.test.cjs`). Le repli général se fait dans la ligne choisie. Chaque habitant rejoint le logement réel le plus proche où il reste de la place ; à défaut le centre, à défaut un point près d'une porte. Les sections tiennent un point près des portes de cette ligne. Rien n'est verrouillé avant le dernier passage. Une porte que le Commandant tenait fermée se rouvre en passage allié tant que quelqu'un doit la franchir, puis se referme. Si l'enceinte tombe, le repli passe à celle encore fermée. L'ordre est sauvegardé en cours de route.
+
+Réserves : densité de monde aux portes d'une grande cité non mesurée. Après « Lever le repli », les sections sans garnison attendent un nouveau ralliement.
 
 ### 8.2 Districts autonomes **[DÉCISION]**
 
@@ -2592,7 +2630,7 @@ périmètre réellement fermé.
   comptés : bâtiments achevés, logements, équipiers par rôle, portes et leur
   mode, ouvrages en service et fragiles, infectés présents.
 - Dès qu'il y a deux enceintes fermées, le Commandant choisit la **ligne de
-  repli général** : tout le monde rentre toujours vers le centre, mais ce
+  repli général** : tout le monde rentre (au centre, ou dans cette enceinte pour les nouvelles campagnes), et ce
   sont les portes de l'enceinte choisie qui sont verrouillées, et seulement
   quand plus personne n'est au-delà. Si cette ligne tombe, le repli revient
   à l'enceinte encore fermée.
@@ -2614,7 +2652,7 @@ périmètre réellement fermé.
 
 Limites : les postes suivent le rang de l'enceinte. Si l'intérieure cède, la suivante devient le rang 1 ; le rang laissé vide est suspendu, sans perte. Une enceinte ouverte rend sa réserve inutilisable jusqu'à sa refermeture. Jamais joué en conditions réelles.
 
-Restent à faire : repli vers une enceinte plutôt que vers le centre. L'effet de « sacrifier » sur les réserves est livré, §8.3 ; « évacuer » laisse la réserve en place tant que le secteur n'est pas perdu.
+Le repli se fait dans l'enceinte choisie (§8.1). L'effet de « sacrifier » sur les réserves est livré, §8.3 ; « évacuer » laisse la réserve en place tant que le secteur n'est pas perdu.
 
 ### 8.3 Sacrifice et reconquête **[DÉCISION]**
 
@@ -2841,8 +2879,8 @@ Règles propres aux lois dures :
 
 Écarts et réserves :
 
-- **Extinction des feux n'est pas livrée**, et pour une raison de fond :
-  voir §11.3. La signature ne peut plus rien changer aux hordes à cet âge.
+- **Extinction des feux** : reportée à cette tranche, la signature étant alors
+  plafonnée ; livrée à la troisième tranche, ci-dessous.
 - Rationnement de l'eau : dans les nouvelles campagnes (`src/city-water219.js`),
   la loi rationne aussi les cultures et se paie en rendement (−20 %) tant
   qu'au moins une culture produit ; sans culture en service, elle garde son
@@ -2869,7 +2907,25 @@ Six lois de plus (`src/city-laws219.js`, valeurs dans `C.CityLaws219Rules`, test
 - Abroger ne rend rien : la fiche garde le compte de ce qui a été payé.
 - Six visages, un geste chacun ([RECIT_219.md](RECIT_219.md)).
 
-Réserves : aucune campagne humaine. La quarantaine et les refoulés pèsent peu, faute de réfugiés nombreux. Restent à faire : extinction des feux (§11.3), travail forcé des ralliés.
+Réserves : aucune campagne humaine. La quarantaine et les refoulés pèsent peu, faute de réfugiés nombreux.
+
+#### Troisième tranche livrée **[LIVRÉ]**, nouvelles campagnes seulement
+
+Deux lois de plus dans `src/city-laws219.js` (valeurs dans `C.CityLaws219Rules.lightsOut` et `.forcedLabour`, test `tests/city-laws219.test.cjs`). Même âge, même délai, même gel pendant l'assaut ; le plafond compte ensemble les onze lois.
+
+| Loi | Effet | Prix |
+|---|---|---|
+| Extinction des feux | Signature propre à la cité −40 % (bâtiments, population, courant, structures) | De l'alerte à la fin de l'assaut : toute production arrêtée ; lampes, projecteurs, logements et ateliers sans courant ; tourelles et fusiliers repèrent à 80 % de leur portée ; une nuit noire se tient sans projecteur |
+| Travail forcé des ralliés | Les adultes des factions ralliées travaillent comme ouvriers, cadence ×1,5 | Ils sont désarmés ; moral −0,10/s ; chaque matin 40 % de risque d'une fuite, sinon 25 % d'un sabotage ; toute entente avec les voisins libres rompue |
+
+- L'extinction ne s'ouvre que là où la signature n'a pas de plafond (§11.3). Ouvrages, feux de corps et districts se voient toujours. La fiche donne l'effectif de la prochaine vague avec et sans la loi : de −9 % à la Grande métropole à −5 % à Mégaville III, sur des signatures supposées.
+- Restent éclairés : le dépôt, les soins et les postes de tir. Le Commandant garde sa visée.
+- L'accord des Éteints lit la loi. Conclu sous elle, il se rompt si on l'abroge : la cité redevient bruyante.
+- Le travail forcé ne touche ni les réfugiés, ni les recrues, ni les Enfants du Préau, qui ne sont pas des unités.
+- La confiance des voisins libres tombe en Tension (les enfants : à zéro) et ne remonte pas tant que la loi dure. L'abrogation rend les fusils aux ralliés restés, rien d'autre.
+- Une campagne qui suivait déjà les six lois les garde et ne reçoit pas ces deux-là.
+
+Réserves : aucune campagne humaine. Le prix de l'extinction paraît lourd pour son gain, surtout en fin de partie ; la coupler à la conscription l'allège, à surveiller. Un rallié revenu d'une section d'assaut perd son étiquette et échappe à la loi. Le sabotage abîme un bâtiment sans arrêter sa production. L'invité voit encore les lampes allumées. Les deux gestes d'habitants sont validés (23 décembre 2026) ; les messages de fuite et de sabotage restent à valider.
 
 Les lois prolongent les quatre crises existantes : une crise est un choix
 ponctuel, une loi est un choix durable. Révélées à l'âge 8.
@@ -2997,11 +3053,13 @@ Réserves de cette tranche : si le Commandant l'a sous les yeux à l'assaut, ell
 - Une pyramide ne se forme jamais sans le nombre : c'est l'expression directe
   de la règle « plus de monde, pas plus de vie ».
 
-**Rempart colossal [LIVRÉ].** Le rempart colossal surélève un pan droit de seize murs existants, en quatre tranches de 24 à 48 m, une par nuit au plus. Ce n'est pas une génération de mur : le pan garde ses murs, leurs points de vie et leurs réparations. Inachevé, il est plus fragile qu'un mur nu. Achevé, il n'encaisse mieux que s'il est gardé. Un mur perdu fait tomber une tranche. Reste à faire : le repère vu de la région, la garnison et les projecteurs au sommet.
+**Rempart colossal [LIVRÉ].** Le rempart colossal surélève un pan droit de seize murs existants, en quatre tranches de 24 à 48 m, une par nuit au plus. Ce n'est pas une génération de mur : le pan garde ses murs, leurs points de vie et leurs réparations. Inachevé, il est plus fragile qu'un mur nu. Achevé, il n'encaisse mieux que s'il est gardé. Un mur perdu fait tomber une tranche. 
+
+Achevé, il se tient. Six fusiliers de la cité au plus montent par un escalier posé côté cité, au pas d'un homme chargé, et tirent du faîte avec les munitions communes. Le pied du pan reste hors d'angle : le rempart ne remplace pas les défenseurs au sol. Si un mur du pan cède, ceux qui se tenaient dessus tombent, les autres redescendent. Des projecteurs, payés à part, éclairent devant le pan de l'alerte au matin ; ils coûtent du courant et de la signature, et une coupure rend le noir. En sortie, le rempart achevé se voit de loin et indique le chemin du retour, moins bien sous la pluie, et la nuit s'il n'est pas éclairé.
 
 **Masses agrégées [LIVRÉ], nouvelles campagnes** (`src/horde-mass219.js`, test `tests/horde-mass219.test.cjs`). Le plafond de 720 ne vaut que pour les infectés détaillés. Au-delà, la suite de la vague forme une masse par front : un effectif et une position. Elle marche, use les ouvrages qu'elle touche, charge la pyramide des remparts de citadelle et comble les premiers rangs à mesure qu'ils tombent. Elle est comptée dans la file de la vague, jamais en plus : l'assaut ne finit que lorsque file, masses et infectés sont vidés. Tirer dedans tue un infecté réel, sans point de vie gonflé. Un rempart de 48 m peut être débordé, mais seulement par une très grande horde massée sur un même front.
 
-Limites : équilibrage jamais joué ; au sol, la masse use les murs mais ne compte pas dans leur rampe de cadavres ; la garnison de citadelle ne vise que les infectés détaillés.
+La garde en hauteur, au rempart colossal comme à la citadelle, vise aussi les masses : chaque mort y retire un infecté réel. Limites : équilibrage jamais joué, garnison comprise ; en coopération, l'invité ne reçoit pas la hauteur de la garnison ; elle ne suit pas l'ordre de retraite des sections, mais le sien.
 
 **Lecture de l'amas au sol [LIVRÉ], présentation seulement**
 (`src/corpse-heaps217.js`, test `tests/corpse-heaps217.test.cjs`)
@@ -3036,7 +3094,7 @@ logiciel.
 
 La vue de citadelle montre aussi la fumée des amas et des bâtiments en feu, la poussière des brèches franchies et celle des murs frappés, éclairées par l'heure et penchées par le vent. Un entrant se reconnaît à son pas vers l'intérieur, jamais à sa seule présence : une brèche devant laquelle la horde est arrêtée ne poudroie pas, et une reprise de sauvegarde n'invente aucun flux. L'invité voit les grimpeurs des remparts à la hauteur où l'hôte les voit.
 
-Restent à faire : poussière des murs frappés et bâtiments en feu chez l'invité.
+L'invité voit aussi la poussière des murs frappés et les bâtiments en feu, en vue de cité et en vue de citadelle. L'hôte transmet les ouvrages touchés et la chaleur des foyers ; l'invité ne fait que les peindre. La poussière de mur se voit désormais aussi en vue de cité chez l'hôte.
 
 #### Les murs colossaux
 
@@ -3112,7 +3170,11 @@ le nombre d'ouvrages emportés.
 
 Réserves : non joué. Les fissures sont peu lisibles sous un amas dessiné. Le seuil de 8 est arbitraire.
 
-Restent à faire : la décision tenir, évacuer ou sacrifier avec les districts ; une seule brèche nommée par rupture dans l'état des secteurs.
+**Tenir, évacuer, sacrifier [LIVRÉ].** Quand un pan menace un district, la carte « Signes de brèche » propose les trois décisions, chiffrées sur l'état réel : personnes à replier, portes verrouillées, stocks perdus ou laissés, moral, bâtiments et logements arrêtés. Le choix devient la consigne du district : aucun second système. Il s'applique aussitôt pendant l'alerte ou l'assaut, sinon à l'alerte si le mur menace encore. Changer d'avis dans la même vague est suivi. Sacrifier reste voilé jusqu'à sa révélation.
+
+**Une brèche nommée par rupture [LIVRÉ].** Des ouvrages voisins tombés dans le même relevé (0,5 s) comptent pour une seule brèche, même en angle, dans l'état des côtés comme dans celui des districts. Chaque emplacement reste à rebâtir pour la refermer.
+
+Réserves : aucun assaut complet joué. Si le volet « Situation » est replié, seule la notification prévient du mur menacé. Une décision prise pendant un repli déjà en cours attend.
 
 ### 8.7 La filière des corps **[DÉCISION]**
 
@@ -3192,8 +3254,14 @@ la maladie.
 L'ouverture de la filière à l'âge Avant-poste est annoncée une fois ; la
 radio relaie les paliers de maladie pendant une sortie.
 
-Restent à faire : effet par secteur, fosse comme emprise réelle hors des
-murs, chaleur, rôle propre de la Nécropole dans la filière.
+**La filière a des lieux [LIVRÉ], nouvelles campagnes.** Les limites ci-dessus ne valent plus que pour les campagnes commencées avant : elles gardent leur fosse sous le dépôt et leur maladie de cité.
+
+- **La fosse (4 × 3 cases) et le bûcher (3 × 3) se posent sur la carte.** On décide au dépôt, puis on marche jusqu'à la place. La fosse se creuse hors des murs, à 8 cases au moins d'un logement et 48 au plus du dépôt ; loin, le trajet la ralentit. Elle s'arrête quand la horde rôde à côté, et la horde peut l'éventrer : la moitié de ses corps est de nouveau à traiter. Refermée, elle garde son sol six assauts. Le bûcher se place librement, éclaire et finit par embraser le bois voisin ; allumé, il attire les coups.
+- **La maladie frappe un secteur d'abord.** Chaque secteur a son seuil et ses habitants touchés, et le moral baisse à leur mesure. Au palier « fièvre », le mal gagne lentement les secteurs voisins habités : des malades, jamais des morts. L'état des secteurs, les alertes et la radio nomment le lieu.
+- **Chaleur** : par temps sec d'été, les corps se dégradent plus vite au lieu de moins vite.
+- **La Nécropole** garde 240 corps au froid sans rendre malade et en met 6 par minute au tombeau, même pendant l'assaut, sans combustible ni terrain.
+
+Réserves : aucune partie longue jouée. Sur trois graines du banc, 11 vagues malades passent à 7 et 7 malades à 0. Dans un modèle à deux enceintes, une cité de 100 habitants qui néglige ses corps est malade 35 % du temps, contre 11 % avant ; bien tenue, elle ne l'est plus. Règle validée par l'utilisateur le 23 décembre 2026. L'invité ne voit ni la fosse ni le bûcher.
 
 #### Dépouilles des unités **[LIVRÉ]**, nouvelles campagnes seulement
 
@@ -3218,8 +3286,9 @@ murs, chaleur, rôle propre de la Nécropole dans la filière.
 
 - Une unité **tuée en hauteur** (étage ou escalier de citadelle) est descendue au pied de son support, à l'accès par où elle montait. Porteurs, Commandant et corps relevés n'agissent qu'au sol. Celle qui meurt de sa chute reste où elle s'est écrasée. Un mort laisse un corps, jamais deux.
 
-Restent à faire : corps en région et aux avant-postes. Ces valeurs n'ont été éprouvées par aucune
-campagne humaine.
+- **Morts hors de la cité [LIVRÉ].** Un compagnon tué en sortie et chaque défenseur d'un avant-poste tombé restent au lieu réel, sous leur nom. La règle de réanimation est celle de la cité ; un corps froid n'est pas ramassé tout seul. Le Commandant le prend dans ses bras, ce qui le ralentit, le charge à son véhicule ou le ramène à pied : rentré à D-17, il rejoint la filière des corps. S'il meurt en route, ou si le véhicule est détruit, le corps reste sur place.
+
+Réserves : ces valeurs n'ont été éprouvées par aucune campagne humaine. Un corps au véhicule ne prend pas de place au coffre. Porter un corps n'empêche pas de tirer. Aucun repère sur la carte régionale : le lieu est donné par le message et la fiche « Dépouilles ».
 
 ### 8.8 Ce que la fin de jeu ne doit pas devenir
 
@@ -3410,7 +3479,7 @@ Constat fait en livrant les lois, sur la version d'origine :
 Cela contredit la règle centrale du §1.2 : les deux courbes cessent de
 monter ensemble vers le milieu de la progression. Tant que cette courbe
 n'est pas revue, **aucune décision de fin de jeu fondée sur la signature n'a
-d'effet** : extinction des feux, grands ouvrages, beffroi, Éteints.
+d'effet** : grands ouvrages, beffroi, Éteints.
 
 **[DÉCISION]** La courbe devient **sans plafond** :
 

@@ -115,6 +115,8 @@ test('Éteints : accord lu sur les faits, rompu par la lumière ou le bruit, ral
   g.housing=g.population+20;
   for(let w=11;w<=18;w++)at(g,w);assert.equal(state(g,'eteints').rep,2,notes.join('|'));assert.equal(state(g,'eteints').asked,true);
   const metrics=g.signature;g.signature=metrics*20+999;assert.match(find(g,'eteints-rally').reason,/éteinte/);g.refreshMetrics(true);
+  // K40 : une cité sombre par ses circuits ne suffit plus au ralliement, il faut la loi.
+  g.housing=g.population+20;rich(g);assert.match(find(g,'eteints-rally').reason,/extinction des feux est appliquée/);assert.equal(act(g,'eteints-rally').ok,false);obscure(g);
   g.housing=g.population+20;rich(g);const n=men(g,'worker');assert.equal(act(g,'eteints-rally').ok,true,find(g,'eteints-rally')?.reason);assert.equal(men(g,'worker'),n+3);assert.equal(g.factions219.fate(),'rallied');
   const h=campaign({eteints:{pact:true,mark:1,checked:10}}),said=watch(h);lampAt(h,'streetlight',12);lampAt(h,'streetlight',12);at(h,11);assert.equal(state(h,'eteints').pact,false);assert.equal(state(h,'eteints').rep,-1);assert.match(said.join(),/repris leur parole/);
 });
@@ -221,4 +223,36 @@ test('coopération : un chef de sortie assis pendant l’assaut n’ajoute ni pa
     const view=g.coopHost217.view(1);assert.equal(view.region,1);assert.equal(JSON.stringify(view).includes('vivant:'),false,'l’image de l’invité ne montre pas les tireurs');
     assert.deepEqual(errors,[]);
   }finally{console.error=log;g.coopHost217.close();g.paused=false;}
+});
+
+test('K40 travail forcé : un rallié passé par une section garde son origine et retombe sous la loi',()=>{
+  const g=campaign({garde:{next:99}}),laws=()=>g.cityLaws219.snapshot().rallied;crowd(g);soldiers(g,6);
+  const L=g.cityLaws219,last=g.units.filter(u=>u.kind==='soldier').sort((a,b)=>b.id-a.id);L.enroll('rouleurs',[last[0]]);L.enroll('eteints',[last[2]]);
+  assert.equal(L.from(last[0].id),'rouleurs');assert.equal(L.from(last[1].id),null);
+  stand(g,'garde');rich(g);assert.equal(act(g,'garde-assault').ok,true,find(g,'garde-assault')?.reason);
+  assert.deepEqual(fight(g).crew,['rouleurs','eteints']);tick(g);assert.deepEqual(laws(),[],'partis : la cité ne les compte plus');
+  // Un mort quitte la liste, jamais plus d'origines que d'hommes, à chaque instant du combat.
+  let most=2;run(g,240,i=>{g.player.health=100;g.player.dead=false;const f=fight(g),n=(f.crew||[]).length;assert.ok(n<=f.men&&n<=most);if(f.men)most=n;});
+  assert.equal(g.factionCombat219.men(),0);assert.equal('crew' in fight(g),false);assert.equal(laws().length,most);
+  // Rentrée après une reprise de sauvegarde : trois hommes, dont deux ralliés.
+  const n=men(g);edit(g,m=>{m.factionCombat219.men=3;m.factionCombat219.crew=['garde','rouleurs'];m.cityLaws219.rallied=[];});
+  const home=()=>{for(let i=0;i<4;i++)g.factionCombat219.update(.05);};home();if(g.factionCombat219.men()){if(g.frontier.active()){g.frontier.leave?.();}home();}
+  assert.equal(men(g),n+3);assert.deepEqual(laws().map(r=>r.from+' '+r.kind),['garde soldier','rouleurs soldier']);
+  const good={...E.fresh(),men:2,crew:['garde']};assert.deepEqual(E.validate(good),good);
+  for(const crew of [[],['garde','garde','garde'],['personne'],'garde',null])assert.throws(()=>E.validate({...good,crew}),/Affrontements 219/,JSON.stringify(crew));
+});
+
+// Extinction des feux en vigueur, à l'âge qui la permet.
+function obscure(g,on=true){edit(g,(m,d)=>{const age=Math.min(11,C.CITY_TIERS.length-1);d.urban.peakScore=Math.max(d.urban.peakScore,C.CITY_TIERS[age].requiredScore);d.urban.progression151={version:1,age};m.cityLaws219.laws.lightsOut={on,wait:0,shown:true};});g.housing=g.population+20;rich(g);}
+test('K40 Éteints : ralliés seulement sous l’extinction des feux ; l’abroger rompt l’accord une fois',()=>{
+  const pact={pact:true,mark:1e4,checked:10,rep:2,entente:8,asked:true},g=campaign({eteints:pact}),notes=watch(g);
+  assert.match(find(g,'eteints-rally').reason,/extinction des feux est appliquée/);
+  obscure(g);assert.equal(g.cityLaws219.inForce('lightsOut'),true);assert.equal(find(g,'eteints-rally').disabled,false,find(g,'eteints-rally').reason);
+  // Abrogation : le délai de la loi passé, l'accord tombe sans attendre le relevé de vague.
+  assert.equal(g.cityLaws219.change('lightsOut').ok,true);for(let t=0;t<C.CityLaws217Rules.delaySeconds;t+=.25)g.economyTick(.25);
+  assert.equal(g.cityLaws219.inForce('lightsOut'),false);assert.equal(state(g,'eteints').pact,false);assert.equal(state(g,'eteints').rep,1);assert.equal(state(g,'eteints').asked,false);
+  assert.equal(notes.filter(t=>/Les lampes se rallument/.test(t)).length,1);assert.equal(act(g,'eteints-rally').ok,false);
+  // Campagne qui ne connaît pas cette loi : les faits suffisent, comme avant.
+  const old=campaign({eteints:pact});edit(old,m=>{delete m.cityLaws219;});old.housing=old.population+20;rich(old);
+  assert.equal(old.cityLaws219.offers('lightsOut'),false);assert.equal(find(old,'eteints-rally').disabled,false,find(old,'eteints-rally').reason);
 });

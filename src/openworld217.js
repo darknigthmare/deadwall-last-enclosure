@@ -52,10 +52,13 @@
 
  // Lieux de révision 1 (avant le gradient de distance, T7.2) : même code, gradient éteint. Le moteur n'existe que si le reste du
  // générateur est encore celui de cette révision ; sinon une vraie copie des quatre modules est nécessaire.
+ // Lieux de révision 2 (avant la finition, src/site-design219.js) : même règle, détail 13.
  function keepUngraded(){
-  if(!available())return;const v=C.WorldGradient219Rules.before,now=revision();
-  if(engines.has(keyOf(v))||now.sites===v.sites||REVISION_KEYS.some(k=>k!=='sites'&&now[k]!==v[k]))return;
-  register({revision:v,Gen:Gen(),Open:Sites().Open,Sites:{create:(seed,options={})=>Sites().create(seed,{...options,gradient:false})},Local:L()});
+  if(!available())return;const now=revision();
+  for(const[v,past]of[[C.WorldGradient219Rules.before,{gradient:false,detailVersion:13}],[C.SiteDesign219Rules.before,{detailVersion:13}]]){
+   if(engines.has(keyOf(v))||now.sites===v.sites||REVISION_KEYS.some(k=>k!=='sites'&&now[k]!==v[k]))continue;
+   register({revision:v,Gen:Gen(),Open:Sites().Open,Sites:{create:(seed,options={})=>Sites().create(seed,{...options,...past})},Local:L()});
+  }
  }
 
  // Liaison de la campagne en cours : quel moteur lit chaque canton vu sous une révision passée, et la cité. null = tout courant

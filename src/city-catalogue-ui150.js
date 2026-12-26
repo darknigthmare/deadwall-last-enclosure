@@ -44,7 +44,7 @@
    if(!canNavigate())return false;
    if(item.kind==='building'){
     if(item.upgradeOnly){g.showCommand(true,'enclosure');return true;}
-    g.showCommand(false);if(g.paused)g.togglePause(false);g.currentCategory=item.category;g.refreshBuildMenu(true);g.setBuildCollapsed(false);
+    g.showCommand(false);if(g.paused)g.togglePause(false);g.currentCategory=item.category;for(const tab of g.ui.buildCategories?.children||[])tab.classList.toggle('active',tab.dataset.category===item.category);const search=doc.getElementById('buildSearch'),filter=doc.getElementById('buildFilter');if(search)search.value='';if(filter)filter.value='all';g.refreshBuildMenu(true);g.setBuildCollapsed(false);
     const target=[...g.ui.buildList.children].find(n=>n.dataset.buildId===item.id);
     if(target&&!target.disabled)target.focus({preventScroll:true});else g.ui.toggleBuild?.focus({preventScroll:true});
     target?.scrollIntoView?.({block:'nearest',inline:'nearest'});return true;
@@ -79,7 +79,8 @@
      for(const text of item.tradeoffs)facts.appendChild(el('li',text));
      const material=el('p',undefined,'city-catalogue-note150'),storage=el('p',undefined,'city-catalogue-note150'),action=el('button',actionLabel(item));action.type='button';action.dataset.catalogueAction=item.key;action.setAttribute('aria-label',actionLabel(item)+' — '+item.name);
      action.addEventListener('click',()=>{if(!action.disabled&&!action.closest('[inert]'))openController(item);});
-     card.append(title,description,cost,state,requirements,facts,material,storage,action);list.appendChild(card);cards.set(item.key,{item,card,state,requirements,material,storage,action});
+     card.append(title,description,cost,state,requirements,facts,material,storage,action);
+     if(item.kind==='building'){const fiche=el('button','VOIR LA FICHE');fiche.type='button';fiche.dataset.catalogueFiche219=item.id;fiche.setAttribute('aria-label','Voir la fiche — '+item.name);fiche.addEventListener('click',()=>{if(!fiche.closest('[inert]'))g.worldCodex?.openFiche?.('batiment219-'+item.id);});card.appendChild(fiche);}list.appendChild(card);cards.set(item.key,{item,card,state,requirements,material,storage,action});
     }
     groups.appendChild(details);
    }
@@ -109,7 +110,7 @@
   const previous=g.updateUI.bind(g);g.updateUI=(...args)=>{const result=previous(...args);refresh();return result;};
   const oldCoordination=g.coordinationUI;if(oldCoordination)g.coordinationUI=Object.freeze({...oldCoordination,open:(...args)=>{const result=oldCoordination.open(...args);refresh(true);return result;}});
   for(const id of ['coordinationTab','preparationButton'])doc.getElementById(id)?.addEventListener('click',()=>refresh(true));
-  g.cityCatalogueUI150=Object.freeze({refresh,selectAge,open:()=>{const ok=g.coordinationUI?.open?.();if(ok===false)return false;refresh(true);select.focus({preventScroll:true});block.scrollIntoView?.({block:'start',inline:'nearest'});return true;},get catalogue(){return catalogue;},element:block,selectedAge:()=>selected});
+  g.cityCatalogueUI150=Object.freeze({refresh,selectAge,openBuilding:id=>{const item=catalogue.items.find(q=>q.key==='building:'+id);return !!item&&openController(item);},open:()=>{const ok=g.coordinationUI?.open?.();if(ok===false)return false;refresh(true);select.focus({preventScroll:true});block.scrollIntoView?.({block:'start',inline:'nearest'});return true;},get catalogue(){return catalogue;},element:block,selectedAge:()=>selected});
   return true;
  }
  return Object.freeze({install});

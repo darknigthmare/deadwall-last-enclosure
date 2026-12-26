@@ -11,10 +11,13 @@
    - Une unité tuée en hauteur (étage, escalier ou passerelle de citadelle) est descendue au pied de son support, à l'accès
      par où elle montait (K29) : porteurs, Commandant et corps relevés vivent au sol, aucun ne va chercher un mort à l'étage.
      Celle qui tombe et meurt de sa chute reste où elle s'est écrasée. Un mort laisse toujours un corps, jamais deux.
-   Un départ (eau, moral) n'est pas une mort et ne laisse rien. Une unité tuée hors de la cité non plus.
+   Un départ (eau, moral) n'est pas une mort et ne laisse rien.
+   Hors de la cité (K33, clé `region`, absente tant qu'aucun corps n'y est tombé) : un compagnon tué en sortie et la garnison
+   d'un avant-poste tombé laissent un corps nommé à l'endroit réel. Même règle de réanimation, sous un sel propre ; relevé, il
+   passe par les contacts de région. Le Commandant le porte à son véhicule ou à pied ; rentré à D-17, il rejoint la filière.
    Ce module ne crée aucune ressource. Le dessin ne fait que lire l'état. */
 (function(root){'use strict';
- const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.UnitRemains218Rules;
+ const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.UnitRemains218Rules,RG=C.RegionRemains219Rules;
  const KEYS=['version','active','serial','remains','laid','risen','carried','collected'],ITEM=['id','x','y','kind','age'];
  const MAX_SERIAL=0x7ffffffe,MAX_COUNT=1e6,MAX_XY=1e6,EPS=1e-9;
  const SHIRTS={worker:'#8a7440',soldier:'#4f5d44'},SHIRT='#6d6a5c';
@@ -35,7 +38,7 @@
   if(raw===undefined)return initial();
   const bad=()=>{throw Error('Dépouilles 218 invalides.');};
   const count=v=>Number.isInteger(v)&&v>=0&&v<=MAX_COUNT,span=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;
-  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1||typeof raw.active!=='boolean'||Object.keys(raw).length!==KEYS.length||Object.keys(raw).some(k=>!KEYS.includes(k)))bad();
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1||typeof raw.active!=='boolean'||Object.keys(raw).length!==KEYS.length+(raw.region===undefined?0:1)||Object.keys(raw).some(k=>!KEYS.includes(k)&&k!=='region'))bad();
   if(!Number.isInteger(raw.serial)||raw.serial<1||raw.serial>MAX_SERIAL||!Array.isArray(raw.remains)||raw.remains.length>R.maxRemains||!count(raw.laid)||!count(raw.risen)||!count(raw.carried)||!count(raw.collected))bad();
   let last=0;const remains=[];
   for(const r of raw.remains){
@@ -46,7 +49,25 @@
   }
   if(raw.laid<remains.length||raw.risen+raw.carried+raw.collected+remains.length>raw.laid||raw.laid>raw.serial-1)bad();
   if(!raw.active&&(raw.serial!==1||raw.laid!==0))bad();
-  return{version:1,active:raw.active,serial:raw.serial,remains,laid:raw.laid,risen:raw.risen,carried:raw.carried,collected:raw.collected};
+  return{version:1,active:raw.active,serial:raw.serial,remains,laid:raw.laid,risen:raw.risen,carried:raw.carried,collected:raw.collected,...(raw.region===undefined?{}:{region:validateRegion(raw.region,raw.active)})};
+ }
+ // Corps hors de la cité. `at` : au sol, dans les bras du Commandant, ou au véhicule. `settled` : déjà emporté une fois, ne se
+ // relèvera pas. `hp` : points de vie d'un relevé, sinon 0. Clé facultative : une sauvegarde sans elle reste ce qu'elle était.
+ const RKEYS=['version','serial','bodies','risen','brought'],RITEM=['id','x','y','z','inside','kind','name','place','at','age','hp'];
+ const text=(v,max)=>typeof v==='string'&&v.length>0&&v.length<=max&&v.trim()===v;
+ function validateRegion(raw,active){
+  const bad=()=>{throw Error('Dépouilles 218 invalides.');},count=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max,real=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=max;
+  if(!active||!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1||Object.keys(raw).length!==RKEYS.length||Object.keys(raw).some(k=>!RKEYS.includes(k)))bad();
+  if(!Number.isInteger(raw.serial)||raw.serial<2||raw.serial>MAX_SERIAL||!Array.isArray(raw.bodies)||raw.bodies.length>RG.maxBodies||!count(raw.risen,raw.serial-1)||!count(raw.brought,raw.serial-1-raw.bodies.length))bad();
+  let last=0,arms=0,car=0;const bodies=[];
+  for(const b of raw.bodies){
+   if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).length!==RITEM.length+(b.settled===true?1:0)||Object.keys(b).some(k=>!RITEM.includes(k)&&k!=='settled'))bad();
+   if(!Number.isInteger(b.id)||b.id<=last||b.id>=raw.serial||!real(b.x,1e9)||!real(b.y,1e9)||!Number.isInteger(b.z)||Math.abs(b.z)>99||!(b.inside===null||text(b.inside,64))||b.z!==0&&b.inside===null)bad();
+   if(typeof b.kind!=='string'||!Object.hasOwn(C.SURVIVORS,b.kind)||!text(b.name,48)||!text(b.place,80)||!['ground','arms','car'].includes(b.at)||!real(b.age,R.maxSeconds)||b.age<0||!real(b.hp,R.risenHealth)||b.hp<0)bad();
+   if(b.at!=='ground'&&!b.settled||b.settled&&b.hp>0||b.at==='arms'&&++arms>1||b.at==='car'&&++car>RG.maxCar)bad();
+   last=b.id;bodies.push({id:b.id,x:b.x,y:b.y,z:b.z,inside:b.inside,kind:b.kind,name:b.name,place:b.place,at:b.at,age:b.age,hp:b.hp,...(b.settled?{settled:true}:{})});
+  }
+  return{version:1,serial:raw.serial,bodies,risen:raw.risen,brought:raw.brought};
  }
  const live=u=>Boolean(u&&!u.dead&&u.health>0);
  const plural=(n,one,many)=>n+' '+(n>1?many:one);
@@ -63,7 +84,7 @@
    ctx.fillStyle='#504236';ctx.beginPath();ctx.ellipse(.42,-.02,.12,.16,.1,0,Math.PI*2);ctx.fill();
   }finally{ctx.restore();}
  }
- function install(g){
+ function install(g,doc){
   if(g.unitRemains218)return g.unitRemains218;if(!g.expansions)throw Error('Installer les opérations avant les dépouilles.');
   let state=initial(),progress=0,carrying=null,noticed=-Infinity;
   const active=()=>state.active,seed=()=>g.world?.seed??0;
@@ -157,6 +178,165 @@
    if(held&&progress>=R.carrySeconds-EPS){carrying=null;progress=0;carry(r.id);return;}
    g.interactionText=held?'Emporter la dépouille · '+Math.floor(progress)+' / '+R.carrySeconds+' s':'ACTION / E : emporter la dépouille ('+R.carrySeconds+' s) avant qu’elle ne se relève.';
   }
+  // ---- Hors de la cité. Une seule liste, écrite dans la sauvegarde seulement après la première mort.
+  const walkers=new Map();let work=null,released=true;
+  const bodies=()=>state.region?.bodies||[],salt=()=>seed()+':region',field=()=>{try{const f=g.frontier?.position?.();return f?.active?f:null;}catch(error){return null;}};
+  const level=(b,f)=>b.z===f.z&&(f.z===0||b.inside===f.inside),gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const held=()=>bodies().find(b=>b.at==='arms')||null,aboard=()=>bodies().filter(b=>b.at==='car').length;
+  const slots=()=>Math.min(RG.maxCar,Math.floor((g.worldEvolution?.vehicleProfile?.()?.cargo||0)/RG.bodyLoad));
+  // Repère parlé : le lieu nommé le plus proche, lu dans le monde sans rien y écrire.
+  function landmark(p){
+   try{
+    const w=g.frontier.world(),near=w.nearPOI(p.x,p.y,RG.named).map(s=>({s,d:Math.hypot(s.x-p.x,s.y-p.y)})).sort((a,b)=>a.d-b.d||(a.s.id<b.s.id?-1:1))[0];
+    if(near?.s.name)return('près de '+near.s.name).slice(0,80).trim();
+   }catch(error){/* repère facultatif */}
+   return'en région, à '+Math.round(p.x)+' / '+Math.round(p.y)+' m';
+  }
+  // Sol libre au plus près d'un point, dans un ordre fixe : le même corps tombe toujours au même endroit.
+  function clearing(p,from=0){
+   const z=p.z||0,inside=p.inside??null,w=g.frontier.world(),free=(x,y)=>{try{return !w.blocked(x,y,.35,z,inside)&&!(z===0&&g.worldEvolution?.districtBlocked?.(x,y,.35))&&!bodies().some(b=>b.at==='ground'&&b.z===z&&Math.hypot(b.x-x,b.y-y)<.8);}catch(error){return false;}};
+   if(!from&&free(p.x,p.y))return{x:p.x,y:p.y,z,inside};
+   for(let r=0;r<RG.ring.rings;r++)for(let i=0;i<RG.ring.turns;i++){const a=i/RG.ring.turns*Math.PI*2,d=from+(from?RG.ring.gap:.9)+r*RG.ring.step,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;if(free(x,y))return{x,y,z,inside};}
+   return{x:p.x,y:p.y,z,inside};
+  }
+  // Nom d'un défenseur : même table et même hachage que les habitants nommés, sans reprendre un nom déjà porté ou perdu.
+  function nameOf(id){
+   const N=root.DeadwallCitizens218||(typeof require==='function'?require('./citizens218.js'):null),used=new Set([...(g.citizens218?.figures?.()||[]),...(g.citizens218?.losses?.()||[]),...bodies()].map(f=>f.name));
+   return N.nameFor(salt(),id,used);
+  }
+  // Un mort hors de la cité laisse un corps au lieu réel. `around` : rayon d'un lieu dont le corps doit dégager les murs.
+  function layRegion({x,y,z=0,inside=null,kind,name=null,place=null,around=0}={}){
+   if(!active()||!g.frontier||!Number.isFinite(x)||!Number.isFinite(y)||!Object.hasOwn(C.SURVIVORS,kind||''))return null;
+   const area=state.region||{version:1,serial:1,bodies:[],risen:0,brought:0};if(area.serial>=MAX_SERIAL)return null;
+   state.region=area;const spot=clearing({x,y,z,inside:z===0&&around?null:inside},around),id=area.serial++;
+   const b={id,...spot,kind,name:name||nameOf(id),place:(place||landmark(spot)).slice(0,80).trim(),at:'ground',age:0,hp:0};area.bodies.push(b);
+   while(area.bodies.length>RG.maxBodies){const i=area.bodies.findIndex(q=>q.at==='ground');walkers.delete(area.bodies[i].id);area.bodies.splice(i,1);}
+   return{...b};
+  }
+  function deliver(list,how){
+   if(!list.length)return 0;
+   state.region.bodies=bodies().filter(b=>!list.includes(b));state.region.brought=Math.min(MAX_SERIAL-1,state.region.brought+list.length);let taken=0;list.forEach(()=>{taken+=hand();});
+   g.notify?.((list.length>1?'Corps ramenés ':'Corps ramené ')+how+' : '+list.map(b=>b.name).join(', ')+'. '+(taken>0?(list.length>1?'Ils rejoignent':'Il rejoint')+' les corps à brûler ou à ensevelir.':(list.length>1?'Ils sont ensevelis':'Il est enseveli')+' hors des murs.'),'normal');
+   return list.length;
+  }
+  const putDown=(b,p)=>{Object.assign(b,clearing(p),{at:'ground'});b.place=landmark(b);};
+  // Le Commandant meurt en portant un corps : il reste là où il est tombé (appelé par le chemin de mort, avant le retour).
+  function dropOnDeath(point){const b=held();if(!b||point?.domain!=='region')return false;putDown(b,point);work=null;return true;}
+  // Âge des corps, et retour des corps emportés : une seule horloge, celle de l'économie.
+  function ageRegion(dt){
+   if(!active()||!bodies().length||!(dt>0)||!Number.isFinite(dt)||g.state!=='playing'||g.gameOver)return 0;
+   const f=field();let changed=0;
+   for(const b of bodies()){
+    if(b.hp>0)continue;
+    const sort=fate(salt(),b.id),was=b.age;b.age=Math.min(R.maxSeconds,was+dt);
+    if(sort.rises&&!b.settled&&was<sort.at&&b.age>=sort.at){
+     b.hp=R.risenHealth;state.region.risen++;changed++;if(work?.id===b.id)work=null;
+     if(f&&level(b,f)&&gap(b,f)<60)g.notify?.('Le corps de '+b.name+' s’est relevé, '+b.place+'.','danger');
+    }
+   }
+   const b=held();if(b&&!f&&!g.player?.dead)changed+=deliver([b],'à pied');
+   const load=bodies().filter(q=>q.at==='car');
+   if(load.length){
+    const v=g.expeditions?.car?.(),away=g.frontier?.position?.()?.car;
+    if(!v||!(v.health>0)){for(const q of load)putDown(q,away?{x:away.x,y:away.y,z:0,inside:null}:q);changed+=load.length;g.notify?.('Véhicule perdu : '+many(load.length,'corps reste','corps restent')+' au sol, '+load[0].place+'.','danger');}
+    else if(away)for(const q of load){q.x=away.x;q.y=away.y;}
+    else changed+=deliver(load,'au véhicule');
+   }
+   return changed;
+  }
+  const many=(n,one,several)=>n+' '+(n>1?several:one);
+  // Relevés au niveau du Commandant : même pas, même portée et mêmes dégâts que toute dépouille relevée en région.
+  function walk(dt){
+   if(!active()||!(dt>0)||!Number.isFinite(dt)||!bodies().some(b=>b.hp>0||b.at==='arms'))return;
+   const f=field();if(!f||g.player?.dead)return;dt=Math.min(dt,C.SuccessionRules.maxStep);
+   const arms=held();if(arms)Object.assign(arms,{x:f.x,y:f.y,z:f.z,inside:f.inside??null});
+   const T=C.FrontierTacticsRules,S=C.SuccessionRules,Survey=root.DeadwallFrontierSurvey||(typeof require==='function'?require('./frontier-survey.js'):null),w=g.frontier.world();
+   for(const b of bodies()){
+    if(!(b.hp>0)||!level(b,f)||gap(b,f)>RG.walk)continue;
+    let e=walkers.get(b.id);if(!e){e={id:'fallen:r'+b.id,poi:b.inside,z:b.z,x:b.x,y:b.y,a:0,cool:0,mode:'chase',ttl:5,gx:f.x,gy:f.y,path:null,repath:0};walkers.set(b.id,e);}
+    Object.assign(e,{x:b.x,y:b.y,hp:b.hp});
+    Survey.step(w,e,f,dt,T,{left:T.pathBudget},(x,y)=>w.blocked(x,y,T.enemyRadius,e.z,e.z?e.poi:null)||e.z===0&&Boolean(g.worldEvolution?.districtBlocked?.(x,y,T.enemyRadius)));b.x=e.x;b.y=e.y;
+    if(gap(e,f)<.9&&e.cool<=0&&w.line(e,f,f.z,f.inside,null,.015)){g.frontier.damage(S.damage);e.cool=S.attackInterval;if(g.player.dead)break;}
+   }
+  }
+  const contacts=()=>active()?bodies().filter(b=>b.hp>0).map(b=>({id:'fallen:r'+b.id,fallen:'r'+b.id,poi:b.inside,z:b.z,x:b.x,y:b.y,a:walkers.get(b.id)?.a||0,hp:b.hp})):[];
+  function hit(x,y,damage,z,inside,id=null){
+   if(!active()||!(damage>0)||!Number.isFinite(damage))return false;
+   const b=bodies().find(q=>q.hp>0&&(id===null||id==='fallen:r'+q.id)&&q.z===z&&(z===0||q.inside===inside)&&Math.hypot(q.x-x,q.y-y)<.4);if(!b)return false;
+   b.hp=Math.max(0,b.hp-damage);if(!b.hp){state.region.bodies=bodies().filter(q=>q!==b);walkers.delete(b.id);if(g.stats)g.stats.kills++;}
+   return true;
+  }
+  // Geste offert au Commandant, à pied : lever un corps, le charger au véhicule, ou le poser. `null` : rien à proposer.
+  function gesture(){
+   const f=field();if(!active()||!f||!bodies().length||f.car?.driving||!live(g.player))return null;
+   const b=held();
+   if(b){const load=g.frontier.vehiclePresent?.()&&aboard()<slots();return{do:load?'load':'drop',body:b,seconds:load?RG.loadSeconds:RG.dropSeconds};}
+   if(loaded())return null;const near=reachable(f);return near?{do:'lift',body:near,seconds:R.carrySeconds}:null;
+  }
+  // Un seul fardeau à la fois : le dos déjà chargé, le corps reste au sol et le joueur sait pourquoi.
+  const loaded=()=>Boolean(g.essentials?.carrying?.()||g.campaignPack?.carrying?.()||g.explorationPack?.carrying?.()||g.husbandry191?.carryingProducts?.());
+  function reachable(f){
+   const w=g.frontier.world();return bodies().filter(q=>q.at==='ground'&&!(q.hp>0)&&level(q,f)&&gap(q,f)<=RG.reach&&w.line(f,q,f.z,f.inside,null,.05)).sort((p,q)=>gap(p,f)-gap(q,f)||p.id-q.id)[0]||null;
+  }
+  // Appelé après le pas du Commandant (src/succession133.js), qui a gardé la touche hors de la fouille ordinaire.
+  function handle(dt,down){
+   const act=gesture();if(!down)released=true;
+   if(!act){
+    work=null;const f=field(),b=active()&&f&&!f.car?.driving&&live(g.player)&&bodies().length&&loaded()?reachable(f):null;
+    if(b)g.interactionText='Dos chargé : déposez votre chargement avant de prendre le corps de '+b.name+'.';return false;
+   }
+   if(!work||work.do!==act.do||work.id!==act.body.id)work={do:act.do,id:act.body.id,time:0};
+   if(down&&released&&dt>0&&Number.isFinite(dt))work.time+=dt;else work.time=0;
+   const b=act.body,label={lift:'Prendre le corps de ',load:'Charger au véhicule le corps de ',drop:'Poser le corps de '}[act.do]+b.name;
+   if(work.time>=act.seconds-EPS){
+    work=null;released=false;
+    if(act.do==='lift'){b.settled=true;b.at='arms';}else if(act.do==='load')b.at='car';else putDown(b,field());
+    g.interactionText=act.do==='lift'?b.name+' : corps dans les bras. Rejoignez le véhicule ou les portes de D-17.':act.do==='load'?b.name+' : corps au véhicule ('+aboard()+' / '+slots()+').':b.name+' : corps posé.';return true;
+   }
+   g.interactionText=work.time>0?label+' · '+work.time.toFixed(1).replace('.',',')+' / '+act.seconds+' s':'ACTION / E : '+label.charAt(0).toLowerCase()+label.slice(1)+' ('+act.seconds+' s)'+(act.do==='drop'&&g.frontier.vehiclePresent?.()?'. Véhicule plein.':act.do==='lift'&&!b.settled&&b.age<R.maxSeconds?' avant qu’il ne se relève.':'.');
+   return true;
+  }
+  // Les deux mains tiennent le corps : ni tir, ni coup, ni recharge. Dit une fois par appui, sans remplir l'écran.
+  let told=-Infinity;
+  function handsFull(){
+   const b=held();if(!b||!field())return false;
+   const now=Number(g.elapsed)||0;if(now<told||now-told>=RG.warnSeconds){told=now;g.notify?.('Vous portez le corps de '+b.name+' : posez-le (ACTION / E) pour tirer, frapper ou recharger.','danger');}
+   return true;
+  }
+  // Repères : corps encore au sol, à l'endroit où ils ont été laissés. Un corps relevé n'est plus là où on l'a vu : aucun repère.
+  const resting=()=>active()?bodies().filter(b=>b.at==='ground'&&!(b.hp>0)):[],tint=b=>b.settled||b.age>=R.maxSeconds?'#b9b3a2':'#e0b46f';
+  function drawAtlas(c,cam){
+   if(!c||!cam?.screen)return;
+   const piles=[];
+   for(const b of resting()){
+    const q=cam.screen(b.x,b.y);if(q.x<-30||q.y<-30||q.x>cam.width+30||q.y>cam.height+30)continue;
+    const pile=piles.find(p=>Math.hypot(p.x-q.x,p.y-q.y)<18);if(pile){pile.n++;if(tint(b)!=='#b9b3a2')pile.color=tint(b);}else piles.push({x:q.x,y:q.y,n:1,name:b.name,color:tint(b)});
+   }
+   if(!piles.length)return;
+   c.save();c.lineWidth=2.5;
+   for(const p of piles){
+    c.strokeStyle=p.color;c.beginPath();c.moveTo(p.x,p.y-7);c.lineTo(p.x,p.y+7);c.moveTo(p.x-4.5,p.y-2.5);c.lineTo(p.x+4.5,p.y-2.5);c.stroke();
+    root.DeadwallRemarkable217?.tag?.(c,p.n>1?p.n+' corps':'Corps · '+p.name,p.x,p.y+21,p.color,cam.width);
+   }
+   c.restore();
+  }
+  const drawMinimap=()=>{if(g.state==='playing')root.DeadwallRemarkable217?.plot?.(g,resting().map(b=>({x:b.x,y:b.y,color:tint(b),shape:'lozenge'})));};
+  function depthEntries(v,view){
+   if(!active()||!v||!bodies().length)return[];
+   const out=[],draw=(c,b)=>{c.save();try{c.translate(b.x,b.y);c.scale(1/32,1/32);paint(c,{id:b.id,x:0,y:0,kind:b.kind},seed());}finally{c.restore();}};
+   for(const b of bodies()){
+    if(b.at==='car'||!level(b,v)||view&&(b.x<view.l-2||b.x>view.r+2||b.y<view.t-2||b.y>view.b+2)||!(root.DeadwallFrontierArt?.visiblePoint?.(g,{x:b.x,y:b.y,z:b.z,inside:b.inside},v)??true))continue;
+    if(b.hp>0)out.push({kind:'infected',id:'fallen:r'+b.id,x:b.x,y:b.y,depth:b.y,draw:c=>{c.save();c.scale(1/32,1/32);const done=g.art?.drawActor?.(c,{id:b.id,visualIdentity:'fallen:r'+b.id,x:b.x*32,y:b.y*32,facing:walkers.get(b.id)?.a||0,health:b.hp,maxHealth:R.risenHealth},'walker',g.elapsed,!!g.settings?.reducedMotion,false);c.restore();if(!done){c.fillStyle='#58644e';c.beginPath();c.arc(b.x,b.y,.36,0,Math.PI*2);c.fill();}}});
+    else if(b.at==='arms')out.push({kind:'remains',id:'corps:r'+b.id,x:v.x,y:v.y,depth:v.y+.1,draw:c=>draw(c,{...b,x:v.x+Math.cos(v.a||0)*.35,y:v.y+Math.sin(v.a||0)*.35})});
+    else out.push({kind:'remains',id:'corps:r'+b.id,x:b.x,y:b.y,depth:b.y-.2,draw:c=>draw(c,b)});
+   }
+   return out;
+  }
+  const region=Object.freeze({active,lay:layRegion,bodies:()=>bodies().map(b=>({...b})),fate:id=>fate(salt(),id),tick:ageRegion,step:walk,contacts,hit,claims:()=>gesture()!==null,handle,carrying:()=>held()!==null,handsFull,drawAtlas,drawMinimap,movementFactor:()=>held()?RG.speed:1,dropOnDeath,depthEntries});
+  function away(){
+   const list=bodies();
+   return list.map(b=>b.name+' '+(b.hp>0?'(relevé) ':b.at==='arms'?'dans vos bras':b.at==='car'?'au véhicule':'')+(b.at==='ground'?b.place+(b.hp>0||b.settled||b.age>=R.maxSeconds?'':', depuis '+C.formatTime(b.age)):'')).join(' · ');
+  }
   function overview(){
    const percent=Math.round(R.chance*100)+' %',window=R.minSeconds+' à '+R.maxSeconds+' s';
    if(!active())return{summary:'Cette campagne a commencé avant cette règle : ses unités ne laissent pas de corps. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[
@@ -168,6 +348,8 @@
     {label:'Échéance',value:list.length?'La plus ancienne a '+C.formatTime(oldest)+'. Passé '+R.maxSeconds+' s, un corps ne se relèvera plus : la cité le ramasse.':'Sans objet.'},
     {label:'Que faire',value:'Tenez-vous à côté et maintenez ACTION / E pendant '+R.carrySeconds+' s pour emporter le corps, affectez des porteurs, ou postez une arme à portée. Un corps relevé est un infecté ordinaire, déjà à l’intérieur.'},
     {label:'Destination',value:g.corpseChain217?.open?.()?'Un corps emporté ou ramassé rejoint les corps à brûler ou à ensevelir.':'Avant la filière des corps, un corps emporté est sorti des murs.'},
+    ...(state.region?[{label:'Hors de la cité',value:bodies().length?away()+'. Portez un corps à votre véhicule ou jusqu’aux portes : il rejoint la filière. Les corps au sol sont marqués sur l’atlas et la minicarte de région. En le portant, ni tir, ni coup, ni autre chargement.':'Aucun corps laissé dehors.'},
+     {label:'Bilan hors de la cité',value:plural(state.region.serial-1,'mort','morts')+' · '+plural(state.region.risen,'relevé','relevés')+' · '+plural(state.region.brought,'ramené','ramenés')}]:[]),
     {label:'Bilan',value:plural(state.laid,'mort laissé','morts laissés')+' · '+plural(state.risen,'relevé','relevés')+' · '+plural(state.carried,'emporté','emportés')+' · '+plural(state.collected,'ramassé froid','ramassés froids')}
    ]};
   }
@@ -179,9 +361,18 @@
    return result;
   };
   const economy=g.economyTick;
-  if(typeof economy==='function')g.economyTick=function(dt,...rest){const result=economy.call(this,dt,...rest);tick(dt);return result;};
+  if(typeof economy==='function')g.economyTick=function(dt,...rest){const result=economy.call(this,dt,...rest);tick(dt);ageRegion(dt);return result;};
   const interaction=g.updateInteraction;
   if(typeof interaction==='function')g.updateInteraction=function(dt,...rest){const result=interaction.call(this,dt,...rest);interact(dt);return result;};
+  for(const name of ['melee','startReload']){const old=g[name];if(typeof old==='function')g[name]=function(...args){return handsFull()?false:old.apply(this,args);};}
+  if(doc||root.document){
+   const safe=fn=>{try{fn();}catch(error){/* un affichage facultatif ne bloque jamais le jeu */}},mini=g.renderMinimap,A=root.DeadwallAtlasRender;
+   if(typeof mini==='function')g.renderMinimap=function(...args){const result=mini.apply(g,args);safe(drawMinimap);return result;};
+   if(A&&typeof A.render==='function'&&!A.__unitRemains218&&!Object.isFrozen(A)){
+    const base=A.render;A.__unitRemains218=true;
+    A.render=function(c,game,v,cam,...rest){const result=base.call(this,c,game,v,cam,...rest);if(game?.unitRemains218)safe(()=>game.unitRemains218.region.drawAtlas(c,cam));return result;};
+   }
+  }
   // Sol : après le terrain, sous les bâtiments et les acteurs.
   const ground=g.drawGround;
   if(typeof ground==='function')g.drawGround=function(...args){
@@ -193,9 +384,9 @@
    }catch(error){/* un affichage facultatif ne bloque jamais le jeu */}
    return result;
   };
-  const forget=()=>{progress=0;carrying=null;noticed=-Infinity;};
+  const forget=()=>{progress=0;carrying=null;noticed=-Infinity;walkers.clear();work=null;released=true;told=-Infinity;};
   const api=Object.freeze({active,remains:()=>state.remains.map(r=>({...r})),count:()=>state.remains.length,nearby:()=>{const r=nearby();return r?{...r}:null;},
-   fate:id=>fate(seed(),id),place,lay,settle,tick,lift,carry,interact,overview,actions:()=>[],snapshot:()=>validate(state)});g.unitRemains218=api;
+   fate:id=>fate(seed(),id),place,lay,settle,tick,lift,carry,interact,region,overview,actions:()=>[],snapshot:()=>validate(state)});g.unitRemains218=api;
   g.expansions.register({id:'unitRemains218',title:'Dépouilles',overview,actions:api.actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;

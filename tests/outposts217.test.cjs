@@ -486,7 +486,7 @@ test('avant-postes 217 : aucun tirage, aucune horloge, monde intact, module réf
   const source=fs.readFileSync(path.join(root,'src/outposts217.js'),'utf8');
   for(const forbidden of ['Math.random','.random.','.random(','rng','localStorage','Date.now','performance.now','setTimeout','setInterval','nextId','.health=','.health-=','damage','zombies'])assert.equal(source.includes(forbidden),false,forbidden);
   assert.equal((source.match(/g\.resources\[k\]\+=/g)||[]).length,1,'un seul point de crédit : la livraison d’un convoi');
-  assert.equal((source.match(/C\.spend\(/g)||[]).length,4,'quatre débits : l’établissement, l’entretien, le chantier de rang et le relèvement d’un poste ruiné');
+  assert.equal((source.match(/C\.spend\(/g)||[]).length,5,'cinq débits : l’établissement, l’entretien, le chantier de rang, le travail de terrain et le relèvement d’un poste ruiné');
   for(const gone of ['holding','R.hold','R.caps','frontier.taken','state.taken','.taken['])assert.equal(source.includes(gone),false,gone+' : le module n’écrit pas le registre régional lui-même');
   assert.equal((source.match(/takeFromSite\(/g)||[]).length,1,'un seul point de prélèvement : le convoi, chez le propriétaire');assert.equal((source.match(/g\.resources\.fuel-=/g)||[]).length,1,'un débit : le carburant du convoi');
   for(const file of ['index.html','sw.js','src/expansion-kit.js','src/expansion-ui.js'])assert.ok(fs.readFileSync(path.join(root,file),'utf8').includes('outposts217'),file);
@@ -613,18 +613,23 @@ test('avant-postes 217 v3 : chute déterministe — effectif contre garnison, mo
   const n=M.reinfestCount(w.seed,p.id,id);assert.deepEqual(saved(g).reinfested,{[p.id]:n});assert.equal(O.siteExtra(w,p),n);
   assert.equal(count(notes,'Avant-poste tombé : '),1);assert.match(notes.find(t=>t.includes('Avant-poste tombé')),new RegExp('Une migration de 200 infectés a submergé la garnison, qui tenait contre 120\\. 2 fusiliers tués ; la route n’est plus gardée, plus de convoi\\. '+n+' infectés de la migration s’installent dans le lieu\\.'));
   assert.match(row(g,'Tombés'),/\(Relais, vague \d+\)/);
+  // K33 : chaque défenseur laisse un corps nommé, dehors, sur sol libre, au pied du lieu ; relire n'en ajoute pas.
+  const s=site(g,p),dead=g.unitRemains218.region.bodies(),edge=Math.hypot(s.w,s.h)/2;assert.equal(dead.length,R.garrison);assert.equal(new Set(dead.map(b=>b.name)).size,R.garrison);
+  for(const b of dead){assert.deepEqual([b.kind,b.z,b.inside,b.at,b.hp],['soldier',0,null,'ground',0]);assert.equal(w.blocked(b.x,b.y,.3,0,null),false);assert.ok(Math.hypot(b.x-s.x,b.y-s.y)<edge+12);assert.ok(g.citizens218.losses().some(l=>l.name===b.name&&l.trade==='fusilier'));assert.ok(notes.some(t=>t.includes('Avant-poste tombé')&&t.includes(b.name)));}
+  assert.equal(O.watch(),false);assert.equal(g.unitRemains218.region.bodies().length,R.garrison);assert.equal(g.unitRemains218.count(),0,'aucun corps en double dans la cité');
   // Réinfestation : nouveaux occupants vivants du registre régional, à la suite des anciens ; le lieu n'est plus vidé.
   const base=w.threatCount(p);for(let i=0;i<base;i++)assert.equal(g.frontier.enemyHealth(p.id+':e'+i),0);
   for(let i=base;i<base+n;i++)assert.notEqual(g.frontier.enemyHealth(p.id+':e'+i),0,'occupant ramené '+i);
   assert.match(O.foundQuote(p.id).reason,/vidé de ses occupants/);
   // Sauvegarde : le validateur du registre régional admet ces occupants, pas un de plus ; les tuer rouvre le lieu.
-  assert.equal(g.restoreSave(copy(g.serialize())),true);assert.deepEqual(saved(g).reinfested,{[p.id]:n});
+  assert.equal(g.restoreSave(copy(g.serialize())),true);assert.deepEqual(saved(g).reinfested,{[p.id]:n});assert.deepEqual(g.unitRemains218.region.bodies(),dead,'mêmes corps après reprise');
   const forged=copy(g.serialize());forged.frontier.enemies[p.id+':e'+(base+n)]=0;forged.frontier.kills++;
   let refused=false;try{refused=g.restoreSave(forged)===false;}catch(error){refused=true;}assert.equal(refused,true,'occupant inexistant refusé');
   const d=copy(g.serialize());for(let i=base;i<base+n;i++)d.frontier.enemies[p.id+':e'+i]=0;d.frontier.kills=Object.values(d.frontier.enemies).filter(h=>h===0).length;
   assert.equal(g.restoreSave(d),true);
   const home=copy(g.serialize());home.frontier.active=false;assert.equal(g.restoreSave(home),true);soldiers(g,R.garrison);
   assert.equal(O.foundQuote(p.id).ok,true,'vidé de nouveau, le lieu peut être repris');
+  const places=g.remarkable217;g.remarkable217={...places,active:places.active,list:places.list,nestExtra:()=>2};assert.match(O.foundQuote(p.id).reason,/vidé de ses occupants/,'les infectés propres au lieu comptent aussi');g.remarkable217=places;
   // Sans la règle, le même registre est refusé : les occupants ramenés n'existent que par elle.
   const old=copy(d);old.expansions127.modules.outposts217=M.fresh();refused=false;try{refused=g.restoreSave(old)===false;}catch(error){refused=true;}assert.equal(refused,true);
 });

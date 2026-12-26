@@ -267,3 +267,114 @@ test('K29 hauteur : la chute mortelle ne double pas le corps, la réanimation su
     run(g,R.minSeconds/2);assert.equal(g.restoreSave(JSON.parse(JSON.stringify(g.serialize()))),true);run(g,R.maxSeconds+1);const up=walkers(g);assert.equal(up.length,1);assert.deepEqual([up[0].x,up[0].y],[r.x,r.y]);assert.equal(g.vertical175.enemyPose(up[0]).z,0);assert.equal(state(g).remains.length,0);assert.equal(state(g).risen,1);}
   {const {g,u}=make();old(g);const v=g.units.find(q=>q.id===u.id);assert.ok(g.vertical175.population.pose(v).z>=12);kill(g,v);assert.equal(v.dead,true);assert.equal(state(g).remains.length,0);}
 });
+
+// ---- K33 : dépouilles hors de la cité.
+const RG=C.RegionRemains219Rules;
+function outside(g){g.player.x=4058;g.player.y=2048;assert.ok(g.frontier.enter());for(let i=0;i<6;i++)g.update(.05);assert.ok(g.frontier.active());return g.frontier.position();}
+const zone=g=>g.unitRemains218.region,idOf=(g,rises)=>{for(let id=2;id<500;id++)if(zone(g).fate(id).rises===rises)return id;throw Error('aucun numéro');};
+const regionSerial=(g,serial)=>withModules(g,{unitRemains218:{...state(g),region:{version:1,serial,bodies:[],risen:0,brought:serial-1}}});
+const hold=(g,seconds,dt=.05)=>{g.input.keys.add('KeyE');for(let t=0;t<seconds-1e-9;t+=dt)g.updatePlayer(dt);g.input.keys.delete('KeyE');g.updatePlayer(dt);};
+const quiet=g=>{const F=g.frontier;g.frontier=Object.freeze({...F,damage:()=>false});return F;};
+
+test('K33 région : règles gelées, clé facultative validée strictement, absente tant que rien n’est tombé dehors',()=>{
+  assert.ok(Object.isFrozen(RG)&&Object.isFrozen(RG.ring));assert.ok(RG.maxBodies>RG.maxCar+1);
+  const body={id:2,x:-1200.5,y:300,z:1,inside:'P0001',kind:'soldier',name:'Camille',place:'à Entrepôt',at:'ground',age:12,hp:0},area={version:1,serial:4,bodies:[body],risen:1,brought:1},ok=b=>({...fresh(),region:b});
+  assert.deepEqual(U.validate(ok(area)),ok(area));assert.equal('region' in U.validate(fresh()),false);
+  const one=patch=>({...area,bodies:[{...body,...patch}]}),arms={at:'arms',settled:true};
+  assert.deepEqual(U.validate(ok(one(arms))).region.bodies[0].at,'arms');
+  for(const raw of [null,[],{...area,version:2},{...area,extra:1},{...area,serial:1},{...area,brought:3},{...area,risen:4},{...area,bodies:'x'},one({id:4}),one({x:NaN}),one({z:.5}),one({inside:null}),one({kind:'walker'}),one({name:''}),one({name:'x'.repeat(49)}),one({place:3}),one({at:'poche'}),one({at:'arms'}),one({at:'car'}),
+    one({age:R.maxSeconds+1}),one({hp:R.risenHealth+1}),one({hp:-1}),one({hp:5,settled:true}),one({settled:false}),one({extra:1}),{...area,serial:9,brought:0,bodies:[{...body,...arms},{...body,...arms,id:3}]},
+    {...area,serial:99,brought:0,bodies:Array.from({length:RG.maxBodies+1},(_,i)=>({...body,id:i+1}))}])assert.throws(()=>U.validate(ok(raw)),/Dépouilles 218/,JSON.stringify(raw));
+  assert.throws(()=>U.validate({...none(),region:area}),/Dépouilles 218/,'campagne sans la règle');
+  const g=old(campaign());assert.equal(zone(g).lay({x:0,y:0,kind:'soldier'}),null);assert.deepEqual(state(g),none());
+});
+
+test('K33 région : corps au lieu réel, nommé, borné ; sort fixé par la graine et le numéro, sans tirage ; relire ne crée rien',()=>{
+  const g=campaign(),p=outside(g),random=Math.random,stream=JSON.stringify(g.random),at=[p.x+5,p.y+2];Math.random=()=>{throw Error('tirage interdit');};
+  let a,b;try{a=zone(g).lay({x:at[0],y:at[1],kind:'medic',name:'Samir Haddad'});b=zone(g).lay({x:at[0],y:at[1],kind:'soldier'});zone(g).tick(30);}finally{Math.random=random;}
+  assert.equal(JSON.stringify(g.random),stream);assert.ok(Math.hypot(a.x-at[0],a.y-at[1])<8);assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=.8,'jamais deux corps au même point');assert.ok(b.name&&b.name!==a.name&&a.place);
+  const kept=zone(g).bodies(),fates=kept.map(q=>zone(g).fate(q.id));assert.equal(g.restoreSave(JSON.parse(JSON.stringify(g.serialize()))),true);
+  assert.deepEqual(zone(g).bodies(),kept);assert.deepEqual(kept.map(q=>zone(g).fate(q.id)),fates);
+  for(let i=0;i<RG.maxBodies+5;i++)zone(g).lay({x:at[0],y:at[1],kind:'soldier'});const list=zone(g).bodies();
+  assert.equal(list.length,RG.maxBodies);assert.equal(list[0].id,8,'le plus ancien est oublié');assert.equal(new Set(list.map(q=>q.name)).size,list.length);assert.equal(U.validate(state(g)).region.serial,RG.maxBodies+8);
+  assert.match(row(g,'Bilan hors de la cité'),/^31 morts · 0 relevé · 0 ramené$/);
+});
+
+test('K33 région : une part se relève à l’échéance, en marcheur ordinaire que l’on combat ; l’autre reste à ramener',()=>{
+  const g=campaign();regionSerial(g,idOf(g,true));const p=outside(g),a=zone(g).lay({x:p.x+6,y:p.y,kind:'soldier'}),f=zone(g).fate(a.id);assert.equal(f.rises,true);
+  zone(g).tick(f.at-1);assert.deepEqual(zone(g).contacts(),[]);zone(g).tick(1.5);const [e]=zone(g).contacts();
+  assert.equal(e.hp,S.health);assert.equal(e.id,'fallen:r'+a.id);assert.ok(g.succession133.contacts().some(q=>q.id===e.id),'lu par le tir, la mêlée et la fouille');
+  assert.ok(zone(g).depthEntries({...g.frontier.overview(),x:e.x,y:e.y},null).some(q=>q.id===e.id),'peint debout');
+  const real=quiet(g),far=Math.hypot(e.x-p.x,e.y-p.y);for(let i=0;i<20;i++)zone(g).step(.1);const near=zone(g).contacts()[0];assert.ok(Math.hypot(near.x-p.x,near.y-p.y)<far,'il marche vers le Commandant');g.frontier=real;
+  const kills=g.stats.kills;assert.equal(g.succession133.hit(near.x,near.y,S.health-5,0,null,e.id),true);assert.equal(zone(g).contacts()[0].hp,5);
+  assert.equal(g.restoreSave(JSON.parse(JSON.stringify(g.serialize()))),true);assert.equal(zone(g).contacts()[0].hp,5,'blessures gardées');
+  assert.equal(g.succession133.hit(near.x,near.y,9,0,null,e.id),true);assert.deepEqual(zone(g).bodies(),[]);assert.equal(g.stats.kills,kills+1);
+  // Un corps froid n'est pas ramassé tout seul hors de la cité.
+  regionSerial(g,idOf(g,false));zone(g).lay({x:p.x+6,y:p.y,kind:'soldier'});zone(g).tick(R.maxSeconds*3);assert.equal(zone(g).bodies()[0].age,R.maxSeconds);assert.deepEqual(zone(g).contacts(),[]);
+});
+
+test('K33 région : porter à pied jusqu’à D-17 remet le corps à la filière, une seule fois',()=>{
+  const g=campaign();regionSerial(g,idOf(g,true));const p=outside(g),taken=[];g.corpseChain217=Object.freeze({...g.corpseChain217,receive:n=>{taken.push(n);return n;}});
+  const a=zone(g).lay({x:p.x,y:p.y,kind:'medic',name:'Samir Haddad'});g.updatePlayer(.05);assert.match(g.interactionText,/prendre le corps de Samir Haddad \(4 s\) avant qu’il ne se relève/);
+  hold(g,R.carrySeconds-1);assert.equal(zone(g).carrying(),false,'relâcher remet à zéro');hold(g,R.carrySeconds+3);assert.equal(zone(g).carrying(),true,'la touche encore tenue ne repose pas le corps');
+  assert.equal(zone(g).movementFactor(),RG.speed);assert.equal(g.frontier.board(),false);zone(g).tick(R.maxSeconds);assert.deepEqual(zone(g).contacts(),[],'emporté, il ne se relève pas');
+  assert.equal(g.restoreSave(JSON.parse(JSON.stringify(g.serialize()))),true);assert.equal(zone(g).carrying(),true);
+  // Posé puis repris : même corps.
+  hold(g,RG.dropSeconds+.2);assert.equal(zone(g).carrying(),false);assert.equal(zone(g).bodies()[0].id,a.id);hold(g,R.carrySeconds+.2);assert.equal(zone(g).carrying(),true);
+  // Rentrer en marchant : le passage de la porte suffit.
+  const x0=g.frontier.position().x;g.input.keys.add('KeyA');for(let i=0;i<400&&g.frontier.active();i++)g.updatePlayer(.05);g.input.keys.clear();assert.equal(g.frontier.active(),false,'revenu depuis '+x0);assert.deepEqual(taken,[]);zone(g).tick(.25);assert.deepEqual(taken,[1]);assert.deepEqual(zone(g).bodies(),[]);zone(g).tick(.25);assert.deepEqual(taken,[1]);
+  assert.equal(state(g).region.brought,a.id);assert.equal(g.unitRemains218.count(),0);
+});
+
+test('K33 région : le Commandant tué laisse sur place le corps qu’il portait ; le véhicule le ramène, ou le perd avec lui',()=>{
+  const g=campaign(),p=outside(g),taken=[];g.corpseChain217=Object.freeze({...g.corpseChain217,receive:n=>{taken.push(n);return n;}});
+  zone(g).lay({x:p.x,y:p.y,kind:'soldier'});hold(g,R.carrySeconds+.2);assert.equal(zone(g).carrying(),true);
+  assert.equal(zone(g).dropOnDeath({domain:'region',x:p.x,y:p.y,z:0,inside:null}),true);assert.equal(zone(g).bodies()[0].at,'ground');assert.equal(zone(g).dropOnDeath({domain:'region',x:p.x,y:p.y,z:0,inside:null}),false);
+  // Véhicule garé à côté : chargement, puis retour ou perte.
+  hold(g,R.carrySeconds+.2);const real=g.frontier,E=g.expeditions,car={id:1,x:p.x,y:p.y+2,a:0,driving:false},v={id:1,health:200,fuel:5,cargo:C.makeBag()};let away=car;
+  g.frontier=Object.freeze({...real,vehiclePresent:()=>true,position:()=>({...real.position(),car:away})});g.expeditions=Object.freeze({...E,car:()=>v});
+  g.updatePlayer(.05);assert.match(g.interactionText,/charger au véhicule/);hold(g,RG.loadSeconds+.2);assert.equal(zone(g).bodies()[0].at,'car');
+  car.x+=30;zone(g).tick(.25);assert.equal(zone(g).bodies()[0].x,car.x,'il suit le véhicule');const loaded=JSON.parse(JSON.stringify(state(g)));
+  v.health=0;zone(g).tick(.25);assert.equal(zone(g).bodies()[0].at,'ground');assert.ok(Math.hypot(zone(g).bodies()[0].x-car.x,zone(g).bodies()[0].y-car.y)<9);assert.deepEqual(taken,[]);
+  g.expansions.get('unitRemains218').restore(loaded);v.health=200;away=null;zone(g).tick(.25);assert.deepEqual(taken,[1]);assert.deepEqual(zone(g).bodies(),[]);
+  g.frontier=real;g.expeditions=E;
+  // Chemin de mort réel : le corps porté reste en région, sans être livré à la cité.
+  zone(g).lay({x:p.x,y:p.y,kind:'soldier'});hold(g,R.carrySeconds+.2);assert.equal(zone(g).carrying(),true);g.player.invulnerable=0;assert.equal(g.frontier.damage(1e4),true);
+  assert.equal(g.frontier.active(),false);assert.equal(zone(g).bodies()[0].at,'ground');for(let i=0;i<4;i++)zone(g).tick(.25);assert.deepEqual(taken,[1]);assert.equal(zone(g).bodies().length,1);
+});
+
+test('K40 région : un seul fardeau à la fois, refusé dans les deux sens et dit au joueur',()=>{
+  const g=campaign(),p=outside(g);g.expansions.get('campaign')&&assert.ok(g.campaignPack);
+  zone(g).lay({x:p.x,y:p.y,kind:'medic',name:'Samir Haddad'});
+  // Dos déjà chargé : le corps reste au sol, la touche reste à la fouille ordinaire, et la raison s'affiche.
+  for(const [name,key] of [['essentials','carrying'],['campaignPack','carrying'],['explorationPack','carrying'],['husbandry191','carryingProducts']]){
+    const real=g[name];g[name]=Object.freeze({...real,[key]:()=>true});
+    assert.equal(zone(g).claims(),false,name);g.updatePlayer(.05);assert.match(g.interactionText,/^Dos chargé : .*Samir Haddad/,name);g[name]=real;
+  }
+  hold(g,R.carrySeconds+.2);assert.equal(zone(g).carrying(),true);
+  // Corps dans les bras : aucun autre chargement ne se prend.
+  for(const f of ['essential-ops','campaign-pack','exploration-pack','husbandry191','vertical-network179'])
+    assert.match(fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8'),/unitRemains218\?\.region\?\.carrying\(\)/,f);
+});
+
+test('K40 région : ni tir, ni coup, ni recharge en portant un corps ; posé, l’arme revient',()=>{
+  const g=campaign(),p=outside(g),said=[];zone(g).lay({x:p.x,y:p.y,kind:'soldier'});hold(g,R.carrySeconds+.2);assert.equal(zone(g).carrying(),true);
+  const notify=g.notify;g.notify=(t,...a)=>{said.push(t);return notify.call(g,t,...a);};
+  const ammo=()=>JSON.stringify([g.player.magazine,g.stats.shots]),before=ammo();g.player.meleeCooldown=g.player.shootCooldown=0;
+  g.input.mouseDown=true;for(let i=0;i<20;i++)g.updatePlayer(.05);g.input.mouseDown=false;assert.equal(ammo(),before);
+  assert.equal(said.filter(t=>/posez-le/.test(t)).length,1,'dit une seule fois, gâchette tenue');
+  g.input.pressed.add('Space');g.handlePressed();g.input.pressed.clear();assert.equal(g.player.meleeCooldown,0);
+  g.player.magazine[g.player.weapon]=1;g.startReload();assert.equal(g.player.reload,0);
+  hold(g,RG.dropSeconds+.2);assert.equal(zone(g).carrying(),false);g.player.shootCooldown=0;const shots=g.stats.shots;g.frontier.shoot();assert.equal(g.stats.shots,shots+1);
+});
+
+test('K40 région : les corps au sol se lisent sur l’atlas et la minicarte, pas ceux qu’on porte ni ceux qui marchent',()=>{
+  const g=campaign();regionSerial(g,idOf(g,true));const p=outside(g),calls=[],c=new Proxy({},{get:(_,k)=>k==='measureText'?t=>({width:t.length*7}):(...a)=>{calls.push([k,...a]);},set:()=>true});
+  const cam={width:800,height:600,scale:2,screen:(x,y)=>({x:400+(x-p.x)*2,y:300+(y-p.y)*2})},texts=()=>{calls.length=0;zone(g).drawAtlas(c,cam);return calls.filter(q=>q[0]==='fillText').map(q=>q[1]);};
+  const before=JSON.stringify(state(g));assert.deepEqual(texts(),[]);assert.equal(JSON.stringify(state(g)),before);
+  const a=zone(g).lay({x:p.x+40,y:p.y,kind:'soldier',name:'Lina Perrin'});assert.deepEqual(texts(),['Corps · Lina Perrin']);
+  zone(g).lay({x:p.x+41,y:p.y,kind:'soldier'});assert.deepEqual(texts(),['2 corps'],'regroupés à petite échelle');
+  const m=g.mctx,mini=g.minimap;g.mctx=c;g.minimap={width:180,height:180};calls.length=0;zone(g).drawMinimap();assert.equal(calls.filter(q=>q[0]==='stroke').length,2);g.mctx=m;g.minimap=mini;
+  // Relevé, il n'est plus où on l'a laissé : le repère s'efface.
+  zone(g).tick(zone(g).fate(a.id).at);const up=zone(g).bodies().filter(b=>b.hp>0).length;assert.ok(up>=1);assert.equal(texts().length,2-up?1:0);
+});

@@ -113,6 +113,13 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .siege-readout-empty h3 { font-size: 11px; font-weight: 400; line-height: 1.5; color: var(--muted); }
 .siege-readout-card p { margin: 6px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .siege-readout-card .siege-readout-effect { color: var(--accent, #d2a84a); }
+.breach-decision { display: grid; gap: 6px; margin-top: 10px; }
+.breach-decision[hidden] { display: none; }
+.breach-decision strong { font-size: 12px; }
+.breach-decision button { padding: 8px 10px; min-height: 44px; text-align: left; overflow-wrap: anywhere; }
+.breach-decision button[aria-pressed="true"] { border-left-width: 4px; }
+.breach-decision span { display: block; font-size: 11px; letter-spacing: .04em; }
+.breach-decision .siege-readout-note, .breach-decision button small { display: block; margin-top: 3px; font-size: 11px; line-height: 1.45; letter-spacing: 0; }
 .siege-readout-card dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 8px 0 0; font-size: 11px; }
 .siege-readout-card dt { color: var(--muted); }
 .siege-readout-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; color: var(--text, #e9d9af); }
@@ -494,3 +501,19 @@ body[data-phase="aftermath"] .wave-card { box-shadow: inset 3px 0 var(--ok); }
 .districts-line button { padding: 9px 7px; min-height: 44px; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
 .districts-line button[aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; outline-offset: -4px; }
 @media (max-width: 720px) { .districts-line { grid-template-columns: 1fr; } }
+/* Une seule carte, trois échelles (src/one-map219.js) : barre d'échelle et relevé, sur le papier du carnet. */
+.one-map-scales219 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 8px; }
+.one-map-scales219 button { min-height: 44px; padding: 8px 6px; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+#frontierDossier .one-map-scales219 button[aria-pressed="true"] { background: #c7b777 !important; color: #1d2219 !important; border-color: #6b4a1c !important; font-weight: 700; }
+#frontierDossier .one-map-status219 { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.45; color: #3e493b; }
+.one-map-facts219 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0; padding: 12px; border: 1px solid #b9ab8c; border-radius: 3px; background: #f4eedd; color: #2b2a24; }
+.one-map-facts219 small { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #6a5a36; }
+.one-map-facts219 ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.one-map-facts219 li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; align-items: center; padding: 6px 8px; border: 1px solid #d6cbb0; border-radius: 3px; background: #fbf7ea; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.one-map-facts219 li ul { grid-column: 1 / -1; margin-top: 4px; }
+.one-map-facts219 li strong, .one-map-facts219 li > span { grid-column: 1; }
+.one-map-facts219 li > button { grid-column: 2; grid-row: 1 / span 2; min-height: 36px; padding: 5px 8px; font-size: 11px; }
+#explorationScales .one-map-open219 { margin-top: 6px; min-height: 36px; padding: 6px 9px; font-size: 11px; }
+.one-map-wider219 { display: block; min-height: 44px; margin: 0 0 8px; padding: 9px 14px; font-size: 12px; }
+.one-map-wider219[hidden] { display: none; }
+@media (max-width: 820px) { .one-map-facts219 { grid-template-columns: 1fr; } .one-map-facts219 li > button { min-height: 44px; } }

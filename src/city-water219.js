@@ -7,13 +7,16 @@
      antérieure (`wells` sans `sites`) versent toujours, sans place ni risque, tant que le joueur ne leur en donne pas une.
    - Réseau, campagnes neuves (`network`) : loin de tout point d'eau debout, soins et cultures ne reçoivent que la moitié de leur eau.
    - Élevage : des bidons remplis aux citernes partent dans le véhicule et se vident dans un abreuvoir (src/husbandry191.js).
+   - Eau par la route (K37) : les mêmes bidons se remplissent à une berge d'eau douce et se vident dans les citernes, au dépôt.
+   - Rupture (K37, `leaks`) : un point d'eau détruit fuit, puis laisse une tache ; un trait le relie aux bâtiments qu'il ne sert plus.
+     Tout se lit dans l'état du réseau : la fuite ne retire ni n'ajoute d'eau.
    - Présentation : puits, citernes et château d'eau montrent leur niveau réel, avec l'eau de src/water-surface219.js.
    - Départs : faute d'ouvrier disponible, d'autres habitants partent (règle lue par src/city-water215.js).
    - Loi « Rationnement de l'eau » : quand des cultures produisent, elle se paie en rendement (src/city-laws217.js).
    Un autre module (saisons) peut fournir un facteur sur l'apport des puits et sur les besoins : `seasonal(fn)`. */
 (function(root){'use strict';
  const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),R=C.CityWater219Rules,W=C.CityWater215Rules;
- const NOTICE_CALM=20,KEYS=['version','active','wells','dig','supplied'],LATE=['network','sites','tank'],MAX_SUPPLIED=1e9,MAX_WELLS=Math.max(...R.well.caps);
+ const NOTICE_CALM=20,KEYS=['version','active','wells','dig','supplied'],LATE=['network','sites','tank','leaks'],LEAKS={well:'Puits',cistern:'Citerne',tower:'Château d’eau'},MAX_SUPPLIED=1e9,MAX_WELLS=Math.max(...R.well.caps);
  const TILE=C.TILE,SIZE=R.well.size,STAGES=['up','dig','down'],MODES={dig:'cityWater219:dig',settle:'cityWater219:settle'},UNIT=C.CityGeometry202.presentation.projectedHeightUnitsPerMetre;
  const START=C.tierLabel(W.startAge);
  function initial(){return{version:1,active:false,wells:0,dig:0,supplied:0};}
@@ -28,6 +31,10 @@
   const {sites,tank}=raw,tiles=C.LOCAL_MAP217.tiles;
   if(Object.hasOwn(raw,'network')&&raw.network!==true)return false;
   if(Object.hasOwn(raw,'tank')&&(!exact(tank,['vehicle','water'])||!Number.isInteger(tank.vehicle)||tank.vehicle<1||!(tank.water>0)||!span(tank.water,R.haul.capacity)))return false;
+  if(Object.hasOwn(raw,'leaks')){
+   const edge=C.LOCAL_MAP217.size;
+   if(!Array.isArray(raw.leaks)||!raw.leaks.length||raw.leaks.length>R.leak.max||raw.leaks.some(l=>!exact(l,['kind','left','top','right','bottom','seconds'])||!Object.hasOwn(LEAKS,l.kind)||![l.left,l.top,l.right,l.bottom].every(n=>span(n,edge))||!(l.right>l.left)||!(l.bottom>l.top)||!span(l.seconds,R.leak.seconds)))return false;
+  }
   if(!Object.hasOwn(raw,'sites'))return true;
   if(!Array.isArray(sites)||!sites.length||sites.length>MAX_WELLS)return false;
   for(const s of sites){
@@ -43,7 +50,8 @@
    ||!Number.isInteger(raw.wells)||raw.wells<0||raw.wells>MAX_WELLS||!span(raw.dig,R.well.digSeconds)||!span(raw.supplied,MAX_SUPPLIED)
    ||raw.dig>0&&raw.wells>=MAX_WELLS||!raw.active&&(raw.wells>0||raw.dig>0||raw.supplied>0||LATE.some(k=>Object.hasOwn(raw,k)))||!validLate(raw))throw Error('Suite de l’eau de cité 219 invalide.');
   return{version:1,active:raw.active,wells:raw.wells,dig:raw.dig,supplied:raw.supplied,...(raw.network?{network:true}:{}),
-   ...(raw.sites?{sites:raw.sites.map(({gx,gy,stage,hits})=>({gx,gy,stage,hits}))}:{}),...(raw.tank?{tank:{vehicle:raw.tank.vehicle,water:raw.tank.water}}:{})};
+   ...(raw.sites?{sites:raw.sites.map(({gx,gy,stage,hits})=>({gx,gy,stage,hits}))}:{}),...(raw.tank?{tank:{vehicle:raw.tank.vehicle,water:raw.tank.water}}:{}),
+   ...(raw.leaks?{leaks:raw.leaks.map(({kind,left,top,right,bottom,seconds})=>({kind,left,top,right,bottom,seconds}))}:{})};
  }
  // Puits permis à cet âge. Aucun avant l'âge où l'eau devient un besoin.
  function wellCap(age){
@@ -117,6 +125,19 @@
  function paintDry(c,x,y){
   c.fillStyle='rgba(16,14,11,.82)';oval(c,x,y,10,10);c.fill();c.fillStyle='#e0a24c';c.beginPath();c.moveTo(x,y-7);c.quadraticCurveTo(x+7,y+1,x,y+6);c.quadraticCurveTo(x-7,y+1,x,y-7);c.fill();c.strokeStyle='#16110b';c.lineWidth=3;c.beginPath();c.moveTo(x-6,y-6);c.lineTo(x+6,y+6);c.stroke();c.strokeStyle='#f3dfb4';c.lineWidth=1.4;c.stroke();
  }
+ // Rupture : flaque qui s'étend tant que la conduite fuit, puis tache sèche. Traits ambre vers les bâtiments que ce point ne sert plus.
+ const spread=l=>.35+.65*(1-l.seconds/R.leak.seconds);
+ function paintLeak(c,l,L,time){
+  const cx=(l.left+l.right)/2,cy=(l.top+l.bottom)/2,seed=Math.round(l.left+l.top*3),wet=l.seconds>0,rx=(l.right-l.left)/2+R.leak.radius*TILE*spread(l),ry=(l.bottom-l.top)/2+R.leak.radius*TILE*spread(l)*.8;
+  const pool=k=>{c.beginPath();for(let i=0;i<=22;i++){const a=i/22*TAU,q=k*(.8+.2*rough(i%22,seed));c.lineTo(cx+Math.cos(a)*rx*q,cy+Math.sin(a)*ry*q);}c.closePath();c.fill();};
+  c.fillStyle='rgba(38,30,20,'+(wet?.42:.3)+')';pool(1);
+  if(wet){
+   const frozen=L?.frozen;c.fillStyle=frozen?'rgba(214,228,233,.62)':'rgba(70,104,112,.62)';pool(.86);c.fillStyle=frozen?'rgba(240,247,249,.5)':'rgba(150,186,194,.3)';pool(.5);
+   // Deux filets sortent de la conduite rompue, au pied de l'ouvrage.
+   if(!frozen)for(const s of[-1,1])for(let i=0;i<4;i++){const u=((time*1.6+i/4+(s>0?.13:0))%1+1)%1;c.fillStyle='rgba(206,228,232,'+(.8*(1-u)).toFixed(2)+')';oval(c,cx+s*((l.right-l.left)/2-4+22*u),l.bottom-6-26*u*(1-u),2.6-1.2*u,2-.8*u);c.fill();}
+  }
+  c.strokeStyle='rgba(224,162,76,.85)';c.lineWidth=2;c.setLineDash?.([7,6]);for(const b of l.dry){c.beginPath();c.moveTo(cx,cy);c.lineTo(b.x,b.y);c.stroke();}c.setLineDash?.([]);
+ }
  // Vue à la première personne : boîtes en mètres (une case = un mètre), sur le relief. Puits, jauges des citernes et du château
  // d'eau. Niveaux et teintes par crans : le décor fixe n'est pas renvoyé à la carte graphique à chaque image.
  function fpsBoxes(g,T){
@@ -134,6 +155,11 @@
     at(.05,.35,2.4,1.9,1.3,.12,RUST);at(.05,.65,2.52,1.9,.7,.08,W.frozen?[.86,.89,.91]:RUST.map(c=>c*1.15));
    }else if(s.stage==='dig')for(const [a,b]of[[.05,.05],[1.85,.05],[.05,1.85],[1.85,1.85]])at(a,b,.1,.1,.1,2,WOOD);
    else{at(.1,.9,.1,1.7,.14,.14,WOOD);at(1.2,.2,.1,.4,.5,.25,ROCK);}
+  }
+  // Flaque d'une rupture : deux dalles minces en croix, par crans.
+  for(const l of W.leaks||[]){
+   const x=(l.left+l.right)/2/TILE,y=(l.top+l.bottom)/2/TILE,k=R.leak.radius*step(spread(l)),w=(l.right-l.left)/TILE/2+k,h=(l.bottom-l.top)/TILE/2+k*.8,tint=!l.seconds?[.24,.20,.14]:W.frozen?[.80,.86,.89]:wet;
+   add(x-w,y-h*.7,floor(x,y)+.02,w*2,h*1.4,.04,tint);add(x-w*.7,y-h,floor(x,y)+.02,w*1.4,h*2,.05,tint);
   }
   // Jauge sur les quatre faces : fond sombre, colonne d'eau, surface claire ou glace.
   for(const t of W.tanks){
@@ -187,6 +213,24 @@
   }
   const reread=()=>{sources=null;shares.clear();};
   const remote=()=>needed()?[...careSites(),...buildings().filter(b=>working(b)&&isCrop(b))].filter(b=>share(b)<1):[];
+  // Bâtiments que ce point d'eau servait et qu'aucun autre ne sert.
+  const dried=l=>state.network?remote().filter(b=>gap(l,b)<=R.network.reach):[];
+  const leaks=()=>(state.leaks||[]).map(l=>({...l,dry:dried(l)}));
+  function rupture(kind,{left,top,right,bottom}){
+   if(!active()||!Object.hasOwn(LEAKS,kind))return false;
+   const l={kind,left,top,right,bottom,seconds:R.leak.seconds};
+   state.leaks=[...(state.leaks||[]),l].slice(-R.leak.max);reread();
+   const hit=dried(l);if(hit.length)g.notify?.('Rupture du réseau d’eau : '+hit.length+' bâtiment'+(hit.length>1?'s':'')+' à demi-eau, faute d’un autre point d’eau à portée : '+names(hit)+'.','danger');
+   return true;
+  }
+  const names=list=>[...new Set(list.map(b=>b.def.name))].join(', ');
+  // La trace s'efface une fois sèche si plus rien n'en dépend, ou dès qu'un point d'eau debout reprend la place.
+  function drain(dt){
+   if(!state.leaks)return;
+   for(const l of state.leaks)l.seconds=Math.max(0,l.seconds-dt);
+   const left=state.leaks.filter(l=>!points().some(p=>p.left<l.right&&l.left<p.right&&p.top<l.bottom&&l.top<p.bottom)&&(l.seconds>0||dried(l).length));
+   if(left.length)state.leaks=left;else delete state.leaks;
+  }
   // Besoins par seconde, loi, saison et réseau compris.
   function needs(){
    if(!needed())return{care:0,crops:0};
@@ -221,6 +265,7 @@
     state.dig=Math.max(0,state.dig-dt);
     if(!(state.dig>0)){const s=sites().find(s=>s.stage==='dig');if(s)s.stage='up';reread();state.wells=Math.min(MAX_WELLS,state.wells+1);g.notify?.('Puits en service : il verse dans les citernes, sans courant ni carburant.','good');g.refreshMetrics?.(true);}
    }
+   drain(dt);
    if(state.wells>0){const stored=g.siege?.supplyCityWater219?.(wellFlow()*dt)||0;if(stored>0)state.supplied=Math.min(MAX_SUPPLIED,state.supplied+stored);}
   }
   // Après le pas d'économie : les usages.
@@ -310,7 +355,7 @@
    if(s.hits<R.well.health){if(first)g.notify?.('Puits attaqué par la horde.','danger');return true;}
    const pouring=s.stage==='up';if(pouring)state.wells--;else state.dig=0;
    s.hits=0;s.stage='down';reread();
-   g.notify?.(pouring?'Puits détruit : il ne verse plus. Relevez-le au dépôt.':'Chantier de puits détruit : à relever au dépôt.','danger');g.refreshMetrics?.(true);return false;
+   g.notify?.(pouring?'Puits détruit : il ne verse plus. Relevez-le au dépôt.':'Chantier de puits détruit : à relever au dépôt.','danger');if(pouring)rupture('well',box(s));g.refreshMetrics?.(true);return false;
   }
   const targets=()=>active()?sites().filter(s=>s.stage!=='down').map((s,i)=>({id:'well'+i,...box(s),hit:damage=>strike(s,damage)})):[];
   // Geste de pose du catalogue : aperçu sous le curseur, clic pour poser, Échap pour renoncer.
@@ -323,12 +368,31 @@
   // ——— Bidons du véhicule ———
   const carrier=()=>{const v=g.expeditions?.car?.();return v&&v.health>0&&(!state.tank||v.id===state.tank.vehicle)?v:null;};
   const tankRoom=()=>Math.max(0,Math.min(R.haul.capacity,(g.worldEvolution?.vehicleProfile?.().cargo||0)*R.haul.trunk)-(state.tank?.water||0));
-  const haul=()=>active()&&carrier()?{vehicle:carrier().id,water:state.tank?.water||0,reach:R.haul.reach,seconds:R.haul.seconds}:null;
+  const haul=()=>active()&&carrier()?{vehicle:carrier().id,water:state.tank?.water||0,room:tankRoom(),reach:R.haul.reach,seconds:R.haul.seconds,fillSeconds:R.haul.fillSeconds}:null;
+  // Berge d'eau douce : src/husbandry191.js juge la place, la distance et la durée. Rend la quantité puisée.
+  function fillCans(){
+   const n=haul()?tankRoom():0;if(!(n>0))return 0;
+   state.tank={vehicle:carrier().id,water:Math.min(R.haul.capacity,(state.tank?.water||0)+n)};return n;
+  }
+  const parked=()=>{const v=carrier(),e=g.expeditions?.entity?.();return Boolean(v&&!v.driving&&e&&Math.hypot(e.x-g.player.x,e.y-g.player.y)<=R.haul.near+(e.radius||0)&&atDepot());};
+  const PARK='Garez le véhicule au dépôt et tenez-vous entre les deux, à pied et les mains libres.';
+  // Bidons versés dans les citernes : ce qui n'y entre pas reste dans le véhicule.
+  function emptyQuote(){
+   if(!active())return{ok:false,reason:'Cette campagne ne suit pas la suite de l’eau de cité.'};
+   const water=haul()?.water||0;if(!(water>0))return{ok:false,reason:'Les bidons du véhicule sont vides.'};
+   if(!parked())return{ok:false,reason:PARK};
+   const r=reserve(),n=Math.min(water,r.capacity-r.water);
+   return n>1e-9?{ok:true,amount:n}:{ok:false,reason:r.tanks?'Les citernes sont pleines.':'Aucune citerne où verser.'};
+  }
+  function empty(){
+   const q=emptyQuote();if(!q.ok)return q;
+   const n=unload(g.siege?.supplyCityWater219?.(q.amount)||0);if(!(n>0))return{ok:false,reason:'Transfert interrompu : aucune eau versée.'};
+   g.notify?.('Bidons vidés dans les citernes : '+amount(n)+' d’eau.','good');g.audio?.ui?.();g.save?.(false);return{ok:true,amount:n};
+  }
   function loadQuote(){
    if(!active())return{ok:false,reason:'Cette campagne ne suit pas la suite de l’eau de cité.'};
    const v=carrier();if(!v)return{ok:false,reason:'Il faut un véhicule en état.'};
-   const e=g.expeditions.entity?.();
-   if(v.driving||!e||Math.hypot(e.x-g.player.x,e.y-g.player.y)>R.haul.near+(e.radius||0)||!atDepot())return{ok:false,reason:'Garez le véhicule au dépôt et tenez-vous entre les deux, à pied et les mains libres.'};
+   if(!parked())return{ok:false,reason:PARK};
    const n=Math.min(tankRoom(),reserve().water);
    return n>0?{ok:true,amount:n}:{ok:false,reason:tankRoom()>0?'Les citernes sont vides.':'Les bidons sont pleins.'};
   }
@@ -395,9 +459,11 @@
    ];
    const down=tally(state.sites,'down'),placed=tally(state.sites,'up'),far=remote();
    if(down)rows.splice(6,0,{label:'Puits détruits',value:down+' à relever au dépôt : '+C.resourceText(wellCost(0))+' et '+C.formatTime(R.well.digSeconds)+' de chantier chacun.'});
+   const broken=leaks();if(broken.length)rows.splice(6,0,{label:'Rupture',value:broken.map(l=>LEAKS[l.kind]+' : '+(l.seconds>0?'fuite encore '+C.formatTime(l.seconds):'conduite à sec')+', '+(l.dry.length?l.dry.length+' bâtiment'+(l.dry.length>1?'s':'')+' à demi-eau ('+names(l.dry)+')':'aucun bâtiment touché')).join(' ; ')+'.'});
    if(state.wells>placed)rows.push({label:'Puits d’avant',value:(state.wells-placed)+' sans place sur la carte : il'+(state.wells-placed>1?'s versent':' verse')+' comme avant, à l’abri de la horde.'});
    if(state.network)rows.push({label:'Réseau',value:'À plus de '+R.network.reach+' cases d’un puits, d’une citerne ou du château d’eau, soins et cultures ne reçoivent que la moitié de leur eau. '+(!needed()?'Sans effet avant l’âge '+START+'.':far.length?far.length+' bâtiment'+(far.length>1?'s':'')+' trop loin : '+[...new Set(far.map(b=>b.def.name))].join(', ')+'.':'Tous sont à portée.')});
-   rows.push({label:'Élevage',value:'Les bidons se remplissent aux citernes, véhicule garé au dépôt, et se vident dans l’abreuvoir d’un enclos de la région. L’eau est perdue si le véhicule est détruit.'});
+   rows.push({label:'Élevage',value:'Les bidons se remplissent aux citernes, véhicule garé au dépôt, et se vident dans l’abreuvoir d’un enclos de la région. L’eau est perdue si le véhicule est détruit.'},
+    {label:'Eau par la route',value:'Les bidons se remplissent aussi à une berge d’eau douce de la région (fiche Élevage), véhicule garé à '+R.haul.reach+' m au plus, et se vident dans les citernes, au dépôt.'});
    if(season)rows.push({label:'Saison',value:'Apport des puits ×'+amount(f.source)+' · besoins des soins et des cultures ×'+amount(f.need)});
    const summary=!needed()?'La cité est encore assez petite. Puits, soins et cultures compteront à l’âge '+START+'.':careRatio<1||cropRatio<1?'L’eau manque : '+[careRatio<1?'les soins ralentissent':'',cropRatio<1?'le rendement des cultures baisse':''].filter(Boolean).join(' ; ')+'.':'Après la population, les soins et les cultures puisent dans les citernes. Un puits les remplit sans courant ni carburant.';
    return{summary,rows};
@@ -413,6 +479,7 @@
    if(state.wells>tally(state.sites,'up')){const q=settleQuote();list.push({id:'settle',label:'Situer un puits d’avant (facultatif)',description:'Gratuit. Il devient visible sur la carte, et la horde peut alors l’abattre.',disabled:!q.ok,reason:q.reason||'Son débit ne change pas.',close:true,run:()=>choose('settle')});}
    list.push({id:'pour',label:'Verser le seau dans les citernes',description:'Transfert sans perte : même unité dans le seau et dans les citernes.',disabled:!p.ok,reason:p.reason||amount(p.amount)+' d’eau à verser.',run:pour});
    const h=loadQuote();list.push({id:'load',label:'Remplir les bidons du véhicule',description:'Eau des citernes pour l’abreuvoir d’un enclos de la région : '+R.haul.capacity+' au plus, selon le coffre. Gardez une marge pour les incendies.',disabled:!h.ok,reason:h.reason||amount(h.amount)+' d’eau à charger.',run:load});
+   if(haul()?.water>0){const e=emptyQuote();list.push({id:'empty',label:'Vider les bidons dans les citernes',description:'Eau rapportée par la route : transfert sans perte, le surplus reste dans le véhicule.',disabled:!e.ok,reason:e.reason||amount(e.amount)+' d’eau à verser.',run:empty});}
    return list;
   }
   // Facteur saisonnier : `fn()` rend {source,need}, lus à chaque pas et bornés. Non sauvegardé : le module qui le
@@ -433,7 +500,7 @@
   // Lu par la vue à la première personne. Le château d'eau n'a pas de réserve à lui : il montre celle des citernes qu'il remplit.
   function waterView(){
    const L=sky();if(!L)return null;const t=tower(),ratio=b=>g.siege?.presentationWaterRatio?.(b)||0;
-   return{tone:Water().tone(L),frozen:L.frozen,wells:wellViews(),tanks:[...buildings().filter(b=>b.type==='fireCistern'&&live(b)&&b.completed).map(b=>({left:b.left,top:b.top,right:b.right,bottom:b.bottom,owner:b,level:ratio(b),low:.4,high:C.CityGeometry202.structureHeight(b.def,b.geometryVersion202??0)-.3,out:0,wide:.6})),
+   return{tone:Water().tone(L),frozen:L.frozen,leaks:leaks(),wells:wellViews(),tanks:[...buildings().filter(b=>b.type==='fireCistern'&&live(b)&&b.completed).map(b=>({left:b.left,top:b.top,right:b.right,bottom:b.bottom,owner:b,level:ratio(b),low:.4,high:C.CityGeometry202.structureHeight(b.def,b.geometryVersion202??0)-.3,out:0,wide:.6})),
     ...(t?.done?[{left:t.left,top:t.top,right:t.right,bottom:t.bottom,level:fullness(),low:t.levels[1]/UNIT+.8,high:t.levels[2]/UNIT-.8,out:.25,wide:.9}]:[])]};
   }
   const depth=g.depthEntries;
@@ -447,6 +514,8 @@
     const x=(t.left+t.right)/2,L=sky();
     if(L.frozen){const w=t.right-t.left;for(const [k,o]of[[1,.4],[.93,.5],[.8,.6]]){c.fillStyle='rgba(238,245,248,'+o+')';oval(c,x,(t.top+t.bottom)/2-t.height-7,w*.55*k,w*.21*k);c.fill();}}
     Water().gauge(c,x-7,t.bottom-t.height+9,14,58,fullness(),L);});
+   // Au sol, sous tout le reste ; ses traits peuvent sortir loin de la flaque.
+   leaks().forEach((l,i)=>push('leak'+i,l.top-R.leak.radius*TILE,c=>paintLeak(c,l,sky(),g.settings?.reducedMotion?0:g.elapsed||0)));
    for(const b of remote())if(inside(b,30))push('dry'+b.id,b.bottom+.02,c=>paintDry(c,b.x,b.top-12));
    if(entries.length>from)entries.sort((a,b)=>a.depth-b.depth||(a.order??0)-(b.order??0));
    return entries;
@@ -474,9 +543,14 @@
    ctx.globalAlpha=1;plaque(ctx,cx,a.top-18,q.ok?'Puits : clic pour poser':'Puits : '+q.reason,q.ok?'#e9e4d6':'#f0c36a');ctx.restore();
   };
   for(const name of['startNew','restoreSave']){const old=g[name];if(typeof old==='function')g[name]=function(...args){const result=old.apply(this,args);bind();return result;};}
+  const destroy=g.destroyBuilding;
+  if(typeof destroy==='function')g.destroyBuilding=function(b,...rest){
+   const pipe=b&&!b.dead&&b.completed&&b.type==='fireCistern',result=destroy.call(this,b,...rest);
+   if(pipe&&b.dead)rupture('cistern',b);return result;
+  };
   const economy=g.economyTick;
   g.economyTick=function(dt,...rest){supply(dt);const result=economy.call(this,dt,...rest);tick(dt);return result;};
-  const api=Object.freeze({active,needed,widerDepartures:active,needs,account,yieldFactor,careFactor,rationOnCrops,rationPrice,wells:()=>state.wells,wellFlow,digQuote,dig,pourQuote,pour,seasonal,factors,tick,overview,actions,sites:()=>sites().map(s=>({...s})),siteQuote,choose,settleQuote,settle,rebuildQuote,rebuild,targets,remote,haul,loadQuote,load,unload,sky,waterView,snapshot:()=>validate(state)});g.cityWater219=api;
+  const api=Object.freeze({active,needed,widerDepartures:active,needs,account,yieldFactor,careFactor,rationOnCrops,rationPrice,wells:()=>state.wells,wellFlow,digQuote,dig,pourQuote,pour,seasonal,factors,tick,overview,actions,sites:()=>sites().map(s=>({...s})),siteQuote,choose,settleQuote,settle,rebuildQuote,rebuild,targets,remote,haul,loadQuote,load,unload,fillCans,emptyQuote,empty,rupture,leaks,sky,waterView,snapshot:()=>validate(state)});g.cityWater219=api;
   const clear=()=>{cropRatio=1;careRatio=1;short=false;calm=0;reread();};
   g.expansions.register({id:'cityWater219',title:'Puits et usages de l’eau',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);clear();},reset:()=>{state=fresh();clear();}});
   return api;

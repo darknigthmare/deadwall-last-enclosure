@@ -120,6 +120,8 @@
   const cost=bag=>typeof g.maintenanceAmounts==='function'?g.maintenanceAmounts(bag):Object.entries(bag).map(([k,v])=>k+' '+v).join(', ');
   // Pièce de grand ouvrage (src/site-prizes219.js) : prix de la prochaine tranche tant qu'une pièce est en réserve ; sans pièce, le prix d'origine.
   const priceOf=bag=>g.sitePrizes219?.workCost?.(bag)??bag;
+  // Prix d'un module propriétaire, pris au stock : faux, et rien n'est pris, s'il manque quelque chose.
+  const pay=bag=>C.spend(g.resources,bag);
   function atDepot(){
    const core=g.core(),p=g.frontier?.position?.();
    return Boolean(g.expansions.canAct()&&!g.expansions.busy(kind)&&!(g.player.reload>0)&&!g.selectedBuild&&!g.fieldcraft?.context?.().mounted&&!p?.active&&!g.expeditions?.driving?.()&&core&&g.workerCanWorkAt(g.player,core,R.activationReach));
@@ -237,7 +239,7 @@
   // Lancer la tranche suivante : le stock paie d'abord, le chantier commence ensuite.
   function launch(id){
    const q=quote(id);if(!q.ok)return q;
-   if(!C.spend(g.resources,q.cost))return{ok:false,reason:'Stock insuffisant.'};
+   if(!pay(q.cost))return{ok:false,reason:'Stock insuffisant.'};
    g.sitePrizes219?.usePiece?.();
    const w=state.works[id],step=R.works[id].steps[w.steps];
    w.left=step.seconds;w.wave=g.wave;
@@ -408,7 +410,7 @@
    const w=state.works[id];w.steps--;w.left=0;if(!w.steps)w.wave=null;if(state.sites[id])state.sites[id].scar=0;
    g.refreshMetrics?.(true);return true;
   }
-  return{state:()=>state,use:next=>{state=next;bind();},active,open,done,sieged,atDepot,siteRow,siteText,workRows,launches,actions,signature:()=>signature(state),quote,launch,tick,status,marks,drawMarks,sites,siteQuote,place,choose,silhouettes,steps,raze,walls};
+  return{state:()=>state,use:next=>{state=next;bind();},active,open,done,sieged,atDepot,siteRow,siteText,workRows,launches,actions,signature:()=>signature(state),quote,launch,tick,status,marks,drawMarks,sites,siteQuote,place,choose,silhouettes,steps,raze,walls,pay,priceText:cost};
  }
  function install(g){
   if(g.greatWorks217)return g.greatWorks217;if(!g.expansions)throw Error('Installer les opérations avant les grands ouvrages.');

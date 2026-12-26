@@ -577,6 +577,10 @@ Deuxième tranche : repérage à 600 m (`spot`), en sortie seulement ; repeuplem
 | Âge d'ouverture | 2 (Avant-poste) |
 | Bûcher | 1,5 corps/s ; 0,4 bois ou 0,1 carburant par corps ; signature +60 tant qu'il brûle |
 | Fosse | 20 bois ; 45 s de chantier ; 0,25 corps/s ; 120 corps |
+| Lieux (`places`), nouvelles campagnes | Fosse : 900 PV, plein rythme jusqu'à 20 cases, ×0,5 à 48, arrêt si la horde est à 10 cases, 50 % des corps rendus si détruite, sol pris 6 assauts, 12 fosses refermées au plus. Bûcher : 500 PV, embrase après 30 s |
+| Secteurs (`sector`) | Seuil 40 + 4 par habitant + 0,75 par élément d'enceinte ; corps des murs de 25 % à 100 % en 180 s de calme ; contagion ×0,25 dès le palier 4, plafond 779 s |
+| Chaleur (`heat`) | Temps sec d'été ×1,2 au lieu de ×0,75, soit ×1,8 avec l'été |
+| Nécropole (`necropolis`) | 240 corps au froid, 0,1 corps/s au tombeau |
 | Seuil de corps laissés | 40 + 4 × population ; sortie sous 60 % du seuil |
 | Grâce | 120 s d'exposition continue |
 | Moral | −0,2 point/s à partir de 120 s |
@@ -633,12 +637,12 @@ Eau de cité, suite (`C.CityWater219Rules`, nouvelles campagnes) : `care.perSeco
 
 **Rôles des géants** (`C.GiantRoles219Rules`) : `breaker.reach` 3200 px (100 m) ; `carrier.radius` 160 px (5 m), `carrier.extra` 1 (charge doublée) ; `colossus.minHeight`/`maxHeight` 12 et 24 m.
 **Signes de brèche** (`C.BreachSigns219Rules`) : `heapLoad` 8 ; `approach` 420 px (13 m) ; `cracks` 3.
-**Abominations de région** (`C.RegionAbominations219Rules`) : `minDistance` 6000 m ; `hear` 600 m ; Traîne-épave : `firstWave` 10, `every` 6, `block` 14 m, `wreck` 6 m, `lightHealth` 130, `overturn` 20, `heavyFactor` 0,35, `reach` 8 m. Aucune valeur jouée.
+**Abominations de région** (`C.RegionAbominations219Rules`) : `minDistance` 6000 m ; `hear` 600 m ; Traîne-épave : `firstWave` 10, `every` 6, `block` 14 m, `wreck` 6 m, `lightHealth` 130, `overturn` 20, `heavyFactor` 0,35, `reach` 8 m ; `shell` fourgon (5,3 × 2,05 m), mesures de l'épave au sol. Aucune valeur jouée.
 
 **Lieux et nature, nouvelles campagnes**
 - `C.BiomeNature219Rules` : production (`lumber`, `quarry`, `cementWorks`, `scrapyard`, `recyclingPlant`) au facteur de récolte de la famille ; nature par famille (0,85 à 1,2 sur la cadence) ; gisements riches ×1,15, pauvres ×0,85, hors petits décors (souches, gravats), posés à la fondation et jamais en cours de partie.
 - `C.SitePrizes219Rules` : `every` 4 (9 à 12 trouvailles par région sur quatre graines) ; plan `refund` 0,2 ; pièce `discount` 0,25, `max` 4 ; recrue `medic` ou `engineer` ; cinq machines, `ahead` 2 (deux âges d'avance au plus).
-- `C.Singular219Rules` : 3 à 5 lieux, `homeClearance` 3 000 m, `spacing` 4 000 m, `spot` 600 m, `reach` 12 m ; moral ±2 à ±4, lot de 8 à 12 unités.
+- `C.Singular219Rules` : 3 à 5 lieux, `homeClearance` 3 000 m, `spacing` 4 000 m, `spot` 600 m, `reach` 12 m ; moral ±2 à ±4, lot de 8 à 12 unités. `close` 5,5 m ; `regard` -1 / +1 cran ; `open` : premier à 5 000 m, pas 1 600 m, jeu 800 m. `threats` : registre 6 infectés, infirmerie 8, relais muet 3 et bruit 300 m, péage 4 et fermeture à 45 m du bord, salle 5, poste 10, listes 7, citerne 2 et bruit 200 m. Non éprouvé.
 Risques : recrue sans atelier ; −15 % de gisement cumulé avec la cadence −15 %.
 
 **Districts commandés — `C.DistrictCommand219Rules` (nouvelles campagnes)**
@@ -747,6 +751,21 @@ That "other Claude session" is an agent working inside this same session — a s
 - `greatPower` : `power` 420, `fuel` 0,3/s (×0,75 avec la recherche réseau), `cutEvery` 2, `guards` 2 à 8 cases, signature 120, 2 400 points.
 - `transmitter` : `radio` 12 000 m, signature 100, 1 500 points.
 - `colossalRampart` : 24/32/40/48 m, `damage` 0,5 gardé par 2 fusiliers à 4 cases, `openDamage` 1,5, `load` 768 corps (16 par mètre), `openLoad` 8, signature 80, aucun point de vie propre.
+  - `garrison` : 6 fusiliers, portée 60 m en ligne droite, un tir par 0,6 s, plongée maximale 1,4 rad, chute à 2 cases ou moins du mur perdu. Dégâts des fusiliers ordinaires. Montée à 1,2 m/s, soit 40 s. Chute : 8 points par mètre, mortelle depuis le faîte.
+  - `lamps` : 200 pierre, 600 ferraille, 40 carburant ; 16 de courant hors calme ; signature +60 en service ; deux faisceaux de 34 m, demi-ouverture 0,6 rad.
+  - `landmark` : 9 000 m de jour par temps clair, ×0,5 sous la pluie, jusqu'à ×0,35 la nuit sans projecteurs.
+
+### Corps hors de la cité (`C.RegionRemains219Rules`) et vue de l'invité
+
+24 corps suivis au plus, le plus ancien laissé au sol est oublié. Portée 1,6 m ; prendre 4 s, charger 2 s, poser 1 s ; marche × 0,6 en portant. Une place de corps par 20 de charge du véhicule, 8 au plus. Un relevé marche à moins de 100 m. Chance, délai et santé d'un relevé : `C.UnitRemains218Rules`. Image de l'invité : 32 murs frappés et 12 bâtiments en feu au plus, révision 222.
+
+### Extinction des feux et travail forcé (`C.CityLaws219Rules`)
+
+`lightsOut` : `share` 0,4 de la signature propre, `sight` 0,8 de la portée. `forcedLabour` : `pace` 1,5 ; `morale` 0,1/s ; `flight` 0,4 et `sabotage` 0,25 par matin ; `damaged` 0,35 de la santé ; `standing` −1.
+
+### Repli dans une enceinte et décision de brèche
+
+Aucune valeur nouvelle : places de logement réelles, `C.Sectors219Rules` (perte : 0 % sauvé, moral −8 ; sacrifice : 70 % sauvés, moral −3) et `C.DistrictCommand219Rules.stationTiles`.
 
 ### Nouveautés des campagnes anciennes (219)
 Aucune valeur nouvelle. Départ : saison comptée depuis la vague d'ouverture ; pas de Meneuse à la vague en cours ; premier sabotage des Éteints après `eteints.everyWaves` vagues ; gisements inchangés. Grands ouvrages : âge exigé inchangé. L'attirance sans plafond et la hausse au-delà de 720 contacts s'appliquent dès la prochaine alerte.
@@ -778,3 +797,27 @@ Entrant réel : au moins 8 px/s vers l'intérieur, à moins de 104 px de l'ouver
 Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point libre au pied de l'accès. Les morts de citadelle, jusque-là sans corps, ajoutent des réanimations possibles (30 %) au pied des remparts : à surveiller en fin de partie.
 
 **La migration est la vague (K30)** — `Tide219Rules.migration` : `speed` 1,4 m/s, `halt` 400 m, `cull` 0,15, `floor` 8. `RegionAbominations219Rules` : `gather` 2000 m ; `ruin` : `range` 2000 m, `speed` 1 m/s, `reach` 120 m, `warn` 120 s, `guard` 400 m. `Outposts217Rules.rebuild` : bois 20, ferraille 15, nourriture 10. Banc de 15 vagues, graines 17117 et 42 : effectif et survie inchangés sans action du joueur ; −13,7 % et −12,2 % d'effectif si la migration est entamée de 20 % à chaque vague.
+
+## Placement des gisements — 219
+
+`C.DepositLayout219Rules`, version 1. Par famille et par type : nombre d'amas, distance au centre (`from`–`to`, 32 unités par mètre), demi-axes `long` × `wide`. `spots` 16 centres essayés par amas, départagés sur `samples` 24 points ; `edge` 1850. Forêt : bois 3 amas, 1000–1500, 120 × 120. Hauteurs : pierre 4, 1300–1800, 380 × 100. Plaine : nourriture 4, 1300–1800, 300 × 150. Zone humide : nourriture 3, 1300–1800, 360 × 140. Friche : ferraille 4, 1150–1700, 380 × 280. Changer ces valeurs change les cartes rejouées : passer par une nouvelle `version`.
+
+## Corps en région et image de l'invité — 219
+
+`C.RegionRemains219Rules.warnSeconds` : 4 s entre deux rappels « bras pris ». `C.CoopSuite219Rules.frame` : `maxPosts` 24, `maxStair` 24, `maxLamps` 2, `maxWorks` 12 grands ouvrages, `maxPlaces` 16 lieux des corps (bûcher et fosse d'abord). Aucun dégât, coût ni délai existant n'est modifié.
+
+## Garage, avant-postes et eau par la route — 219
+
+- `Garage219Rules` : 6 places, portée 160 px ; skate, vélo et moto 1, compacte, break et buggy 2, fourgon 3, bus et camion 4. Remise en état : 60 % du prix ordinaire, 60 s pour une usure pleine, 0,25 s par point de structure.
+- `Outposts217Rules.terrain` : fossé 16 bois + 8 ferraille, 120 s, +35 % de tenue ; talus 12 bois + 8 pierre, 90 s, +25 %. Éboulement : 0,5 par infecté de la migration tenue, fossé comblé à 120 ; recreusé de 0,2 par seconde.
+- `Outposts217Rules.water` : eau douce à 300 m au plus, 3 unités d'eau par unité de charge.
+- `CityWater219Rules` : remplissage des bidons en 10 s (`haul.fillSeconds`), capacité 40 inchangée. Fuite (`leak`) : 120 s, 3 cases au plus, 8 ruptures suivies.
+- Valeurs non éprouvées en partie réelle.
+
+## Aménagement des lieux régionaux — 219
+
+`C.SiteDesign219Rules` : `detailVersion` 14 ; `front` 0,75 m libre devant un meuble ; `gap` 0,3 m au mur ; un meuble d'usage par `areaPerItem` 14 m² dans une pièce nue, au plus `maxPerRoom` 6 (`maxPerHall` 14 dans une grande salle) ; `apronReach` 16 m entre allée et place. Grandes pièces : `aisle` 1,2 m ; `composeArea` 36 m² ; `composeSide` 4,5 m ; `maxComposed` 144 meubles par pièce ; `maxGridCells` 450 000. Aucun effet sur les quantités fouillables. `C.WorldSites217Rules` passe en version 3, détail 14.
+
+## Carte de D-17 — 219
+
+`C.CityLayout219Rules` : `reach` 1120 (35 m), `centreClear` 1000, `step` 24, `pylonStep` 256, `sideCost` 260, `backCost` 420, `turnFactor` 1,7, `walk` 26. `C.DepositLayout219Rules` : plaine, nourriture 1150–1800 ; zone humide, nourriture 1150–1800 et ferraille 1050–1400. Nourriture à moins de 37,5 m, milieu forcé, 24 graines : plaine 165 → 393, zone humide 169 → 423 (carte sans marque : 411). Mesure : `node scripts/audit-city-layout219.cjs 2000 150`.

@@ -128,7 +128,7 @@ function install(g){
  const pen=id=>s.pens.find(p=>p.id===id),held=id=>s.animals.filter(a=>a.pen===id&&['held','stranded'].includes(a.status));
  const claimed=id=>s.animals.some(a=>a.source===id&&a.status!=='released');
  const carryingProducts=()=>s.cargo203?.stage==='held';
- const otherLoad=()=>!!(g.essentials?.carrying?.()||g.explorationPack?.carrying?.()||g.campaignPack?.carrying?.()||g.vertical175?.network?.carrying?.());
+ const otherLoad=()=>!!(g.essentials?.carrying?.()||g.explorationPack?.carrying?.()||g.campaignPack?.carrying?.()||g.vertical175?.network?.carrying?.()||g.unitRemains218?.region?.carrying());
  function dropProductsOnDeath(point){
   if(!carryingProducts()||point?.domain!=='region'||point.z!==0||!Number.isFinite(point.x)||!Number.isFinite(point.y))return false;
   s.cargo203.stage='ground';s.cargo203.point={x:point.x,y:point.y};cancel();return true;
@@ -224,6 +224,15 @@ function install(g){
    if(w.blocked(p.x,p.y,W.RULES?.footRadius??.32,0,p.inside)||waterAt(w,p.x,p.y).water||!freshWaterFrom(p))return bad('Rejoignez une berge libre d’eau douce, sans entrer dans l’eau.');
    seconds=R.waterSeconds;
   }
+  else if(kind==='fill-vehicle'){
+   // Bidons du véhicule (src/city-water219.js) remplis à la berge : même eau douce que le seau, véhicule tout près.
+   const w=world(),p=pos(),load=g.cityWater219?.haul?.(),car=p.car;
+   if(!load||!(load.room>0))return bad(load?'Les bidons du véhicule sont pleins.':'Il faut un véhicule en état.');
+   if(w.blocked(p.x,p.y,W.RULES?.footRadius??.32,0,p.inside)||waterAt(w,p.x,p.y).water||!freshWaterFrom(p))return bad('Rejoignez une berge libre d’eau douce, sans entrer dans l’eau.');
+   if(g.seasons219?.riverFrozen?.())return bad('L’eau est prise par la glace : revenez au dégel.');
+   if(!car||car.id!==load.vehicle||distance(car,p)>load.reach||!w.line(p,car,0,p.inside,null,.05))return bad('Garez le véhicule à '+load.reach+' m au plus de vous, sans obstacle.');
+   seconds=load.fillSeconds;
+  }
   else {
    if(!site||!near(site))return bad('Rejoignez l’accès sud de l’enclos.');
    if(kind==='rebuild'){
@@ -294,6 +303,7 @@ function install(g){
    const n=Math.min(R.waterPortion,C.Siege.RULES.bucketCapacity-bucket());
    if(!(waterTransfer('fill',n)>0))return bad('Puisage interrompu : aucune eau ajoutée.');
   }
+  if(t.kind==='fill-vehicle'&&!(g.cityWater219?.fillCans?.()>0))return bad('Puisage interrompu : aucune eau ajoutée.');
   if(t.kind==='water-carried'){
    const n=Math.min(R.waterPortion,R.stockCapacity-p.water,bucket());
    if(!(n>0)||waterTransfer('pour',n)!==n)return bad('Transfert interrompu : aucune eau ajoutée à l’abreuvoir.');
@@ -359,7 +369,7 @@ function install(g){
  }
  function step(dt){if(!conscious()){cancel();return;}if(g.paused||g.activeOverlay)return;if(!Number.isFinite(dt)||dt<=0)return;dt=Math.min(R.maxStep,dt);upkeep(dt);
   if(task){const t=task,q=quote(t.kind,t.id,t.target,true);if(!q.ok||t.world!==g.world||g.player.health<t.health||distance(pos(),t.origin)>R.moveTolerance||q.tool!==t.tool){cancel(q.reason);return;}
-   t.elapsed+=dt;if(t.tool)g.arsenal134.wearTool('butcher',dt);g.interactionText='Enclos · '+(t.kind.startsWith('pack-')?'Emballage':({build:'Construction',rebuild:'Reconstruction',capture:'Capture',water:'Abreuvement',care:'Soins',slaughter:'Préparation',cook:'Cuisson',tan:'Tannage',repair:'Réparation','fill-bucket':'Puisage','water-carried':'Versement','water-vehicle':'Versement des bidons','unpack-products':'Déchargement','pickup-products':'Reprise du colis'})[t.kind]||'Travail')+' · '+Math.floor(t.elapsed/t.seconds*100)+' %';
+   t.elapsed+=dt;if(t.tool)g.arsenal134.wearTool('butcher',dt);g.interactionText='Enclos · '+(t.kind.startsWith('pack-')?'Emballage':({build:'Construction',rebuild:'Reconstruction',capture:'Capture',water:'Abreuvement',care:'Soins',slaughter:'Préparation',cook:'Cuisson',tan:'Tannage',repair:'Réparation','fill-bucket':'Puisage','fill-vehicle':'Remplissage des bidons','water-carried':'Versement','water-vehicle':'Versement des bidons','unpack-products':'Déchargement','pickup-products':'Reprise du colis'})[t.kind]||'Travail')+' · '+Math.floor(t.elapsed/t.seconds*100)+' %';
    if(t.elapsed+1e-7>=t.seconds){const final=quote(t.kind,t.id,t.target,true);if(!final.ok||final.tool!==t.tool){cancel(final.reason);return;}task=null;const result=commit(t);if(!result.ok)message=result.reason;}
   }
   soundLeft-=dt;if(soundLeft<=0){soundLeft=R.soundInterval;sound();}
@@ -392,7 +402,7 @@ function install(g){
   if(carryingProducts()){const q=quote('drop-products');actions.push({id:'drop-products:null:null',label:'Poser le colis de produits',description:'Pose immédiate ; interrompt le travail sans livrer les produits ni rembourser les fournitures.',disabled:!q.ok,reason:q.reason||'',close:false,run:()=>begin('drop-products')});}
   return actions;
  }
-  const offered=[['build',null,null,'Construire un enclos au nord de soi (10 bois, 6 ferraille)'],['fill-bucket',null,null,'Remplir le seau de service à la berge']];
+  const offered=[['build',null,null,'Construire un enclos au nord de soi (10 bois, 6 ferraille)'],['fill-bucket',null,null,'Remplir le seau de service à la berge'],...(g.cityWater219?.haul?.()?[['fill-vehicle',null,null,'Remplir les bidons du véhicule à la berge']]:[])];
   if(s.cargo203)offered.push(carryingProducts()?['drop-products',null,null,'Poser le colis de produits']:['pickup-products',null,null,'Reprendre le colis de produits au sol']);
   offered.push(s.behaviors?['behaviors-off',null,null,'Suspendre les comportements naturels']:['behaviors',null,null,'Activer la prédation locale et la défense du sanglier']);
   const p=s.pens.find(near);if(p){if(p.health<=0)offered.push(['rebuild',p.id,null,'Reconstruire cet enclos (10 bois, 6 ferraille)']);

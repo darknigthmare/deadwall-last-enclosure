@@ -3,6 +3,21 @@
  'use strict';const C=typeof module!=='undefined'&&module.exports?require('./core.js'):root.DeadwallCore,R=C.Urban.RULES;
  const live=b=>b&&!b.dead&&b.health>0,angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
  function scheduled(wave){return Number.isInteger(wave)&&wave>=R.blackoutFirst&&(wave-R.blackoutFirst)%R.blackoutEvery===0;}
+ // Contour éclairé d'une source, arrêté par ce que rend `at(x, y)` ; `reach` borne encore un rayon. En hauteur, rien ne l'arrête.
+ function cast(l,at,reach){
+  const p=l.half<Math.PI?[{x:l.x,y:l.y}]:[],n=l.half<Math.PI?32:R.lightRays;for(let i=0;i<=n;i++){const a=l.angle-l.half+2*l.half*i/n,cos=Math.cos(a),sin=Math.sin(a);let r=l.r;if(l.z>0){p.push({x:l.x+cos*r,y:l.y+sin*r});continue;}for(let k=R.lightStep;k<=l.r;k+=R.lightStep){const x=l.x+cos*k,y=l.y+sin*k,b=at(x,y);if(live(b)&&b.completed&&b.id!==l.id&&!(b.def.gate&&b.gateMode==='open')){r=k;break;}}if(reach)r=reach(r,cos,sin);p.push({x:l.x+cos*r,y:l.y+sin*r});}return p;
+ }
+ // Voile de nuit percé par les sources. `soft` : un faisceau en hauteur (`z`) s'éteint vers ses bords et avec la distance.
+ function veil(m,lights,{width,height,opacity,zoom,sx,sy,polygon,soft=false}){
+  m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';m.globalAlpha=1;m.clearRect(0,0,width,height);m.fillStyle='rgba(0,0,0,'+opacity+')';m.fillRect(0,0,width,height);
+  for(const l of lights){const x=sx(l.x),y=sy(l.y),r=l.r*zoom;if(x+r<0||y+r<0||x-r>width||y-r>height)continue;
+   if(soft&&l.z>0){
+    // Secteurs emboîtés : chacun ôte un peu du voile, le cœur les reçoit tous.
+    const n=14,grad=m.createRadialGradient(x,y,0,x,y,r);for(const [at,a]of[[0,.2],[.3,.17],[.6,.09],[.85,.025],[1,0]])grad.addColorStop(at,'rgba(0,0,0,'+a+')');
+    m.save();m.globalCompositeOperation='destination-out';m.fillStyle=grad;for(let k=0;k<n;k++){const half=l.half*(1.12-.85*k/(n-1));m.beginPath();m.moveTo(x,y);m.arc(x,y,r,l.angle-half,l.angle+half);m.closePath();m.fill();}m.restore();continue;
+   }
+   const p=polygon(l);m.save();m.beginPath();p.forEach((v,i)=>i?m.lineTo(sx(v.x),sy(v.y)):m.moveTo(sx(v.x),sy(v.y)));m.closePath();m.clip();m.globalCompositeOperation='destination-out';const grad=m.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,'rgba(0,0,0,1)');grad.addColorStop(.55,'rgba(0,0,0,.98)');grad.addColorStop(.76,'rgba(0,0,0,.8)');grad.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=grad;m.fillRect(x-r,y-r,r*2,r*2);m.restore();}
+ }
  function install(g){if(g.nightwatch)return g.nightwatch;let mask=null,maskStamp=null,polygonRevision=0,polygons=new Map(),revision='',staticSources=[],scenePlan=null,sceneWalls=[];
   function clearPolygons(){polygons.clear();polygonRevision++;maskStamp=null;}
   function syncScene(){
@@ -22,24 +37,28 @@
   function sources(limit=true){const key=[g.elapsed,g.world.navigationVersion,g.phase,g.resources.fuel>0].join(':');
    if(key!==revision){revision=key;staticSources=[];for(const b of g.world.buildings.values()){
     if(!live(b)||!b.completed||!b.powered||b.siegeOffline||b.territoryOffline||!b.def.light)continue;
+    if(g.cityLaws219?.darkens?.(b))continue;
     if(isBlackout()&&b.type!=='core'&&!b.def.powerUse&&!b.def.powerGen)continue;
     if((b.type==='generator'||b.def.generatorFuel)&&g.resources.fuel<=0)continue;
     staticSources.push({id:b.id,x:b.x,y:b.y,r:b.def.light,angle:(b.rotation||0)*Math.PI/2,half:b.def.beamHalfAngle||Math.PI});
    }
    for(const f of g.siege?.snapshot().fires||[]){const b=g.world.buildings.get(f.id);if(live(b))staticSources.push({id:b.id,x:b.x,y:b.y,r:110,half:Math.PI,angle:0,fire:true});}
+   for(const f of g.greatWorks219?.beams?.()||[])staticSources.push(f);
    for(const f of g.corpseChain217?.fires?.()||[])staticSources.push({id:'heap-'+f.id,x:f.x,y:f.y,r:f.light,half:Math.PI,angle:0,fire:true});
+   for(const f of g.corpseChain217?.lights?.()||[])staticSources.push({id:f.id,x:f.x,y:f.y,r:f.r,half:Math.PI,angle:0,fire:true});
    if(polygons.size>200)clearPolygons();}
    const list=staticSources.slice();const car=g.expeditions?.entity();if(car?.driving&&car.fuel>0)list.unshift({id:'exp-headlights',x:car.x,y:car.y,r:260,angle:car.angle,half:.55});if(live(g.player)&&!g.player.regionAbsent&&!isBlackout())list.push({id:'ambient-player',x:g.player.x,y:g.player.y,r:145,angle:0,half:Math.PI});if(live(g.player)&&!g.player.regionAbsent&&state().flashlight)list.unshift({id:'player',x:g.player.x,y:g.player.y,r:R.flashRange,angle:g.player.facing,half:R.flashHalfAngle});
    for(const e of g.essentials?.lights('local')||[])list.push({id:'kit-'+e.id,x:e.x,y:e.y,r:e.r,angle:0,half:Math.PI});
    for(const e of g.nightGear?.lights('local')||[])list.push({...e,angle:e.angle||0,half:Math.PI});
    return limit?list.sort((a,b)=>Math.hypot(a.x-g.camera.x,a.y-g.camera.y)-Math.hypot(b.x-g.camera.x,b.y-g.camera.y)).slice(0,R.maxLights):list;
   }
-  function clear(from,to){const dist=Math.hypot(to.x-from.x,to.y-from.y);if(sceneDistance(from,to)<dist-.01)return false;const n=Math.max(1,Math.ceil(dist/R.lightStep));for(let i=1;i<n;i++){const b=g.world.at(from.x+(to.x-from.x)*i/n,from.y+(to.y-from.y)*i/n);if(live(b)&&b.completed&&b.id!==from.id&&!(b.def.gate&&b.gateMode==='open'))return false;}return true;}
+  // Une source en hauteur (`z`, faîte du rempart colossal) éclaire par-dessus les murs.
+  function clear(from,to){if(from.z>0)return true;const dist=Math.hypot(to.x-from.x,to.y-from.y);if(sceneDistance(from,to)<dist-.01)return false;const n=Math.max(1,Math.ceil(dist/R.lightStep));for(let i=1;i<n;i++){const b=g.world.at(from.x+(to.x-from.x)*i/n,from.y+(to.y-from.y)*i/n);if(live(b)&&b.completed&&b.id!==from.id&&!(b.def.gate&&b.gateMode==='open'))return false;}return true;}
   function lit(point,ls=sources(false)){for(const l of ls){const dx=point.x-l.x,dy=point.y-l.y;if(dx*dx+dy*dy>(l.r*R.detectThreshold)**2)continue;if(l.half<Math.PI&&Math.abs(angleDiff(Math.atan2(dy,dx),l.angle))>l.half*.94)continue;if(clear(l,point))return true;}return false;}
   function visible(point){return !isBlackout()||lit(point);}
   function target(x,y,range){if(!isBlackout())return g.nearestZombie(x,y,range);const ls=sources(false);let best=range*range,result=null;for(const z of g.nearbyZombies(x,y,range)){const d=(x-z.x)**2+(y-z.y)**2;if(live(z)&&d<best&&lit(z,ls)){result=z;best=d;}}return result;}
   function polygon(l){const mobile=l.id==='player'||l.id==='exp-headlights'||String(l.id).startsWith('gear-'),key=[l.id,g.world.navigationVersion,mobile?Math.round(l.x/3):l.x,mobile?Math.round(l.y/3):l.y,Math.round(l.angle*100),l.r,l.half].join(':');if(polygons.has(key))return polygons.get(key);
-   const p=l.half<Math.PI?[{x:l.x,y:l.y}]:[],n=l.half<Math.PI?32:R.lightRays;for(let i=0;i<=n;i++){const a=l.angle-l.half+2*l.half*i/n,cos=Math.cos(a),sin=Math.sin(a);let r=l.r;for(let k=R.lightStep;k<=l.r;k+=R.lightStep){const x=l.x+cos*k,y=l.y+sin*k,b=g.world.at(x,y);if(live(b)&&b.completed&&b.id!==l.id&&!(b.def.gate&&b.gateMode==='open')){r=k;break;}}r=Math.min(r,sceneDistance(l,{x:l.x+cos*r,y:l.y+sin*r}));p.push({x:l.x+cos*r,y:l.y+sin*r});}if(polygons.size>200)clearPolygons();polygons.set(key,p);return p;
+   const p=cast(l,(x,y)=>g.world.at(x,y),(r,cos,sin)=>Math.min(r,sceneDistance(l,{x:l.x+cos*r,y:l.y+sin*r})));if(polygons.size>200)clearPolygons();polygons.set(key,p);return p;
   }
   const normal=g.drawNight.bind(g);
   function draw(ctx){const blackout=isBlackout(),opacity=g.fieldcraft?g.fieldcraft.opacity(blackout?1:Math.max(0,Math.min(1,1-g.daylight()))*.72):(blackout?1:Math.max(0,Math.min(1,1-g.daylight()))*.72);if(opacity<=.02)return;if(!mask)mask=document.createElement('canvas');if(mask.width!==g.width||mask.height!==g.height){mask.width=g.width;mask.height=g.height;maskStamp=null;}syncScene();const m=mask.getContext('2d');
@@ -50,8 +69,7 @@
    // immediately invalidate the raster without reducing authoritative lights.
    const stamp=[g.world,g.world.navigationVersion,scenePlan,polygonRevision,opacity,g.width,g.height,g.camera.x,g.camera.y,zoom,g.frameShake?.x||0,g.frameShake?.y||0];for(let i=0;i<lights.length;i++){const l=lights[i];stamp.push(l.id,l.x,l.y,l.r,l.angle,l.half);}
    if(!maskStamp||stamp.length!==maskStamp.length||stamp.some((value,i)=>value!==maskStamp[i])){
-    m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';m.globalAlpha=1;m.clearRect(0,0,mask.width,mask.height);m.fillStyle='rgba(0,0,0,'+opacity+')';m.fillRect(0,0,mask.width,mask.height);
-    for(const l of lights){const x=sx(l.x),y=sy(l.y),r=l.r*zoom;if(x+r<0||y+r<0||x-r>g.width||y-r>g.height)continue;const p=polygon(l);m.save();m.beginPath();p.forEach((v,i)=>i?m.lineTo(sx(v.x),sy(v.y)):m.moveTo(sx(v.x),sy(v.y)));m.closePath();m.clip();m.globalCompositeOperation='destination-out';const grad=m.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,'rgba(0,0,0,1)');grad.addColorStop(.55,'rgba(0,0,0,.98)');grad.addColorStop(.76,'rgba(0,0,0,.8)');grad.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=grad;m.fillRect(x-r,y-r,r*2,r*2);m.restore();}
+    veil(m,lights,{width:mask.width,height:mask.height,opacity,zoom,sx,sy,polygon,soft:true});
     maskStamp=stamp;
    }
    ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.drawImage(mask,0,0,g.width,g.height);ctx.restore();
@@ -64,5 +82,5 @@
   for(const n of ['startNew','restoreSave']){const old=g[n].bind(g);g[n]=(...args)=>{const r=old(...args);invalidate();clearPolygons();return r;};}
   const api={isBlackout,forecast,sources,lit,visible,target,invalidate,draw,mask:()=>mask};g.nightwatch=Object.freeze(api);return g.nightwatch;
  }
- const api={scheduled,install};root.DeadwallNightwatch=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api={scheduled,cast,veil,install};root.DeadwallNightwatch=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

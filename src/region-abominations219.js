@@ -9,6 +9,9 @@
    - Traîne-épave : dans un ATTROUPEMENT lointain, arrêté sur une route. Tant qu'elle vit, un véhicule léger qui roule
      vers elle à moins de `wreck.block` mètres est renversé (arrêt net, dégâts une fois) et un véhicule lourd ralenti.
      Abattue, son épave barre encore la route sur `wreck.wreck` mètres, jusqu'à ce que le Commandant la dégage à pied.
+     Cette épave est un objet du décor : une caisse aux mesures du véhicule `wreck.shell`, posée en travers de la route,
+     qui arrête le pas, les véhicules, la vue et les balles comme un véhicule à l'arrêt. Clé facultative `decor` : une
+     campagne commencée avant cette règle garde la seule zone barrée.
      On peut toujours s'en éloigner, la contourner hors de la route, ou l'attirer ailleurs : c'est elle qui barre.
    - En marche, la migration de la Meneuse agrège les hordes proches, hors de vue du Commandant : effectif total conservé, au plus
      une horde pleine. La vague qu'elle mène n'en grossit pas.
@@ -18,20 +21,22 @@
    Une campagne commencée avant cette règle n'en a aucune. */
 (function(root){'use strict';
  const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
- const C=need('DeadwallCore','./core.js'),A=need('DeadwallAbominations217','./abominations217.js');
+ const C=need('DeadwallCore','./core.js'),G=need('DeadwallFrontierGeometry','./frontier-geometry.js'),A=need('DeadwallAbominations217','./abominations217.js');
  const R=C.RegionAbominations219Rules,W=R.wreck,RUIN=R.ruin;
- const KEYS=['version','active','leader','wreck'],LEADER_KEYS=['wave','group','status'],WRECK_KEYS=['group','status','x','y','since','done','overturned'];
+ const KEYS=['version','active','leader','wreck'],SHELL=C.WorldEvolution.RULES.vehicles[W.shell],LEADER_KEYS=['wave','group','status'],WRECK_KEYS=['group','status','x','y','since','done','overturned'];
  const LEADER_STATUS=['roaming','slain','arrived'],WRECK_STATUS=['roaming','slain','cleared'];
  const GROUP=/^W\d{4,9}$/,POST=/^P\d{4}$/,MAX_WAVE=1e7,MAX_COORD=1e9,CHECK_SECONDS=.5,HOME=4096;
  const COMPASS=Object.freeze(['à l’est','au sud-est','au sud','au sud-ouest','à l’ouest','au nord-ouest','au nord','au nord-est']);
  function initial(){return{version:1,active:false,leader:null,wreck:null};}
- function fresh(){return{version:1,active:true,leader:null,wreck:null};}
+ function fresh(){return{version:1,active:true,leader:null,wreck:null,decor:true};}
  const strict=(raw,keys)=>raw&&typeof raw==='object'&&!Array.isArray(raw)&&Object.keys(raw).length===keys.length&&Object.keys(raw).every(k=>keys.includes(k));
  const wave=n=>Number.isInteger(n)&&n>=1&&n<=MAX_WAVE,coord=n=>Number.isFinite(n)&&Math.abs(n)<=MAX_COORD;
  function validate(raw){
   if(raw===undefined)return initial();
   const fail=()=>{throw Error('Abominations de région 219 invalides.');};
-  if(!strict(raw,KEYS)||raw.version!==1||typeof raw.active!=='boolean')fail();
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail();
+  const {decor,...rest}=raw;
+  if(!strict(rest,KEYS)||raw.version!==1||typeof raw.active!=='boolean'||decor!==undefined&&(decor!==true||!raw.active))fail();
   let leader=null,wreck=null;
   if(raw.leader!==null){
    const l=raw.leader;
@@ -39,15 +44,28 @@
    leader={wave:l.wave,group:l.group,status:l.status};
   }
   if(raw.wreck!==null){
-   const {raid,...w}=raw.wreck;
+   const {raid,a,...w}=raw.wreck;
+   // Clé facultative : le cap de l'épave au sol, dans une campagne où elle est un objet du décor.
+   if(a!==undefined&&(decor!==true||w.status!=='slain'||!Number.isFinite(a)||Math.abs(a)>Math.PI*2))fail();
    // Clé facultative : l'avant-poste qu'elle vise, et les secondes qui lui restent une fois l'abomination devant lui.
    if(raid!==undefined&&(w.status!=='roaming'||!strict(raid,['post','left'])||typeof raid.post!=='string'||!POST.test(raid.post)||!Number.isFinite(raid.left)||raid.left<0||raid.left>RUIN.warn))fail();
    if(!raw.active||!strict(w,WRECK_KEYS)||typeof w.group!=='string'||!GROUP.test(w.group)||!WRECK_STATUS.includes(w.status)||!coord(w.x)||!coord(w.y)||!wave(w.since)||w.since<W.firstWave
     ||!Number.isInteger(w.done)||w.done<0||w.done>MAX_WAVE||typeof w.overturned!=='boolean'||(w.status==='cleared'?w.done<w.since:w.done!==0))fail();
    if(leader&&leader.group===w.group)fail();
-   wreck={group:w.group,status:w.status,x:w.x,y:w.y,since:w.since,done:w.done,overturned:w.overturned,...(raid?{raid:{...raid}}:{})};
+   wreck={group:w.group,status:w.status,x:w.x,y:w.y,since:w.since,done:w.done,overturned:w.overturned,...(raid?{raid:{...raid}}:{}),...(a!==undefined?{a}:{})};
   }
-  return{version:1,active:raw.active,leader,wreck};
+  return{version:1,active:raw.active,leader,wreck,...(decor?{decor}:{})};
+ }
+ // Emprise de l'épave au sol, dans le repère de la région : pose pure, `null` tant qu'elle n'a pas de cap.
+ const hullOf=w=>w&&w.status==='slain'&&Number.isFinite(w.a)?{x:w.x,y:w.y,a:w.a,w:SHELL.w,h:SHELL.h}:null;
+ const within=(hull,x,y,r=0)=>{const q=G.local(hull,x,y);return G.circleRect(q.x,q.y,r,{x:0,y:0,w:hull.w,h:hull.h});};
+ // Vue ou déplacement coupé par l'épave : même segment élargi du rayon que les autres obstacles de la région.
+ const crossed=(hull,a,b,r=0)=>G.segmentRect(G.local(hull,a.x,a.y),G.local(hull,b.x,b.y),{x:-r,y:-r,w:hull.w+2*r,h:hull.h+2*r});
+ // Cap de l'épave : en travers de la route la plus proche ; tournée d'un quart de tour au plus si un bâtiment gêne.
+ function lay(world,p){
+  let road=0;try{const n=world.nearestRoad(p);if(n?.road)road=Math.atan2(n.road.b.y-n.road.a.y,n.road.b.x-n.road.a.x);}catch(error){/* aucune route */}
+  for(const turn of[Math.PI/2,Math.PI/4,-Math.PI/4,0]){const a=Math.atan2(Math.sin(road+turn),Math.cos(road+turn));if(world.vehicleClear(p.x,p.y,a,SHELL.w,SHELL.h))return a;}
+  return Math.atan2(Math.sin(road+Math.PI/2),Math.cos(road+Math.PI/2));
  }
  const alive=h=>Math.max(0,(Number(h.count)||0)-(Number(h.lost)||0));
  // Le premier infecté de la horde : c'est lui qui tient lieu d'abomination. Tombé, elle est abattue.
@@ -78,8 +96,9 @@
  }
  function install(g,doc=root.document){
   if(g.regionAbominations219)return g.regionAbominations219;if(!g.expansions)throw Error('Installer les opérations avant les abominations de région 219.');
-  let state=initial(),clock=-Infinity,heard=new Set(),drawn=[];
-  const forget=()=>{clock=-Infinity;heard=new Set();drawn=[];way=null;};
+  let state=initial(),clock=-Infinity,heard=new Set(),drawn=[],hull=null;
+  const dressed=new WeakSet();
+  const forget=()=>{clock=-Infinity;heard=new Set();drawn=[];way=null;hull=null;};
   const playing=()=>g.state==='playing'&&!g.gameOver&&Boolean(g.world);
   const seed=()=>g.world?.seed??0;
   const say=(message,tone)=>g.notify?.(message,tone);
@@ -88,9 +107,36 @@
   function home(){try{const h=g.frontier?.world?.()?.home;if(h&&Number.isFinite(h.x)&&Number.isFinite(h.y))return{x:h.x,y:h.y};}catch(error){/* région absente */}return{x:HOME,y:HOME};}
   const led=()=>Boolean(g.abominations217?.active?.());
   const vehicleHealth=()=>{try{return Number(g.worldEvolution?.vehicleProfile?.()?.health)||Infinity;}catch(error){return Infinity;}};
+  // L'épave rejoint les obstacles vivants de la région, comme les enclos et les annexes : mêmes lecteurs, plan généré intact.
+  function dress(){
+   const w=g.frontier?.worldReady?.()?g.frontier.world():null;if(!w||dressed.has(w)||Object.isFrozen(w))return;
+   dressed.add(w);const free=(z,a,b,r)=>z!==0||!hull||!crossed(hull,a,b,r);
+   const {blocked,opticalBlocked,line,movementLine,vehicleClear,wildlifeWaterClear,wildlifeWaterLine}=w;
+   w.blocked=(x,y,r=.32,z=0,...rest)=>blocked(x,y,r,z,...rest)||z===0&&hull!==null&&within(hull,x,y,r);
+   w.opticalBlocked=(x,y,r=.32,z=0,...rest)=>opticalBlocked(x,y,r,z,...rest)||z===0&&hull!==null&&within(hull,x,y,r);
+   w.line=(a,b,z=0,inside=null,ignore=null,r=.05)=>line(a,b,z,inside,ignore,r)&&free(z,a,b,r);
+   w.movementLine=(a,b,z=0,inside=null,ignore=null,r=.05)=>movementLine(a,b,z,inside,ignore,r)&&free(z,a,b,r);
+   w.vehicleClear=(x,y,a,vw=4.8,vh=2.03)=>vehicleClear(x,y,a,vw,vh)&&!(hull&&G.obb(hull,{x,y,a,w:vw,h:vh}));
+   if(wildlifeWaterClear)w.wildlifeWaterClear=(x,y,r)=>wildlifeWaterClear(x,y,r)&&!(hull&&within(hull,x,y,r));
+   if(wildlifeWaterLine)w.wildlifeWaterLine=(a,b,r)=>wildlifeWaterLine(a,b,r)&&free(0,a,b,r);
+  }
+  // Pose de l'épave. Elle ne devient un obstacle que lorsque son emprise est libre : ni le Commandant, ni son véhicule,
+  // ni un infecté n'y reste pris ; un chef de sortie en session et ses contacts non plus (src/coop-sortie218.js).
+  function settle(){
+   dress();const w=state.wreck;hull=null;
+   if(!state.decor||!w||w.status!=='slain'||!g.frontier?.worldReady?.())return;
+   if(w.a===undefined)w.a=lay(g.frontier.world(),w);
+   const h=hullOf(w),f=position(),on=p=>p&&(p.z||0)===0&&within(h,p.x,p.y,C.FrontierTacticsRules.enemyRadius);
+   if(f?.active){
+    const v=g.worldEvolution?.vehicleProfile?.()||{w:4.8,h:2.03};
+    if(on(f)||f.car&&G.obb(h,{...f.car,w:v.w,h:v.h})||(g.frontier.contacts?.()||[]).some(on)||(g.worldEvolution?.groupMembers?.()||[]).some(on))return;
+   }
+   try{for(const s of g.coopHost217?.sorties?.()||[])if(on(s)||on(s.start)||(s.contacts||[]).some(on))return;}catch(error){/* session fermée */}
+   hull=h;
+  }
   // Relevé : abattue, arrivée, épave ; puis désignation d'une nouvelle abomination quand la place est libre.
   function sync(dt=0){
-   if(!state.active||!playing()){drawn=[];return;}
+   if(!state.active||!playing()){drawn=[];hull=null;return;}
    const list=groups(),at=home(),now=Math.floor(Number(g.wave)||1);
    let l=state.leader;
    if(l&&l.status==='roaming'){
@@ -126,7 +172,7 @@
     }
    }
    // Repères gardés pour le dessin : le peintre ne relit pas les hordes à chaque image.
-   drawn=view();near();
+   drawn=view();near();settle();
   }
   // La Meneuse en marche : la horde la plus proche rejoint sa migration, sauf celle de la vague et celle de la Traîne-épave.
   function gather(list,h){
@@ -179,9 +225,11 @@
    }
   }
   // Demandé par le moteur de sortie à chaque pas en véhicule : lecture seule.
+  // La chicane d'un lieu singulier (src/singular219.js) passe par le même point : un seul lecteur des obstacles de la région.
   function driveFactor(x,y,dx,dy){
-   if(!state.active||!state.wreck)return 1;
-   return factor(state.wreck,x,y,dx,dy,vehicleHealth());
+   const chicane=g.singular219?.driveFactor?.(x,y,dx,dy)??1;
+   if(!state.active||!state.wreck)return chicane;
+   return chicane*factor(state.wreck,x,y,dx,dy,vehicleHealth());
   }
   // Demandé par les vagues menées au calme d'une vague menée : la Meneuse a-t-elle été abattue en région ?
   // Lecture seule : aussi appelée par l'affichage. Le relevé (`sync`) et ses effets n'ont lieu qu'au pas de simulation ;
@@ -205,7 +253,7 @@
   }
   function clearWreck(){
    const q=clearQuote();if(!q.ok)return false;
-   const w=state.wreck;w.status='cleared';w.done=Math.max(w.since,Math.min(MAX_WAVE,Math.floor(Number(g.wave)||1)));
+   const w=state.wreck;w.status='cleared';delete w.a;hull=null;w.done=Math.max(w.since,Math.min(MAX_WAVE,Math.floor(Number(g.wave)||1)));
    drawn=view();say('Épave dégagée : la route est rouverte.','good');g.save?.(false);return true;
   }
   // Vue pour la présentation : ce qui rôde encore, ou l'épave au sol.
@@ -238,7 +286,7 @@
     {label:'Meneuse de région',value:leaderLine()},
     {label:'Traîne-épave de région',value:wreckLine()},
     {label:'Règle de la Meneuse',value:'Elle marche au centre d’une migration lointaine et mène la prochaine vague menée. Abattue en région avant le calme de cette vague : la migration se disperse, la vague reste ordinaire, sans Meneuse au bord de la carte ni surcroît d’effectif. En route, les hordes à moins de '+(R.gather/1000).toLocaleString('fr-FR')+' km la rejoignent, jusqu’à '+C.WorldEvolution.RULES.maxGroup+' infectés.'},
-    {label:'Règle de la Traîne-épave',value:'À partir de la vague '+W.firstWave+', une seule à la fois, dans un attroupement arrêté sur une route. À moins de '+W.block+' m, un véhicule léger qui roule vers elle est renversé (arrêt net, '+W.overturn+' de dégâts une fois) ; un véhicule lourd est ralenti. Abattue, son épave barre encore '+W.wreck+' m de route jusqu’à ce que vous la dégagiez à pied.'},
+    {label:'Règle de la Traîne-épave',value:'À partir de la vague '+W.firstWave+', une seule à la fois, dans un attroupement arrêté sur une route. À moins de '+W.block+' m, un véhicule léger qui roule vers elle est renversé (arrêt net, '+W.overturn+' de dégâts une fois) ; un véhicule lourd est ralenti. Abattue, son épave barre encore '+W.wreck+' m de route jusqu’à ce que vous la dégagiez à pied.'+(state.decor?' L’épave arrête aussi le pas, la vue et les balles : on la contourne, ou l’on s’en couvre.':'')},
     {label:'Ce qu’elles ne font pas',value:'Elles ne prennent aucun lieu ni avant-poste : seule une migration le fait.'},
     {label:'Avant-postes',value:'Une Traîne-épave à moins de '+RUIN.range/1000+' km d’un avant-poste non ravitaillé marche sur lui et le ruine. Vous êtes prévenu à son départ, puis '+RUIN.warn+' s avant. Un avant-poste ruiné se relève au dépôt.'}]};
   }
@@ -253,6 +301,20 @@
    if(since<0||since>=CHECK_SECONDS){clock=now;if(!g.paused&&!g.activeOverlay)try{sync(since>0&&Number.isFinite(since)?since:0);}catch(error){/* région absente */}}
    return result;
   };
+  // Épave au sol, triée en profondeur avec les véhicules de la région : caisse existante hors d'usage, tôles et câbles tracés.
+  function depthEntries(v,box){
+   const h=state.decor&&hullOf(state.wreck),Art=root.DeadwallFrontierArt;
+   if(!h||v.z!==0||!Art?.car||h.x<box.l-6||h.x>box.r+6||h.y<box.t-6||h.y>box.b+6)return[];
+   return[{kind:'car',id:'wreck219:'+state.wreck.group,depth:Art.vehicleDepth(h),draw(c){
+    Art.car(c,{...h,type:W.shell,id:'wreck219:'+state.wreck.group,dismantled:true,exhausted:true},false,0);
+    c.save();c.translate(h.x,h.y);c.rotate(h.a);c.lineCap='round';
+    for(let i=0;i<5;i++){
+     const n=G.hash(state.wreck.group,i),x=(i/4-.5)*h.w*.86,side=n%2?1:-1,y=side*h.h*.36,t=((n>>>3)%100/100-.5)*.9;
+     c.save();c.translate(x,y);c.rotate(t);c.fillStyle=['#5b4a3c','#6a6153','#474b45'][n%3];c.fillRect(-.42,-.2,.84,.4);c.strokeStyle='#2a2823';c.lineWidth=.04;c.strokeRect(-.42,-.2,.84,.4);c.restore();
+     c.strokeStyle='#1d1f1c';c.lineWidth=.06;c.beginPath();c.moveTo(x,y*.6);c.quadraticCurveTo(x+t,y*1.35,x+.5-t,side*h.h*.49);c.stroke();
+    }
+    c.restore();}}];
+  }
   // Présentation en sortie : cercle sobre et nom sur place ; hors champ, un repère au bord de l'écran avec la distance.
   function drawRegion(){
    if(!state.active||g.state!=='playing'||!g.ctx||!g.frontier?.active?.())return;
@@ -274,16 +336,42 @@
    }
    c.restore();
   }
-  if(doc||root.document){
-   const render=g.render;
-   if(typeof render==='function')g.render=function(...args){const result=render.apply(g,args);try{drawRegion();}catch(error){/* un affichage facultatif ne bloque jamais le jeu */}return result;};
+  // Atlas : en sortie, ou pour une épave au sol, la position que la vue de région donne déjà ; depuis la cité, seulement ce
+  // que dit la fiche — un huitième d'horizon et une distance arrondie —, donc un arc et non un point.
+  const EXACT='#e08f7a',HULK='#c9b98c';
+  function drawAtlas(c,cam){
+   if(!state.active||!c||!cam?.screen||!drawn.length)return;
+   const tag=root.DeadwallRemarkable217?.tag,at=home(),out=Boolean(g.frontier?.active?.());
+   c.save();
+   for(const m of drawn){
+    const color=m.alive?EXACT:HULK;let q=cam.screen(m.x,m.y);c.strokeStyle=c.fillStyle=color;c.lineWidth=2;
+    if(m.alive&&!out){
+     const o=cam.screen(at.x,at.y),d=Math.round(Math.hypot(m.x-at.x,m.y-at.y)/100)*100,a=Math.round(Math.atan2(m.y-at.y,m.x-at.x)/(Math.PI/4))*Math.PI/4;
+     c.setLineDash?.([6,5]);c.beginPath();c.arc(o.x,o.y,Math.max(4,d*cam.scale),a-Math.PI/8,a+Math.PI/8);c.stroke();c.setLineDash?.([]);
+     q=cam.screen(at.x+Math.cos(a)*d,at.y+Math.sin(a)*d);tag?.(c,m.mark+' · vers '+bearing(at,m).text,q.x,q.y,color,cam.width);continue;
+    }
+    if(q.x<-30||q.y<-30||q.x>cam.width+30||q.y>cam.height+30)continue;
+    c.beginPath();if(m.alive){c.moveTo(q.x,q.y-7);c.lineTo(q.x+7,q.y+5);c.lineTo(q.x-7,q.y+5);c.closePath();}else c.rect(q.x-7,q.y-3.5,14,7);c.fill();
+    tag?.(c,m.mark,q.x,q.y+18,color,cam.width);
+   }
+   c.restore();
   }
-  const api=Object.freeze({active:()=>state.active,sync,dispersed,march,driveFactor,view,clearQuote,clearWreck,overview,actions,
+  const drawMinimap=()=>{if(state.active&&g.state==='playing')root.DeadwallRemarkable217?.plot(g,drawn.map(m=>({x:m.x,y:m.y,color:m.alive?EXACT:HULK,shape:m.alive?'danger':'hulk'})));};
+  if(doc||root.document){
+   const safe=fn=>{try{fn();}catch(error){/* un affichage facultatif ne bloque jamais le jeu */}},render=g.render,mini=g.renderMinimap,A=root.DeadwallAtlasRender;
+   if(typeof render==='function')g.render=function(...args){const result=render.apply(g,args);safe(drawRegion);return result;};
+   if(typeof mini==='function')g.renderMinimap=function(...args){const result=mini.apply(g,args);safe(drawMinimap);return result;};
+   if(A&&typeof A.render==='function'&&!A.__regionAbominations219&&!Object.isFrozen(A)){
+    const base=A.render;A.__regionAbominations219=true;
+    A.render=function(c,game,v,cam,...rest){const result=base.call(this,c,game,v,cam,...rest);if(game?.regionAbominations219)safe(()=>game.regionAbominations219.drawAtlas(c,cam));return result;};
+   }
+  }
+  const api=Object.freeze({active:()=>state.active,sync,dispersed,march,driveFactor,view,depthEntries,drawAtlas,drawMinimap,hull:()=>hull?{...hull}:null,shell:()=>hullOf(state.wreck),clearQuote,clearWreck,overview,actions,
    leader:()=>state.leader?Object.freeze({...state.leader}):null,wreck:()=>state.wreck?Object.freeze({...state.wreck}):null,snapshot:()=>validate(state)});g.regionAbominations219=api;
   g.expansions.register({id:'regionAbominations219',title:'Abominations de région',overview,actions,validate,snapshot:api.snapshot,
-   restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
+   restore:raw=>{state=validate(raw);forget();try{settle();}catch(error){/* région absente */}},reset:()=>{state=fresh();forget();}});
   return api;
  }
- const api=Object.freeze({initial,fresh,validate,eligible,choose,bearing,factor,spot,fallen,install});root.DeadwallRegionAbominations219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({initial,fresh,validate,eligible,choose,bearing,factor,spot,fallen,lay,hullOf,install});root.DeadwallRegionAbominations219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);

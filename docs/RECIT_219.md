@@ -64,6 +64,8 @@ chapitres dans `src/narrative.js`, répliques et gestes dans `src/core.js`, tém
 | 3.4 | Expulsion | {nom} raccompagne les expulsés jusqu'à la porte et ne reprend pas son poste. *(inchangé)* |
 | 3.5 | Justice expéditive | {nom} rend son brassard. Aucune sortie tant que la loi dure. |
 | 3.6 | Garde des morts | {nom} pose une lampe près du corps et s'assoit. *(inchangé)* |
+| 3.7 | Extinction des feux | {nom} décroche la lampe de son seuil et descend les marches à tâtons. *(validé le 23 décembre 2026)* |
+| 3.8 | Travail forcé des ralliés | {nom} pose ses gants sur la table des ralliés et repart travailler sans. *(validé le 23 décembre 2026)* |
 
 ## 4. Aline et Basile, témoins du barrage
 
@@ -86,3 +88,16 @@ Validés le 22 décembre 2026, avec quatre règles : le Préau prend un peu de n
 **VI · Les autres (enfants accueillis)** : Ils tenaient seuls dans une école. Ils ont demandé où dormir, puis combien de temps. On leur a donné des lits, une étagère et l’heure du repas. Personne ne leur a demandé de servir. Au registre, la colonne « poste » reste vide en face de leurs prénoms. La colonne « retour » est cochée chaque soir.
 
 Les annonces des voisins sont dans `DeadwallFactions219.TEXTS` ; la table reste marquée `provisoire` jusqu'à la relecture de toutes ses phrases.
+
+## Dangers des lieux singuliers — validés le 23 décembre 2026
+
+Dans `C.Singular219Rules.threats`. Une trace par lieu, dite au repérage.
+
+- Registre : « Devant le mur, la file n'a jamais été dissoute : ceux qui attendaient leur tour sont encore debout. »
+- Infirmerie : « Personne n'a évacué les salles : les derniers malades y sont restés. »
+- Relais muet : « Des pas tournent en rond autour de l'antenne. Le groupe est bruyant : dès qu'on y touche, on l'entend de loin. »
+- Péage : « La chicane tient toujours : aucun véhicule ne passe. Entre les carcasses, des silhouettes debout. »
+- Salle : « La porte est griffée de l'extérieur, à hauteur d'adulte. Ceux qui grattaient ne sont pas repartis. »
+- Poste : « En face des impacts, le sol est piétiné : c'est de là qu'ils venaient, et il en reste. »
+- Listes : « On venait de partout attendre ici : la foule des derniers jours est restée sous les listes. »
+- Citerne : « La vanne est grippée : y toucher résonne bien au-delà de la cour. »

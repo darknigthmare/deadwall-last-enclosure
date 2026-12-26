@@ -10,6 +10,7 @@
    - Trajets (K26) : un lot d'avant-poste roule vers D-17 pendant un temps qui suit la distance, l'état de la route et la
      saison. Il est pris au lieu au départ ; il arrive au dépôt, ou une horde en prend une part. Une Traîne-épave l'arrête.
      Un convoi ne compte pas comme un retour chargé : les Rouleurs (factions217) ne le barrent pas en plus.
+   - Eau (K37) : le même trajet porte de l'eau (`water`) vers les citernes ; mêmes pertes, même attente si elles sont pleines.
    - Remorquage : un fourgon de D-17 va chercher le véhicule laissé sans carburant et le dépose devant l'accès le plus proche.
    - Rappel suivi sur une route gardée : le Commandant va plus vite. Bruit du moteur : selon le véhicule et son allure.
    - Nuit dehors : sans feu ni abri, le froid ralentit la récupération ; un feu protège mais s'entend et se voit de loin ;
@@ -50,10 +51,12 @@
   if(raw.wear!==null){const w=raw.wear;if(!exact(w,['id','metres'])||!int(w.id,1,0x7ffffffe)||!num(w.metres,0,WEAR.life))bad();wear={id:w.id,metres:w.metres};}
   if(raw.halt!==null){const h=raw.halt;if(!exact(h,HALT)||!KINDS.includes(h.kind)||typeof h.id!=='string'||!/^[\w:-]{1,60}$/.test(h.id)||!num(h.x,-MAX_COORD,MAX_COORD)||!num(h.y,-MAX_COORD,MAX_COORD)||!int(h.wave,0,MAX_WAVE)||!num(h.slept,0,NIGHT.sleep))bad();halt={...h};}
   if(!Array.isArray(lots)||lots.length>MAX_TRIPS)bad();
-  const taken=full?.frontier?.taken,trips=lots.map(t=>{
+  const taken=full?.frontier?.taken,trips=lots.map(row=>{
+   // `water` n'existe que sur un trajet qui porte de l'eau.
+   const {water,...t}=row||{},wet=Object.hasOwn(row||{},'water');if(wet&&(!num(water,0,1e6)||!(water>0)))bad();
    if(!exact(t,TRIPKEYS)||typeof t.id!=='string'||!SITE.test(t.id)||!int(t.wave,0,MAX_WAVE)||!num(t.left,0,MAX_COORD)||!exact(t.cargo,C.RESOURCE_KEYS)||C.RESOURCE_KEYS.some(k=>!num(t.cargo[k],0,1e6))
     ||!Array.isArray(t.hits)||t.hits.length>64||new Set(t.hits).size!==t.hits.length||t.hits.some(id=>typeof id!=='string'||!GROUP.test(id)))bad();
-   return{id:t.id,wave:t.wave,left:t.left,cargo:{...t.cargo},hits:[...t.hits]};
+   return{id:t.id,wave:t.wave,left:t.left,cargo:{...t.cargo},hits:[...t.hits],...(wet?{water}:{})};
   });
   // Un lot en route a été écrit dans les prélèvements de son lieu, dans la même sauvegarde.
   if(taken)for(const id of new Set(trips.map(t=>t.id))){let sum=0;for(const key of Object.keys(taken))if(key.startsWith(id+':'))sum+=Number(taken[key])||0;if(trips.reduce((n,t)=>n+(t.id===id?C.bagTotal(t.cargo):0),0)>sum+EPS)bad();}
@@ -233,6 +236,9 @@
    const q=maintainQuote();if(!q.ok){say(q.reason,'danger');return{ok:false,reason:q.reason};}
    C.spend(q.bag,q.cost);state.wear=null;told.wear=0;g.audio?.ui?.();say('Entretien fait : '+bagText(q.cost)+'. Le véhicule retrouve sa vitesse.','good');g.save?.(false);return{ok:true};
   }
+  // Véhicule rentré au garage (src/garage219.js) : son usure le suit.
+  function takeWear(id){const n=wearOf(id);if(state.wear?.id===id)state.wear=null;return n;}
+  function giveWear(id,n){if(n>0)state.wear={id,metres:n};told.car=null;}
   function warnWear(){
    const n=needs();if(!n)return;
    // Reprise ou autre véhicule : le palier courant est déjà connu, rien n'est annoncé.
@@ -316,9 +322,9 @@
   const pace=(p,safe)=>van().speed*season()*(R.speed[safe?'guarded':stateAt(p.x,p.y)]||1);
   // Obstacle droit devant : à portée, et plus près si l'on avance.
   const blocked=(p,ahead)=>barriers().some(v=>{const d=Math.hypot(v.x-p.x,v.y-p.y);return d<=R.barred&&Math.hypot(v.x-ahead.x,v.y-ahead.y)<d;});
-  function depart(id,cargo){
+  function depart(id,cargo,water=0){
    const line=g.outposts217.roadTo(id),left=lengthOf(line.path);
-   (state.trips||=[]).push({id,wave:wave(),left,cargo:{...C.makeBag(),...cargo},hits:[]});
+   (state.trips||=[]).push({id,wave:wave(),left,cargo:{...C.makeBag(),...cargo},hits:[],...(water>0?{water}:{})});
    return left/pace(line.path[0],line.guarded);
   }
   const once=(key,text,tone)=>{if(!said.has(key)){said.add(key);say(text,tone);}};
@@ -334,22 +340,26 @@
      if(h&&t.hits.length<64){
       t.hits.push(h.id);const share=line.guarded?TRIP.loss.guarded:TRIP.loss.open,lost=C.makeBag();changed=true;
       for(const k of C.RESOURCE_KEYS){lost[k]=t.cargo[k]*share;t.cargo[k]-=lost[k];}
-      say('Convoi de '+name+' attaqué par une horde de '+Math.round(h.alive)+' infectés : '+sectionAt(p,name)+'. Perdu : '+lot(lost)+(line.guarded?'. La garde de la route a sauvé le reste.':'. La route n’était plus gardée.'),'danger');
+      const spilt=(t.water||0)*share;if(spilt>0)t.water-=spilt;
+      say('Convoi de '+name+' attaqué par une horde de '+Math.round(h.alive)+' infectés : '+sectionAt(p,name)+'. Perdu : '+load(lost,spilt)+(line.guarded?'. La garde de la route a sauvé le reste.':'. La route n’était plus gardée.'),'danger');
      }
      t.left=Math.max(0,t.left-pace(p,line.guarded)*dt);
     }
     if(t.left>0||g.phase!=='calm')continue;
     for(const k of C.RESOURCE_KEYS){const n=Math.min(t.cargo[k],Math.max(0,g.storage-g.resources[k]));if(!(n>0))continue;g.resources[k]+=n;t.cargo[k]-=n;landed.set(t,(landed.get(t)||0)+n);}
+    if(t.water>0){const n=g.siege?.supplyCityWater219?.(t.water)||0;landed.set(t,(landed.get(t)||0)+n);if(t.water-n>EPS)t.water-=n;else delete t.water;}
+    if(t.water>0){once(key+':full','Convoi d’eau de '+name+' à D-17, citernes pleines ou absentes : '+load({},t.water)+' attendent dans le fourgon.','danger');continue;}
     if(C.bagTotal(t.cargo)>EPS){once(key+':full','Convoi de '+name+' à D-17, dépôt plein : le reste attend dans le fourgon ('+lot(t.cargo)+').','danger');continue;}
     state.trips.splice(state.trips.indexOf(t),1);changed=true;say('Convoi de '+name+' arrivé au dépôt : '+Math.round((landed.get(t)||0)*10)/10+' unités livrées.','good');
    }
    if(changed)g.save?.(false);
   }
+  const load=(bag,water)=>[lot(bag),water>EPS?(Math.round(water*10)/10).toLocaleString('fr-FR')+' eau':''].filter(Boolean).join(', ');
   const lot=bag=>C.RESOURCE_KEYS.filter(k=>bag[k]>EPS).map(k=>(Math.round(bag[k]*10)/10).toLocaleString('fr-FR')+' '+C.RESOURCE_META[k].label.toLowerCase()).join(', ');
   // Convois en route, pour la fiche et la carte.
   const trips=()=>(active()&&state.trips||[]).map(t=>{const line=g.outposts217?.roadTo?.(t.id);if(!line)return null;const p=along(line.path,t.left),stop=t.left>0&&blocked(p,along(line.path,Math.max(0,t.left-1)));
-   return{id:t.id,name:line.name,x:p.x,y:p.y,left:t.left,cargo:{...t.cargo},guarded:line.guarded,stopped:stop,seconds:t.left/pace(p,line.guarded)};}).filter(Boolean);
-  const tripText=t=>t.stopped?'arrêté, route barrée':t.left>0?duration(t.seconds)+(t.guarded?'':', sans garde'):g.phase==='calm'?'attend une place au dépôt':'attend le calme pour décharger';
+   return{id:t.id,name:line.name,x:p.x,y:p.y,left:t.left,cargo:{...t.cargo},...(t.water?{water:t.water}:{}),guarded:line.guarded,stopped:stop,seconds:t.left/pace(p,line.guarded)};}).filter(Boolean);
+  const tripText=t=>t.stopped?'arrêté, route barrée':t.left>0?duration(t.seconds)+(t.guarded?'':', sans garde'):g.phase==='calm'?(t.water?'attend une place aux citernes':'attend une place au dépôt'):'attend le calme pour décharger';
   // Fourgon de quartier du côté d'un avant-poste ravitaillé : la route y est gardée.
   const truckRisk=p=>active()&&g.outposts217?.guards?.(p)?TRIP.cityRisk:1;
 
@@ -413,7 +423,7 @@
    // Le reste du tracé vaut pour la nouvelle position : il n'est recalculé qu'à la reprise d'une sauvegarde.
    let d=step,i=1;while(i<path.length-1&&d>=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y)){d-=Math.hypot(path[i].x-path[i-1].x,path[i].y-path[i-1].y);i++;}
    tug=[{x:p.x,y:p.y},...path.slice(i)];tugFrom=c.id+':'+p.x+':'+p.y;t.left=far-step;
-   if(t.left<=TOW.stop+EPS)end('Véhicule déposé devant D-17. Faites le plein avant de le rentrer.','good');
+   if(t.left<=TOW.stop+EPS){if(g.garage219?.admit?.())end('Véhicule remisé au garage de D-17.','good');else end('Véhicule déposé devant D-17. Faites le plein avant de le rentrer.','good');}
   }
   const towing=()=>{const t=active()&&state.tow,c=t&&position().car,path=c&&tugPath(c);if(!path)return null;const p=t.phase==='out'?along(path,t.left):c;return{phase:t.phase,x:p.x,y:p.y,left:t.left,seconds:t.left/(pace(p,false)*(t.phase==='back'?TOW.speed:1))};};
   const towText=t=>(t.phase==='out'?'La dépanneuse rejoint le véhicule : ':'Véhicule attelé, à D-17 dans ')+duration(t.seconds);
@@ -512,7 +522,7 @@
    if(n)rows.push({label:'Véhicule',value:n.name+' · usure '+Math.round(n.share*100)+' %'+(n.factor<1?' · vitesse −'+Math.round((1-n.factor)*100)+' %':'')});
    const haulage=towing();
    for(const c of cuts())rows.push({label:c.state==='harried'?'Route menacée':'Route coupée',value:c.name+' : '+c.section+'. '+c.effect+' '+c.remedy});
-   for(const t of trips())rows.push({label:'Convoi · '+t.name,value:lot(t.cargo)+' · '+tripText(t)});
+   for(const t of trips())rows.push({label:'Convoi · '+t.name,value:load(t.cargo,t.water)+' · '+tripText(t)});
    if(haulage)rows.push({label:'Remorquage',value:towText(haulage)});
    if(trace)rows.push({label:'Retour',value:traceText(trace)});
    if(state.halt)rows.push({label:'Halte de nuit',value:({camp:'Bivouac',fire:'Feu de camp',outpost:'Avant-poste',relay:'Relais'})[state.halt.kind]+(state.halt.slept>0?' · repos '+Math.floor(state.halt.slept/NIGHT.sleep*100)+' %':'')});
@@ -523,7 +533,7 @@
    const q=maintainQuote(),out=outside(),dark=night(),list=[];
    list.push({id:'maintain',label:'Entretenir le véhicule'+(q.cost&&Object.keys(q.cost).length?' · '+bagText(q.cost):''),description:'Remet l’usure à zéro. Payé au dépôt à D-17, dans le sac en région.',disabled:!q.ok,reason:q.reason||'',run:maintain});
    list.push(trace?{id:'recall-off',label:'Effacer le retour tracé',run:clearRecall}:{id:'recall',label:'Tracer le retour à D-17',description:'Le chemin le plus rapide selon l’état des routes. Le Commandant doit le faire lui-même.',disabled:!out,reason:out?'':'Le Commandant est à D-17.',run:recall,close:true});
-   if(g.frontier.position().car&&!g.frontier.position().car.driving){const t=towQuote();list.push({id:'tow',label:'Envoyer une dépanneuse'+(t.cost?' · '+bagText(t.cost):''),description:'Un fourgon de D-17 va chercher le véhicule laissé en région et le dépose devant l’accès le plus proche, coffre intact.',disabled:!t.ok,reason:t.reason||'',run:tow});}
+   if(g.frontier.position().car&&!g.frontier.position().car.driving){const t=towQuote();list.push({id:'tow',label:'Envoyer une dépanneuse'+(t.cost?' · '+bagText(t.cost):''),description:'Un fourgon de D-17 va chercher le véhicule laissé en région et le dépose au garage s’il a une place, sinon devant l’accès le plus proche, coffre intact.',disabled:!t.ok,reason:t.reason||'',run:tow});}
    for(const h of halts())list.push({id:'halt-'+h.kind+'-'+h.id,label:'Dormir ici : '+h.name+' · '+metres(h.metres),description:'Restez-y '+NIGHT.sleep+' s de nuit pour être reposé au matin. La cité continue sans vous.',disabled:dark||h.chosen,reason:h.chosen?'Halte déjà choisie.':dark?'À choisir avant la nuit.':'',run:()=>chooseHalt(h.kind,h.id)});
    return list;
   }
@@ -573,7 +583,7 @@
    if(A&&typeof A.render==='function'&&!A.__roads219){const base=A.render;A.__roads219=true;A.render=function(c,game,v,cam,layers,...rest){const result=base.call(this,c,game,v,cam,layers,...rest);if(game?.roads219)safe(()=>game.roads219.drawAtlas(c,cam,layers));return result;};}
   }
 
-  const api=Object.freeze({active:()=>state.active,stateAt:(x,y)=>active()?stateAt(x,y):'off',sections:()=>active()?book().sections.map(describe):[],counts:()=>active()?counts():null,
+  const api=Object.freeze({active:()=>state.active,takeWear,giveWear,stateAt:(x,y)=>active()?stateAt(x,y):'off',sections:()=>active()?book().sections.map(describe):[],counts:()=>active()?counts():null,
    guarded:()=>active()?seenFacts().lines.map(l=>({id:l.id,name:l.name,metres:l.metres,path:l.path.map(p=>({x:p.x,y:p.y}))})):[],guide,
    driveFactor,needs,maintainQuote,maintain,roll,recall,recallInfo,recallFactor,clearRecall,engineNoise,togglePace,barred,depart,trips,cuts,truckRisk,towQuote,tow,towing,hitched,halts,chooseHalt,halt:()=>state.halt?{...state.halt}:null,shelter,night,tick,overview,actions,drawAtlas,drawRegion,snapshot:()=>validate(state)});
   g.roads219=api;

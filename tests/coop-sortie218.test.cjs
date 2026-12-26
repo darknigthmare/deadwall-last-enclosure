@@ -174,3 +174,21 @@ test('C7 deux bulles en région : poursuites séparées, aucun contact dans les 
  assert.equal(g.frontier.active(),true);assert.equal(g.player.regionAbsent,true);
  assert.ok(g.frontier.position().x<start.x-20,'le Commandant a marché de son côté');
 });
+
+test('K40 épave : visible dans l’image du chef de sortie, solide sous ses pas, jamais refermée sur lui',()=>{
+ const {g}=campaign(),s=session(g);s.seat(1,'Sam','sortie');const A=g.regionAbominations219,b0=so(g);
+ // Épave au sol, devant les portes, posée par la sauvegarde : la session de coopération, elle, continue.
+ const lay=(x,y)=>{const m=g.expansions.get('regionAbominations219');m.restore({...m.snapshot(),leader:null,wreck:{group:'W99999',status:'slain',x,y,since:g.wave+20,done:0,overturned:false}});A.sync();};
+ const w=g.frontier.world();let at=null;for(let d=8;d<=24&&!at;d+=2)if(w.vehicleClear(b0.x,b0.y-d,0,8,8))at={x:b0.x,y:b0.y-d};assert.ok(at,'route libre devant les portes');
+ // Sous ses pieds : elle attend qu'il s'écarte avant de fermer le passage.
+ lay(b0.x,b0.y);assert.equal(A.hull(),null);assert.equal(w.blocked(b0.x,b0.y,.3,0,null),false);assert.deepEqual(g.coopHost217.view(1).wreck.slice(0,2),[b0.x,b0.y].map(n=>Math.round(n*10)/10));
+ lay(at.x,at.y);const hull=A.hull();assert.ok(hull,'dégagée : solide');
+ const view=g.coopHost217.view(1);assert.deepEqual(view.wreck.slice(3),[hull.w,hull.h]);assert.ok(view.wreck.every(Number.isFinite));
+ // Il marche droit dessus : arrêté devant, jamais dedans.
+ let last=null;for(let i=0;i<240;i++){if(i%10===0)s.push(1,'move',unit(at.x-so(g).x,at.y-so(g).y));g.update(1/30);const p=so(g);assert.equal(w.blocked(p.x,p.y,.2,0,null),false);last=p;}
+ const gap=Math.hypot(last.x-at.x,last.y-at.y);assert.ok(gap>1&&gap<8,'devant l’épave : '+gap);
+ // Dessin borné : une épave mal formée ou démesurée est ignorée.
+ const texts=[],ctx=new Proxy({},{get:(t,k)=>k==='fillText'?q=>texts.push(q):k in t?t[k]:()=>({addColorStop(){}}),set:(t,k,v)=>{t[k]=v;return true;}}),paint=cur=>{texts.length=0;assert.equal(Sortie.paint(ctx,{cur,self:cur.self,width:800,height:600,t:1}),true);return texts.includes('ÉPAVE');};
+ assert.equal(paint(view),true);for(const wreck of [undefined,'non',[1,2],[0,0,0,1e9,3],[0,0,NaN,4,2]])assert.equal(paint({...view,wreck}),false,JSON.stringify(wreck));
+ A.clearWreck&&g.expansions.get('regionAbominations219').restore({...g.expansions.get('regionAbominations219').snapshot(),wreck:null});A.sync();assert.equal('wreck' in g.coopHost217.view(1),false);g.coopHost217.close();
+});

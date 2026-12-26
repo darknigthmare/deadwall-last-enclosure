@@ -61,7 +61,7 @@
   if(kind==='recruit')return'recrue qualifiée — '+C.SURVIVORS[detail].name.toLowerCase()+' : rejoint D-17 sans coût dès qu’un logement est libre';
   return'pièce de grand ouvrage : la prochaine tranche lancée coûte '+percent(R.piece.discount)+' de moins';
  }
- function install(g){
+ function install(g,doc){
   if(g.sitePrizes219)return g.sitePrizes219;if(!g.expansions)throw Error('Installer les opérations avant les trouvailles.');
   let state=initial(),clock=-Infinity,told=null,seenWorld=null;
   const forget=()=>{clock=-Infinity;told=null;seenWorld=null;};
@@ -78,7 +78,7 @@
   function view(p,places){
    const v=places.get(p.id),e=effective(p),claimed=state.claimed.includes(p.id);
    return{id:p.id,name:v?.name||p.id,label:v?.label||'',kind:p.kind,detail:p.detail,text:describe(e.kind,e.detail)+(e.converted?' (la cité a déjà ce que le lieu offrait)':''),converted:e.converted,
-    claimed,sighted:v?.sighted===true,nest:v?.state==='nest',distance:v?.distance??Infinity,bearing:v?.bearing||''};
+    claimed,sighted:v?.sighted===true,nest:v?.state==='nest',x:v?.x,y:v?.y,distance:v?.distance??Infinity,bearing:v?.bearing||''};
   }
   function list(){
    if(!active())return[];
@@ -182,12 +182,34 @@
    }
    return result;
   };
-  const api=Object.freeze({active:()=>state.active,list,prizeAt,claimQuote,claim,unlocked,workCost,usePiece,pieces:()=>state.pieces,plans:()=>state.plans.slice(),machines:()=>state.machines.slice(),
+  // Présentation : seules les trouvailles de lieux déjà repérés, et encore à prendre, portent une étoile.
+  const NAMES=Object.freeze({plan:'Plan',machine:'Machine',recruit:'Recrue',piece:'Pièce'}),STAR='#f0d27a',wanted=()=>g.frontier?.worldReady?.()?list().filter(v=>v.sighted&&!v.claimed):[];
+  function drawAtlas(c,cam){
+   if(!c||!cam?.screen)return;
+   c.save();c.fillStyle=STAR;c.strokeStyle='rgba(12,24,18,.9)';c.lineWidth=1.5;
+   for(const v of wanted()){
+    const q=cam.screen(v.x,v.y);if(q.x<-30||q.y<-30||q.x>cam.width+30||q.y>cam.height+30)continue;
+    // Décalée à droite : le pied du lieu garde la silhouette du lieu remarquable.
+    const x=q.x+13,y=q.y-6;c.beginPath();for(let i=0;i<10;i++){const r=i%2?2.4:6,a=i*Math.PI/5-Math.PI/2;i?c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}c.closePath();c.fill();c.stroke();
+    if(cam.scale>.05)M.tag(c,NAMES[v.converted?'piece':v.kind],x+24,y+4,STAR,cam.width);
+   }
+   c.restore();
+  }
+  const drawMinimap=()=>{if(g.state==='playing')M.plot(g,wanted().filter(v=>v.distance<=C.Remarkable217Rules.sight).map(v=>({x:v.x,y:v.y,color:STAR,shape:'star'})));};
+  if(doc){
+   const safe=fn=>{try{fn();}catch(error){/* un affichage facultatif ne bloque jamais le jeu */}},mini=g.renderMinimap,A=root.DeadwallAtlasRender;
+   if(typeof mini==='function')g.renderMinimap=function(...args){const result=mini.apply(g,args);safe(drawMinimap);return result;};
+   if(A&&typeof A.render==='function'&&!A.__sitePrizes219&&!Object.isFrozen(A)){
+    const base=A.render;A.__sitePrizes219=true;
+    A.render=function(c,game,v,cam,...rest){const result=base.call(this,c,game,v,cam,...rest);if(game?.sitePrizes219)safe(()=>game.sitePrizes219.drawAtlas(c,cam));return result;};
+   }
+  }
+  const api=Object.freeze({active:()=>state.active,list,drawAtlas,drawMinimap,prizeAt,claimQuote,claim,unlocked,workCost,usePiece,pieces:()=>state.pieces,plans:()=>state.plans.slice(),machines:()=>state.machines.slice(),
    recruits:()=>state.recruits.slice(),tick,overview,actions,snapshot:()=>validate(state)});g.sitePrizes219=api;
   g.expansions.register({id:'sitePrizes219',title:'Trouvailles',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();if(state.machines.length)g.lastBuildTier=null;},reset:()=>{state=fresh();forget();}});
   return api;
  }
  const api=Object.freeze({KINDS:Object.freeze([...KINDS]),initial,fresh,validate,prizeOf,prizes,discounted,refund,describe,install});root.DeadwallSitePrizes219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
- if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
+ if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);

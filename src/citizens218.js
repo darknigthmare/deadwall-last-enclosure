@@ -95,7 +95,19 @@
  const TINTS=Object.freeze(['#6f6558','#59636b','#7a6a4c','#5f6a58','#74595a','#807868']);
  const SKINS=Object.freeze(['#d8b79a','#b98e6c','#8f6a4f','#e2c6ac']);
  const OUTLINE='rgba(12,10,9,.78)';
- // Silhouette civile, plus petite qu'une unité et sans arme : ombre, manteau, tête. Dessin en code, aucune image.
+ // Habitant : la figure d'ouvrier du jeu, plus petite qu'une unité et passée aux toiles éteintes de la palette. Sans page ou avant le
+ // chargement des planches, rend faux : la silhouette en code ci-dessous sert alors.
+ const SCRATCH=192;let scratch=null;
+ function paintFigure(ctx,g,w,i,still){
+  const doc=root.document;if(!g?.art?.drawActor||typeof ctx.drawImage!=='function'||!doc?.createElement)return false;
+  if(!scratch){scratch=doc.createElement('canvas');scratch.width=scratch.height=SCRATCH;}
+  const c=scratch.getContext?.('2d');if(!c||typeof c.setTransform!=='function')return false;
+  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,SCRATCH,SCRATCH);c.setTransform(3,0,0,3,SCRATCH/2,SCRATCH/2);
+  if(!g.art.drawActor(c,{id:218500+i,visualIdentity:'habitant:'+i,x:0,y:0,facing:w.facing||0,health:1,maxHealth:1,visualMoving:w.moving},'worker',Number(g.elapsed)||0,still,false))return false;
+  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-atop';c.globalAlpha=.42;c.fillStyle=TINTS[w.tint]||TINTS[0];c.fillRect(0,0,SCRATCH,SCRATCH);c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  ctx.drawImage(scratch,w.x-27,w.y-31,54,54);return true;
+ }
+ // Silhouette civile de repli, sans arme : ombre, manteau, tête.
  function paintWalker(ctx,w,lift){
   const x=w.x,y=w.y-(lift||0);
   ctx.save();
@@ -183,7 +195,8 @@
     const plan=intent(seed(),i,now,siege,s);let w=walkers[i];
     // Une silhouette nouvelle, ou retrouvée après une reprise, sort de son logis.
     if(!w||snap){const p=door(plan.home);w=walkers[i]={x:p.x,y:p.y,hidden:true,moving:false,fleeing:false,tint:plan.tint,skin:plan.skin};}
-    w.moving=dt>0&&stride(w,plan.target,plan.speed*dt,plan.xFirst);
+    const fx=w.x,fy=w.y;w.moving=dt>0&&stride(w,plan.target,plan.speed*dt,plan.xFirst);
+    if(w.moving)w.facing=Math.atan2(w.y-fy,w.x-fx);
     const arrived=w.x===plan.target.x&&w.y===plan.target.y;
     w.hidden=plan.hide&&arrived;w.fleeing=plan.fleeing;w.tint=plan.tint;w.skin=plan.skin;
    }
@@ -198,7 +211,7 @@
     for(let i=0;i<list.length;i++){
      const w=list[i];if(w.hidden||view&&typeof g.visible==='function'&&!g.visible(w.x,w.y,32,view))continue;
      const lift=w.moving&&!still?Math.abs(Math.sin(now*(w.fleeing?13:8)+i))*1.6:0;
-     entries.push({kind:2,id:-218500-i,depth:w.y,order:entries.length,draw:ctx=>{try{paintWalker(ctx,w,lift);}catch(error){/* dessin facultatif */}}});added++;
+     entries.push({kind:2,id:-218500-i,depth:w.y,order:entries.length,draw:ctx=>{try{if(!paintFigure(ctx,g,w,i,still))paintWalker(ctx,w,lift);}catch(error){/* dessin facultatif */}}});added++;
     }
     if(added)entries.sort((a,b)=>a.depth-b.depth||a.kind-b.kind||a.id-b.id||(a.order||0)-(b.order||0));
    }catch(error){/* un dessin facultatif ne bloque jamais le jeu */}
@@ -234,7 +247,7 @@
    restore:raw=>{state=validate(raw);announce=0;forget();},reset:()=>{state=fresh();announce=0;forget();}});
   return api;
  }
- const api=Object.freeze({RULES:R,FATES:Object.freeze([...FATES]),initial,fresh,validate,hash,nameFor,tradeFor,drawnCount,intent,stride,paintWalker,install});
+ const api=Object.freeze({RULES:R,FATES:Object.freeze([...FATES]),initial,fresh,validate,hash,nameFor,tradeFor,drawnCount,intent,stride,paintWalker,paintFigure,install});
  root.DeadwallCitizens218=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

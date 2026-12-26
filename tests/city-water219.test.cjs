@@ -398,3 +398,18 @@ test('eau visible : niveaux réels, lecture seule, même eau que les cours d’e
   assert.equal(JSON.stringify({...g.serialize(),timestamp:0}),before,'aucune écriture');
   g.settings.quality='low';g.elapsed+=1;const low=A.sky();assert.equal(low.still,true);assert.equal(low.rain,0);
 });
+
+test('rupture : un point d’eau détruit fuit, montre les bâtiments touchés, et sa trace s’efface une fois relevé',()=>{
+  const g=town(100),A=g.cityWater219,notes=watch(g),far=build(g,'farm',8,44);powerOn(g);const at={gx:C.grid(far.x)+8,gy:C.grid(far.y)};
+  editWater(g,s=>{s.wells=1;s.sites=[site(at.gx,at.gy)];});step(g,1);assert.deepEqual(A.leaks(),[]);assert.equal(Object.hasOwn(state(g),'leaks'),false);const before=water(g);
+  A.targets()[0].hit(R.well.health);near(water(g),before,'la fuite ne prend rien aux citernes');assert.equal(count(notes,'Rupture du réseau d’eau : 1 bâtiment à demi-eau'),1);
+  const l=A.leaks()[0];assert.equal(l.kind,'well');assert.equal(l.seconds,R.leak.seconds);assert.deepEqual(l.dry.map(b=>b.id),[far.id]);assert.match(row(g,'Rupture'),/Puits : fuite encore .*1 bâtiment à demi-eau \(Ferme/);
+  const view={left:0,top:0,right:1e6,bottom:1e6},own=g.depthEntries(view).filter(e=>e.id==='water219:leak0');assert.equal(own.length,1);let calls=0;const c=new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{calls++;for(const v of a)if(typeof v==='number')assert.ok(Number.isFinite(v));},set:(t,k,v)=>{t[k]=v;return true;}});own[0].draw(c);assert.ok(calls>40);assert.ok(W.fpsBoxes(g,null).length>0);
+  // Sèche, elle reste tant que la ferme en dépend ; relevé, le puits efface tout.
+  step(g,R.leak.seconds+1);assert.equal(A.leaks()[0].seconds,0);assert.match(row(g,'Rupture'),/conduite à sec/);const kept=state(g).leaks;assert.equal(g.restoreSave(copy(g.serialize())),true);assert.deepEqual(state(g).leaks,kept);g.resources.food=300;powerOn(g);
+  editWater(g,s=>{s.wells=1;s.sites[0].stage='up';});step(g,1);assert.deepEqual(A.leaks(),[]);
+  // Citerne détruite : même trace ; démontée par le joueur, aucune.
+  const tank=[...g.world.buildings.values()].find(b=>b.type==='fireCistern');g.destroyBuilding(tank);assert.equal(A.leaks()[0].kind,'cistern');step(g,R.leak.seconds+1);
+  for(const leaks of [[],{},[{...kept[0],kind:'mur'}],[{...kept[0],seconds:R.leak.seconds+1}],[{...kept[0],right:0}],[{...kept[0],plus:1}],Array(R.leak.max+1).fill(kept[0])])assert.throws(()=>W.validate({...W.fresh(),leaks}),/Suite de l’eau/);
+  assert.throws(()=>W.validate({...W.initial(),leaks:kept}),/Suite de l’eau/);
+});

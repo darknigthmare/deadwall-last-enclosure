@@ -36,7 +36,7 @@
    ctx.strokeStyle='#c1b383';ctx.lineWidth=4;ctx.beginPath();if(horizontal){ctx.moveTo(x,y+3);ctx.lineTo(x+w,y+3);ctx.moveTo(x,y+h-3);ctx.lineTo(x+w,y+h-3);}else{ctx.moveTo(x+3,y);ctx.lineTo(x+3,y+h);ctx.moveTo(x+w-3,y);ctx.lineTo(x+w-3,y+h);}ctx.stroke();
    ctx.globalAlpha=1;ctx.fillStyle='#ece1bb';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('LIAISON '+q.link.id+' · '+q.z+' m'+(done?'':' · '+Math.round(q.link.progress*100)+' %'),x+w/2,y-6);ctx.restore();}
   const player=g.drawPlayer.bind(g);g.drawPlayer=(ctx,...a)=>{const p=V.pose();if(p.z){ctx.save();ctx.translate(0,-p.z*R.projectedHeight);player(ctx,...a);ctx.restore();}else player(ctx,...a);if(V.network.carrying())crate(ctx,g.player.x+12,g.player.y-3,p.z);};
-  const unit=g.drawUnit.bind(g);g.drawUnit=(ctx,u,...args)=>{const p=V.population.pose(u);ctx.save();ctx.translate(0,-p.z*R.projectedHeight);unit(ctx,u,...args);ctx.restore();};
+  const unit=g.drawUnit.bind(g);g.drawUnit=(ctx,u,...args)=>{const p=V.population.pose(u);ctx.save();ctx.translate(0,-p.z*(p.px||R.projectedHeight));unit(ctx,u,...args);ctx.restore();};
   const zombie=g.drawZombie.bind(g);g.drawZombie=(ctx,e,...args)=>{const p=V.enemyPose(e);ctx.save();ctx.translate(0,-p.z*R.projectedHeight);zombie(ctx,e,...args);ctx.restore();};
   function projectedVisible(entry,v){
    const e=entry.entity;if(!e||typeof entry.draw==='function')return true;
@@ -56,13 +56,13 @@
    const pose=entry.kind===4?V.pose():entry.kind===3?V.enemyPose(e):entry.kind===2?V.population.pose(e):null;
    const vehicleBody=entry.kind===6&&e.metric174===1?g.expeditions?.vehicleBody175?.(e.x,e.y,e.angle):null;
    const radius=entry.kind===0?Math.max((e.radius||0)+20,(e.renderSize||0)/2+10):entry.kind===1?Math.max(e.w,e.h)*R.tile+40:entry.kind===5?38:entry.kind===6?(vehicleBody?Math.hypot(vehicleBody.w,vehicleBody.h)/2+10:40):28;
-   return entry.kind>6||g.visible(e.x,e.y-(pose?.z||0)*R.projectedHeight,radius,v);
+   return entry.kind>6||g.visible(e.x,e.y-(pose?.z||0)*(pose?.px||R.projectedHeight),radius,v);
   }
   // The queue's ground-space culling must include the displaced upper silhouette.
   // Filter it again in projected space so low objects do not inherit that wider view.
-  const depth=g.depthEntries.bind(g);g.depthEntries=v=>{const entries=depth({...v,bottom:v.bottom+R.maxHeight*R.projectedHeight+40}).filter(e=>projectedVisible(e,v)),p=V.pose();if(p.site){const b=g.world.buildings.get(p.site),entry=entries.find(e=>e.entity===g.player);if(b&&entry)entry.depth=b.bottom+.1;}
+  const depth=g.depthEntries.bind(g);g.depthEntries=v=>{const entries=depth({...v,bottom:v.bottom+Math.max(R.maxHeight*R.projectedHeight,g.greatWorks219?.crest?.()||0)+40}).filter(e=>projectedVisible(e,v)),p=V.pose();if(p.site){const b=g.world.buildings.get(p.site),entry=entries.find(e=>e.entity===g.player);if(b&&entry)entry.depth=b.bottom+.1;}
    const playerEntry=entries.find(e=>e.entity===g.player),bridgeActors=new Map();
-   for(const entry of entries)if(entry.entity&&(entry.kind===3||entry.kind===2)){const q=entry.kind===3?V.enemyPose(entry.entity):V.population.pose(entry.entity),b=q.site&&g.world.buildings.get(q.site);if(b&&q.z>0)entry.depth=b.bottom+.05;if(q.bridge){if(!bridgeActors.has(q.bridge))bridgeActors.set(q.bridge,[]);bridgeActors.get(q.bridge).push(entry);}}
+   for(const entry of entries)if(entry.entity&&(entry.kind===3||entry.kind===2)){const q=entry.kind===3?V.enemyPose(entry.entity):V.population.pose(entry.entity),b=q.site&&g.world.buildings.get(q.site);if(b&&q.z>0)entry.depth=(q.depth??b.bottom)+.05;if(q.bridge){if(!bridgeActors.has(q.bridge))bridgeActors.set(q.bridge,[]);bridgeActors.get(q.bridge).push(entry);}}
    for(const e of V.presentation().giants){const definition=R.siege.kinds[e.kind],height=definition.height*R.projectedHeight,radius=definition.radius*R.tile*1.3;if(!g.visible(e.x,e.y-height/2,Math.max(radius,height/2+radius),v))continue;entries.push({depth:e.y,id:e.id,kind:9,draw:ctx=>{const d=R.siege.kinds[e.kind],H=d.height*R.projectedHeight,w=d.radius*R.tile;ctx.save();ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(e.x,e.y,w*1.3,w*.45,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=e.windup?'#996b4b':'#665f4a';ctx.fillRect(e.x-w/2,e.y-H,w,H*.65);ctx.fillStyle='#918373';ctx.fillRect(e.x-w*.3,e.y-H-w*.4,w*.6,w*.5);ctx.fillStyle='#434b3c';ctx.fillRect(e.x-w/2,e.y-H*.4,w*.38,H*.4);ctx.fillRect(e.x+w*.12,e.y-H*.4,w*.38,H*.4);if(e.windup){ctx.strokeStyle='#e6b16b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,(d.reach+d.radius)*R.tile,0,Math.PI*2);ctx.stroke();}ctx.fillStyle='#dfc38b';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(d.name,e.x,e.y-H-w*.6);ctx.restore();}});}
    const network=V.network.presentation();
    for(const {link,shape:q}of network.links){if(!q)continue;const a=g.world.buildings.get(link.a.site),b=g.world.buildings.get(link.b.site),d=Math.max(a.bottom,b.bottom)+.04;entries.push({depth:d,id:link.id,kind:8,draw:ctx=>bridge(ctx,q)});
@@ -71,7 +71,7 @@
    }
    for(const c of network.crates){const b=g.world.buildings.get(c.site);entries.push({depth:b?b.bottom+.09:c.y,id:c.module.id,kind:8,draw:ctx=>crate(ctx,c.x,c.y,c.z)});}
    entries.sort((a,b)=>a.depth-b.depth||a.kind-b.kind||a.id-b.id);return entries;};
-  const render=g.render.bind(g);g.render=(...a)=>{render(...a);const state=V.presentation();if(!state.traces.length||g.frontier?.active())return;const ctx=g.ctx;ctx.save();ctx.setTransform(g.dpr,0,0,g.dpr,0,0);ctx.translate(g.width/2,g.height/2);ctx.scale(g.camera.zoom,g.camera.zoom);ctx.translate(-g.camera.x,-g.camera.y);ctx.strokeStyle='#f1d09a';ctx.lineWidth=2;for(const t of state.traces){ctx.beginPath();ctx.moveTo(t.from.x*R.tile,t.from.y*R.tile-t.from.z*R.projectedHeight);ctx.lineTo(t.to.x*R.tile,t.to.y*R.tile-t.to.z*R.projectedHeight);ctx.stroke();}ctx.restore();};
+  const render=g.render.bind(g);g.render=(...a)=>{render(...a);const state=V.presentation();if(!state.traces.length||g.frontier?.active())return;const ctx=g.ctx;ctx.save();ctx.setTransform(g.dpr,0,0,g.dpr,0,0);ctx.translate(g.width/2,g.height/2);ctx.scale(g.camera.zoom,g.camera.zoom);ctx.translate(-g.camera.x,-g.camera.y);ctx.strokeStyle='#f1d09a';ctx.lineWidth=2;for(const t of state.traces){ctx.beginPath();ctx.moveTo(t.from.x*R.tile,t.from.y*R.tile-t.from.z*(t.from.px||R.projectedHeight));ctx.lineTo(t.to.x*R.tile,t.to.y*R.tile-t.to.z*R.projectedHeight);ctx.stroke();}ctx.restore();};
   g.vertical175Art={structure};
  }
  // Presentation-only buffers and gait history never write to actors or save owners.
@@ -186,6 +186,8 @@
    const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[];out.reset();if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
    const fixed=(box,tint)=>staticBoxes.push({box,tint});
    if(!T)fixed({x:0,y:0,z:-.2,w:(g.local||C.LOCAL_MAP217).size/R.tile,h:(g.local||C.LOCAL_MAP217).size/R.tile,d:.2},[.27,.31,.23]);
+   // Chaussées, dessertes et placettes de la carte plate (src/exploration-125.js), aux mêmes places que la vue du dessus.
+   if(!T)for(const d of root.DeadwallExploration125?.fpsRoads219?.(g)||[])fixed(d.box,d.tint);
    for(const b of geometry){if(b.module===q.m.id)continue;const def=R.bases[g.world.buildings.get(b.owner)?.type];let tint=b.type==='deck'?[.60,.59,.48]:b.type==='module'?[.35,.42,.34]:[.50,.52,.43];if(def?.age177&&b.type==='structure')tint=[1,3,5].map(i=>parseInt(def.color.slice(i,i+2),16)/255);fixed(T?lift(b,T.boxFloor(W,b,links)):b,tint);}
    for(const s of state.sites){const b=g.world.buildings.get(s.id);if(!alive(b)||!b.completed)continue;const box=S.bounds(b);for(let i=0;i<s.decks.length;i++){if(s.decks[i].progress<1)continue;const z=R.bases[b.type].height+i*R.deckRise;
      for(const rail of V.network.railGeometry(b,i))fixed(T?lift(rail,T.siteFloor(W,b)):rail,[.68,.64,.47]);
@@ -217,6 +219,8 @@
    for(const d of root.DeadwallGreatWorks219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
    // Puits, niveau des citernes et du château d'eau (src/city-water219.js).
    for(const d of root.DeadwallCityWater219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
+   // Fosse, bûcher et fosses refermées (src/corpse-chain217.js).
+   for(const d of root.DeadwallCorpseChain217?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
    // Marée à l'horizon (src/horde-horizon217.js) : la masse des fronts attendus, au bord de la carte ; rien au calme.
    for(const d of root.DeadwallHordeHorizon217?.fpsBoxes?.(g,T)||[])cube(out,d.box,d.tint);
    // Amas, feux, brèches, fissures et dépouilles (src/siege-view219.js), sous un plafond de boîtes.

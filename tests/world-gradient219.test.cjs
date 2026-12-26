@@ -41,7 +41,7 @@ test('T7.2 : règles gelées, bandes croissantes, neutres sous 2 km, sans point 
 test('T7.2 : sans gradient, les lieux de révision 1 sont ceux de la version précédente, au bit près', () => {
   // Empreintes relevées sur 34db865, avant le gradient (lieux, occupants, plans et décor de sept cantons).
   for (const [seed, want] of [[17117, '42d74053bda95aa41649f49cc89af37fe3bdcca5'], [42, 'b72ac266422d85392e7976cfe822ca7d0e8b6cb5']]) {
-    const w = S.create(seed, { gradient: false }), h = crypto.createHash('sha1');
+    const w = S.create(seed, { gradient: false, detailVersion: 13 }), h = crypto.createHash('sha1');
     for (const [cx, cy] of [[0, 0], [1, 0], [-2, 3], [5, -5], [12, 4], [-20, 15], [40, 1]]) {
       const ps = w.placesOf(cx, cy); h.update(JSON.stringify(ps));
       for (const p of ps) { h.update(JSON.stringify([w.threatCount(p), w.occupants(p)])); for (const z of p.levels) h.update(JSON.stringify(w.plan(p, z).objects)); }
@@ -118,7 +118,7 @@ test('D-O4 : une campagne sans bord d’avant le gradient garde sa cité et ses 
   assert.equal(g.openWorld217.revised(), true); assert.equal(g.openWorld217.kept(), true); assert.ok(notes.includes(O.KEPT_TEXT));
   assert.deepEqual(copy(g.openWorld217.snapshot()), { version: 2, active: true, revision: { ...G219.before }, eras: [{ revision: O.revision(), from: seen.length }] });
   assert.equal(g.world.terrain217.digest, digest); assert.equal(digest, L.describe(SEED).digest);
-  const w = g.frontier.world(), old = S.create(SEED, { gradient: false }), now = S.create(SEED, {});
+  const w = g.frontier.world(), old = S.create(SEED, { gradient: false, detailVersion: 13 }), now = S.create(SEED, {});
   for (const id of seen) {
     const c = K.parse(id), b = K.bounds(c.cx, c.cy); assert.deepEqual(copy(w.placesOf(c.cx, c.cy)), copy(old.placesOf(c.cx, c.cy)), id); assert.equal(w.gradientAt(b.x + 500, b.y + 500), null, id);
     for (const p of w.placesOf(c.cx, c.cy)) { assert.equal(w.threatCount(p), old.threatCount(p)); assert.deepEqual(copy(w.plan(p, p.levels[0]).objects), copy(old.plan(p, p.levels[0]).objects)); assert.equal(M.extra(w, p), 0); }

@@ -25,7 +25,7 @@
   const seed=Number(value);if(!Number.isSafeInteger(seed)||seed<RULES.minSeed||seed>RULES.maxSeed)throw Error('Graine entière requise, entre 0 et 4 294 967 295.');return seed;
  }
  function inspect(id,rawSeed=0,z=0,detailVersion=5,generation){
-  if(![5,6,7,8,9,10,11,12,13].includes(detailVersion))throw Error('Révision d’aperçu inconnue.');
+  if(![5,6,7,8,9,10,11,12,13,14].includes(detailVersion))throw Error('Révision d’aperçu inconnue.');
   if(generation!==undefined&&![8,9,10,11].includes(generation))throw Error('Génération d’aperçu inconnue.');
   if(typeof id!=='string'||!/^DW-\d{4}$/.test(id))throw Error('Identifiant de programme invalide.');
   const seed=validateSeed(rawSeed),{runtime:R,geometry:G,detail:D,dressing:S,context:X,contextGeometry:CG}=dependencies();
@@ -42,7 +42,8 @@
    ...(contract?{programme160:id,context160:contract}:{})};
   p.outdoor=G.outdoor(p);p.parking=G.parking(p);
   if(contract)CG.decorate(p,seed,detailVersion);
-  const plan=contract?CG.plan(p,seed,z,detailVersion):R.floor(id,seed,z,p.id);
+  const Design=detailVersion>=14&&!contract?root.DeadwallSiteDesign219||(typeof require==='function'?require('./site-design219.js'):null):null;
+  const plan=contract?CG.plan(p,seed,z,detailVersion):Design?Design.arrange(p,z,R.floor(id,seed,z,p.id)):R.floor(id,seed,z,p.id);
   let details;
   if(contract)details=CG.details(p,seed,z,detailVersion,plan);
   else{
@@ -59,6 +60,7 @@
   if(detailVersion>=10)details=R.packing({seed,p,z,plan,detail:details,programme:id});
   if(detailVersion>=11&&programme.extension===158)details=R.furnish({seed,p,z,plan,detail:details,programme:id});
   if(detailVersion>=12)details=R.complete({seed,p,z,plan,detail:details,programme:id,detailVersion});
+  if(Design)details=Design.refine({seed,p,z,plan,detail:details});
   }
   const contents=details.interior.filter(o=>o.anchored160).reduce((n,o)=>n+(S?.surfaceItems165?.(o,seed).length||0),0);
   const source=R.describe(id),exteriorNames=new Set(source.rooms.filter(r=>r.exterior).map(r=>r.name));

@@ -93,7 +93,9 @@
    ['Infectés éliminés',whole(m.kills)],
    ['Équipiers perdus',whole(m.unitsLost)],
    ['Structures perdues',whole(m.buildingsLost)],
-   ['Tirs du commandant',whole(m.shots)]
+   ['Tirs du commandant',whole(m.shots)],
+   // Munitions comptées au tir par le moteur ; une nuit plus ancienne ne les a pas relevées.
+   ...(m.garrisonAmmo===undefined?[]:[['Munitions des équipiers',whole(m.garrisonAmmo)],['Munitions des tourelles',whole(m.turretAmmo)]])
   ];
  }
  // Bilan des secteurs de la même nuit, lu chez leur propriétaire.
@@ -132,7 +134,7 @@
    const playing=g.state==='playing';box.hidden=!playing;if(!playing)return false;
    const sig=signatureParts(g),effect=hordeEffect(C,g);
    write(sigTitle,String(whole(sig.total)));
-   write(sigEffect,effect.extra>0?'Vague '+effect.wave+' : +'+effect.percent+' % d’infectés, soit '+effect.extra+' de plus ('+effect.actual+' au lieu de '+effect.quiet+').':'Vague '+effect.wave+' : aucun infecté supplémentaire pour l’instant ('+effect.actual+').');
+   write(sigEffect,(effect.extra>0?'Vague '+effect.wave+' : +'+effect.percent+' % d’infectés, soit '+effect.extra+' de plus ('+effect.actual+' au lieu de '+effect.quiet+').':'Vague '+effect.wave+' : aucun infecté supplémentaire pour l’instant ('+effect.actual+').')+(whole(g.cityLaws219?.dimmed?.())?' Extinction des feux : '+whole(g.cityLaws219.dimmed())+' de signature en moins, déjà déduits.':''));
    const led=ledSentence(ledForecast(g));write(sigLed,led);sigLed.hidden=!led;
    // Ligne des fronts : créée au premier terrain qui en a ; une carte plate n'en reçoit jamais.
    const fronts=[frontsSentence(C,g),lineSentence(g)].filter(Boolean).join(' ');

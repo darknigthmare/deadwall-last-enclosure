@@ -333,7 +333,7 @@
    const blackout=g.nightwatch?.isBlackout?.(),day=blackout?0:clamp(g.daylight?.()??1,0,1),lights=[];
    const clear=(from,to,ignoredOwner=null,ignoredModule=ignoreModule,over=null)=>{const a=S.lookAt(from,to),direction=S.direction(a.yaw,a.pitch),distance=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z);return boxes.every(box=>box.owner===ignoredOwner||over!==null&&box.owner===over||box.module===ignoredModule||S.rayBox(from,direction,box,Math.max(0,distance-.02))===null);};
    if(day<1){
-    for(const l of g.nightwatch?.sources?.(false)||[])if(l.r>0)lights.push({x:l.x/R.tile,y:l.y/R.tile,z:L?R.eyeHeight+L.F.elevation(L.W,l.x,l.y):R.eyeHeight,range:l.r/R.tile,owner:l.id??null,angle:l.angle||0,half:l.half??Math.PI});
+    for(const l of g.nightwatch?.sources?.(false)||[])if(l.r>0)lights.push({x:l.x/R.tile,y:l.y/R.tile,z:(l.z||R.eyeHeight)+(L?L.F.elevation(L.W,l.x,l.y):0),range:l.z?Math.hypot(l.r/R.tile,l.z):l.r/R.tile,owner:l.id??null,angle:l.angle||0,half:l.half??Math.PI});
     for(const s of state.sites){const b=building(s.id);if(!online(b))continue;for(let level=0;level<s.decks.length;level++)for(const m of s.decks[level].modules)if(R.modules[m.kind].light>0&&m.progress===1){const p=S.slots(b)[m.slot];lights.push({x:p.x,y:p.y,z:L?S.height(s,level,base(b))+R.muzzleHeight+L.F.siteFloor(L.W,b):S.height(s,level,base(b))+R.muzzleHeight,range:R.modules[m.kind].light/R.tile,owner:null,module:m.id,half:Math.PI});}}
    }
    if(L)origin=lifted;
@@ -431,7 +431,7 @@
       for(const e of [...g.zombies,...state.giants,...(g.hordeMass219?.near(origin.x*R.tile,origin.y*R.tile,def.range*R.tile)||[])]){if(!live(e))continue;const p=at(e),distance=Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z);if(distance>def.range)continue;let index=candidates.findIndex(v=>v.distance>distance);if(index<0)index=candidates.length;if(index>=R.targetCandidates)continue;candidates.splice(index,0,{e,distance});if(candidates.length>R.targetCandidates)candidates.pop();}
       enemy=candidates.find(v=>visible(v.e))?.e;autoTargets.set(m.id,enemy);
      }
-     if(live(enemy)&&m.cooldown<=0&&!m.overheated){const a=S.lookAt(origin,at(enemy));m.yaw=a.yaw;m.pitch=clamp(a.pitch,-1.45,1.1);shoot(q);}
+     if(live(enemy)&&m.cooldown<=0&&!m.overheated){const a=S.lookAt(origin,at(enemy));m.yaw=a.yaw;m.pitch=clamp(a.pitch,-1.45,1.1);if(shoot(q))g.stats.turretAmmo+=def.ammoPerShot;}
     }
    }}
    if(scanClock<=0)scanClock=R.scanInterval;for(let i=traces.length-1;i>=0;i--){traces[i].life-=delta;if(traces[i].life<=0)traces.splice(i,1);}giantStep(delta);

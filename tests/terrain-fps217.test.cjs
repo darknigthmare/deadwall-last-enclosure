@@ -340,7 +340,12 @@ test('O8b : en G1–G11, la vue FPS fait la même séquence d’appels WebGL ave
     const keepRender = globalThis.DeadwallVertical175Render, mod = { exports: {} };
     try { new Function('module', 'require', source)(mod, () => C); } finally { globalThis.DeadwallVertical175Render = keepRender; }
     const old = flatFrames(mod.exports.createFPS);
-    assert.equal(hash(JSON.stringify(old)), hash(JSON.stringify(without)), 'séquence identique à la base');
+    // Les voies au sol (carte de D-17, 219) sont le seul ajout : sans elles, la séquence est celle de la base.
+    const city = globalThis.DeadwallExploration125; let bare;
+    assert.ok(city.fpsRoads219(g).length > 0, 'voies au sol présentes');
+    try { globalThis.DeadwallExploration125 = { ...city, fpsRoads219: () => [] }; bare = flatFrames(Render.createFPS); } finally { globalThis.DeadwallExploration125 = city; }
+    assert.equal(hash(JSON.stringify(old)), hash(JSON.stringify(bare)), 'séquence identique à la base');
+    assert.notEqual(hash(JSON.stringify(bare)), hash(JSON.stringify(without)), 'les voies sont dessinées');
   }
   assert.equal(flatSave(), before, 'partie inchangée');
 });

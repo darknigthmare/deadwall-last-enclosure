@@ -29,5 +29,5 @@ test('164 sanitation upgrade is atomic and preserves campaign stocks ecology com
  const expected=copy(before);expected.frontier.detailVersion=13;assert.deepEqual(checkpoint(g),expected);
  assert.equal(g.frontier.world().ecologyVersion,1);assert.equal(g.frontier.world().contextCompleted160(key),true);
  assert.equal(g.frontier.takenAmount(container.id),container.amount);assert.equal(g.save(false),true);g.returnToMenu();assert.equal(g.load(),true);assert.deepEqual(checkpoint(g),expected);
- assert.equal(g.worldOps131.upgradeDetails159(13).ok,false);assert.equal(g.worldOps131.upgradeDetails159(14).ok,false);
+ assert.equal(g.worldOps131.upgradeDetails159(13).ok,false);assert.equal(g.worldOps131.upgradeDetails159(15).ok,false);
 });

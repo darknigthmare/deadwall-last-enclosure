@@ -211,3 +211,75 @@ test('château d’eau : dessiné à chaque tranche et en chantier, sans rien é
     assert.equal(G.paint(ctx,v),true);assert.ok(calls>100);if(steps===3)assert.ok(highest<368-heights[2]+10,'la cuve coiffe l’ouvrage');
   }
 });
+
+// Pan achevé loin de toute menace, fusiliers posés au pied, garnison demandée.
+function garrisoned(n=2){
+  const g=city(),W=api(g),p=pan(g);rampart(g,4,p);const units=[];for(let i=0;i<n;i++)units.push(soldier(g,g.core().x+110+i*24,g.core().y+30));
+  assault(g);g.units=units.slice();return{g,W,p,units};
+}
+const walk=(g,seconds,dt=.1)=>{for(let k=0;k<seconds/dt;k++){g.elapsed+=dt;g.updateUnits(dt);}};
+const crewOf=g=>api(g).crew(),climbTime=48/C.VerticalPopulation181.stairSpeed;
+
+test('garnison : de vrais fusiliers montent par l’escalier, à leur pas, et tiennent le faîte ; personne n’est créé',()=>{
+  const {g,W,units}=garrisoned(2),V=g.vertical175.population;assert.equal(W.crew().length,0);
+  ok(W.garrison());assert.deepEqual(W.crew().map(m=>m.id).sort(),units.map(u=>u.id).sort());assert.ok(units.every(u=>V.isAssigned(u.id)&&V.pose(u).z===0));
+  for(let k=0;k<1200&&!crewOf(g).some(m=>m.z>0);k++)walk(g,.1);assert.ok(crewOf(g).some(m=>m.z>0),'le pied de l’escalier est atteint à pied');
+  const m=()=>crewOf(g).find(m=>m.z>0),z=m().z;walk(g,1);near(m().z-z,C.VerticalPopulation181.stairSpeed,'montée au pas de l’escalier');
+  walk(g,climbTime+30);assert.ok(crewOf(g).every(m=>m.z===48&&!m.down));assert.equal(W.manned(),true);assert.equal(g.units.length,2);
+  const t=rect(g,'colossalRampart');for(const u of units){const p=V.pose(u);assert.equal(p.z,48);assert.equal(p.px,16);assert.ok(u.x>=t.left&&u.x<=t.right&&u.y>=t.top&&u.y<=t.bottom,'debout sur le pan');assert.ok(g.world.buildings.get(p.site).def.wall);}
+  // Sauvegarde : mêmes gens, même place, même hauteur ; puis descente et retour au sol.
+  const places=units.map(u=>[u.id,u.x,u.y]);assert.equal(g.restoreSave(copy(g.serialize())),true);
+  for(const [id,x,y]of places){const u=g.units.find(u=>u.id===id);near(u.x,x,'x');near(u.y,y,'y');assert.equal(V.pose(u).z,48);}
+  ok(W.standDown());assert.equal(W.standDown().ok,false);walk(g,climbTime+30);assert.equal(crewOf(g).length,0);assert.ok(g.units.every(u=>V.pose(u).z===0&&!V.isAssigned(u.id)));
+});
+
+// Garnison déjà au poste, par la sauvegarde.
+function posted(n=2){
+  const s=garrisoned(n);edit(s.g,d=>{d.expansions127.modules.greatWorks219.garrison=s.units.map((u,k)=>({id:u.id,z:48,along:(k+.5)*16/K.garrison.crew,down:false}));});
+  s.g.phase='assault';s.g.phaseTime=1e6;s.g.zombies=[];s.units=s.g.units.slice();return s;
+}
+// Point à `m` mètres devant le pan, du côté opposé à la cité.
+function front(g,m){const t=rect(g,'colossalRampart'),c=g.core(),x=(t.left+t.right)/2,y=(t.top+t.bottom)/2,wide=t.right-t.left>t.bottom-t.top;return wide?{x,y:y+Math.sign(y-c.y)*m*TILE}:{x:x+Math.sign(x-c.x)*m*TILE,y};}
+const bright=g=>{g.daylight=()=>1;};
+
+test('garnison : tir du faîte — une cartouche commune par tir, portée réelle, pied du pan hors d’angle, stock vide silencieux',()=>{
+  const {g}=posted(1);bright(g);const G=K.garrison,far=front(g,20);let z=zombie(g,far.x,far.y);z.health=1e6;
+  const ammo=()=>g.resources.ammo,before=ammo(),life=z.health;walk(g,3.05);const shots=before-ammo();
+  assert.ok(shots>=4&&shots<=Math.ceil(3.05/G.cooldown)+1,String(shots));assert.ok(z.health<life,'touché');assert.equal((life-z.health)%C.SQUAD_RULES.damage,0);assert.equal((life-z.health)/C.SQUAD_RULES.damage,shots,'un dégât par cartouche');
+  for(const m of [3,Math.ceil(Math.sqrt(G.range**2-48**2))+4]){const p=front(g,m);Object.assign(z,{x:p.x,y:p.y});const n=ammo();walk(g,2);assert.equal(ammo(),n,m+' m : aucun tir');}
+  Object.assign(z,far);g.resources.ammo=0;const h=z.health;walk(g,2);assert.equal(z.health,h);assert.equal(ammo(),0);
+});
+
+test('garnison : un mur perdu fait tomber ceux qui sont dessus et redescendre les autres ; ancienne campagne et sauvegardes falsifiées',()=>{
+  const {g,W,p}=posted(6),before=g.units.length;assert.equal(before,6);const at=g.world.atCell(p.turn?p.gx:p.gx+1,p.turn?p.gy+1:p.gy);g.destroyBuilding(at);
+  assert.equal(W.steps('colossalRampart'),3);const dead=g.units.filter(u=>u.dead).length;assert.ok(dead>=1&&dead<6,String(dead));
+  const left=crewOf(g);assert.equal(left.length,6-dead);assert.ok(left.every(m=>m.down&&m.z<=40));assert.match(W.garrison().reason,/pas achevé/);
+  assert.equal(g.restoreSave(copy(g.serialize())),true);walk(g,climbTime+30);assert.equal(crewOf(g).length,0);assert.equal(g.units.filter(u=>!u.dead).length,6-dead);
+  const good=copy(saved(posted(1).g)),bad=fn=>{const d=copy(good);fn(d);assert.throws(()=>G.validate(d),/invalides/);};
+  assert.deepEqual(G.validate(good),good);{const old=copy(good);delete old.garrison;delete old.lamps;assert.deepEqual(G.validate(old),{...good,garrison:[],lamps:0});}
+  bad(d=>{d.garrison[0].z=49;});bad(d=>{d.garrison[0].along=-1;});bad(d=>{d.garrison.push(d.garrison[0]);});bad(d=>{d.garrison[0].hp=1;});bad(d=>{d.garrison=Array.from({length:7},(_,k)=>({id:k+1,z:0,along:0,down:false}));});bad(d=>{d.lamps=3;});bad(d=>{d.lamps=1;d.works.colossalRampart.steps=3;d.garrison=[];});
+  bad(d=>{Object.assign(d,copy(G.initial()),{lamps:1});});
+});
+
+test('projecteurs : payés, alimentés par le réseau, deux vrais faisceaux qui rendent la cible visible ; coupure et chute les éteignent',()=>{
+  const {g,W}=posted(1),L=K.lamps;g.daylight=()=>0;g.nightwatch.invalidate?.();
+  W.actions();assert.equal(W.lampPosts().length,0);g.phase='calm';g.player.x=g.core().x+80;const stone=g.resources.stone,scrap=g.resources.scrap,sig=g.signature;ok(W.switchLamps());near(stone-g.resources.stone,L.cost.stone);near(scrap-g.resources.scrap,L.cost.scrap);
+  g.refreshMetrics(true);near(g.signature-sig,L.signature,'signature');assert.equal(W.draw(),0,'au calme, rien');assert.equal(W.beams().length,0);
+  g.phase='assault';g.powerGrid.preview(500);assert.equal(W.beams().length,2);g.elapsed+=.1;
+  assert.equal(g.nightwatch.sources(false).filter(l=>String(l.id).startsWith('rempart-')).length,2);const p=front(g,20),back=front(g,-12);assert.equal(g.nightwatch.lit(p),true,'devant');
+  const only=W.beams();assert.equal(g.nightwatch.lit(p,only),true);assert.equal(g.nightwatch.lit(back,only),false,'derrière');
+  const z=zombie(g,p.x,p.y);z.health=1e6;let n=g.resources.ammo;walk(g,2);assert.ok(g.resources.ammo<n,'éclairé, il est visé');
+  // Coupure.
+  g.powerGrid.preview(0);g.elapsed+=.1;assert.equal(W.beams().length,0);Object.assign(z,p);n=g.resources.ammo;walk(g,2);assert.equal(g.resources.ammo,n,'dans le noir, aucun tir');
+  assert.match(W.overview().rows.find(r=>r.label==='Projecteurs du rempart').value,/noir/);
+  assert.equal(g.restoreSave(copy(g.serialize())),true);assert.equal(saved(g).lamps,2);const s=W.sites().colossalRampart;g.destroyBuilding(g.world.atCell(s.gx+(s.turn?0:8),s.gy+(s.turn?8:0)));assert.equal(saved(g).lamps,0);assert.equal(W.draw(),0);
+});
+
+test('rempart vu de la région : silhouette, cap et distance en sortie, seulement achevé et à portée, sans rien écrire',()=>{
+  const g=city(),W=api(g),p=pan(g);rampart(g,4,p);const F=g.frontier,texts=[];
+  const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{if(k==='fillText')texts.push(String(a[0]));return k==='measureText'?{width:40}:undefined;},set:(o,k,v)=>{o[k]=v;return true;}});
+  const c=globalThis.DeadwallAtlasProjection.toRegion(g.core().x,g.core().y,g);let away=1500;const fake={...F,active:()=>true,position:()=>({...F.position(),x:c.x+away,y:c.y}),scale:()=>12};
+  const old=g.frontier,ctx0=g.ctx;g.ctx=ctx;g.daylight=()=>1;const see=()=>{texts.length=0;g.frontier=fake;try{W.landmark();}finally{g.frontier=old;}return texts.filter(t=>t.includes('REMPART DE D-17')).at(-1)||'';};
+  const before=snap(g);assert.match(see(),/km$/);away=K.landmark.reach+500;assert.equal(see(),'');away=4000;assert.notEqual(see(),'');g.daylight=()=>0;assert.equal(see(),'','la nuit sans projecteurs');g.daylight=()=>1;assert.equal(snap(g),before);
+  rampart(g,3,p);assert.equal(see(),'','inachevé');g.ctx=ctx0;
+});

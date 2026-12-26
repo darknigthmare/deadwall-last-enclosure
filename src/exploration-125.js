@@ -773,21 +773,111 @@
     ctx.stroke(); ctx.setLineDash([]); ctx.restore();
   }
 
+  // Accès piétons (219) : du seuil de chaque maison de hameau à sa rue, en ligne droite. Géométrie pure du plan, sans collision.
+  function doorPaths219(plan) {
+    const u=C?.TILE||32,out=[];
+    for(const settlement of plan.settlements||[])for(const building of settlement.buildings){
+      const top=building.y-building.h/2,bottom=building.y+building.h/2,edge=settlement.street.y1-settlement.street.width/2,south=bottom<=edge;
+      const doorX=south?clamp(building.rearDoorX??building.x,building.x-building.w/2+18,building.x+building.w/2-18):building.x,y=south?bottom:settlement.street.y1+settlement.street.width/2,h=south?edge-bottom:top-y;
+      const l=Math.min(settlement.street.x1,settlement.street.x2),r=Math.max(settlement.street.x1,settlement.street.x2);
+      if(settlement.street.y1===settlement.street.y2&&h>0)out.push(rect(clamp(doorX,l+u/2,r-u/2)-u/2,y,u,h,'door-path',{building:building.id}));
+    }
+    return out;
+  }
+
+  // Bouts de voie (219) : placette au fond de chaque impasse de quartier, bout rond (donc angle plein) des autres voies libres.
+  const roundEnd219=r=>r.axis==='line'&&r.surface!=='concrete'&&r.className!=='arterial';
+  function roadEnds219(plan) {
+    const all=[...plan.roads,...(plan.settlements||[]).flatMap(s=>[s.street,s.connector].filter(Boolean))],out=[];
+    for(const {street}of plan.settlements||[])for(const [x,y]of [[street.x1,street.y1],[street.x2,street.y2]])
+      if(!all.some(r=>r!==street&&roadContains(r,x,y)))out.push({kind:'turn',x,y,width:Math.round(street.width*C.CityLayout219Rules.turnFactor),road:street});
+    for(const road of plan.roads)if(roundEnd219(road))for(const [x,y]of [[road.x1,road.y1],[road.x2,road.y2]])out.push({kind:'corner',x,y,width:road.width,road});
+    return out;
+  }
+
   const paintedRoads136 = new WeakMap();
   function roadPaint136(plan, kit) {
     const previous=paintedRoads136.get(plan);
     if(previous&&previous.roads===plan.roads&&previous.settlements===plan.settlements&&previous.kit===kit)return previous;
     const materials={dirt:{surfaceColor:'#655b43',shoulderColor:'#6f684f'},gravel:{surfaceColor:'#777365',shoulderColor:'#939080'},concrete:{surfaceColor:'#7c8175',shoulderColor:'#969c8e'}};
     const sources=[...plan.roads,...(plan.settlements||[]).flatMap(s=>[s.street,s.connector].filter(Boolean))];
+    // Une voie secondaire se peint avant la chaussée qu'elle rejoint : elle s'arrête au bord, jamais dessus.
+    const local=(id,a,b,width,material,extra)=>({id,a:{x:a.x/32,y:a.y/32},b:{x:b.x/32,y:b.y/32},width:width/32,markings:false,lineCap:'butt',roadClass:'frontage',...material,...extra});
+    const connectors=new Map((plan.settlements||[]).filter(s=>s.connector).map(s=>[s.connector,s.street])),named=r=>materials[(connectors.get(r)||r).surface];
+    const walks=(plan.settlements||[]).flatMap((s,i)=>[s.street,s.connector].filter(Boolean).map((r,j)=>local('walk219-'+i+'-'+j,{x:r.x1,y:r.y1},{x:r.x2,y:r.y2},s.street.width+C.CityLayout219Rules.walk*2,materials.concrete)));
+    const paths=doorPaths219(plan).map(b=>local('door219-'+b.building,{x:b.x+b.w/2,y:b.y},{x:b.x+b.w/2,y:b.y+b.h},b.w*.75,materials.gravel,{foot219:true}));
+    const turns=roadEnds219(plan).filter(e=>e.kind==='turn').map((e,i)=>local('turn219-'+i,e,{x:e.x+1,y:e.y},e.width,named(e.road),{lineCap:'round'}));
     const segments=sources.map((r,index)=>{
       const a=r.axis==='h'?{x:0,y:r.y}:r.axis==='v'?{x:r.x,y:0}:{x:r.x1,y:r.y1};
       const b=r.axis==='h'?{x:r.length,y:r.y}:r.axis==='v'?{x:r.x,y:r.length}:{x:r.x2,y:r.y2};
-      return{id:r.id||'local-access-'+index,a:{x:a.x/32,y:a.y/32},b:{x:b.x/32,y:b.y/32},width:r.width/32,markings:r.lanes>1,lineCap:r.className==='service'?'round':'butt',...materials[r.surface]};
+      return{id:r.id||'local-access-'+index,a:{x:a.x/32,y:a.y/32},b:{x:b.x/32,y:b.y/32},width:r.width/32,markings:r.lanes>1,lineCap:roundEnd219(r)?'round':'butt',...named(r),...(materials[r.surface]?{roadClass:'frontage'}:{})};
     });
+    segments.unshift(...walks,...paths);segments.push(...turns);
     // Only the immutable paint adapters and junction spans are cached. Campaign
     // plan arrays are replaced by syncPlan on seed/restore; no world data changes.
     const spans=new Map(segments.map(r=>[r,r.markings?kit.markingSpans(r,segments):[]]));
     const result={roads:plan.roads,settlements:plan.settlements,kit,segments,spans};paintedRoads136.set(plan,result);return result;
+  }
+
+  // Habillage peint des voies (219), au sol seulement : lignes de rive, passages piétons, bouches d'accès évasées, touffes de
+  // bordure, places des parvis, seuils de maisons. Tout vient du plan et d'un hachage d'indices ; gardé par plan.
+  const dressed219=new WeakMap();
+  const mix219=(a,b)=>{let h=Math.imul(a+1,0x9E3779B1)^Math.imul(b+1,0x85EBCA6B);h=Math.imul(h^h>>>15,0x2C1B3C6D);return((h^h>>>13)>>>0)/4294967296;};
+  function dressing219(plan,kit) {
+    const paint=roadPaint136(plan,kit),kept=dressed219.get(plan);if(kept?.paint===paint)return kept;
+    const u=32,all=paint.segments,paved=all.filter(r=>r.roadClass!=='frontage'),side=all.filter(r=>r.roadClass==='frontage'&&!r.foot219&&!r.id.startsWith('walk219')),edges=[],zebras=[],mouths=[],tufts=[];
+    const inside=(r,x,y,pad)=>pointSegmentDistance(x,y,r.a.x,r.a.y,r.b.x,r.b.y)<=r.width/2+pad;
+    for(const [index,r]of paved.entries()){
+      const len=Math.hypot(r.b.x-r.a.x,r.b.y-r.a.y),dx=(r.b.x-r.a.x)/len,dy=(r.b.y-r.a.y)/len,nx=-dy,ny=dx,at=(t,o)=>({x:(r.a.x+dx*t+nx*o)*u,y:(r.a.y+dy*t+ny*o)*u});
+      const cuts=list=>list.flatMap(o=>o===r?[]:kit.coveredIntervals(r,o,0)).sort((a,b)=>a[0]-b[0]),spans=list=>{const out=[];let from=0;for(const [a,b]of cuts(list)){if(a>from+.1)out.push([from,a]);from=Math.max(from,b);}if(from<len-.1)out.push([from,len]);return out;};
+      if(r.width>=3.4)for(const o of [-1,1])for(const [a,b]of spans([...paved,...side.filter(q=>[q.a,q.b].some(p=>(p.x-r.a.x)*nx+(p.y-r.a.y)*ny>0===o>0&&!inside(r,p.x,p.y,0)))]))if(b-a>1.2)edges.push([at(a+.5,o*(r.width/2-.22)),at(b-.5,o*(r.width/2-.22))]);
+      if(r.width>=3.4)for(const [a,b]of spans(paved.filter(o=>![o.a,o.b].some(p=>[r.a,r.b].some(q=>Math.hypot(p.x-q.x,p.y-q.y)<.5)))))if(b-a>9)for(const [end,sign]of [[a,1],[b,-1]]){if(end<.2||end>len-.2)continue;const stripes=[];const many=Math.floor((r.width-1)/.9);for(let i=0,o=-(many-1)*.45;i<many;i++,o+=.9)stripes.push([at(end+sign*.7,o),at(end+sign*2.1,o)]);zebras.push({stripes,stop:[at(end+sign*2.7,-sign*.1),at(end+sign*2.7,-sign*(r.width/2-.3))]});}
+      for(let t=.8;t<len;t+=1.15)for(const o of [-1,1]){const k=mix219(index*4096+Math.round(t*20),o+2);if(k>.62)continue;const x=r.a.x+dx*t+nx*o*(r.width/2+.3+k*.8),y=r.a.y+dy*t+ny*o*(r.width/2+.3+k*.8);if(!all.some(q=>q!==r&&inside(q,x,y,.25)))tufts.push({x:x*u,y:y*u,s:3+k*7,k});}
+    }
+    for(const r of side)for(const [p,q]of [[r.a,r.b],[r.b,r.a]]){
+      const host=paved.find(o=>inside(o,p.x,p.y,0)&&!inside(o,q.x,q.y,0)&&Math.abs((q.x-p.x)*(o.b.y-o.a.y)-(q.y-p.y)*(o.b.x-o.a.x))>.3*Math.hypot(q.x-p.x,q.y-p.y)*Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y));if(!host)continue;
+      const len=Math.hypot(q.x-p.x,q.y-p.y),dx=(q.x-p.x)/len,dy=(q.y-p.y)/len,hx=host.b.x-host.a.x,hy=host.b.y-host.a.y,hl=Math.hypot(hx,hy),t=(host.width/2-Math.abs((p.x-host.a.x)*-hy/hl+(p.y-host.a.y)*hx/hl))/Math.max(.2,Math.abs(-dx*hy/hl+dy*hx/hl)),flare=Math.min(1.1,r.width*.4);
+      if(t+flare<len)mouths.push({color:r.surfaceColor||kit.STYLE.surface,points:[[t-.02,-r.width/2-flare],[t-.02,r.width/2+flare],[t+flare,r.width/2],[t+flare,-r.width/2]].map(([a,o])=>({x:(p.x+dx*a-dy*o)*u,y:(p.y+dy*a+dx*o)*u}))});
+    }
+    const result={paint,edges,zebras,mouths,tufts};dressed219.set(plan,result);return result;
+  }
+  function drawRoadDressing219(ctx,plan,view,kit) {
+    if(!kit.coveredIntervals)return;
+    const d=dressing219(plan,kit),seen=(p,m=60)=>p.x+m>=view.left&&p.x-m<=view.right&&p.y+m>=view.top&&p.y-m<=view.bottom,lines=(list,style,width)=>{ctx.strokeStyle=style;ctx.lineWidth=width;ctx.beginPath();for(const [a,b]of list){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}ctx.stroke();};
+    const crosses=([a,b])=>Math.max(a.x,b.x)+4>=view.left&&Math.min(a.x,b.x)-4<=view.right&&Math.max(a.y,b.y)+4>=view.top&&Math.min(a.y,b.y)-4<=view.bottom;
+    ctx.save();ctx.setLineDash([]);ctx.lineCap='butt';
+    // Lot habité : terre battue entre la façade et la rue, un peu plus claire que le pré.
+    ctx.fillStyle='rgba(126,113,80,.17)';
+    for(const settlement of plan.settlements||[])for(const b of settlement.buildings){const road=settlement.street,top=Math.min(b.y-b.h/2-18,road.y1+road.width/2+18),bottom=Math.max(b.y+b.h/2+14,road.y1-road.width/2-18);if(road.y1===road.y2&&seen(b,b.w+b.h))ctx.fillRect(b.x-b.w/2-18,b.y<road.y1?b.y-b.h/2-18:top,b.w+36,b.y<road.y1?bottom-(b.y-b.h/2-18):b.y+b.h/2+14-top);}
+    for(const m of d.mouths)if(seen(m.points[0],160)){ctx.fillStyle=m.color;ctx.beginPath();m.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();}
+    lines(d.edges.filter(crosses),'rgba(206,201,170,.30)',2);
+    const near=d.zebras.filter(z=>seen(z.stop[0],160));lines(near.flatMap(z=>z.stripes),'rgba(214,210,184,.34)',13);lines(near.map(z=>z.stop),'rgba(214,210,184,.42)',8);
+    for(const station of plan.stations||[]){
+      const pad=(plan.roads||[]).find(r=>r.id==='station-access-'+station.id.slice(8));if(!pad||pad.x1!==pad.x2||!seen(pad.x1===undefined?station:{x:pad.x1,y:pad.y1},420))continue;
+      const host=(plan.roads||[]).find(r=>r!==pad&&r.className!=='access'&&r.surface!=='concrete'&&roadContains(r,pad.x2,pad.y2)),sign=Math.sign(pad.y2-pad.y1),from=pad.y1+sign*14,to=pad.y2-sign*((host?.width||0)/2+8);if((to-from)*sign<40)continue;
+      const w=pad.width/2;lines([-1,1].flatMap(o=>[[{x:pad.x1+o*(w-6),y:from},{x:pad.x1+o*(w-6),y:to}],[{x:pad.x1+o*(w-88),y:from},{x:pad.x1+o*(w-88),y:to}],[{x:pad.x1+o*(w-88),y:from},{x:pad.x1+o*(w-6),y:from}]]),'rgba(222,214,176,.38)',3);
+      ctx.fillStyle='rgba(28,31,27,.20)';for(let i=0;i<5;i++){const a=mix219(i,Math.round(pad.x1)),b=mix219(i+9,Math.round(pad.x1));ctx.beginPath();ctx.ellipse(pad.x1+(a-.5)*w*1.3,from+(to-from)*(.15+b*.7),7+b*15,4+a*7,a*3,0,Math.PI*2);ctx.fill();}
+    }
+    for(const [low,high,style]of [[0,.31,'rgba(99,112,62,.75)'],[.31,1,'rgba(128,122,76,.62)']]){
+      ctx.strokeStyle=style;ctx.lineWidth=1.6;ctx.beginPath();
+      for(const t of d.tufts)if(t.k>=low&&t.k<high&&seen(t,14))for(let i=-2;i<=2;i++){ctx.moveTo(t.x+i*1.6,t.y+2);ctx.lineTo(t.x+i*2.6+(t.k-.3)*4,t.y-t.s+Math.abs(i)*1.6);}
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Les mêmes voies au sol de la vue FPS d'une carte plate : dalles sans relief sensible, chaussées au-dessus des dessertes.
+  const slabs219=new WeakMap();
+  function fpsRoads219(game) {
+    const plan=game?.exploration125?.plan,kit=globalThis.DeadwallRoadKit;
+    if(!plan||!kit?.markingSpans||!planOn(game)||![3,4].includes(plan.layoutRevision))return [];
+    const paint=roadPaint136(plan,kit),kept=slabs219.get(plan);if(kept?.paint===paint)return kept.list;
+    const tint=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255*.8);
+    const list=paint.segments.map((r,i)=>{
+      const flat=Math.abs(r.a.y-r.b.y)<.01,cap=r.lineCap==='round'?r.width/2:0,w=Math.abs(r.b.x-r.a.x),h=Math.abs(r.b.y-r.a.y),z=r.roadClass==='frontage'?.02+i*.0004:.06;
+      return {box:{x:Math.min(r.a.x,r.b.x)-(flat?cap:r.width/2),y:Math.min(r.a.y,r.b.y)-(flat?r.width/2:cap),z:0,w:w+(flat?cap*2:r.width),h:h+(flat?r.width:cap*2),d:z},tint:tint(r.surfaceColor||kit.STYLE.surface)};
+    });
+    slabs219.set(plan,{paint,list});return list;
   }
 
   function drawRoadNetwork(ctx, plan, view) {
@@ -796,7 +886,7 @@
       const paint=roadPaint136(plan,kit);
       ctx.save();ctx.scale(32,32);
       kit.drawNetwork(ctx,paint.segments,{view:{l:view.left/32,r:view.right/32,t:view.top/32,b:view.bottom/32},shoulderWidth:.35,spans:paint.spans});
-      ctx.restore();return;
+      ctx.restore();drawRoadDressing219(ctx,plan,view,kit);return;
     }
 
     ctx.save();
@@ -1120,19 +1210,56 @@
 
   function removeRuntimeLoot(game){if(game?.world?.nodes)game.world.nodes=game.world.nodes.filter(node=>!node.__exploration125Loot);}
 
+  // Placement 1 (219), la même marque que les gisements : actif seulement pendant la création d'une carte neuve au plan métrique.
+  const laying219=new WeakSet();
+  // Hauteur dessinée d'un décor debout, en unités : elle couvre le sol au nord de son emprise, donc rien d'utile n'y va.
+  function rise219(node){const p=C.CityGeometry202.presentation;return (C.CityLayout219Rules.storeys[node.sceneryKind]||0)*p.storeyHeightMetres*p.projectedHeightUnitsPerMetre;}
+  function placed219(game,plan){return plan.layoutRevision===4&&Boolean(game.exploration125?.depositLayout)&&laying219.has(game.world);}
+  // Terrain tenu libre par le dessin des voies : seuils de portes, placettes, bouts ronds des voies.
+  function reserved219(plan){return [...doorPaths219(plan),...roadEnds219(plan).map(e=>rect(e.x-e.width/2,e.y-e.width/2,e.width,e.width,'road-end'))];}
+  // Place d'usage de chaque décor (219) : ruines en front de rue, véhicules et lampadaires au bord des voies, réservoirs et
+  // conteneurs contre un point de service, gravats et arbres calcinés contre une ruine, postes et tentes au bord des voies.
+  // Aucun tirage : la place retenue est la première libre en partant du lieu dont le décor porte l'identité. Rien à portée
+  // `reach` : le décor garde le rangement de la graine, pour rester dans son lieu. Rend une fonction nœud → point|null.
+  function sceneryPlaces219(plan,sites,placement,placed) {
+    const R=C.CityLayout219Rules,{reserve,fits,margin}=placement,c=plan.worldSize/2,hosts=[],near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    const roads=[...plan.roads.filter(r=>r.className!=='access'),...plan.settlements.map(s=>s.street)];
+    // Les réserves de construction comptent déjà un mètre : on se cale sur elles, pas sur les murs.
+    const workshops=plan.settlements.flatMap(s=>s.buildings).filter(b=>b.type==='workshop').map(b=>b.id),service=plan.buildExclusions.filter(b=>b.kind==='station-reserve'||workshops.includes(b.building));
+    const focus=new Map(sites.map(site=>[site.id,site]));
+    // Points au bord d'une voie, des deux côtés ; `front` : la façade (sud) donne sur la voie.
+    const along=(box,step)=>roads.flatMap(road=>{
+      const flat=road.y1===road.y2,out=[],from=flat?Math.min(road.x1,road.x2):Math.min(road.y1,road.y2),to=flat?Math.max(road.x1,road.x2):Math.max(road.y1,road.y2),half=road.width/2+margin+.02;
+      for(let t=Math.ceil(from/step)*step;t<=to;t+=step)out.push(...flat?[{x:t,y:road.y1-half-box.y-box.h,front:true},{x:t,y:road.y1+half-box.y,back:true}]:[{x:road.x1-half-box.x-box.w,y:t},{x:road.x1+half-box.x,y:t}]);
+      return out;
+    });
+    const around=(list,box,step)=>list.flatMap(h=>{const out=[],g=margin+.02;
+      for(let x=h.x-box.w;x<=h.x+h.w+box.w;x+=step)out.push({x:x-box.x,y:h.y-g-box.y-box.h},{x:x-box.x,y:h.y+h.h+g-box.y});
+      for(let y=h.y-box.h;y<=h.y+h.h+box.h;y+=step)out.push({x:h.x-g-box.x-box.w,y:y-box.y},{x:h.x+h.w+g-box.x,y:y-box.y});
+      return out;});
+    return Object.assign(node=>{
+      const kind=node.sceneryKind,ruin=R.ruins.includes(kind),box=reserve({...node,x:0,y:0}),at=focus.get(node.siteId)||node;
+      const list=R.beside.ruin.includes(kind)?around(hosts,box,R.step):R.beside.service.includes(kind)?around(service,box,R.step):along(box,kind==='powerPylon'?R.pylonStep:R.step);
+      const cost=p=>near(p,at)+(p.back&&rise219(node)?R.backCost:ruin&&!p.front?R.sideCost:0);
+      const ranked=list.filter(p=>near(p,{x:c,y:c})>=R.centreClear&&near(p,at)<=R.reach).map(p=>({x:Math.round(p.x*100)/100,y:Math.round(p.y*100)/100,cost:cost(p)})).sort((a,b)=>a.cost-b.cost||a.x-b.x||a.y-b.y);
+      return ranked.find(p=>fits(node,p.x,p.y,placed))||null;
+    },{host:node=>{if(R.ruins.includes(node.sceneryKind))hosts.push(reserve(node));if(R.service.includes(node.sceneryKind))service.push(reserve(node));}});
+  }
+
   // Shared physical geometry for initial packing and the later access cleanup.
   // Callers create this context only for the explicit metric campaign profile.
-  function createMetricSceneryPlacement202(game,plan,{occupied=[],settlementProjection=false,clearance=null}={}) {
+  function createMetricSceneryPlacement202(game,plan,{occupied=[],settlementProjection=false,clearance=null,plain=false}={}) {
+    // `plain` : règles d'avant le placement 219, sans hauteur du petit décor ni terrain réservé aux portes et bouts de voie.
     // `clearance` (repli 217 seulement) réduit le dégagement exigé autour de la pièce ; les
     // réserves des hameaux gardent leur mètre déclaré (`declared`), jamais compté deux fois.
     const field=game.fieldcraft,u=C.TILE||32,declared=C.CityGeometry202.localParcels.clearanceMetres*u,margin=clearance??declared;
     const bounds=node=>{const b=field?.reserveRect?.(node);if(b)return {x:b.l,y:b.t,w:b.r-b.l,h:b.b-b.t};const size=node.renderSize||node.radius*2.65;return {x:node.x-size/2,y:node.y-size/2,w:size,h:size};};
-    const reserve=node=>{const b=bounds(node);if(!['ruinedHouse','ruinedShop','warehouseShell'].includes(node.sceneryKind))return b;const p=C.CityGeometry202.presentation,h=p.storeyHeightMetres*p.projectedHeightUnitsPerMetre,o=p.roofOverhangMetres*u;return {x:b.x-o,y:b.y-h-o,w:b.w+o*2,h:b.h+h+o*2};};
+    const tall=!plain&&placed219(game,plan),reserve=node=>{const b=bounds(node);if(!['ruinedHouse','ruinedShop','warehouseShell'].includes(node.sceneryKind)){const h=tall?rise219(node):0;return h?{...b,y:b.y-h,h:b.h+h}:b;}const p=C.CityGeometry202.presentation,h=p.storeyHeightMetres*p.projectedHeightUnitsPerMetre,o=p.roofOverhangMetres*u;return {x:b.x-o,y:b.y-h-o,w:b.w+o*2,h:b.h+h+o*2};};
     // Settlement build reservations already include the declared one-metre
     // clearance. Recover their full projected roof/facade before applying that
     // clearance once; construction reservations and colliders remain untouched.
     const exclusions=settlementProjection?plan.buildExclusions.map(a=>a.kind==='settlement-reserve'?{...a,x:a.x+declared,y:a.y+declared,w:a.w-declared*2,h:a.h-declared*2}:a):plan.buildExclusions;
-    const fixtures=[...[...game.world.buildings.values()].filter(b=>!b.dead).map(b=>({x:b.left,y:b.top,w:b.right-b.left,h:b.bottom-b.top})),...(game.expeditions?.sites?.()||C.Expeditions?.SITES||[]).map(p=>bounds({...p,renderSize:90})),...(game.dayworks?.snapshot().sites||[]).map(p=>bounds({...p,renderSize:50})),...(game.world.sites||[]).map(p=>bounds({...p,renderSize:96})),...exclusions,...plan.buildableDistricts202,...physicalSolids134(plan)];
+    const fixtures=[...[...game.world.buildings.values()].filter(b=>!b.dead).map(b=>({x:b.left,y:b.top,w:b.right-b.left,h:b.bottom-b.top})),...(game.expeditions?.sites?.()||C.Expeditions?.SITES||[]).map(p=>bounds({...p,renderSize:90})),...(game.dayworks?.snapshot().sites||[]).map(p=>bounds({...p,renderSize:50})),...(game.world.sites||[]).map(p=>bounds({...p,renderSize:96})),...exclusions,...plan.buildableDistricts202,...physicalSolids134(plan),...(tall?reserved219(plan):[])];
     // Terrain G12 (O6b, hors jeu) : la parcelle reste sur un palier, à sec et hors rampe ; carte plate : aucun test de plus.
     const terrain=game.world?.terrain217?b=>game.world.footprintClear217(b.x,b.y,b.w,b.h):null;
     const fits=(node,x,y,placed=occupied)=>{const b=reserve({...node,x,y}),padded={x:b.x-margin,y:b.y-margin,w:b.w+margin*2,h:b.h+margin*2};return b.x>=38&&b.y>=38&&b.x+b.w<=plan.worldSize-38&&b.y+b.h<=plan.worldSize-38&&!roadFootprint202(plan,b,margin)&&!fixtures.some(a=>rectsOverlap(a,padded))&&!placed.some(a=>rectsOverlap(a,padded))&&(!terrain||terrain(b));};
@@ -1208,6 +1335,9 @@
     }
   }
 
+  // Place de la graine de chaque décor, le temps d'une création : reprise telle quelle si la carte est trop pleine pour les places d'usage.
+  const seedPlaces219=new WeakMap();
+  function forgetPlaces219(game){laying219.delete(game.world);for(const n of game.world.nodes){const seed=seedPlaces219.get(n);if(seed){n.x=seed.x;n.y=seed.y;}}}
   function packMetricScenery202(game,plan,savedAmounts) {
     if(plan.layoutRevision!==4)return;
     prepareMetricScenery202(game,plan.layoutRevision);
@@ -1245,7 +1375,11 @@
       }
       return null;
     };
+    const place219=placed219(game,plan)?sceneryPlaces219(plan,game.world.sites||[],placement,placed):null;
+    let loose219=null;
+    if(place219)for(const node of scenery)seedPlaces219.set(node,{x:node.x,y:node.y});
     for(const node of scenery){
+      const spot=place219?.(node);if(spot){node.x=spot.x;node.y=spot.y;}
       if(!fits(node,node.x,node.y)){
         const origin={x:node.x,y:node.y};let found=false;
         for(let ring=1;ring<=120&&!found;ring++)for(let direction=0;direction<32;direction++){
@@ -1256,6 +1390,13 @@
         if(!found){
           const point=findMetricSceneryBoundaryPlot202(reserve({...node,x:0,y:0}),plan.worldSize,[...fixtures,...placed,...roadGeometry202(plan).bounds],C.CityGeometry202.localParcels.clearanceMetres*u,(x,y)=>fits(node,x,y));
           if(point){node.x=point.x;node.y=point.y;found=true;}
+        }
+        // Carte pleine : cette pièce se contente des règles d'avant (sa hauteur peut couvrir une allée) ; faute de mieux, toutes
+        // gardent la place de la graine.
+        if(!found&&place219){
+          loose219??=createMetricSceneryPlacement202(game,plan,{occupied:placed,plain:true,settlementProjection:true});
+          for(let y=48;y<plan.worldSize-48&&!found;y+=16)for(let x=48;x<plan.worldSize-48;x+=16){if(!loose219.fits(node,x,y))continue;node.x=x;node.y=y;found=true;break;}
+          if(!found){forgetPlaces219(game);packMetricScenery202(game,plan,savedAmounts);return;}
         }
         if(!found){
           // Individually lawful nearest plots can fragment the remaining space.
@@ -1275,7 +1416,7 @@
           throw Error(`Décor métrique sans parcelle libre : ${node.id} · seed ${plan.seed} · ${node.sceneryKind} · ${node.body202?.w??node.renderSize}×${node.body202?.h??node.renderSize}`);
         }
       }
-      placed.push(reserve(node));
+      placed.push(reserve(node));place219?.host(node);
     }
   }
 
@@ -1298,20 +1439,24 @@
     }
     const field=game.fieldcraft, roads=[...plan.roads,...plan.settlements.flatMap(s=>[s.street,s.connector].filter(Boolean))],placed=[];
     const fixtures=[...[...game.world.buildings.values()].filter(b=>!b.dead),...(game.expeditions?.sites?.()||C?.Expeditions?.SITES||[]).map(p=>({...p,renderSize:90})),...(game.dayworks?.snapshot().sites||[]).map(p=>({...p,renderSize:50})),...(game.world.sites||[]).map(p=>({...p,renderSize:96})),...game.world.nodes.filter(n=>n.sceneryKind||n.__exploration125Loot)];
+    // Emprises relevées une fois (rien ne bouge pendant le rangement) : mêmes réponses, sans les relire à chaque essai.
+    const bodies=new Map(),bodyOf=o=>{let b=bodies.get(o);if(!b)bodies.set(o,b=(field.reserveRect||field.rect)(o));return b;};
+    const shapes=new Map(),shapeOf=n=>{let b=shapes.get(n);if(b===undefined)shapes.set(n,b=(field?.reserveRect||field?.rect)?.({...n,x:0,y:0})||null);return b;};
+    const closedBy=(boxes=protectedBoxes)=>createSpatialIndex([...boxes,...plan.buildExclusions,...(plan.layoutRevision===4?plan.buildableDistricts202:[])]);let closed=closedBy();
     const fits=(n,x,y)=>{
       const r=n.radius*1.86+(rules.roadCanopyMargin??12), starter=starters.has(n.id), distance=Math.hypot(x-center,y-center);
       if(x<r+40||y<r+40||x>plan.worldSize-r-40||y>plan.worldSize-r-40||distance<270||(!starter&&distance<inner)||roads.some(road=>roadContains(road,x,y,r)))return false;
-      if(protectedBoxes.some(box=>circleIntersectsRect(x,y,r,box))||plan.buildExclusions.some(box=>circleIntersectsRect(x,y,r,box)))return false;
-      if(plan.layoutRevision===4&&plan.buildableDistricts202.some(box=>circleIntersectsRect(x,y,r,box)))return false;
-      if(placed.some(other=>Math.hypot(x-other.x,y-other.y)<Math.max(spacing,n.radius+other.radius+24)))return false;
-      const box=(field?.reserveRect||field?.rect)?.({...n,x,y});if(plan.layoutRevision===4&&box){const metric={x:box.l,y:box.t,w:box.r-box.l,h:box.b-box.t};if(roadFootprint202(plan,metric,12)||[...protectedBoxes,...plan.buildExclusions,...plan.buildableDistricts202].some(a=>rectsOverlap(metric,a)))return false;}if(box&&placed.some(other=>field.overlap(box,(field.reserveRect||field.rect)(other),12)))return false;return !fixtures.some(other=>box?field.overlap(box,(field.reserveRect||field.rect)(other),12):Math.hypot(x-other.x,y-other.y)<r+(other.radius||40));
+      if(querySpatialIndexCircle(closed,x,y,r).length)return false;
+      if(placed.some(other=>{const dx=x-other.x,dy=y-other.y,gap=Math.max(spacing,n.radius+other.radius+24);return dx<gap&&dx>-gap&&dy<gap&&dy>-gap&&Math.hypot(dx,dy)<gap;}))return false;
+      const at=shapeOf(n),box=at&&{l:x+at.l,t:y+at.t,r:x+at.r,b:y+at.b};if(plan.layoutRevision===4&&box){const metric={x:box.l,y:box.t,w:box.r-box.l,h:box.b-box.t};if(roadFootprint202(plan,metric,12)||querySpatialIndexRect(closed,metric).length)return false;}if(box&&placed.some(other=>field.overlap(box,bodyOf(other),12)))return false;return !fixtures.some(other=>box?field.overlap(box,bodyOf(other),12):Math.hypot(x-other.x,y-other.y)<r+(other.radius||40));
     };
     // Historical revisions pack every identity. In a metric fresh campaign,
     // deposits removed by the existing density rule have no physical body and
     // cannot consume a second, invisible parcel. Their IDs/zero amounts and
     // coordinates remain saved, and Continue never repacks either population.
     const packingOrder=natural.filter(n=>plan.layoutRevision!==4||!n.depleted).sort((a,b)=>{const starter=Number(starters.has(b.id))-Number(starters.has(a.id));if(starter||plan.layoutRevision!==4)return starter||a.id-b.id;const aa=(field?.reserveRect||field?.rect)?.(a),bb=(field?.reserveRect||field?.rect)?.(b);return (bb?(bb.r-bb.l)*(bb.b-bb.t):0)-(aa?(aa.r-aa.l)*(aa.b-aa.t):0)||a.id-b.id;});
-    for(const node of packingOrder){
+    // Rend le premier gisement resté sans parcelle, `null` si tous sont posés.
+    const pack=nodes=>{for(const node of nodes){
       if(!fits(node,node.x,node.y)){
         const origin={x:node.x,y:node.y};let found=false;
         for(let ring=1;ring<=90&&!found;ring++)for(let direction=0;direction<32;direction++){
@@ -1319,10 +1464,34 @@
           if(!fits(node,x,y))continue;if(!node.depleted&&roads.some(road=>roadContains(road,node.x,node.y,node.radius*1.86)))node.__exploration125RoadRelocated=true;node.x=x;node.y=y;found=true;break;
         }
         if(plan.layoutRevision===4&&!found)for(let y=64;y<plan.worldSize-64&&!found;y+=16)for(let x=64;x<plan.worldSize-64;x+=16){if(!fits(node,x,y))continue;node.x=x;node.y=y;found=true;break;}
-        if(plan.layoutRevision===4&&!found)throw Error(`Dépôt métrique sans parcelle libre : ${node.id} · seed ${plan.seed} · ${node.type} · ${node.body202?.w??node.radius*2}×${node.body202?.h??node.radius*2}`);
+        // Carte pleine (219) : ce gisement se contente des vetos d'avant.
+        if(!found&&placed219(game,plan)){
+          const strict=closed;closed=closedBy(protectedBoxes.filter(box=>!box.layout219));
+          for(let y=64;y<plan.worldSize-64&&!found;y+=16)for(let x=64;x<plan.worldSize-64;x+=16){if(!fits(node,x,y))continue;node.x=x;node.y=y;found=true;break;}
+          closed=strict;
+        }
+        if(plan.layoutRevision===4&&!found)return node;
       }
       placed.push(node);
+    }return null;};
+    // Placement 1 (219) : la famille de milieu groupe les gisements d'une campagne neuve, avec les mêmes vetos. Sans la marque,
+    // la carte est celle d'avant, au bit près ; une carte saturée qui refuse un amas perd la marque et garde la place de la graine.
+    const layout219=plan.layoutRevision===4&&game.exploration125?.depositLayout;
+    if(layout219){
+      const origins=natural.map(n=>[n,n.x,n.y,n.__exploration125RoadRelocated]),free=nodes=>pack(nodes)===null;
+      const reset=()=>{placed.length=0;bodies.clear();for(const [n,x,y,moved]of origins){n.x=x;n.y=y;if(moved)n.__exploration125RoadRelocated=moved;else delete n.__exploration125RoadRelocated;}};
+      const grouped=()=>free(packingOrder.filter(n=>starters.has(n.id)))&&globalThis.DeadwallBiomeNature219.group(layout219,packingOrder.filter(n=>!starters.has(n.id)),plan.seed,center,fits,free);
+      let done=grouped();
+      // Trop plein avec les places d'usage : décor de la graine et gisements groupés seulement.
+      if(!done&&placed219(game,plan)){
+        forgetPlaces219(game);protectedBoxes=protectedBoxes.filter(box=>!box.layout219);reset();
+        packMetricScenery202(game,plan,savedAmounts);closed=closedBy();done=grouped();
+      }
+      if(done){game.world.__terrain133Prepared=true;return;}
+      game.exploration125.depositLayout=undefined;reset();
     }
+    const node=pack(packingOrder);
+    if(node)throw Error(`Dépôt métrique sans parcelle libre : ${node.id} · seed ${plan.seed} · ${node.type} · ${node.body202?.w??node.radius*2}×${node.body202?.h??node.radius*2}`);
     game.world.__terrain133Prepared=true;
   }
 
@@ -1356,9 +1525,14 @@
     for(const spec of plan.stationLoot||[]){const amount=amounts.has(spec.id)?amounts.get(spec.id):spec.amount;game.world.nodes.push(runtimeLootNode(spec,amount));}
     const protectedBoxes=[...(plan.solids||[])].filter(box=>['settlement-building','house','station-wall','station-furniture','terrain-prop'].includes(box.kind));
     for(const station of plan.stations)protectedBoxes.push(rect(station.x-station.w/2-12,station.y-station.h/2-12,station.w+24,station.h+24,'station-floor'));
+    if(!(savedAmounts instanceof Map)&&!game.world.__terrain133Prepared)laying219.add(game.world);
     packMetricScenery202(game,plan,savedAmounts);
-    spaceTerrainResources133(game,plan,protectedBoxes,savedAmounts);
-    clearNaturalRoadResources(game,plan,protectedBoxes);
+    // Placement 1 (219) : ni gisement dans une épave ou une clôture, ni devant une porte, ni caché derrière un mur de ruine, une guérite ou un pylône.
+    const own219=()=>{if(!placed219(game,plan)||savedAmounts instanceof Map)return protectedBoxes;
+      const roof=C.CityGeometry202.presentation.roofOverhangMetres*(C.TILE||32);
+      return [...protectedBoxes,...[...physicalSolids134(plan).filter(box=>['wreck','road-prop','yard-prop','palisade'].includes(box.kind)),...reserved219(plan),...game.world.nodes.filter(n=>n.body202&&rise219(n)).map(n=>{const wall=rise219(n)+roof;return rect(n.x-n.body202.w/2,n.y-n.body202.h/2-wall,n.body202.w,wall,'scenery-wall');})].map(box=>({...box,layout219:true}))];};
+    spaceTerrainResources133(game,plan,own219(),savedAmounts);
+    clearNaturalRoadResources(game,plan,own219());laying219.delete(game.world);
     for(const node of game.world.nodes){if(node.__exploration125Loot||node.depleted)continue;if(protectedBoxes.some(box=>circleIntersectsRect(node.x,node.y,Math.max(5,node.radius*.5),box))){node.amount=0;node.depleted=true;node.__exploration125Covered=true;}}
   }
 
@@ -1624,15 +1798,17 @@
 
   function drawMiniRoads(ctx, plan, sx, sy, options={}) {
     const paper=!!options.paper;
-    ctx.save();ctx.fillStyle=paper?'#8b8c7a':'#465149';
-    for (const road of plan.roads) {
+    // Même ordre que le terrain (219) : quartiers, placettes, dessertes, puis chaussées ; bouts arrondis aux angles.
+    ctx.save();ctx.lineCap='round';ctx.strokeStyle=paper?'#969784':'#465149';
+    for(const end of roadEnds219(plan))if(end.kind==='turn'){ctx.lineWidth=end.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(end.x*sx,end.y*sy);ctx.lineTo(end.x*sx+.01,end.y*sy);ctx.stroke();}
+    for(const settlement of plan.settlements||[])for(const local of [settlement.street,settlement.connector].filter(Boolean)){
+      ctx.lineCap='butt';ctx.lineWidth=local.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(local.x1*sx,local.y1*sy);ctx.lineTo(local.x2*sx,local.y2*sy);ctx.stroke();
+    }
+    ctx.fillStyle=paper?'#8b8c7a':'#465149';
+    for (const road of [...plan.roads.filter(r=>r.className==='access'),...plan.roads.filter(r=>r.className!=='access')]) {
       if (road.axis === 'h') ctx.fillRect(0, (road.y-road.width/2)*sy, plan.worldSize*sx, road.width*sy);
       else if (road.axis === 'v') ctx.fillRect((road.x-road.width/2)*sx, 0, road.width*sx, plan.worldSize*sy);
-      else {ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=road.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(road.x1*sx,road.y1*sy);ctx.lineTo(road.x2*sx,road.y2*sy);ctx.stroke();}
-    }
-    ctx.strokeStyle=paper?'#969784':'#465149';
-    for(const settlement of plan.settlements||[])for(const local of [settlement.street,settlement.connector].filter(Boolean)){
-      ctx.lineWidth=local.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(local.x1*sx,local.y1*sy);ctx.lineTo(local.x2*sx,local.y2*sy);ctx.stroke();
+      else {ctx.strokeStyle=ctx.fillStyle;ctx.lineCap=['collector','service'].includes(road.className)?'round':'butt';ctx.lineWidth=road.width*(sx+sy)/2;ctx.beginPath();ctx.moveTo(road.x1*sx,road.y1*sy);ctx.lineTo(road.x2*sx,road.y2*sy);ctx.stroke();}
     }
     ctx.fillStyle=paper?'#b0aa83':'#655e46';
     for(const station of plan.stations)ctx.fillRect((station.x-station.w/2)*sx,(station.y-station.h/2)*sy,station.w*sx,station.h*sy);
@@ -1685,7 +1861,7 @@
       ctx.save();ctx.fillStyle='#cfcab1';ctx.font='9px sans-serif';ctx.textAlign='left';ctx.fillText('CARTE '+this.world.seed,5,h-5);ctx.restore();
     };
     const wrap = document.getElementById('minimapWrap');
-    if (wrap) { wrap.tabIndex = 0; wrap.setAttribute('role', 'button'); wrap.setAttribute('aria-label', 'Ouvrir la carte du secteur actuel'); }
+    if (wrap) { wrap.tabIndex = 0; wrap.setAttribute('role', 'button'); wrap.setAttribute('aria-label', 'Ouvrir la carte'); }
   }
 
   function createOverlay(document, id, title, className) {
@@ -1758,8 +1934,8 @@
     if (document.body.querySelectorAll('#deadwall125-map').length) return;
     const map = createOverlay(document, 'deadwall125-map', 'CARTE ROUTIÈRE D-17', 'deadwall125-map-overlay');
     const mapMeta = document.createElement('div'); mapMeta.className = 'deadwall125-map-meta';
-    const mapCanvas = document.createElement('canvas'); mapCanvas.width = 960; mapCanvas.height = 620; mapCanvas.className = 'deadwall125-roadmap'; mapCanvas.setAttribute('aria-label', 'Carte routière du secteur D-17');
-    const legend = document.createElement('div'); legend.className = 'deadwall125-legend'; legend.innerHTML = '<span><b class="legend-road"></b>routes et dessertes</span><span><b class="legend-station"></b>station-service</span><span><b class="legend-site"></b>village/secteur</span><span><b class="legend-wreck"></b>épave</span><span><kbd>M</kbd> fermer</span>';
+    const mapCanvas = document.createElement('canvas'); mapCanvas.width = 960; mapCanvas.height = 620; mapCanvas.className = 'deadwall125-roadmap'; mapCanvas.setAttribute('aria-label', 'Carte routière de D-17');
+    const legend = document.createElement('div'); legend.className = 'deadwall125-legend'; legend.innerHTML = '<span><b class="legend-road"></b>routes et dessertes</span><span><b class="legend-station"></b>station-service</span><span><b class="legend-site"></b>village/quartier</span><span><b class="legend-wreck"></b>épave</span><span><kbd>M</kbd> fermer</span>';
     map.card.append(mapMeta, mapCanvas, legend);
 
     const inventory = createOverlay(document, 'deadwall125-inventory', 'ÉQUIPEMENT & SAC', 'deadwall125-inventory-overlay');
@@ -1858,7 +2034,9 @@
     const finite=(value,fallback,min,max)=>typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max?value:fallback;
     if(source.layoutRevision!==undefined&&![1,2,3,4].includes(source.layoutRevision))throw new RangeError('Révision du plan D-17 invalide.');
     const generation=source.generation===4?4:3,region=source.regionOffset&&typeof source.regionOffset==='object'?source.regionOffset:{};
-    return {generation,...([2,3,4].includes(source.layoutRevision)?{layoutRevision:source.layoutRevision}:{}),regionOffset:{x:Math.trunc(finite(region.x,0,-1000000,1000000)),y:Math.trunc(finite(region.y,0,-1000000,1000000))},posture:['stand','crouch','prone'].includes(source.posture)?source.posture:'stand',wildNext:finite(source.wildNext,0,0,1e12),wildHordes:Math.trunc(finite(source.wildHordes,0,0,1e9))};
+    const depositLayout=source.depositLayout===undefined?undefined:globalThis.DeadwallBiomeNature219.validateLayout(source.depositLayout);
+    if(depositLayout&&source.layoutRevision!==4)throw new RangeError('Placement des gisements sans plan métrique.');
+    return {generation,...([2,3,4].includes(source.layoutRevision)?{layoutRevision:source.layoutRevision}:{}),...(depositLayout?{depositLayout}:{}),regionOffset:{x:Math.trunc(finite(region.x,0,-1000000,1000000)),y:Math.trunc(finite(region.y,0,-1000000,1000000))},posture:['stand','crouch','prone'].includes(source.posture)?source.posture:'stand',wildNext:finite(source.wildNext,0,0,1e12),wildHordes:Math.trunc(finite(source.wildHordes,0,0,1e9))};
   }
 
   function applyExplorationState(game, raw) {
@@ -1867,6 +2045,7 @@
     const marked=typeof game.runId==='string'&&game.runId.includes(GENERATION_MARKER);
     game.exploration125.generation=extra.generation===4||marked||game.frontier?.snapshot?.().generation>=4?4:3;
     game.exploration125.layoutRevision=[2,3,4].includes(extra.layoutRevision)?extra.layoutRevision:1;
+    game.exploration125.depositLayout=extra.depositLayout;
     game.d17RegionOffset={...extra.regionOffset};
     if(game.player)game.player.posture=extra.posture;
     game.exploration125.wildNext=extra.wildNext;
@@ -1882,7 +2061,7 @@
       Save.validate=function validate125(input){const data=baseValidate(input);data.exploration125=normalizeExplorationSave(input?.exploration125);if(data.exploration125.layoutRevision===4&&data.cityGeometry202!==1)throw new RangeError('Le plan métrique D-17 exige des emprises urbaines métriques.');return data;};
     }
     const baseSerialize=game.serialize.bind(game);
-    game.serialize=function serialize125(){const data=baseSerialize();data.exploration125={generation:isGeneration4(this)?4:3,...([2,3,4].includes(this.exploration125?.layoutRevision)?{layoutRevision:this.exploration125.layoutRevision}:{}),regionOffset:{x:this.d17RegionOffset?.x||0,y:this.d17RegionOffset?.y||0},posture:this.player?.posture||'stand',wildNext:this.exploration125?.wildNext||0,wildHordes:this.exploration125?.wildHordes||0};return data;};
+    game.serialize=function serialize125(){const data=baseSerialize();data.exploration125={generation:isGeneration4(this)?4:3,...([2,3,4].includes(this.exploration125?.layoutRevision)?{layoutRevision:this.exploration125.layoutRevision}:{}),...(this.exploration125?.depositLayout?{depositLayout:{...this.exploration125.depositLayout}}:{}),regionOffset:{x:this.d17RegionOffset?.x||0,y:this.d17RegionOffset?.y||0},posture:this.player?.posture||'stand',wildNext:this.exploration125?.wildNext||0,wildHordes:this.exploration125?.wildHordes||0};return data;};
   }
 
   function installMobility(game, plan, document){
@@ -1977,7 +2156,7 @@
 
   function updateHelp(document) {
     const grid = document.querySelector('#helpModal .help-grid'); if (!grid || grid.querySelector('.deadwall125-help')) return;
-    const section = document.createElement('section'); section.className = 'deadwall125-help'; section.innerHTML = '<h3>Exploration</h3><p><kbd>M</kbd> : carte du secteur actuel<br><kbd>I</kbd> : équipement et ressources portées<br><kbd>C</kbd> : posture prudente · <kbd>X</kbd> : allongé<br>La vitesse dépend du sol. Dans les nouvelles campagnes, quittez D-17 par une route ou une lisière pour explorer la région.</p>'; grid.appendChild(section);
+    const section = document.createElement('section'); section.className = 'deadwall125-help'; section.innerHTML = '<h3>Exploration</h3><p><kbd>M</kbd> : carte, à dézoomer vers les routes et la région<br><kbd>I</kbd> : équipement et ressources portées<br><kbd>C</kbd> : posture prudente · <kbd>X</kbd> : allongé<br>La vitesse dépend du sol. Dans les nouvelles campagnes, quittez D-17 par une route ou une lisière pour explorer la région.</p>'; grid.appendChild(section);
   }
 
   function install(game, document) {
@@ -2004,5 +2183,5 @@
     return true;
   }
 
-  return Object.freeze({ packMetricScenery202, findMetricSceneryBoundaryPlot202, obstacleFootprint202, projectedBuildingBounds202, roadFootprint202, createBuildingShellCache155, drawCachedBuildingShell155, drawBuildingShell134, drawRoadNetwork, firstObstruction134, physicalSolids134, orientedSolid134, buildingProjection134, VERSION, WORLD_CODEX, INVENTORY_SHAPES, INVENTORY_STACKS, VEHICLE_KINDS, createRoadNetwork, createFeaturePlan, circleIntersectsRect, rectsOverlap, buildingFootprint, createSpatialIndex, querySpatialIndexRect, querySpatialIndexCircle, edgeTransition, packInventory, isVehicleNode, roadContains, surfaceAt, postureMultiplier, stationFurniture, normalizeExplorationSave, applyExplorationState, wildHordeDelay, patchWorldPlacement, installCollision, install });
+  return Object.freeze({ fpsRoads219, roadEnds219, ensureRuntimeLoot, roadPaint136, doorPaths219, packMetricScenery202, findMetricSceneryBoundaryPlot202, obstacleFootprint202, projectedBuildingBounds202, roadFootprint202, createBuildingShellCache155, drawCachedBuildingShell155, drawBuildingShell134, drawRoadNetwork, firstObstruction134, physicalSolids134, orientedSolid134, buildingProjection134, VERSION, WORLD_CODEX, INVENTORY_SHAPES, INVENTORY_STACKS, VEHICLE_KINDS, createRoadNetwork, createFeaturePlan, circleIntersectsRect, rectsOverlap, buildingFootprint, createSpatialIndex, querySpatialIndexRect, querySpatialIndexCircle, edgeTransition, packInventory, isVehicleNode, roadContains, surfaceAt, postureMultiplier, stationFurniture, normalizeExplorationSave, applyExplorationState, wildHordeDelay, patchWorldPlacement, installCollision, install });
 });

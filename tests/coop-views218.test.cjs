@@ -40,7 +40,8 @@ function recorder(){
  const calls=[],listeners=new Map(),data=[];let sequence=0;
  const gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,DYNAMIC_DRAW:6,FLOAT:7,TRIANGLES:8,COLOR_BUFFER_BIT:1,DEPTH_BUFFER_BIT:2,DEPTH_TEST:9,CULL_FACE:10,STATIC_DRAW:11,
   createShader:()=>({}),createProgram:()=>({}),getShaderParameter:()=>true,getProgramParameter:()=>true,createBuffer:()=>({id:++sequence}),getAttribLocation:()=>0,getUniformLocation:()=>({}),isContextLost:()=>false};
- for(const name of ['shaderSource','compileShader','attachShader','linkProgram','deleteShader','deleteProgram','deleteBuffer','bindBuffer','bufferData','bufferSubData','enableVertexAttribArray','vertexAttribPointer','drawArrays','viewport','clearColor','clear','enable','disable','useProgram','uniform3f','uniform2f','uniform1f'])
+ for(const name of ['shaderSource','compileShader','attachShader','linkProgram','deleteShader','deleteProgram','deleteBuffer','bindBuffer','bufferData','bufferSubData','enableVertexAttribArray','vertexAttribPointer','drawArrays','viewport','clearColor','clear','enable','disable','useProgram','uniform3f','uniform2f','uniform1f',
+  'depthMask','blendFunc','disableVertexAttribArray'])
   gl[name]=(...args)=>{calls.push([name,...args]);if(name==='bufferSubData'||name==='bufferData'){const a=args.find(x=>ArrayBuffer.isView(x));if(a)data.push(Float32Array.from(a));}};
  const canvas={width:0,height:0,getContext:()=>gl,getBoundingClientRect:()=>({width:800,height:600}),addEventListener:(e,f)=>listeners.set(e,f),removeEventListener:e=>listeners.delete(e)};
  return{gl,canvas,calls,data,listeners};

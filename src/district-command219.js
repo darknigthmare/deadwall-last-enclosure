@@ -211,8 +211,9 @@
   // ——— Garnison ———
   const troops=squad=>g.units.filter(u=>u.kind==='soldier'&&!u.dead&&u.health>0&&u.squad===squad).length,squadName=i=>'Section '+C.SQUAD_RULES.labels[i];
   // Point tenu : la case libre du district la plus proche d'une porte de son enceinte, à défaut d'un ouvrage ; une porte par section.
-  function station(rank,squad){
-   const ring=rings()[rank-1],inner=rings()[rank-2],T=root.DeadwallTactics,near=R.stationTiles;if(!ring||!T)return null;
+  const station=(rank,squad)=>stationIn(rings()[rank-1],rings()[rank-2],squad);
+  function stationIn(ring,inner,squad){
+   const T=root.DeadwallTactics,near=R.stationTiles;if(!ring||!T)return null;
    const anchors=ring.gates.length?ring.gates:ring.works,turn=squad%Math.max(1,anchors.length);
    for(const work of [...anchors.slice(turn),...anchors.slice(0,turn)]){
     const f=T.footprint(work);let best=null,far=Infinity;
@@ -382,7 +383,7 @@
   }});
   const api=Object.freeze({forfeit,active,inUse,posted,commanded,sectorOf,trial,post,postLabel,fallbackNote,line,withdraw,priority:priorityOf,serve,signature,
    reserve:rank=>valid(rank)?{...slot(rank).reserve}:null,lead:rank=>{const lead=valid(rank)?slot(rank).lead:null;return lead?{kind:lead[0],id:lead[1],name:leadName(lead)}:null;},garrison:()=>[...state.garrison],
-   leadQuote,setLead,nextLead,setPriority,reserveQuote,stock,releaseQuote,release,setGarrison,setWatch,choiceQuote,entrustQuote,entrust,keep,tick,overview,actions,snapshot:()=>validate(state)});
+   leadQuote,setLead,nextLead,setPriority,reserveQuote,stock,releaseQuote,release,setGarrison,setWatch,stationIn,choiceQuote,entrustQuote,entrust,keep,tick,overview,actions,snapshot:()=>validate(state)});
   g.districtCommand219=api;
   g.expansions.register({id:'districtCommand219',title:'Districts commandés',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});

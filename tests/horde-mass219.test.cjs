@@ -241,3 +241,14 @@ test('rampe vivante : une masse au contact pèse aussi sur la rampe au sol ; rie
   const calm=campaign(),old=copy(calm.serialize());delete old.expansions127.modules.hordeMass219;assert.equal(calm.restoreSave(old),true);
   const v=siteWall(calm);v.health=1e9;crowd(calm,v,30);pace(calm);assert.equal(calm.hordeMass219.active(),false);assert.equal(calm.hordeMass219.ramp(v),0);assert.equal(calm.zombieCanClimb({id:0,kind:'runner'},v),false);
 });
+
+test('masses 219 : un fusilier en hauteur vise la masse, un infecté réel de la file par mort ; trop près sous lui, il vise plus loin ou se tait',()=>{
+  const g=crowded(campaign(),2400,{composition:{walker:2400}});g.zombies=[];g.rebuildBuckets();g.world.nodes=[];
+  const M=g.hordeMass219,b=mass(g),near=(x,y,range,least)=>M.near(x,y,range,least)[0],x=b.left+b.w*.3,y=b.top+b.h+40;
+  assert.ok(Math.abs(near(x,y,600).y-b.top-b.h)<1e-9,'premier rang');const z=near(x,y,900,120);assert.ok(Math.abs(Math.hypot(z.x-x,z.y-y)-120)<1e-6,'premier point hors de l’angle mort');
+  assert.ok(z.x>=b.left&&z.x<=b.left+b.w&&z.y>=b.top&&z.y<=b.top+b.h);assert.equal(near(x,y,100,120),undefined);assert.equal(near(x,y,1e5,1e5),undefined,'toute la masse est dans l’angle mort');
+  const u=new (g.units[0].constructor)(g.nextId++,'soldier',x,y+60),V=g.vertical175.population;let paid=0;const count=massed(g),left=queue(g),kills=g.stats.kills,spec={z:6,range:24,cooldown:.24,pay:()=>++paid>0};
+  for(let i=0;i<12&&massed(g)===count;i++){u.fireCooldown=0;assert.ok(V.guard(u,spec).mass219);}
+  assert.equal(massed(g),count-1);assert.equal(queue(g),left-1);assert.equal(g.stats.kills,kills+1);assert.equal(paid,Math.ceil(C.ENEMIES.walker.health*g.difficulty.enemyHealth*C.enemyHealthScale(g.wave)/C.SQUAD_RULES.damage),'une cartouche par coup');
+  u.fireCooldown=0;const now=massed(g);V.guard(u,{...spec,pay:()=>false});assert.equal(massed(g),now,'sans cartouche, aucun coup');
+});

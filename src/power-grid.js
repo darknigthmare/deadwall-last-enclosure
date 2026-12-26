@@ -13,14 +13,16 @@
   // Districts, puis grande centrale (src/great-works219.js) : courant qui ne vient d'aucun bâtiment.
   function annexGeneration(){return(g.worldEvolution?.districtEffects().power||0)+(g.greatWorks219?.power?.()||0);}
   function generation(){let value=annexGeneration();for(const b of g.world.buildings.values())if(done(b)&&online(b)&&b.def.powerGen){if((b.type==='generator'||b.def.generatorFuel)&&g.resources.fuel<=0||b.def.solar&&g.phase!=='calm')continue;value+=b.def.powerGen;}return value;}
-  function compute(dt=R.previewStep,available=undefined){reconcile();const consumers=[],modes=new Map(state.circuits.map(c=>[c.id,c.mode]));for(const b of g.world.buildings.values()){b.gridOffline=Boolean(done(b)&&b.def.powerUse&&!D.enabled(modes.get(b.id)||'on',g.phase));if(!done(b)||!b.def.powerUse)continue;
+  function compute(dt=R.previewStep,available=undefined){reconcile();const consumers=[],modes=new Map(state.circuits.map(c=>[c.id,c.mode]));for(const b of g.world.buildings.values()){b.gridOffline=Boolean(done(b)&&b.def.powerUse&&(!D.enabled(modes.get(b.id)||'on',g.phase)||g.cityLaws219?.cuts?.(b)));if(!done(b)||!b.def.powerUse)continue;
     if(b.gridOffline||!online(b)){b.powered=false;b.powerShare=0;continue;}
     consumers.push({id:b.id,need:b.def.powerUse,rank:C.powerPriority(b.def),priority:b.priority||2,partial:Boolean(b.def.production),light:b.def.urbanKind==='lamp'||b.type==='perimeterLight'});
    }
+   // Projecteurs du rempart colossal (src/great-works219.js) : demande sans bâtiment, sous le numéro 0.
+   const beams=g.greatWorks219?.draw?.()||0;if(beams>0)consumers.push({id:0,need:beams,rank:1,priority:2,partial:false,light:true});
    const batteries=state.batteries.filter(s=>online(g.world.buildings.get(s.id))).map(s=>({...s,...g.world.buildings.get(s.id).def.battery}));
    return D.plan({generation:available===undefined?generation():available+annexGeneration(),consumers,batteries,phase:g.phase,priority:state.priority,dt});
   }
-  function apply(p){last=p;g.powerGenerated=p.generation;g.powerBatteryOutput=p.batteryOutput;g.powerUsed=p.demand;g.powerAvailable=p.generation+p.batteryOutput;g.powerRatio=p.demand?Math.min(1,g.powerAvailable/p.demand):1;for(const a of p.allocation){const b=g.world.buildings.get(a.id);if(b){b.powered=a.powered;b.powerShare=a.share;}}g.nightwatch?.invalidate();}
+  function apply(p){last=p;g.powerGenerated=p.generation;g.powerBatteryOutput=p.batteryOutput;g.powerUsed=p.demand;g.powerAvailable=p.generation+p.batteryOutput;g.powerRatio=p.demand?Math.min(1,g.powerAvailable/p.demand):1;for(const a of p.allocation){const b=g.world.buildings.get(a.id);if(b){b.powered=a.powered;b.powerShare=a.share;}}g.greatWorks219?.feed?.(p.allocation.some(a=>a.id===0&&a.powered));g.nightwatch?.invalidate();}
   function preview(available=undefined){if(computing||!g.world)return;computing=true;try{apply(compute(R.previewStep,available));}finally{computing=false;}}
   function step(dt,recordProduction=false){if(!Number.isFinite(dt)||dt<=0||dt>R.maxStep||g.state!=='playing'||g.gameOver||g.paused||g.activeOverlay)return false;const p=compute(dt);for(const c of p.changes){const s=state.batteries.find(s=>s.id===c.id);if(s)s.charge=c.charge;}apply(p);
    if(recordProduction){productionWindow+=dt;for(const b of g.world.buildings.values())if(done(b)&&b.def.production){

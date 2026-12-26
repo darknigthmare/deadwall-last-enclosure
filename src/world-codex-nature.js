@@ -30,13 +30,13 @@ const entries=[
     "variants": "Forêt exploitée ; massif abandonné ; pinède ; feuillus ; forêt reconquise autour d’un motel.",
     "interactions": "Logistique du coffre, réserves de lumière, orientation et pauses de collecte.",
     "qa": "Tester les coutures entre parcelles et le budget de végétation visible, sans tirer un nouveau loot à chaque chargement.",
-    "source": "Conception ; les arbres régionaux actuels ne forment pas encore ce système de massif."
+    "source": "Conception ; massifs de BiomeRules135 et sites forestiers de la génération 10 présents. Le réseau de vallons et de dessertes propre au massif reste à faire."
   },
   {
     "id": "clairiere",
     "title": "Clairière et coupe forestière",
     "family": "nature",
-    "status": "plan",
+    "status": "pilote",
     "summary": "Une ouverture naturelle ou exploitée offre de la visibilité contre l’exposition aux contacts venant des lisières.",
     "layout": "Distinguer souches, grumes rangées, piste de service et bord de sous-bois. L’aire de travail laisse une manœuvre pour le porteur.",
     "access": "Deux lisières rejoignables à pied et une piste carrossable clairement terminée ou raccordée.",
@@ -46,7 +46,7 @@ const entries=[
     "variants": "Coupe active avant effondrement ; petite clairière de chasse ; aire de débardage.",
     "interactions": "Récupération lourde, accès camion, éclairage posé et approche de horde.",
     "qa": "Contrôler rayons de braquage, accès aux deux faces des tas et origine des contenants.",
-    "source": "Conception ; réutilise les grumes et ateliers de scierie."
+    "source": "Communauté clearing d’EcologyRules141 : trouées réelles dans les massifs. Les coupes exploitées et leurs véhicules restent à faire."
   },
   {
     "id": "montagne",
@@ -62,7 +62,7 @@ const entries=[
     "variants": "Col routier ; gorge ; plateau ; versant forestier ; ancienne route coupée.",
     "interactions": "Navigation verticale future, autonomie, rayon de véhicule et points de repli.",
     "qa": "Prouver les chemins entre niveaux et ne jamais autoriser un déplacement direct à travers une paroi.",
-    "source": "Conception ; le monde actuel reste un terrain essentiellement plan."
+    "source": "Conception ; des sites de montagne existent depuis la génération 10 et des paliers, falaises et cols depuis la génération 12. Les niveaux de vallée et de versant décrits ici restent à faire."
   },
   {
     "id": "prairie",
@@ -84,7 +84,7 @@ const entries=[
     "id": "marais",
     "title": "Marais et terrain inondable",
     "family": "nature",
-    "status": "plan",
+    "status": "pilote",
     "summary": "L’eau peu profonde, les sols mous et les berges exigent un réseau de passages explicitement praticables.",
     "layout": "Séparer eau, îlots secs, digue, ponton et chaussée. Les transitions portent une texture nette, avec une limite de collision cohérente.",
     "access": "Prévoir une chaussée continue et des traversées piétonnes contrôlées. N’ajouter un gué que s’il est simulé.",
@@ -94,7 +94,7 @@ const entries=[
     "variants": "Marais rural ; bassin de rétention ; plaine inondée ; roselière.",
     "interactions": "Ponts, niveaux d’eau futurs, mobilité lente et retour au véhicule.",
     "qa": "Contrôler les bords, les diagonales et la continuité des passages étroits avec toutes les tailles d’acteur.",
-    "source": "Conception ; la boue actuelle est seulement une surface de mobilité."
+    "source": "Milieux wetland et peatland (BiomeRules135, EcologyRules164) : boue lente, roseaux, aulnes. Les passages aménagés décrits ici restent à faire."
   },
   {
     "id": "riviere",
@@ -110,7 +110,7 @@ const entries=[
     "variants": "Rivière étroite ; canal urbain ; berge industrielle ; confluent.",
     "interactions": "Ponts, logistique entre quartiers et lisibilité cartographique.",
     "qa": "Confronter eau visible, masque de collision, carte et trajectoires IA sur chaque franchissement.",
-    "source": "Conception ; aucun réseau hydrographique annoncé comme livré."
+    "source": "Conception du lieu complet. Les rivières, berges et ponts existent depuis Hydrology165Rules (génération 8) ; les rives aménagées et leurs usages décrits ici restent à faire."
   },
   {
     "id": "plage",
@@ -126,13 +126,13 @@ const entries=[
     "variants": "Plage urbaine ; crique ; plage industrielle ; dune sauvage.",
     "interactions": "Orientation côtière, surface lente future, extraction des ressources et lisibilité du bord du monde.",
     "qa": "Tester la fermeture de la mer, les accès piétons et le retour par la même couture sans téléportation.",
-    "source": "Conception de littoral."
+    "source": "Conception de littoral. La mer et des sites de plage existent depuis les générations 8 et 10 ; l’arrière-plage continue reste à faire."
   },
   {
     "id": "falaises",
     "title": "Côte rocheuse et falaise",
     "family": "nature",
-    "status": "plan",
+    "status": "pilote",
     "summary": "La falaise impose des niveaux et des accès rares ; le décor doit annoncer les limites avant le contact.",
     "layout": "Associer plateau, escarpement, chemin côtier, escalier et petite anse seulement si ces niveaux sont reliés.",
     "access": "Un escalier matérialise le changement de niveau. Ne pas aligner deux lieux en carte si aucun parcours réel ne les relie.",
@@ -142,7 +142,7 @@ const entries=[
     "variants": "Cap ; corniche ; crique sous route ; ancien poste côtier.",
     "interactions": "Géométrie verticale, phares futurs et réseau de sentiers.",
     "qa": "Verrouiller collisions par niveau et vérifier le tri de profondeur aux escaliers.",
-    "source": "Conception ; relief côtier absent du générateur actuel."
+    "source": "Falaises et cols présents dans les seules campagnes sans bord (génération 12). La falaise côtière décrite ici reste à faire."
   },
   {
     "id": "lac",
@@ -158,7 +158,7 @@ const entries=[
     "variants": "Lac rural ; gravière inondée ; retenue ; parc nautique.",
     "interactions": "Loisirs, campement, éclairage posé et carte des accès.",
     "qa": "Faire correspondre limite de l’eau, route de rive et parcours des compagnons.",
-    "source": "Conception."
+    "source": "Conception du lieu complet. Les lacs existent depuis Hydrology165Rules et des bases de rive depuis la génération 10 ; les traversées restent à faire."
   },
   {
     "id": "neige",
@@ -180,7 +180,7 @@ const entries=[
     "id": "terre-aride",
     "title": "Plateau sec et terrain aride",
     "family": "nature",
-    "status": "plan",
+    "status": "pilote",
     "summary": "Un terrain sec conserve des causes à ses implantations : accès, eau ancienne, transport et extraction.",
     "layout": "Composer relief bas, piste, broussailles clairsemées, hameau et installation de service. Éviter le semis de props sans histoire.",
     "access": "Pistes raccordées et zones de demi-tour visibles ; les ravines restent franchissables uniquement aux passages prévus.",
@@ -190,7 +190,7 @@ const entries=[
     "variants": "Plateau pierreux ; friche sèche ; piste d’extraction ; plaine semi-aride.",
     "interactions": "Autonomie de véhicule, points de repos et économie de récupération.",
     "qa": "Contrôler l’échelle des vides pour éviter des trajets longs dépourvus de décision.",
-    "source": "Conception."
+    "source": "Sites « terre-aride » de codex-context160 (génération 10). Aucun milieu aride continu n’est généré."
   },
   {
     "id": "ferme",

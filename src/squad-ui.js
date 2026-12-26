@@ -31,7 +31,7 @@
       const view=views[group.index];
       view.card.dataset.selected=String(group.selected);view.select.setAttribute('aria-pressed',String(group.selected));view.select.disabled=!allowed;
       view.count.textContent=group.count+' fusilier'+(group.count===1?'':'s');
-      view.order.textContent=group.order==='retreat'?'ORDRE : REPLI '+(group.retreatTarget?.type==='fallbackRedoubt'?'À LA REDOUTE #'+group.retreatTarget.id:'AU CENTRE'):'RALLIEMENT : '+C.grid(group.rally.x)+' / '+C.grid(group.rally.y);
+      view.order.textContent=group.order==='retreat'?'ORDRE : REPLI '+(group.retreatTarget?.type==='fallbackRedoubt'?'À LA REDOUTE #'+group.retreatTarget.id:group.retreatTarget?.type==='enclosure'?'· '+group.retreatTarget.name.toUpperCase():'AU CENTRE'):'RALLIEMENT : '+C.grid(group.rally.x)+' / '+C.grid(group.rally.y);
       view.access.textContent=!group.count?'Section en attente de recrutement.':group.blocked?group.blocked+' trajet'+(group.blocked===1?'':'s')+' bloqué'+(group.blocked===1?'':'s')+' : contrôlez les portes.':group.order==='retreat'?'Repli physique ; riposte conservée, aucune poursuite.':'Contact hostile prioritaire, puis retour au point de section.';
       view.rally.disabled=!allowed;view.here.disabled=!allowed||game.player.dead;view.retreat.disabled=!allowed;
       view.retreat.setAttribute('aria-pressed',String(group.order==='retreat'));

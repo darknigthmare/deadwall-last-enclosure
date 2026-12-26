@@ -128,5 +128,5 @@ test('205 closed pools: solid to people and vehicles, transparent to sight, neve
 
 test('205 native new-game control: current campaigns start G11 and saved Continue keeps the same finite sites',()=>{
  const {bootDocument133}=require('./helpers/document133.cjs'),env=bootDocument133(),g=env.g;env.ready();document.getElementById('mapSeed').value='17117';g.ui.newGameButton.click();
- assert.equal(g.frontier.position().generation,11);assert.equal(g.frontier.position().detailVersion,13);assert.equal(g.frontier.world().campaignCoverage205.placed,8);assert.equal(g.lastSaveStatus.ok,true);const before=checkpoint(g);assert.equal(g.restoreSave(g.serialize()),true);assert.deepEqual(checkpoint(g),before);
+ assert.equal(g.frontier.position().generation,11);assert.equal(g.frontier.position().detailVersion,14);assert.equal(g.frontier.world().campaignCoverage205.placed,8);assert.equal(g.lastSaveStatus.ok,true);const before=checkpoint(g);assert.equal(g.restoreSave(g.serialize()),true);assert.deepEqual(checkpoint(g),before);
 });

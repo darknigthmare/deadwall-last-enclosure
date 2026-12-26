@@ -15,12 +15,14 @@
  const STATES=Object.freeze({held:'tenu',threatened:'menacé',lost:'perdu',contested:'contesté',retaken:'repris'});
  const KEYS=['version','active','losses','night'],LOSS=['rank','wave','chosen','ids'],NIGHT=['wave','lost','retaken'];
  function initial(){return{version:1,active:false,losses:[],night:null};}
- function fresh(){return{...initial(),active:true};}
+ function fresh(){return{...initial(),active:true,shelter:true};}
  const shaped=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
  function validate(raw){
   if(raw===undefined)return initial();
   const bad=()=>{throw Error('Secteurs 219 invalides.');},int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
-  if(!shaped(raw,KEYS)||raw.version!==1||typeof raw.active!=='boolean'||!Array.isArray(raw.losses)||raw.losses.length>=MAX_RANK)bad();
+  // `shelter` : repli dans l'enceinte choisie, campagnes neuves ; absent, tout le monde rentre au centre comme avant.
+  const sheltered=Boolean(raw&&typeof raw==='object'&&Object.hasOwn(raw,'shelter'));
+  if(sheltered&&(raw.shelter!==true||raw.active!==true)||!shaped(raw,sheltered?[...KEYS,'shelter']:KEYS)||raw.version!==1||typeof raw.active!=='boolean'||!Array.isArray(raw.losses)||raw.losses.length>=MAX_RANK)bad();
   // Un rang n'est perdu qu'une fois, un bâtiment n'appartient qu'à un secteur perdu.
   const once=(seen,v,min,max)=>{if(!int(v,min,max)||seen.has(v))bad();seen.add(v);return v;};
   const ranks=new Set(),ids=new Set();
@@ -35,7 +37,7 @@
    night={wave:n.wave,lost:list(n.lost),retaken:list(n.retaken)};
   }
   if(!raw.active&&(losses.length||night))bad();
-  return{version:1,active:raw.active,losses,night};
+  return{version:1,active:raw.active,losses,night,...(sheltered?{shelter:true}:{})};
  }
  // Ce que devient un secteur : `chosen` pour un sacrifice, sinon une perte. Fonction pure, pour comparer les deux issues.
  // `share` : part du stockage de la cité tenue par le secteur ; `room` : stockage restant ; `reserve` : réserve du district.
@@ -65,7 +67,7 @@
    if(!gaps.length)return real;
    const key=g.world.navigationVersion+':'+gaps.map(b=>b.id).join();
    if(!plan||plan.world!==g.world||plan.key!==key){
-    const plugs=gaps.map(({id,cells:c})=>({id:-id,type:'breach219',plug:true,gx:c.x,gy:c.y,x:(c.x+c.width/2)*C.TILE,y:(c.y+c.height/2)*C.TILE,health:1,completed:true,def:{wall:true,size:[c.width,c.height]}}));
+    const plugs=gaps.map(({id,of,cells:c})=>({id:-id,type:'breach219',plug:true,of:of??id,gx:c.x,gy:c.y,x:(c.x+c.width/2)*C.TILE,y:(c.y+c.height/2)*C.TILE,health:1,completed:true,def:{wall:true,size:[c.width,c.height]}}));
     plan={world:g.world,key,rings:D.survey(C,T,[...g.world.buildings.values(),...plugs],g.world.terrain217?T.terrainGrid217?.(g.world)||null:null).rings};
    }
    return plan.rings;
@@ -105,7 +107,7 @@
     const key=loss?(steps?.[0].done&&!fighting?'contested':'lost')
      :breached||infected.length?'contested':fighting&&(fragile||contacts>0&&rank===exposed)?'threatened'
      :!fighting&&state.night?.retaken.includes(rank)?'retaken':'held';
-    next.push({zone,infected,row:Object.freeze({rank,name:nameOf(rank),state:key,label:STATES[key]+(loss?.chosen&&key==='lost'?' par choix':''),lost:Boolean(loss),chosen:Boolean(loss?.chosen),breached,infected:infected.length,defenders,steps})});
+    next.push({zone,infected,row:Object.freeze({rank,name:nameOf(rank),state:key,label:STATES[key]+(loss?.chosen&&key==='lost'?' par choix':''),lost:Boolean(loss),chosen:Boolean(loss?.chosen),breached,breaches:new Set((ring?.works||[]).filter(w=>w.plug).map(w=>w.of)).size,infected:infected.length,defenders,steps})});
    }
    view=Object.freeze(next.map(n=>n.row));return next;
   }
@@ -119,11 +121,31 @@
   }
   const storageOf=works=>works.reduce((n,b)=>n+(b.completed&&b.def.storage||0),0);
   function night(){if(state.night?.wave!==wave())state.night={wave:wave(),lost:[],retaken:[]};return state.night;}
+  function facts(works,reserve){const total=Math.max(1,Number(g.storage)||0),stored=Math.min(total,storageOf(works));return{resources:g.resources,share:stored/total,room:Math.max(100,total-stored),reserve,morale:g.morale};}
+  // Ce que coûterait le secteur maintenant, perdu (`lost`) ou sacrifié (`given`), stocks et réserve confondus. Lecture seule.
+  function forecast(rank){
+   if(!playing()||lossOf(rank))return null;
+   const list=rings(),ring=list[rank-1];if(!ring)return null;
+   const inner=list[rank-2]||null,works=rank>1?worksOf(rank):[],reserve=g.districtCommand219?.reserve?.(rank)||null,base=facts(works,reserve),row=status(rank);
+   const cost=chosen=>{const after=outcome(base,chosen),bag={};for(const k of Object.keys(base.resources)){const n=Math.round(base.resources[k]+(reserve?.[k]||0)-after.resources[k]);if(n>0)bag[k]=n;}return Object.freeze({resources:Object.freeze(bag),morale:Math.round(base.morale-after.morale)});};
+   const built=works.filter(b=>!b.def.wall),line=inner||ring;
+   return Object.freeze({rank,name:ring.name,line:line.name,gates:line.gates.length,moving:crew().filter(e=>!line.contains(e)).length,defenders:row?.defenders||0,infected:row?.infected||0,buildings:built.length,housing:built.reduce((n,b)=>n+(b.completed&&b.def.housing||0),0),
+    lost:rank>1?cost(false):null,given:rank>1?cost(true):null});
+  }
+  // Effets chiffrés des trois décisions sur un pan menacé (src/breach217.js), tels que les règles les appliquent.
+  function stakes(rank,id){
+   const f=forecast(rank);if(!f)return'';
+   const bag=c=>Object.entries(c.resources).map(([k,n])=>n+' '+C.RESOURCE_META[k].label.toLowerCase()).join(', ')||'aucun stock';
+   const halted=many(f.buildings,'bâtiment arrêté','bâtiments arrêtés')+', '+many(f.housing,'logement en moins','logements en moins');
+   const fold=many(f.moving,'personne se replie','personnes se replient')+' dans '+the(rank>1?rank-1:1)+', puis '+(f.gates?many(f.gates,'porte est verrouillée','portes sont verrouillées'):'aucune porte n’est à verrouiller')+'.';
+   if(id==='evacuate')return fold+(f.lost?' Les stocks du secteur restent sur place : s’il tombe, mêmes pertes que « tenir ».':' Le centre est dans cette enceinte : rien d’autre n’est à sauver.');
+   if(id==='sacrifice')return f.given?'Secteur perdu aussitôt, jusqu’à sa reconquête. Laissés sur place : '+bag(f.given)+' ; le reste et la réserve sont sauvés. Moral −'+f.given.morale+' au lieu de −'+f.lost.morale+'. '+halted+'. '+fold:'';
+   return'Aucun repli : '+many(f.defenders,'défenseur','défenseurs')+', '+many(f.infected,'infecté','infectés')+' dans le secteur.'+(f.lost?' S’il tombe, perdus : '+bag(f.lost)+'. Moral −'+f.lost.morale+'. '+halted+'.':' Derrière ce mur, il ne reste que le centre.');
+  }
   function take(rank,chosen){
    if(!playing()||!Number.isInteger(rank)||rank<2||rank>MAX_RANK||lossOf(rank))return false;
    const works=worksOf(rank);if(!works.length)return false;
-   const total=Math.max(1,Number(g.storage)||0),stored=Math.min(total,storageOf(works)),reserve=g.districtCommand219?.withdraw?.(rank)||null;
-   const after=outcome({resources:g.resources,share:stored/total,room:Math.max(100,total-stored),reserve,morale:g.morale},chosen);
+   const after=outcome(facts(works,g.districtCommand219?.withdraw?.(rank)||null),chosen);
    Object.assign(g.resources,after.resources);g.morale=after.morale;
    state.losses.push({rank,wave:wave(),chosen,ids:works.map(b=>b.id)});index();
    const log=night();if(!log.lost.includes(rank))log.lost.push(rank);log.retaken=log.retaken.filter(r=>r!==rank);
@@ -226,12 +248,14 @@
   const the=rank=>(/^[eéo]/.test(low(rank))?'l’':'la ')+low(rank);
   const doneText=steps=>steps.map(s=>(s.done?'fait':'à faire')+' : '+s.label.toLowerCase()).join(', ');
   const nightText=n=>'Vague '+n.wave+' : '+(n.lost.length?'perte de '+n.lost.map(the).join(', '):'aucun secteur perdu')+(n.retaken.length?' ; reprise de '+n.retaken.map(the).join(', '):'')+'.';
+  // Salubrité du secteur (src/corpse-chain217.js), quand des corps y pèsent.
+  const illness=r=>{const t=g.corpseChain217?.sectorText?.(r.rank);return t?' · '+t:'';};
   function overview(){
    if(!active())return{summary:'Cette campagne a commencé avant la règle des secteurs : l’état des côtés reste un constat. La règle ne s’active pas en cours de campagne sans votre décision : fiche « Nouveautés de la campagne ».',rows:[{label:'Secteurs',value:'Sans objet.'}]};
    const rows=[{label:'Perte',value:'Dès deux enceintes : '+R.loss.infected+' infectés ou plus dans un secteur, plus nombreux que ses défenseurs, pendant '+R.loss.seconds+' s. Il ne produit plus, ne loge plus, ne stocke plus ; sa signature reste. Ses structures se dégradent jusqu’à '+percent(R.loss.floor)+' au pire, sans disparaître.'},
     {label:'Sacrifice',value:'À partir de l’âge '+C.tierLabel(R.sacrifice.startAge)+', à donner avant la perte : '+percent(R.sacrifice.saved)+' des stocks du secteur et toute sa réserve sauvés, dégradation deux fois plus lente, arrêtée à '+percent(R.sacrifice.floor)+'.'},
     {label:'Reconquête',value:'Isoler : refermer la ligne. Nettoyer : éliminer ceux qui sont restés. Rétablir : au jour, repli levé. Le secteur isolé cesse de se dégrader.'}];
-   for(const r of view)rows.push({label:r.name,value:r.label+(r.infected?' · '+many(r.infected,'infecté','infectés'):'')+(r.breached?' · ligne ouverte':'')+(r.steps?' · '+doneText(r.steps):'')});
+   for(const r of view)rows.push({label:r.name,value:r.label+illness(r)+(r.infected?' · '+many(r.infected,'infecté','infectés'):'')+(r.breached?' · ligne ouverte'+(r.breaches?' : '+many(r.breaches,'brèche','brèches'):''):'')+(r.steps?' · '+doneText(r.steps):'')});
    rows.push({label:'Dernière nuit',value:state.night?nightText(state.night):'Aucun relevé.'});
    const n=state.losses.length;
    return{summary:n?many(n,'secteur perdu','secteurs perdus')+' : à reprendre de jour.':view.length>1?'Tous les secteurs sont à vous.':'Il faut deux enceintes fermées pour avoir un secteur à perdre.',rows};
@@ -266,14 +290,14 @@
     panel.box.append(el('h3','ÉTAT DES DISTRICTS'),panel.list,panel.steps,panel.log);host.appendChild(panel.box);
    }
    const {box,list,steps,log}=panel;box.hidden=!playing()||!view.length;if(box.hidden)return;
-   const key=JSON.stringify([view,state.night]);if(key===shown)return;shown=key;
-   list.replaceChildren(...view.map(r=>{const chip=el('li',r.name.toUpperCase()+' · '+r.label+(r.infected?' · '+many(r.infected,'infecté','infectés'):''));chip.dataset.district=String(r.rank);chip.dataset.state=r.state;return chip;}));
+   const key=JSON.stringify([view,state.night,view.map(illness)]);if(key===shown)return;shown=key;
+   list.replaceChildren(...view.map(r=>{const chip=el('li',r.name.toUpperCase()+' · '+r.label+illness(r)+(r.breaches?' · '+many(r.breaches,'brèche','brèches'):'')+(r.infected?' · '+many(r.infected,'infecté','infectés'):''));chip.dataset.district=String(r.rank);chip.dataset.state=r.state;return chip;}));
    steps.replaceChildren(...view.filter(r=>r.steps).flatMap(r=>r.steps.map(s=>{const item=el('li',(s.done?'Fait — ':'À faire — ')+r.name+', '+s.label.toLowerCase()+' : '+s.detail+'.');item.dataset.done=String(s.done);return item;})));
    steps.hidden=!state.losses.length;log.textContent=state.night?nightText(state.night):'';log.hidden=!state.night;
   }
   const updateUI=g.updateUI;
   if(typeof updateUI==='function')g.updateUI=function(...args){const result=updateUI.apply(this,args);paint();return result;};
-  const api=Object.freeze({active,inUse,status,all:()=>view,lost,night:nightly,front,wallRank,out:b=>out.has(b?.id),lose,sacrificeQuote,sacrifice,lingers,drift,tick,overview,actions,snapshot:()=>validate(state)});
+  const api=Object.freeze({active,shelter:()=>state.shelter===true,inUse,rings,status,all:()=>view,lost,night:nightly,front,wallRank,out:b=>out.has(b?.id),lose,forecast,stakes,sacrificeQuote,sacrifice,lingers,drift,tick,overview,actions,snapshot:()=>validate(state)});
   g.sectors219=api;
   g.expansions.register({id:'sectors219',title:'Secteurs perdus et repris',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});

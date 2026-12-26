@@ -79,3 +79,23 @@ test('lecture de siège : une vague menée donne son effectif réel, fourchette 
   assert.equal(Readout.ledSentence({...f,status:'dispersed',decided:true,alive:null,slain:null,real:176,entering:170}),'Vague 16 menée : 176 infectés en tout (200 au plan, −24, Meneuse abattue avant l’assaut), dont 6 de l’escorte déjà sur place.');
   assert.equal(Readout.ledSentence(null),'');
 });
+
+test('munitions de la garnison : comptées au tir réel, équipiers et tourelles à part du Commandant, dans le bilan de nuit',()=>{
+  const {g,doc}=bootDocument134();Readout.install(g,doc);g.startNew('standard','17117');g.campaignIntro132?.skip?.();
+  const core=g.core(),B=core.constructor;g.phase='warning';g.updateDirector(.01);
+  const soldier=g.units.find(u=>u.kind==='soldier')||g.createProtectedSurvivor('soldier',core.x,core.bottom+40);soldier.x=core.x;soldier.y=core.bottom+40;soldier.fireCooldown=0;
+  assert.notEqual(g.spawnZombie('walker'),false);const z=g.zombies.at(-1);z.x=soldier.x;z.y=soldier.y+120;z.health=z.maxHealth=1e6;
+  g.resources.ammo=100;const shots=g.stats.shots;g.fireTarget217=()=>z;
+  g.updateUnits(.01);const crew=g.stats.garrisonAmmo;assert.ok(crew>=1);near(100-g.resources.ammo,crew);
+  const tower=new B(g.nextId++,'heavyTurret',Math.floor(core.gx)+6,core.gy,0,1);g.world.add(tower);tower.powered=true;tower.fireCooldown=0;const stock=g.resources.ammo;
+  g.updateBuildings(.01);const cost=tower.def.ammoPerShot||1;assert.equal(g.stats.turretAmmo,cost);near(stock-g.resources.ammo,cost);
+  assert.equal(g.stats.shots,shots,'les tirs du Commandant ne bougent pas');assert.equal(g.stats.garrisonAmmo,crew,'aucun double compte');
+  g.phase='aftermath';g.updateDirector(.01);const night=g.siegeReadout.lastNight();assert.equal(night.metrics.garrisonAmmo,crew);assert.equal(night.metrics.turretAmmo,cost);
+  g.siegeReadout.render();const text=doc.getElementById('siegeReadoutNight').children.at(-1).children.map(n=>n.textContent).join('|');
+  assert.ok(text.includes('Tirs du commandant|0|Munitions des équipiers|'+crew+'|Munitions des tourelles|'+cost),text);
+  // Sauvegarde, puis sauvegarde d'avant le relevé : acceptée, sans chiffre inventé.
+  const data=JSON.parse(JSON.stringify(g.serialize()));assert.equal(g.restoreSave(JSON.parse(JSON.stringify(data))),true);assert.equal(g.stats.turretAmmo,cost);assert.equal(g.siegeReadout.lastNight().metrics.turretAmmo,cost);
+  delete data.stats.garrisonAmmo;delete data.stats.turretAmmo;for(const h of data.citadel.history){delete h.metrics.garrisonAmmo;delete h.metrics.turretAmmo;}
+  assert.equal(g.restoreSave(data),true);assert.equal(g.stats.garrisonAmmo,0);assert.equal(Object.hasOwn(g.siegeReadout.lastNight().metrics,'garrisonAmmo'),false);
+});
+function near(a,b){assert.ok(Math.abs(a-b)<1e-9,a+' ≠ '+b);}

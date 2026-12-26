@@ -71,9 +71,20 @@ const a=state.analyst;if(a){const u=g.units.find(u=>u.id===a.id),p=g.world.build
    if(g.fieldcraft)return g.friendlyPositionClear({radius:rr/0.9},x,y);if(x<rr+4||y<rr+4||x>(g.local||C.LOCAL_MAP217).size-rr-4||y>(g.local||C.LOCAL_MAP217).size-rr-4)return false;for(let i=0;i<8;i++)if(g.world.solidForFriendly(x+Math.cos(i*Math.PI/4)*rr,y+Math.sin(i*Math.PI/4)*rr))return false;return !g.world.solidForFriendly(x,y);
   }
   function buildCar(){reconcile();const vp=g.worldEvolution?.overview().fleet.selectedProfile||profile(),cost=vp.cost||R.buildCar;if(!command()||g.phase!=='calm'||!home(g.player)||!operational('expeditionGarage').length||live(state.vehicle)||!C.canAfford(g.resources,cost))return report('Garage disponible, présence au centre et coût du véhicule sélectionné requis.',false);
-   const core=g.core(),metric=g.world.cityGeometry202===1,rr=vehicleRadius(vp,metric);let point=null;
-   for(let radius=70;radius<=135&&!point;radius+=20)for(let i=0;i<12;i++){const a=i*Math.PI/6,dx=Math.cos(a),dy=Math.sin(a),edge=metric?Math.min(core.w*16/Math.max(1e-9,Math.abs(dx)),core.h*16/Math.max(1e-9,Math.abs(dy))):0,distance=metric?edge+rr+radius:radius,x=core.x+dx*distance,y=core.y+dy*distance,occupied=metric?[g.player,...g.units,...g.zombies,...(g.territories?.truckEntities?.()||[])].some(u=>live(u)&&!u.regionAbsent&&M.bodyCircle(vehicleBody175(x,y,0,vp),u,u.radius||12)):g.units.some(u=>live(u)&&dist(u,{x,y})<Math.max(40,rr+(u.radius||12)));if(carClear(x,y,vp,metric,0)&&!occupied){point={x,y};break;}}
+   const metric=g.world.cityGeometry202===1,point=berth(g.core(),vp,metric);
    if(!point)return report('Libérez une aire accessible près du centre.',false);C.spend(g.resources,cost);g.worldEvolution?.activateSelected();state.vehicle={id:g.nextId++,...point,health:vp.health,fuel:0,angle:0,driving:false,cargo:C.makeBag(),...(metric?{metric174:1}:{})};state.stats.built++;state.active=null;return save(vp.name+' mis en service. Réservoir et coffre vides.');}
+  // Première aire libre autour d'un bâtiment pour un véhicule de ce gabarit, ou `null`.
+  function berth(core,vp,metric){
+   const rr=vehicleRadius(vp,metric);
+   for(let radius=70;radius<=135;radius+=20)for(let i=0;i<12;i++){const a=i*Math.PI/6,dx=Math.cos(a),dy=Math.sin(a),edge=metric?Math.min(core.w*16/Math.max(1e-9,Math.abs(dx)),core.h*16/Math.max(1e-9,Math.abs(dy))):0,distance=metric?edge+rr+radius:radius,x=core.x+dx*distance,y=core.y+dy*distance,occupied=metric?[g.player,...g.units,...g.zombies,...(g.territories?.truckEntities?.()||[])].some(u=>live(u)&&!u.regionAbsent&&M.bodyCircle(vehicleBody175(x,y,0,vp),u,u.radius||12)):g.units.some(u=>live(u)&&dist(u,{x,y})<Math.max(40,rr+(u.radius||12)));if(carClear(x,y,vp,metric,0)&&!occupied)return{x,y};}
+   return null;
+  }
+  // Garage de la cité (src/garage219.js) : le véhicule quitte la carte, puis y revient tel qu'il était.
+  function stow(){
+   ensure();const v=state.vehicle;if(!live(v)||v.driving)return null;state.vehicle=null;speed=0;
+   return{id:v.id,health:v.health,fuel:v.fuel,angle:v.angle,cargo:{...v.cargo},...(v.metric174===1?{metric174:1}:{})};
+  }
+  function release(v,point){ensure();if(live(state.vehicle))return false;state.vehicle={...v,x:point.x,y:point.y,angle:0,driving:false,cargo:{...v.cargo}};return true;}
   function exitPoints175(v=state.vehicle){
    if(!v)return [];
    if(v.metric174!==1)return Array.from({length:16},(_,i)=>({x:v.x+Math.cos(i*Math.PI/8)*(vehicleRadius()+normalRadius+8),y:v.y+Math.sin(i*Math.PI/8)*(vehicleRadius()+normalRadius+8)}));
@@ -139,7 +150,7 @@ const a=state.analyst;if(a){const u=g.units.find(u=>u.id===a.id),p=g.world.build
    try{if(g.restoreSave(data)!==true)return report('La restauration a refusé le nouveau gabarit.',false);}catch(error){return report(error.message,false);}
    return save('Gabarit métrique activé : dessin, collision et retours utilisent les mêmes dimensions. Position, carburant et coffre conservés.');
   }
-  const api={sites,exitPoints175,vehicleBody175,bodyClear175,sweepVehicle175,overlapsVehicle175,metricScaleStatus174,activateMetricScale174,vehicleRadius174:()=>vehicleRadius(),overview,snapshot:()=>{reconcile();return E.normalize(state);},isAssigned,updateAssignedUnit,assign,recall,buildCar,board,refuel,transfer,unload,buyFuel,repair,select,abandon,work,drive,damage,carClear,entity:()=>{ensure();return live(state.vehicle)&&!state.vehicle.regionAway?{...state.vehicle,radius:vehicleRadius()}:null;},driving:()=>{ensure();return Boolean(state.vehicle?.driving);},car:()=>{ensure();return state.vehicle;}};g.expeditions=Object.freeze(api);
+  const api={sites,exitPoints175,vehicleBody175,bodyClear175,sweepVehicle175,overlapsVehicle175,metricScaleStatus174,activateMetricScale174,vehicleRadius174:()=>vehicleRadius(),overview,snapshot:()=>{reconcile();return E.normalize(state);},isAssigned,updateAssignedUnit,assign,recall,buildCar,berth,stow,release,board,refuel,transfer,unload,buyFuel,repair,select,abandon,work,drive,damage,carClear,entity:()=>{ensure();return live(state.vehicle)&&!state.vehicle.regionAway?{...state.vehicle,radius:vehicleRadius()}:null;},driving:()=>{ensure();return Boolean(state.vehicle?.driving);},car:()=>{ensure();return state.vehicle;}};g.expeditions=Object.freeze(api);
   wrap('serialize',(old,...a)=>({...old(...a),expeditions:api.snapshot()}));
   wrap('restoreSave',(old,input)=>{const data=root.DeadwallSave.validate(input),before=g.world;pending=data.expeditions;try{return old(data);}finally{if(g.world!==before){ensure();reconcile();if(state.vehicle?.driving){g.player.radius=vehicleRadius();g.player.x=state.vehicle.x;g.player.y=state.vehicle.y;}}pending=null;}});
   wrap('startNew',(old,...a)=>{pending=null;const r=old(...a);ensure();reconcile();return r;});

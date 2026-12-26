@@ -11,7 +11,7 @@ test('194 default native request uses G11/detail13 with water and natural fauna,
  const {g,doc}=await fixture({start:false});g.startupReady=true;assert.equal(g.playerMenus194.mode,'player');assert.equal(doc.getElementById('newGameButton').getAttribute('aria-describedby'),'newCampaignContent194');assert.equal([...doc.getElementById('startScenario').children].find(n=>n.value==='classic').textContent,'Le dépôt — départ recommandé');
  // This DOM harness does not model <option selected>; an empty selector must
  // still use the current balanced profile. Browser proof covers the real select.
- assert.equal(g.requestNewGame(),true);const f=g.frontier.position();assert.equal(f.generation,11);assert.equal(f.detailVersion,13);assert.equal(f.ecologyVersion,1);assert.equal(f.hydrologyVersion,1);assert.equal(f.landscape189,'balanced');
+ assert.equal(g.requestNewGame(),true);const f=g.frontier.position();assert.equal(f.generation,11);assert.equal(f.detailVersion,14);assert.equal(f.ecologyVersion,1);assert.equal(f.hydrologyVersion,1);assert.equal(f.landscape189,'balanced');
  assert.equal(g.campaignIntro132.isOpen(),true);g.campaignIntro132.skip();assert.equal(g.paused,false);assert.equal(g.activeOverlay,null);
  const id=g.runId,seed=g.world.seed;g.togglePause(true);const before=stable(g);assert.equal(g.save(false),true);g.returnToMenu();assert.equal(g.load(),true);g.togglePause(true);assert.equal(stable(g),before);assert.equal(g.runId,id);assert.equal(g.world.seed,seed);
 });
@@ -19,7 +19,7 @@ test('194 four-argument legacy starts and saved legacy worlds are not silently c
  const {g}=await fixture();assert.equal(g.frontier.position().generation,8);assert.equal(g.frontier.position().detailVersion,1);g.togglePause(true);const before=stable(g);assert.equal(g.save(false),true);g.returnToMenu();assert.equal(g.load(),true);g.togglePause(true);assert.equal(stable(g),before);
 });
 test('194 explicit historical landscape affects climate, not the native current-content promise',async()=>{
- const {g,doc}=await fixture({start:false});g.startupReady=true;doc.getElementById('worldLandscape189').value='classic';doc.getElementById('mapSeed').value='17117';assert.equal(g.requestNewGame(),true);const f=g.frontier.position();assert.equal(f.landscape189,undefined);assert.equal(f.generation,11);assert.equal(f.detailVersion,13);
+ const {g,doc}=await fixture({start:false});g.startupReady=true;doc.getElementById('worldLandscape189').value='classic';doc.getElementById('mapSeed').value='17117';assert.equal(g.requestNewGame(),true);const f=g.frontier.position();assert.equal(f.landscape189,undefined);assert.equal(f.generation,11);assert.equal(f.detailVersion,14);
 });
 test('194 invalid fresh options and cancelled replacement retain every saved owner',async()=>{
  const {g}=await fixture();g.togglePause(true);const before=stable(g),world=g.world;
@@ -80,7 +80,7 @@ test('194 objective panel reads the active gameplay objective without granting p
 
 
 test('194 even G4/G7 extension commands stay in compatibility, not the player orders',()=>{
- for(const id of ['expand131','expandCodex3000','expandCodex4000','expandTerritories160','metricVehicle174'])assert.equal(Policy.isMaintenance('world131',id),true,id);
+ for(const id of ['expand131','expandCodex3000','expandCodex4000','expandTerritories160','metricVehicle174','siteDesign219'])assert.equal(Policy.isMaintenance('world131',id),true,id);
  for(const id of ['relay','secure','reserve','survey','rest','store','take','cancel'])assert.equal(Policy.isMaintenance('world131',id),false,id);
  assert.equal(Policy.isMaintenance('another-pack','expand131'),false);
 });
