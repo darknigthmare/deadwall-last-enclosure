@@ -54,6 +54,8 @@ test('C7 admission : un chef de sortie en région, détaché de g.player ; un se
  for(const k of ['region','self','sites','enemies','bag','home','wave','phase','host'])assert.ok(k in view,k);
  assert.ok(view.sites.length<=K.frame.maxSites&&view.enemies.length<=K.frame.maxEnemies);
  assert.ok(Buffer.byteLength(JSON.stringify(view))<=C.CoopPlay217Rules.relay.hostChars);
+ // K49 : apparences de l'hôte jointes à l'image régionale ; la plus longue image possible reste sous le budget du relais.
+ assert.deepEqual(view.looks,g.looks219.frame().looks);const load=JSON.stringify({looks:{outfit:'nightwatch',arm:'assemblyHammer',weapon:'notched',mates:'nightwatch',car:'convoyCar',load:.95}});assert.ok(load.length<=C.Skins219Rules.frame+12,String(load.length));
  view.self.x=-1;view.sites.length=0;assert.notEqual(so(g).x,-1);
  s.deliver();assert.equal(guest.view().region,1,'l’invité reçoit l’image régionale');
 });

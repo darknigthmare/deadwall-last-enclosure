@@ -35,16 +35,17 @@ const VEHICLE_SPRITES140=Object.freeze({van:'art140Van',buggy:'art140Buggy'});
 const VEHICLE_CUTS174=Object.freeze({"art139Bus":[52,160,1884,467],"art139Truck":[90,16,1974,668],"art140Van":[153,88,1709,590],"art140Buggy":[272,119,1228,645]});
 function vehicleSize139(profile,domain='region',metric=false){const v=Metric174.vehicle(profile,{domain,metric});return{w:v.w,h:v.h,scale:v.scale};}
 
-function drawVehicle139(c,art,type,w,h,{hp=1,opened=false,dismantled=false,exhausted=false,active=false,identity,seed=0,variant}={}){
+function drawVehicle139(c,art,type,w,h,{hp=1,opened=false,dismantled=false,exhausted=false,active=false,identity,seed=0,variant,look}={}){
+ const livery=(atlas,source,destination)=>look&&globalThis.DeadwallLooksArt219?.vehicle(c,art,atlas,source,destination,look);
  const key=VEHICLE_SPRITES139[type]||VEHICLE_SPRITES140[type];if(!key||!c||![w,h].every(Number.isFinite)||w<=0||h<=0)return false;
  const image=art?.images?.[key],spec=ASSETS139[key]||ASSETS140[key];
  const alternative=Variants158?.measureVehicle(type,identity,w,h,{seed,variant,groundFootprint:true});
  if(alternative&&art?.images?.[alternative.sprite.atlas]){
-  c.save();if(hp<=0)c.globalAlpha*=.7;Variants158.paint(c,art,alternative);c.restore();
+  c.save();if(hp<=0)c.globalAlpha*=.7;if(!livery(alternative.sprite.atlas,alternative.source,alternative.destination))Variants158.paint(c,art,alternative);c.restore();
  }else if(image&&spec){
   const r=art.rects?.[key+':sprite']||VEHICLE_CUTS174[key],frame=Metric174.footprintFrame(r,w,h);if(!frame)return false;
   c.save();if(hp<=0)c.globalAlpha*=.7;
-  if(art.blit)art.blit(c,key,frame.source,...frame.destination);else c.drawImage(image,...frame.source,...frame.destination);c.restore();
+  if(livery(key,frame.source,frame.destination)){}else if(art.blit)art.blit(c,key,frame.source,...frame.destination);else c.drawImage(image,...frame.source,...frame.destination);c.restore();
  }else{
   // Failed/slow images keep the correct closed van or open buggy silhouette.
   c.fillStyle=hp>0?'#a79b70':'#55574d';c.fillRect(-w/2,-h*(type==='buggy'?.27:.43),w,h*(type==='buggy'?.54:.86));

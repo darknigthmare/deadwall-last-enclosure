@@ -301,9 +301,14 @@
   const actor=(x,y,a,fill,label,dead)=>{ctx.globalAlpha=dead?.35:1;ctx.fillStyle=fill;ctx.strokeStyle='#0d1a1e';ctx.lineWidth=2*lw;ctx.beginPath();ctx.arc(x,y,.6,0,TAU);ctx.fill();ctx.stroke();ctx.strokeStyle='#f3f6ef';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*1.4,y+Math.sin(a)*1.4);ctx.stroke();
    if(label&&typeof ctx.fillText==='function'){ctx.save();ctx.translate(x,y);ctx.scale(lw,lw);ctx.fillStyle='#f3f6ef';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(label,0,-14);ctx.restore();}ctx.globalAlpha=1;};
   // Voiture du Commandant en région (suite 219) : à voir, jamais à prendre.
-  if(Array.isArray(cur.hostCar)&&cur.hostCar.length===5&&cur.hostCar.every(Number.isFinite)){const [x,y,a,w,h]=cur.hostCar;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#a99565';ctx.fillRect(-w/2,-h/2,w,h);ctx.fillStyle='#283e42';ctx.fillRect(w*.12,-h*.4,w*.2,h*.8);ctx.strokeStyle='#0b0d0b';ctx.lineWidth=1.5*lw;ctx.strokeRect(-w/2,-h/2,w,h);ctx.restore();}
-  if(Array.isArray(cur.regionHost))actor(cur.regionHost[0],cur.regionHost[1],0,'#d9b45f','COMMANDANT',false);
-  actor(self.x,self.y,state.aim??self.a,'#9bd17a','VOUS',cur.self.dead);
+  if(Array.isArray(cur.hostCar)&&cur.hostCar.length===5&&cur.hostCar.every(Number.isFinite)){const [x,y,a,w,h]=cur.hostCar,look=cur.looks?.car||null,paintCar=root.DeadwallFrontierArt?.car;let drawn=false;
+   // Livrée choisie par l'hôte : la voiture dessinée de la région ; le modèle se lit dans ses dimensions. Sans peintre, le gabarit simple.
+   if(paintCar)try{const type=Object.entries(C.WorldEvolution.RULES.vehicles).find(([,p])=>p.w===w&&p.h===h)?.[0]||'break';ctx.save();try{paintCar(ctx,{x,y,a,w,h,type,look219:look});drawn=true;}finally{ctx.restore();}}catch(error){}
+   if(!drawn){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#a99565';ctx.fillRect(-w/2,-h/2,w,h);ctx.fillStyle='#283e42';ctx.fillRect(w*.12,-h*.4,w*.2,h*.8);ctx.strokeStyle='#0b0d0b';ctx.lineWidth=1.5*lw;ctx.strokeRect(-w/2,-h/2,w,h);ctx.restore();}}
+  // Tenues de session : la couleur de la veste portée.
+  const coat=(id,plain)=>root.DeadwallLooksArt219?.LOOKS[id]?.zones.jacket?.c||plain;
+  if(Array.isArray(cur.regionHost))actor(cur.regionHost[0],cur.regionHost[1],0,coat(cur.looks?.outfit,'#d9b45f'),'COMMANDANT',false);
+  actor(self.x,self.y,state.aim??self.a,coat(cur.looks?.mates,'#9bd17a'),'VOUS',cur.self.dead);
   ctx.restore();
   if(cur.singular?.length)paintSingular(ctx,cur,self,W,H,scale);
   return true;

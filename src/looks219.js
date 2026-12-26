@@ -19,7 +19,7 @@
  // Clé facultative de l'image coopérative, relue sans confiance : tout nom inconnu est ignoré.
  function readFrame(raw){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
-  const out={outfit:is(raw.outfit,'outfit')?raw.outfit:null,arm:arm(raw.arm)?raw.arm:null,weapon:is(raw.weapon,'weapon')?raw.weapon:null,mates:is(raw.mates,'outfit')?raw.mates:null,car:is(raw.car,'vehicle')?raw.car:null};
+  const out={outfit:is(raw.outfit,'outfit')?raw.outfit:null,arm:arm(raw.arm)?raw.arm:null,weapon:is(raw.weapon,'weapon')?raw.weapon:null,mates:is(raw.mates,'outfit')?raw.mates:null,car:is(raw.car,'vehicle')?raw.car:null,...(Number.isFinite(raw.load)&&raw.load>0&&raw.load<1?{load:raw.load}:{})};
   return Object.values(out).some(Boolean)?out:null;
  }
  // Faits lus dans la campagne. Un registre absent (ancienne campagne) compte zéro : l'autre condition reste ouverte.
@@ -59,7 +59,7 @@
   g.update=function(...args){const result=update.apply(this,args);if(g.state==='playing'&&!(g.elapsed-clock<R.every&&g.elapsed>=clock)){clock=g.elapsed;survey();}return result;};
   // Clé facultative : arme tenue (si ce n'est pas le fusil que l'invité dessine déjà) et apparences choisies.
   function frame(){
-   const id=held(),weapon=id&&state.weapons[id]||null,looks={...(state.outfit?{outfit:state.outfit}:{}),...(id&&(weapon||id!=='rifle')?{arm:id}:{}),...(weapon?{weapon}:{}),...(state.mates?{mates:state.mates}:{}),...(state.vehicle?{car:state.vehicle}:{})};
+   const id=held(),weapon=id&&state.weapons[id]||null,spec=g.player?.reload>0?g.arsenal134?.weaponSpec?.()?.reload:0,load=spec>0?Math.round((1-g.player.reload/spec)*20)/20:0,looks={...(state.outfit?{outfit:state.outfit}:{}),...(id&&(weapon||id!=='rifle')?{arm:id}:{}),...(weapon?{weapon}:{}),...(state.mates?{mates:state.mates}:{}),...(state.vehicle?{car:state.vehicle}:{}),...(load>0&&load<1?{load}:{})};
    return Object.keys(looks).length&&JSON.stringify(looks).length<=R.frame?{looks}:{};
   }
   // Le peintre des acteurs reste seul juge des poses ; il reçoit seulement une vue repeinte de ses planches.
@@ -90,7 +90,7 @@
   const c=canvas.getContext('2d'),art=g.art,w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);if(!art)return;
   c.save();try{
    if(kind==='weapon')root.DeadwallEquipmentArt159?.drawIcon(c,art,id,10,8,w-20,h-16,{variant:0,look});
-   else if(kind==='vehicle'){const type=g.worldEvolution?.overview?.()?.fleet?.active||'break',p=C.WorldEvolution?.RULES?.vehicles?.[type]||{w:4.6,h:1.85},s=Math.min((w-24)/p.w,(h-16)/p.h);c.translate(w/2,h/2);root.DeadwallVehicleArt152?.drawVehicle(c,art,type,p.w*s,p.h*s,{identity:g.expeditions?.car?.()?.id,seed:g.world?.seed??0,look});}
+   else if(kind==='vehicle'){const type=g.worldEvolution?.overview?.()?.fleet?.active||'break',p=C.WorldEvolution?.RULES?.vehicles?.[type]||{w:4.6,h:1.85},s=Math.min((w-24)/p.w,(h-16)/p.h);c.translate(w/2,h/2);const q={identity:g.expeditions?.car?.()?.id,seed:g.world?.seed??0,look};if(!root.DeadwallVehicleArt152?.drawVehicle(c,art,type,p.w*s,p.h*s,q))root.DeadwallAssets136?.drawVehicle139(c,art,type,p.w*s,p.h*s,q);}
    else{c.translate(w/2-14,h/2+4);c.scale(4.3,4.3);const equipment=kind==='outfit'?g.arsenal134?.visualEquipment?.():null,guest=kind==='mates';
     art.drawActor(c,{id:0,x:0,y:-3,facing:0,health:100,maxHealth:100,weapon:'rifle',visualIdentity:'apparence219',visualMoving:false,visualPosture:'stand',visualArticulated:true,visualLowerFacing:0,visualUpperFacing:0,visualStride:.9,visualEquipmentId:equipment?.id||null,visualEquipmentCategory:equipment?.category||null,invulnerable:0,reload:0,meleeCooldown:0,stamina:100,look219:look?{outfit:look,weapon:guest?null:g.looks219.weapon(equipment?.id)}:null},guest?'soldier':'player',0,true,false);}
   }catch{/* aperçu facultatif : le nom et la condition restent */}finally{c.restore();}
@@ -104,7 +104,8 @@
   const box=el('div',undefined,'looks219'),bar=el('nav',undefined,'looks219-targets');bar.setAttribute('aria-label','À habiller');
   for(const[id,name]of [['weapon','Armes'],['outfit','Commandant'],['mates','Coéquipiers'],['vehicle','Véhicule']])bar.append(button(name,'look-target:'+id,target===id,()=>{target=id;refresh();}));
   box.append(bar);
-  if(target==='weapon'){const arms=el('nav',undefined,'looks219-arms');arms.setAttribute('aria-label','Arme à habiller');for(const id of owned)arms.append(button(D[id].name+(id===current?' · en main':''),'look-arm:'+id,weapon===id,()=>{weapon=id;refresh();}));if(!owned.length)arms.append(el('p','Aucune arme au harnais ni au râtelier.'));box.append(arms);}
+  if(target==='weapon'){// Une seule ligne, quel que soit le râtelier : liste native, au clavier comme au toucher.
+   const arms=el('label',undefined,'looks219-arms');if(owned.length){const pick=el('select');pick.dataset.action='look-arm';pick.setAttribute('aria-label','Arme à habiller');for(const id of owned){const o=el('option',D[id].name+(id===current?' · en main':'')+(api.weapon(id)?' · '+BY.get(api.weapon(id)).name:''));o.value=id;if(id===weapon)o.setAttribute('selected','');pick.append(o);}pick.value=weapon;pick.addEventListener('change',()=>{weapon=pick.value;refresh();});arms.append(el('span','Arme à habiller'),pick);}if(!owned.length)arms.append(el('p','Aucune arme au harnais ni au râtelier.'));box.append(arms);}
   else box.append(el('p',{outfit:'La tenue du Commandant, en cité comme en région.',mates:'La tenue des joueurs invités, vue par tous.',vehicle:'Le véhicule que vous conduisez.'}[target],'looks219-note'));
   const kind=target==='mates'?'outfit':target,chosen=api.chosen(target,weapon),facts=api.facts(),cards=el('div',undefined,'looks219-cards'),jobs=[];
   if(target!=='weapon'||weapon)for(const l of [null,...api.list().filter(l=>l.target===kind)]){
