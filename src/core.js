@@ -2100,6 +2100,40 @@ C.Arsenal134Rules=Object.freeze({version:1,carryKg:22,maxItems:512,maxPosts:32,h
  recover:.75,pickup:1.6,maxGround:48,kickCalm:.12,still:.6,stillMove:.3,pinRest:2.5,drain:.7,maxLures:6,lurePulse:1,
  find:Object.freeze({every:90,worn:30,fair:70,max:256,pool:Object.freeze({bow:4,slingshot:3,sawnOff:4,rimfire:4,crossbow:3,flareGun:3,fireAxe:3,doorShield:2,rampartPike:2,shopSmg:2,nailGun:1,rampartRifle:1})})});})(globalThis);
 
+/* K49 — apparences (src/looks219.js) : dessin seul, aucun effet de jeu, aucun prix, aucun tirage. `need` : faits lus dans la
+   campagne, un seul suffit ; `season` compte les vagues tenues dans la saison, `held` les vagues tenues. `every` : cadence du
+   relevé en secondes de jeu ; `frame` : octets au plus de la clé facultative de l'image coopérative. */
+(function(root){'use strict';const F=Object.freeze,look=(id,target,name,text,need)=>F({id,target,name,text,need:F(need),provisoire:true});
+root.DeadwallCore.Skins219Rules=F({version:1,every:2,frame:200,maxWeapons:64,catalog:F([
+ look('canvas','weapon','Toile enroulée','Bandes de toile sur la crosse et le fût.',{held:1}),
+ look('d17','weapon','Marquage de D-17','Bois sombre, bandes ocre, marquage au pochoir.',{held:5}),
+ look('brushed','weapon','Acier brossé','Métal remis à nu, bois d’origine.',{tier:2}),
+ look('carved','weapon','Crosse sculptée','Bois verni, entailles régulières.',{lost:1,fallen:1}),
+ look('notched','weapon','Entailles de compte','Bois noirci, un trait par nuit.',{kills:1000}),
+ look('blued','weapon','Bleui à l’huile','Métal bleui, bois huilé.',{headshots:100}),
+ look('minium','weapon','Minium','Apprêt antirouille, écaillé par l’usage.',{works:1}),
+ look('autumn','weapon','Camouflage d’automne','Taches ocre, rouille et brun.',{autumn:1,held:18}),
+ look('winter','weapon','Bandes d’hiver','Toile blanche nouée, métal givré.',{winter:1,held:24}),
+ look('convoy','weapon','Bandes de convoi','Peinture grise et repères clairs.',{guarded:3,sites:25}),
+ look('patched','outfit','Toile rapiécée','Veste reprise avec cinq tissus.',{fallen:1,held:3}),
+ look('work','outfit','Bleu de travail','Veste d’atelier, délavée aux plis.',{tier:1}),
+ look('nightwatch','outfit','Tenue de veille','Toile sombre, sans reflet.',{held:10}),
+ look('coat','outfit','Manteau de D-17','Laine brun-rouge, sac de cuir.',{held:20}),
+ look('dust','outfit','Poussière de route','Toile claire, passée par la route.',{sites:20}),
+ look('oilskin','outfit','Ciré','Toile huilée pour la pluie.',{spring:3,held:12}),
+ look('summer','outfit','Camouflage d’été','Taches vertes et sable.',{summer:1,held:15}),
+ look('snow','outfit','Tenue d’hiver','Toile blanche doublée.',{winter:1,held:24}),
+ look('mourning','outfit','Tenue de deuil','Noir, sans marque.',{lost:1,fallen:2}),
+ look('platesCar','vehicle','Tôles rapiécées','Panneaux de récupération rivetés.',{outposts:1,sites:12}),
+ look('convoyCar','vehicle','Livrée de convoi','Gris-vert, bandes et chevrons.',{guarded:1,sites:15}),
+ look('careCar','vehicle','Bande de soins','Caisse claire, bande verte.',{clinics:1}),
+ look('forestCar','vehicle','Camouflage de forêt','Taches vertes et brunes.',{summer:1,held:15}),
+ look('nightCar','vehicle','Noir de nuit','Peinture mate, feux masqués.',{held:15}),
+ look('roofCar','vehicle','Numéro de toit','Le 17 de la cité, lisible d’en haut.',{tier:3}),
+ look('snowCar','vehicle','Lavis d’hiver','Blanc passé au rouleau.',{winter:1,held:24}),
+ look('roadCar','vehicle','Livrée des routes','Bleu-gris, ligne blanche au milieu.',{guarded:6,sites:40})
+])});})(globalThis);
+
 /* 1.34 — field intervention and physical barricade balance. */
 (function(root){'use strict';
 root.DeadwallCore.InterventionRules134=Object.freeze({reach:1.7,localReach:100,danger:5.5,maxRecords:4096,lockChance:.34,moveTolerance:.15,noise:10,lock:{cost:{scrap:1},mistakes:3,pins:3,notches:7},generator:{cost:{scrap:5},mistakes:3,steps:4,repair:100,refuel:4,tank:12,burn:.01,wear:.004},panel:{cost:{scrap:3},mistakes:3,channels:4},localRepair:{health:200,cost:{scrap:6}},lightRadius:9,powerHarvestFactor:1.25});

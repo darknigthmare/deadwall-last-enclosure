@@ -181,7 +181,7 @@
     return{pan:[v.left,v.top,v.right,v.bottom].map(n=>Math.round(n/TILE)).concat(v.steps,v.building?round(v.share*100):-1,v.scarred?1:0,worn(v)),
      stair:W.stair().slice(0,Q.maxStair).map(p=>[round(p.x),round(p.y),round(p.z*10)]),lamps:W.lampPosts().slice(0,Q.maxLamps).map((p,k)=>[round(p.x),round(p.y),p.lit&&beams[k]?1:0,round((beams[k]?.angle||0)*100)])};},{});
    const c=core(),relief=g.world.terrain217?.digest;
-   return{gk,giants,piles,banks,hits,blazes,fires,ramps,breaches,flows,climbers,posts,...pan,wk,works,places,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
+   return{gk,giants,piles,banks,hits,blazes,fires,ramps,breaches,flows,climbers,posts,...pan,wk,works,places,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{}),...attempt(()=>g.looks219?.frame()||{},{})};
   }
   // Décor lent (gisements, cadavres, pièces de quartier) : une image sur `staticEvery` ; l'invité garde le précédent.
   function decor(av,code){

@@ -90,18 +90,18 @@
    // Gens postés en hauteur (étages de citadelle, faîte du rempart) : hauteur simulée par l'hôte, interpolée.
    const perches=new Map();for(const [id,p] of cur.posts||[]){if(!units.has(id))continue;const q=prev?.posts?.get?.(id),from=q?q.z:uBefore.has(id)?0:p.z;perches.set(id,{z:lerp(from,p.z,t),px:p.wall?UNIT:VR?.projectedHeight||0,depth:p.depth,site:buildings.has(p.site)?p.site:null});}
    const mBefore=new Map((prev?.mates||[]).map(m=>[m[0],m])),mates=[];
-   for(const m of cur.mates||[]){const p=mBefore.get(m[0]),o=actor(-1000-m[0],{});Object.assign(o,{kind:'soldier',name:String(m[1]),x:p?lerp(p[2],m[2],t):m[2],y:p?lerp(p[3],m[3],t):m[3],facing:p?angleLerp(p[4],m[4],t):m[4],dead:Boolean(m[5]),health:m[5]?0:100,mate218:true});mates.push(o);}
-   const me=actor(-999,{});Object.assign(me,{kind:'soldier',x:self.x,y:self.y,facing:finite(st.aim)?st.aim:self.a||0,dead:Boolean(cur.self?.dead),health:Math.max(cur.self?.dead?0:1,cur.self?.hp??100),maxHealth:cur.self?.max||100,self218:true});
+   for(const m of cur.mates||[]){const p=mBefore.get(m[0]),o=actor(-1000-m[0],{});Object.assign(o,{kind:'soldier',name:String(m[1]),x:p?lerp(p[2],m[2],t):m[2],y:p?lerp(p[3],m[3],t):m[3],facing:p?angleLerp(p[4],m[4],t):m[4],dead:Boolean(m[5]),health:m[5]?0:100,mate218:true,look219:cur.looks?.mates?{outfit:cur.looks.mates}:null});mates.push(o);}
+   const me=actor(-999,{});Object.assign(me,{kind:'soldier',x:self.x,y:self.y,facing:finite(st.aim)?st.aim:self.a||0,dead:Boolean(cur.self?.dead),health:Math.max(cur.self?.dead?0:1,cur.self?.hp??100),maxHealth:cur.self?.max||100,self218:true,look219:cur.looks?.mates?{outfit:cur.looks.mates}:null});
    sweep(units);
    const h=cur.host||{},ph=prev?.host,host={id:0,x:ph&&!ph.away?lerp(ph.x,h.x,t):h.x,y:ph&&!ph.away?lerp(ph.y,h.y,t):h.y,facing:ph?angleLerp(ph.a||0,h.a||0,t):h.a||0,vx:0,vy:0,
-    health:h.dead?0:100,maxHealth:100,stamina:100,maxStamina:100,weapon:'rifle',invulnerable:0,reload:0,radius:14,dead:Boolean(h.dead||h.away),away:Boolean(h.away),host218:true};
+    health:h.dead?0:100,maxHealth:100,stamina:100,maxStamina:100,weapon:'rifle',invulnerable:0,reload:0,radius:14,dead:Boolean(h.dead||h.away),away:Boolean(h.away),host218:true,look219:cur.looks||null,...(cur.looks?.arm?{visualEquipmentId:cur.looks.arm,visualEquipmentCategory:C.Arsenal134Rules.catalog[cur.looks.arm].category,visualArticulated:true}:{})};
    if(ph&&finite(ph.x)&&finite(h.x)&&!ph.away){host.vx=(h.x-ph.x)*8;host.vy=(h.y-ph.y)*8;}
    // Gisements : objets gardés d'une image à l'autre (l'art y range l'espèce choisie) ; la liste ne change qu'avec le décor lent.
    if(cur.nodes!==nodeList){nodeList=cur.nodes;const next=(cur.nodes||[]).map(n=>Object.assign(keep(nodes,n.id,()=>({})),n)).sort((a,b)=>a.id-b.id);sweep(nodes);if(next.length!==shownNodes.length||next.some((n,i)=>n!==shownNodes[i]))shownNodes=next;}
    // Même liste tant qu'elle montre les mêmes gisements ; une autre quand leurs essences arrivent : le maillage FPS est gardé par liste.
    if((cur.flora||null)!==kinds&&!(kinds&&cur.flora&&shownNodes.every(n=>kinds.get(n.id)===cur.flora.get(n.id))))shownNodes=[...shownNodes];kinds=cur.flora||null;
    const gBefore=new Map((prev?.giants||[]).map(e=>[e.id,e])),giants=(cur.giants||[]).map(e=>{const p=gBefore.get(e.id);return Object.assign(keep(giantStore,e.id,()=>({})),e,{health:e.hp,x:p?lerp(p.x,e.x,t):e.x,y:p?lerp(p.y,e.y,t):e.y,yaw:p?angleLerp(p.yaw,e.yaw,t):e.yaw});});sweep(giantStore);
-   const cBefore=prev?.cars?.[0],cars=(cur.cars||[]).map(v=>cBefore?{...v,x:lerp(cBefore.x,v.x,t),y:lerp(cBefore.y,v.y,t),a:angleLerp(cBefore.a,v.a,t)}:v);
+   const cBefore=prev?.cars?.[0],cars=(cur.cars||[]).map(v=>cur.looks?.car?{...v,look219:cur.looks.car}:v).map(v=>cBefore?{...v,x:lerp(cBefore.x,v.x,t),y:lerp(cBefore.y,v.y,t),a:angleLerp(cBefore.a,v.a,t)}:v);
    const decks=new Map();for(const d of cur.decks||[]){if(!decks.has(d.owner))decks.set(d.owner,[]);decks.get(d.owner).push(d);}
    return{cur,prev,t,elapsed,poses,perches,self:me,host,mates,buildings,zombies:[...zombies.values()],units:[...units.values()].filter(u=>!u.self218&&!u.mate218),decks,nodes:shownNodes,giants,cars};
   }
@@ -201,7 +201,7 @@
  }
  function drawCar(ctx,v){
   const paint=root.DeadwallFrontierArt?.car;if(!paint)return;
-  ctx.save();ctx.translate(v.x,v.y);ctx.scale(v.scale,v.scale);paint(ctx,{x:0,y:0,a:v.a,w:v.w,h:v.h,type:v.type},v.driving,v.hp);ctx.restore();
+  ctx.save();ctx.translate(v.x,v.y);ctx.scale(v.scale,v.scale);paint(ctx,{x:0,y:0,a:v.a,w:v.w,h:v.h,type:v.type,look219:v.look219},v.driving,v.hp);ctx.restore();
   if(v.hp<v.max){const W=v.w*v.scale,H=v.h*v.scale,l=clamp(W,28,80),top=v.y-Math.abs(Math.sin(v.a))*W/2-Math.abs(Math.cos(v.a))*H/2-10;ctx.fillStyle='#111e17';ctx.fillRect(v.x-l/2,top,l,4);ctx.fillStyle='#b79562';ctx.fillRect(v.x-l/2,top,l*Math.max(0,v.hp/v.max),3);}
  }
  // Amas au pied des murs : peintre de l'hôte (src/corpse-heaps217.js), qui pose lui-même la caméra ; elle est défaite avant.
