@@ -107,6 +107,14 @@
  }
  // Au loin : deux volumes gardent la taille et la place exactes de l'infecté.
  function farActor(out,x,y,H,r,floor=0){cube(out,{x:x-r*.6,y:y-r*.6,z:floor,w:r*1.2,h:r*1.2,d:H*.82},[.33,.36,.28]);cube(out,{x:x-r*.42,y:y-r*.42,z:floor+H*.82,w:r*.84,h:r*.84,d:H*.18},[.60,.56,.43]);}
+ // Point le plus avancé des sommets `from`…`to` (six nombres chacun), à moins de 35 cm de l'axe du regard ; nul sans sommet.
+ function muzzleOf(d,from,to,view,yaw,pitch){
+  const c=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),q=Math.sin(pitch),sum=[0,0,0];let best=0,n=0;
+  const ahead=i=>{const x=d[i]-view.x,y=d[i+1]-view.y,z=d[i+2]-view.z,f=(x*c+y*s)*e+z*q;return Math.abs(y*c-x*s)<.35&&Math.abs(z*e-(x*c+y*s)*q)<.35?f:0;};
+  for(let i=from;i<to;i+=6)best=Math.max(best,ahead(i));if(!(best>.2))return null;
+  for(let i=from;i<to;i+=6)if(ahead(i)>best-.02){for(let j=0;j<3;j++)sum[j]+=d[i+j];n++;}
+  return sum.map(v=>v/n);
+ }
  function createMotionSampler(){
   const history=new WeakMap();
   return function sample(actor,time,z=0,reducedMotion=false){
@@ -122,11 +130,13 @@
   };
  }
  function createStaticMesh(){
-  const mesh=new VertexBuffer();let previous=[];
-  return {mesh,update(boxes){
+  const mesh=new VertexBuffer();let previous=[],joined=null;
+  // `extra` : maillage déjà prêt (src/plan-fps219.js), joint à la suite des boîtes ; le même objet n'est pas recopié.
+  return {mesh,update(boxes,extra=null){
    const values=[];for(const {box,tint}of boxes)values.push(box.x,box.y,box.z,box.w,box.h,box.d,...tint);
-   if(values.length===previous.length&&values.every((value,i)=>value===previous[i]))return false;
-   previous=values;mesh.reset();for(const {box,tint}of boxes)cube(mesh,box,tint);return true;
+   if(extra===joined&&values.length===previous.length&&values.every((value,i)=>value===previous[i]))return false;
+   previous=values;mesh.reset();for(const {box,tint}of boxes)cube(mesh,box,tint);
+   if(extra){mesh.reserve(extra.length);mesh.data.set(extra.data,mesh.length);mesh.length+=extra.length;}joined=extra;return true;
   }};
  }
  // `advanced` (src/lumen-fps219.js) remplace l'éclairage et le ciel. Sans lui, ou s'il renonce, la séquence d'origine est tracée.
@@ -146,10 +156,15 @@
   void main(){float r2=dot(q,q);if(r2>=1.)discard;float s=matter.z*40.,cs=cos(s),sn=sin(s);vec2 t=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs);float lobe=.5+.24*sin(t.x*4.3+s)*sin(t.y*3.9-s*1.3)+.16*sin(t.x*7.1-s)*sin(t.y*7.7+s*.6)+.1*sin(t.x*13.+t.y*9.),dist=length(world-eye),a=matter.x*smoothstep(.05,.95,(1.-r2)*1.3-lobe*.55)*smoothstep(0.,radius*.6,world.z-matter.w)*smoothstep(.6,3.5,dist);if(a<.004)discard;
   vec3 fog=mix(vec3(.065,.08,.067),vec3(.31,.36,.31),light);float top=.78+.34*q.y+.2*(lobe-.5);vec3 c=pow(tint,vec3(.7))*(.24+light*.76)*top+vec3(.95,.36,.08)*matter.y*matter.y*(.6-.35*q.y)*(.3+.7*lobe)*(1.-.45*light);gl_FragColor=vec4(mix(c,fog,clamp(dist/190.,0.,.9)),a);}`;
   let smoke=null;
+  // Neige, version simple : même image, plus un sol blanchi, et une seule couche de flocons (src/lumen-fps219.js). Les deux programmes
+  // naissent au premier hiver enneigé ; hors neige, aucun appel ne change. Sans dérivées, le sol reste nu.
+  const snowVs=vs.replace('void main(){','varying vec3 world;void main(){world=position;');
+  const snowFs='#extension GL_OES_standard_derivatives : enable\n'+fs.replace('uniform float light;','uniform float light,white;varying vec3 world;').replace('mix(tint*(.28','mix(cover()*(.28').replace('void main(){','vec3 cover(){vec3 n=cross(dFdx(world),dFdy(world));float k=.5+.2*sin(world.x*.41+sin(world.y*.23)*2.)+.2*sin(world.y*.53+sin(world.x*.31)*2.);return mix(tint,vec3(.80,.84,.88),step(.8,abs(n.z)/max(length(n),1e-6))*smoothstep(k-.15,k+.15,white*1.2)*.9);}\n void main(){');
+  let snow=null;
   let program=null,buffer=null,staticBuffer=null,terrainBuffer=null,terrainUploaded=null,position,color,eye,angles,aspect,light,lost=false,disposed=false;
   const shaders=[];
   const remove=(method,object)=>{if(object)try{gl[method](object);}catch{/* Context teardown must not interrupt the classic fallback. */}};
-  function free(){remove('deleteBuffer',buffer);remove('deleteBuffer',staticBuffer);remove('deleteBuffer',terrainBuffer);remove('deleteProgram',program);if(smoke){remove('deleteBuffer',smoke.buffer);remove('deleteProgram',smoke.program);smoke=null;}buffer=staticBuffer=terrainBuffer=program=null;terrainUploaded=null;}
+  function free(){remove('deleteBuffer',buffer);remove('deleteBuffer',staticBuffer);remove('deleteBuffer',terrainBuffer);remove('deleteProgram',program);if(smoke){remove('deleteBuffer',smoke.buffer);remove('deleteProgram',smoke.program);smoke=null;}for(const p of [snow?.ground,snow?.flakes])remove('deleteProgram',p?.program);remove('deleteBuffer',snow?.quad);snow=null;buffer=staticBuffer=terrainBuffer=program=null;terrainUploaded=null;}
   function shader(type,source){
    const value=gl.createShader(type);if(!value)throw Error('Allocation shader refusée.');shaders.push(value);
    gl.shaderSource(value,source);gl.compileShader(value);
@@ -167,12 +182,26 @@
    eye=gl.getUniformLocation(program,'eye');angles=gl.getUniformLocation(program,'angles');aspect=gl.getUniformLocation(program,'aspect');light=gl.getUniformLocation(program,'light');
    if(position<0||color<0||[eye,angles,aspect,light].some(value=>value===null)||gl.isContextLost())throw Error('Contrat shader indisponible.');
   }catch{free();return null;}finally{for(const value of shaders)remove('deleteShader',value);}
+  // Rendu avancé seulement : matières, bâtiments habillés, corps et armes (src/matter-fps219.js).
+  const Matter=advanced?root.DeadwallMatterFPS219||(typeof require==='function'?require('./matter-fps219.js'):null):null,kit=Matter?new Matter.Skin():null;
   const dynamic=new VertexBuffer(),staticMesh=createStaticMesh(),motion=createMotionSampler();let dynamicCapacity=0,staticCapacity=0,staticUploads=0,pipe=null;try{pipe=advanced?.(gl)||null;}catch{pipe=null;}
   const dropPipe=()=>{try{pipe?.dispose();}catch{/* contexte perdu */}pipe=null;staticCapacity=dynamicCapacity=0;};
   function smokeProgram(SV){
    if(smoke)return smoke;const made=[],p=gl.createProgram(),b=gl.createBuffer();smoke={program:p,buffer:b,at:{},ok:false};
    try{for(const [type,source]of [[gl.VERTEX_SHADER,SV.SMOKE_VS],[gl.FRAGMENT_SHADER,smokeFs]]){const s=gl.createShader(type);made.push(s);gl.shaderSource(s,source);gl.compileShader(s);gl.attachShader(p,s);}gl.linkProgram(p);smoke.ok=Boolean(p&&b&&gl.getProgramParameter(p,gl.LINK_STATUS));if(smoke.ok)for(const n of ['eye','angles','aspect','light'])smoke.at[n]=gl.getUniformLocation(p,n);}finally{for(const s of made)remove('deleteShader',s);}
    return smoke;
+  }
+  function snowPrograms(L){
+   if(snow)return snow;snow={ground:null,flakes:null,quad:null};
+   const link=(vertex,fragment,names)=>{const made=[],p=gl.createProgram(),at={};let ok=false;
+    try{for(const [type,source]of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){const s=gl.createShader(type);made.push(s);gl.shaderSource(s,source);gl.compileShader(s);gl.attachShader(p,s);}
+     // Mêmes emplacements d'attributs que le programme d'origine : `paint` sert aux deux.
+     if(vertex===snowVs){gl.bindAttribLocation(p,position,'position');gl.bindAttribLocation(p,color,'color');}
+     gl.linkProgram(p);ok=Boolean(gl.getProgramParameter(p,gl.LINK_STATUS));if(ok)for(const n of names)at[n]=gl.getUniformLocation(p,n);}finally{for(const s of made)remove('deleteShader',s);}
+    if(!ok){remove('deleteProgram',p);return null;}return{program:p,at};};
+   if(gl.getExtension?.('OES_standard_derivatives'))snow.ground=link(snowVs,snowFs,['eye','angles','aspect','light','white']);
+   if(L){snow.flakes=link(L.QUAD,L.FLAKES(C.Atmosphere219Rules.snow.fps.low),['angles','aspect','snow','time','drift','bright']);snow.quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,snow.quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);}
+   return snow;
   }
   const onLost=e=>{e.preventDefault();lost=true;};canvas.addEventListener('webglcontextlost',onLost);
   function resetState(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(const k of ['BLEND','SCISSOR_TEST'])gl.disable(gl[k]);gl.depthMask(true);}
@@ -183,34 +212,53 @@
    // mêmes boîtes, mêmes valeurs, même séquence d'appels. La simulation garde ses hauteurs relatives au sol local ; seule
    // la peinture ajoute le palier (œil, boîtes, infectés, équipe, caisses, gisements) et applique D-O1 à la vue.
    const T=g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,W=g.world,links=T?T.linkFloors(W,V.network.presentation().links):null,lift=(box,dz)=>dz?{...box,z:box.z+dz}:box,add=(z,dz)=>dz?z+dz:z;
-   const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[];out.reset();if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
-   const fixed=(box,tint)=>staticBoxes.push({box,tint});
+   const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[],rich=pipe&&kit?Matter:null;out.reset();kit?.reset();if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
+   const fixed=(box,tint)=>staticBoxes.push({box,tint}),shown=[];
    if(!T)fixed({x:0,y:0,z:-.2,w:(g.local||C.LOCAL_MAP217).size/R.tile,h:(g.local||C.LOCAL_MAP217).size/R.tile,d:.2},[.27,.31,.23]);
    // Chaussées, dessertes et placettes de la carte plate (src/exploration-125.js), aux mêmes places que la vue du dessus.
    if(!T)for(const d of root.DeadwallExploration125?.fpsRoads219?.(g)||[])fixed(d.box,d.tint);
-   for(const b of geometry){if(b.module===q.m.id)continue;const def=R.bases[g.world.buildings.get(b.owner)?.type];let tint=b.type==='deck'?[.60,.59,.48]:b.type==='module'?[.35,.42,.34]:[.50,.52,.43];if(def?.age177&&b.type==='structure')tint=[1,3,5].map(i=>parseInt(def.color.slice(i,i+2),16)/255);fixed(T?lift(b,T.boxFloor(W,b,links)):b,tint);}
+   for(const b of geometry){if(b.module===q.m.id)continue;const def=R.bases[g.world.buildings.get(b.owner)?.type];let tint=b.type==='deck'?[.60,.59,.48]:b.type==='module'?[.35,.42,.34]:[.50,.52,.43];if(def?.age177&&b.type==='structure')tint=[1,3,5].map(i=>parseInt(def.color.slice(i,i+2),16)/255);const placed=T?lift(b,T.boxFloor(W,b,links)):b;
+    if(rich){const module=b.type==='module'?V.moduleRef(b.module):null,owner=b.type==='structure'?W.buildings.get(b.owner):null,parts=owner&&Matter.dress(W,owner,placed,Math.hypot(b.x+b.w/2-view.x,b.y+b.h/2-view.y));
+     if(parts){for(const p of parts)fixed(p.box,p.tint);continue;}
+     if(module?.def?.range){fixed({...placed,d:placed.d*.16},Matter.mark([.42,.42,.38],Matter.M.concrete));shown.push([placed,module.m.yaw||0,module.def.size[0]>1.5]);continue;}
+     tint=Matter.mark(b.type==='module'?tint:tint.map(v=>v*.70),b.type==='module'?Matter.M.steel:Matter.M.concrete);}
+    fixed(placed,tint);}
    for(const s of state.sites){const b=g.world.buildings.get(s.id);if(!alive(b)||!b.completed)continue;const box=S.bounds(b);for(let i=0;i<s.decks.length;i++){if(s.decks[i].progress<1)continue;const z=R.bases[b.type].height+i*R.deckRise;
-     for(const rail of V.network.railGeometry(b,i))fixed(T?lift(rail,T.siteFloor(W,b)):rail,[.68,.64,.47]);
+     for(const rail of V.network.railGeometry(b,i))fixed(T?lift(rail,T.siteFloor(W,b)):rail,rich?Matter.mark([.44,.45,.41],Matter.M.steel):[.68,.64,.47]);
     }}
    for(const pile of V.pressure()){if(pile.height<.3)continue;const b=g.world.buildings.get(pile.site);if(!alive(b))continue;const box=S.bounds(b),N=C.VerticalSiege176.pressureSteps,apron=C.VerticalSiege176.apron,floor=T?T.siteFloor(W,b):0;
     for(let i=0;i<N;i++){const size=apron*(N-i)/N,vertical=pile.height/N,z=i*vertical,side=pile.side;const shape=side===0?{x:box.x,y:box.y-size,w:box.w,h:size}:side===1?{x:box.x+box.w,y:box.y,w:size,h:box.h}:side===2?{x:box.x,y:box.y+box.h,w:box.w,h:size}:{x:box.x-size,y:box.y,w:size,h:box.h};cube(out,{...shape,z:add(z,floor),d:vertical},[.32,.29,.23]);}
    }
+   if(rich){kit.fill(out,Matter.M.cloth);for(const [box,yaw,big]of shown)Matter.turret(out,kit,box,yaw,big);}
    const visible=V.sightQuery(camera,q.def.range,q.m.id,geometry);
    // D-O1 : depuis le palier du support, un infecté au-dessus d'une falaise montante n'est pas peint.
    const level=T?T.levelOf(W,q.b):undefined,clear=T?e=>T.sightClear(W,camera,e,level):()=>true,seen=T?e=>visible(e)&&clear(e):visible;
    // Franchissement et engouffrement (src/siege-view219.js) : hauteur et bascule ajoutées au dessin, jamais à la simulation.
    const SV=root.DeadwallSiegeView219;
+   // Corps complets : les plus proches d'abord dans leur portée, sous un plafond ; au-delà, la silhouette simple.
+   const nearBody=rich?pipe.bodies:0,FACE=rich?Matter.rules.face:{reach:0,max:0};let bodies=0,faces=0,siege=null,lead=0;
+   // Abominations du siège (src/abominations217.js), lues dans leur vue de présentation : fardeau peint, corps et taille inchangés.
+   if(rich){try{siege=g.abominationsSiege217?.mark?.()||null;lead=g.abominations217?.leader?.()?.id||0;}catch{siege=null;}}
    for(const e of g.zombies){
     const p=V.enemyPose(e),c=SV?.look?.(g,e),up=c?.z||0;if(!seen(e)&&!(up>0&&visible.raised?.(e,up,c.wall?.id??null)&&clear(e)))continue;
-    const x=e.x/R.tile,y=e.y/R.tile,H=e.kind==='crawler'?.6:1.8,z=(T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z)+up,start=out.length;
-    if(pipe&&Math.hypot(x-view.x,y-view.y)>pipe.actorDetail)farActor(out,x,y,H,e.radius/R.tile,z);
+    const x=e.x/R.tile,y=e.y/R.tile,H=e.kind==='crawler'?.6:1.8,away=pipe?Math.hypot(x-view.x,y-view.y):0,z=(T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z)+up,start=out.length;
+    const mark=!rich?'':e.id===lead&&lead?'lead':siege&&siege.x===e.x&&siege.y===e.y?siege.kind:'';
+    if(rich&&(mark||away<=pipe.actorDetail))Matter.body(out,kit,{x,y,z,H:H===.6?1.55:H,r:e.radius/R.tile,yaw:e.facing||0,swing:motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,full:away<nearBody&&++bodies<=60,fine:away<Math.min(nearBody,FACE.reach)&&++faces<=FACE.max,mark});
+    else if(pipe&&away>pipe.actorDetail)farActor(out,x,y,H,e.radius/R.tile,z);
     else humanoid(out,x,y,H,e.radius/R.tile,e.facing||0,motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),false,z);
+    if(rich)kit.fill(out,Matter.M.cloth,{x,y,z,yaw:e.facing||0});
     if(c)SV.tilt(out,start,x,y,z,c);
    }
-   for(const e of state.giants){if(!seen(e))continue;const d=R.siege.kinds[e.kind];humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,motion(e,g.elapsed,0,!!g.settings?.reducedMotion),e.windup>0,T?T.elevation(W,e.x,e.y):0);}
+   const titans=out.length/6;for(const e of state.giants){if(!seen(e))continue;const d=R.siege.kinds[e.kind];if(rich){Matter.body(out,kit,{x:e.x/R.tile,y:e.y/R.tile,z:T?T.elevation(W,e.x,e.y):0,H:d.height,r:d.radius,yaw:e.yaw,swing:motion(e,g.elapsed,0,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,telegraph:e.windup>0,giant:true});continue;}humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,motion(e,g.elapsed,0,!!g.settings?.reducedMotion),e.windup>0,T?T.elevation(W,e.x,e.y):0);}
+   const giants={first:titans,count:out.length/6-titans};
    for(const c of V.network.presentation().crates)cube(out,{x:c.x/R.tile-.325,y:c.y/R.tile-.325,z:T?c.z+T.actorFloor(W,c,c,W.buildings,links):c.z,w:.65,h:.65,d:.65},[.56,.44,.28]);
-   for(const u of g.units)if(alive(u)&&!u.regionAbsent){const p=V.population.pose(u);humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z);}
-   for(const n of g.world.nodes)if(!n.depleted&&n.amount>0){const x=n.x/R.tile,y=n.y/R.tile,z=T?T.elevation(W,n.x,n.y):0;if(pipe){for(const d of pipe.nodeBoxes(n,x,y,z,Math.hypot(x-view.x,y-view.y)))fixed(d.box,d.tint);continue;}if(n.type==='wood'){fixed({x:x-.12,y:y-.12,z,w:.24,h:.24,d:2.5},[.35,.27,.17]);fixed({x:x-.8,y:y-.8,z:add(1.8,z),w:1.6,h:1.6,d:2.2},[.18,.28,.16]);}else fixed({x:x-.5,y:y-.5,z,w:1,h:1,d:.7},[.40,.42,.34]);}
+   if(rich)kit.fill(out,Matter.M.wood);
+   for(const u of g.units)if(alive(u)&&!u.regionAbsent&&!(rich&&Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<.4)){ // un équipier sur l'œil n'est pas peint
+    const p=V.population.pose(u);if(rich){Matter.body(out,kit,{x:u.x/R.tile,y:u.y/R.tile,z:T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z,H:1.8,r:.34,yaw:u.facing||0,swing:motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:u.kind,id:u.id,full:Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<nearBody*1.5,fine:Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<Math.min(nearBody,FACE.reach),guard:true});continue;}humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z);}
+   // Volumes du plan, gisements et arbres (src/plan-fps219.js), gardés d'une image à l'autre ; sans lui, un volume par gisement.
+   const P=root.DeadwallPlanFPS219,decor=P?.decor(g,T,view)||null,car=P?.service(g,T,out);
+   if(rich){if(car?.skin){const n=kit.count;kit.fill(out,0,{x:car.x/R.tile,y:car.y/R.tile,z:0,yaw:car.angle});kit.data.set(car.skin,n*4);}else kit.fill(out);}
+   if(!decor)for(const n of g.world.nodes)if(!n.depleted&&n.amount>0){const x=n.x/R.tile,y=n.y/R.tile,z=T?T.elevation(W,n.x,n.y):0;if(pipe){for(const d of pipe.nodeBoxes(n,x,y,z,Math.hypot(x-view.x,y-view.y)))fixed(d.box,d.tint);continue;}if(n.type==='wood'){fixed({x:x-.12,y:y-.12,z,w:.24,h:.24,d:2.5},[.35,.27,.17]);fixed({x:x-.8,y:y-.8,z:add(1.8,z),w:1.6,h:1.6,d:2.2},[.18,.28,.16]);}else fixed({x:x-.5,y:y-.5,z,w:1,h:1,d:.7},[.40,.42,.34]);}
    // Décor des quartiers de la cité de terrain (src/quarter-decor218.js) : boîtes posées sur le relief ; jamais sans terrain.
    if(T)for(const d of root.DeadwallQuarterDecor218?.boxesFor?.(g,T)||[])fixed(d.box,d.tint);
    // Travaux de terrain (src/groundworks219.js) : fossés, douves, talus et carrières ; aucune boîte sans travaux.
@@ -226,9 +274,18 @@
    // Amas, feux, brèches, fissures et dépouilles (src/siege-view219.js), sous un plafond de boîtes.
    for(const d of SV?.fpsBoxes?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw})||[])cube(out,d.box,d.tint,d.pose||null);
    const puffs=SV?.fpsSmoke?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw,pitch:q.m.pitch})||[];
-   const changed=staticMesh.update(staticBoxes);
+   // Traits des tirs réels et arme de l'affût. Les traces sont celles de la simulation ; un tir parti d'ici fait reculer le canon.
+   let flashes=[];
+   if(rich){kit.fill(out);const up=view.z-camera.z,shots=[];let kick=0,tip=null;
+    for(const t of state.traces||[]){const a={x:t.from.x,y:t.from.y,z:t.from.z+up},b={x:t.to.x,y:t.to.y,z:t.to.z+up},mine=Math.hypot(a.x-view.x,a.y-view.y,a.z-view.z)<.6;if(!(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>1))continue;if(mine)kick=.07;shots.push({a,b,mine,force:Number.isFinite(t.life)?Math.min(1,Math.max(0,t.life/R.traceLife)):1});}
+    const from=out.length;if(!q.def?.unarmed)Matter.weapon(out,kit,view,q.m.yaw,q.m.pitch,q.m.kind&&!/hand|sentry/i.test(q.m.kind),kick);
+    // Bouche du canon tel qu'il vient d'être peint, quelle que soit l'arme : son point le plus avancé près de l'axe du regard.
+    if(kick)tip=muzzleOf(out.data,from,out.length,view,q.m.yaw,q.m.pitch);
+    for(const {a,b,mine,force}of shots){const l=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z),k=(mine?2.2:.9)/l,s=mine&&tip||[a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k-(mine?.21:0)],end=[b.x-s[0],b.y-s[1],b.z-s[2]].map(v=>v*.98);
+     flashes.push([...s,force*force,Math.abs(b.x*7.31+b.y*3.77+b.z*11.9)%1]);Matter.limb(out,kit,{x:s[0],y:s[1],z:s[2],c:1,s:0,seed:0,dim:.78},end.map(v=>v*Math.min(.5,(mine?1.6:.3)/l)),end,.008,.02,[1.9,1.25,.55],Matter.M.plain);}}
+   const changed=staticMesh.update(staticBoxes,decor);
    if(pipe){
-    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,dynamic:out,smoke:puffs,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
+    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,decor:decor?.field||null,skin:decor?.skin||null,kit:rich?kit:null,flashes,giants,dynamic:out,smoke:puffs,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
     // Un rendu avancé en échec est retiré une fois pour toutes ; l'image suivante est tracée par la séquence d'origine.
     catch(error){dropPipe();if(gl.isContextLost()){lost=true;return false;}resetState();root.console?.warn?.('Rendu avancé retiré : '+(error?.message||error));staticMesh.update([]);return draw(g);}
    }
@@ -242,14 +299,18 @@
     gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,mesh.length/6);
    }
    if(changed){staticCapacity=upload(staticBuffer,staticMesh.mesh,staticCapacity);staticUploads++;}
+   const A=root.DeadwallAtmosphere219,air=A&&g.seasons219?.current?.()?.id===C.Atmosphere219Rules.snow.season?A.read(g):null,L=root.DeadwallLumenFPS219,cold=air&&(air.white>.01||air.snow>.02)?snowPrograms(L):null,ground=air?.white>.01?cold?.ground:null;
+   if(ground){const s=ground.at;gl.useProgram(ground.program);gl.uniform3f(s.eye,view.x,view.y,view.z);gl.uniform2f(s.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.aspect,w/h);gl.uniform1f(s.light,day);gl.uniform1f(s.white,air.white);}
    // O8b : maillage du relief, statique, alloué au premier tableau d'un monde de terrain et envoyé une fois par terrain.
    const relief=T?T.mesh(W):null;if(relief&&!terrainBuffer)terrainBuffer=gl.createBuffer();
    if(relief&&terrainBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);if(terrainUploaded!==relief){gl.bufferData(gl.ARRAY_BUFFER,relief.data,gl.STATIC_DRAW??gl.DYNAMIC_DRAW);terrainUploaded=relief;}paint(terrainBuffer,relief);}
-   dynamicCapacity=upload(buffer,out,dynamicCapacity);paint(staticBuffer,staticMesh.mesh);paint(buffer,out);
+   dynamicCapacity=upload(buffer,out,dynamicCapacity);paint(staticBuffer,staticMesh.mesh);if(ground)gl.uniform1f(ground.at.white,0);paint(buffer,out);
    if(puffs.length){const s=smokeProgram(SV);if(s.ok){gl.useProgram(s.program);gl.uniform3f(s.at.eye,view.x,view.y,view.z);gl.uniform2f(s.at.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.at.aspect,w/h);gl.uniform1f(s.at.light,day);SV.drawSmoke(gl,s.program,s.buffer,SV.smokeMesh(puffs));}}
+   if(cold?.flakes&&air.snow>.02){const s=cold.flakes,still=!!g.settings?.reducedMotion,v=L.fall(air,still?0:g.elapsed%600,still);gl.useProgram(s.program);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);gl.uniform2f(s.at.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.at.aspect,w/h);for(const k of Object.keys(v))gl.uniform1f(s.at[k],v[k]);
+    const corner=gl.getAttribLocation(s.program,'corner');gl.bindBuffer(gl.ARRAY_BUFFER,cold.quad);gl.enableVertexAttribArray(corner);gl.vertexAttribPointer(corner,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);}
    return !gl.isContextLost();
   }
   return{draw,diagnostics:()=>({staticUploads,staticVertices:staticMesh.mesh.length/6,dynamicVertices:dynamic.length/6,staticCapacity,dynamicCapacity,...(terrainUploaded?{terrainVertices:terrainUploaded.vertices}:{}),...(pipe?{advanced:pipe.diagnostics()}:{})}),dispose(){if(disposed)return;disposed=true;canvas.removeEventListener('webglcontextlost',onLost);if(!lost&&!gl.isContextLost()){dropPipe();free();}},get lost(){return lost||gl.isContextLost();}};
  }
- const api={install,createFPS,VertexBuffer,cube,humanoid,createMotionSampler,createStaticMesh};root.DeadwallVertical175Render=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root.DEADWALL&&root.document)install(root.DEADWALL);
+ const api={install,createFPS,VertexBuffer,cube,humanoid,createMotionSampler,createStaticMesh,muzzleOf};root.DeadwallVertical175Render=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root.DEADWALL&&root.document)install(root.DEADWALL);
 })(globalThis);

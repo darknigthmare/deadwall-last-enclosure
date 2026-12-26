@@ -87,11 +87,24 @@ function detail(c,world,view){const step=MATERIAL141.detailStep,pad=1.1,seed=wor
   else{c.strokeStyle=kind==='dryGrass'?p.accent:p.grass;for(let i=0;i<3;i++){const xx=(i-1)*size*.4;c.moveTo(xx,size*.2);c.quadraticCurveTo(xx-size*.12,-size*.32,xx+(i-1)*size*.25,-size*(.85+hash(seed,ix+i,iy,323)*.55));}c.stroke();if(kind==='flowers'){c.fillStyle=p.accent;for(let i=0;i<3;i++){c.beginPath();c.arc((i-1)*size*.54,-size,.035,0,Math.PI*2);c.fill();}}}c.restore();
  }
 }
+// Sol fin (src/matter219.js) : le même biome, donné en poids et couleurs d'herbe, de terre, de gravier et de feuilles.
+const sources219=new WeakMap();
+function matter219(world){
+ let s=sources219.get(world);if(s)return s;
+ s={id:'g'+identity(world)+'.'+world.seed+'.'+world.generation,node(x,y,out){
+   const b=biome(world,x,y),p=palette(b.palette||b.def?.palette),m=materials(world,x,y,b),dry=clamp((noise(world.seed,x,y,110,79)-.40)*.50),clump=noise(world.seed,x,y,9,961);
+   out[0]=clamp(.34+m.grassCover*.62+m.field*.18-m.industrial*.42-m.stone*.22+(clump-.5)*.3);out[1]=clamp(.14+m.soil*.95+m.industrial*.16+m.damp*.22);out[2]=clamp(m.mineralCover*1.15+m.stone*.2+m.industrial*(.18+.5*m.patch)-.06);out[3]=clamp(m.litter*1.05+m.canopy*.12-.05);
+   for(let i=0;i<3;i++){const g=mix(p.base[i],p.secondary[i],dry);out[4+i]=mix(g,p.grass[i],m.openness*.16)*.98;out[7+i]=mix(g,p.soil[i],.72);out[10+i]=mix(g,p.rock[i],.68);out[13+i]=mix(p.soil[i],p.accent[i],.18)*.84;}
+   for(let n=0;n<4;n++){const o=4+n*3,l=out[o]*.3+out[o+1]*.59+out[o+2]*.11,k=n===2?.5:.2;for(let i=0;i<3;i++)out[o+i]=mix(out[o+i],l,k);}// pierre et végétation délavées : jamais bleu canard
+   out[16]=clamp(m.damp*1.1);
+  },finish(c,{x0,y0,span,mpp}){c.save();c.scale(1/mpp,1/mpp);c.translate(-x0,-y0);detail(c,world,{l:x0,r:x0+span,t:y0,b:y0+span});c.restore();}};
+ sources219.set(world,s);return s;
+}
 function bounds(v){return{l:v.l??v.left,r:v.r??v.right,t:v.t??v.top,b:v.b??v.bottom};}
 function draw(c,world,rawView,{scale=32,map=false,time=0,reducedMotion=false}={}){if(!world||world.generation<6)return false;const v=bounds(rawView);if(!Object.values(v).every(Number.isFinite))return false;const lod=chooseLOD(scale,map);c.save();c.beginPath();c.rect(v.l,v.t,v.r-v.l,v.b-v.t);c.clip();c.imageSmoothingEnabled=true;
- for(let ty=Math.floor(v.t/lod.span);ty<Math.ceil(v.b/lod.span);ty++)for(let tx=Math.floor(v.l/lod.span);tx<Math.ceil(v.r/lod.span);tx++){
+ if(map||!root.DeadwallMatter219?.covers(matter219(world),v,scale))for(let ty=Math.floor(v.t/lod.span);ty<Math.ceil(v.b/lod.span);ty++)for(let tx=Math.floor(v.l/lod.span);tx<Math.ceil(v.r/lod.span);tx++){
   const t=tile(world,tx,ty,lod);if(t)c.drawImage(t.canvas,tx*t.span-t.mpp,ty*t.span-t.mpp,t.span+t.mpp*2,t.span+t.mpp*2);else{c.fillStyle=biome(world,tx*lod.span,ty*lod.span).palette?.base||FALLBACK.base;c.fillRect(tx*lod.span,ty*lod.span,lod.span,lod.span);}
- }root.DeadwallWaterArt165?.draw(c,world,v,{scale,map,time,reducedMotion});c.restore();return true;}
+ }if(!map)root.DeadwallMatter219?.ground(c,matter219(world),v,scale);root.DeadwallWaterArt165?.draw(c,world,v,{scale,map,time,reducedMotion});c.restore();return true;}
 function identifier(s){let h=0;for(const a of String(s))h=(Math.imul(h,31)+a.charCodeAt(0))>>>0;return h;}
 function polygon(c,points){c.beginPath();points.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();}
 function drawRock(c,t,seed,used=false,world){if(root.DeadwallNatureArt153?.drawRock(c,artwork(),t,{seed,used}))return;const key=root.DeadwallAssets136?.ROCK_SPRITES[t.species];if(key&&root.DeadwallAssets136.drawSprite(c,artwork(),key,t.x,t.y,(t.r||.8)*2,(t.r||.8)*2,{angle:t.a||0}))return;const r=t.r||.8,limestone=['limestone','chalk'].includes(t.species),slate=['schist','slate','scree'].includes(t.species),base=provider(world)?.ROCKS?.[t.species]?.color||(limestone?'#b8b39d':slate?'#777f7b':'#96988b');
@@ -100,7 +113,7 @@ function drawRock(c,t,seed,used=false,world){if(root.DeadwallNatureArt153?.drawR
  polygon(c,[points[5],points[6],points[7],[r*.22,-r*.11],[-r*.32,r*.2]]);c.fillStyle=provider(world)?.ROCKS?.[t.species]?.highlight||(limestone?'#d7d2b7':slate?'#a0aaa0':'#b9b9a6');c.fill();polygon(c,[points[0],points[1],points[2],points[3],[-r*.32,r*.2],[r*.22,-r*.11]]);c.fillStyle=limestone?'#989d82':slate?'#636e69':'#777f6d';c.fill();
  c.strokeStyle='rgba(38,51,40,.35)';c.lineWidth=.045;c.beginPath();c.moveTo(-r*.55,-r*.1);c.lineTo(-r*.16,r*.04);c.lineTo(r*.18,r*.48);c.stroke();c.fillStyle='rgba(89,111,61,.45)';for(let i=0;i<4;i++){c.beginPath();c.arc((hash(seed,i,8)-.5)*r,(hash(seed,i,9)-.5)*r,.045+hash(seed,i,10)*.09,0,Math.PI*2);c.fill();}c.restore();}
 function drawTree(c,t,v,used,seed){const species=t.species||'oak',r=used?Math.min(t.r||.3,.18):(t.r||.3),canopy=t.canopy||3,conifer=['pine','fir','scrubPine','juniper'].includes(species),willow=species==='willow',birch=species==='birch',fruit=['fruit','apple','pear','olive'].includes(species);
- c.save();c.translate(t.x,t.y);c.fillStyle='rgba(15,26,17,.14)';c.beginPath();c.ellipse(.28,.40,(used?r*1.35:canopy*.83),(used?r:canopy*.59),0,0,Math.PI*2);c.fill();c.fillStyle=provider(v.world)?.TREES?.[species]?.bark||(birch?'#c4c5ae':'#78674c');c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();c.strokeStyle='#443e2e';c.lineWidth=.05;c.stroke();
+ c.save();c.translate(t.x,t.y);if(used||!root.DeadwallMatter219?.enabled()){c.fillStyle='rgba(15,26,17,.14)';c.beginPath();c.ellipse(.28,.40,(used?r*1.35:canopy*.83),(used?r:canopy*.59),0,0,Math.PI*2);c.fill();}/* sinon : ombre douce du calque commun */c.fillStyle=provider(v.world)?.TREES?.[species]?.bark||(birch?'#c4c5ae':'#78674c');c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();c.strokeStyle='#443e2e';c.lineWidth=.05;c.stroke();
  if(used&&root.DeadwallNatureArt153?.drawTree(c,artwork(),t,{seed,x:0,y:0,used:true,angle:0})){c.restore();return;}
  if(used){c.fillStyle='#baa174';c.beginPath();c.arc(0,0,r*.78,0,Math.PI*2);c.fill();c.strokeStyle='#796845';c.lineWidth=.035;c.beginPath();c.arc(0,0,r*.47,0,Math.PI*2);c.stroke();c.restore();return;}
  const near=Math.hypot(t.x-v.x,t.y-v.y)<canopy; c.globalAlpha=near?.32:.97;c.rotate(t.a||0);
@@ -127,6 +140,6 @@ function drawDecor(c,d){c.save();c.translate(d.x,d.y);c.rotate(d.a||0);const r=M
  if(['grass','dryGrass','reeds'].includes(d.kind)){c.beginPath();for(let i=0;i<7;i++){const angle=i*Math.PI*2/7,len=r*(.46+hash(seed,i,3)*.45);c.moveTo(0,0);c.quadraticCurveTo(Math.cos(angle-.25)*len*.7,Math.sin(angle-.25)*len*.7,Math.cos(angle)*len,Math.sin(angle)*len);}c.stroke();if(d.kind==='reeds'){c.strokeStyle='#827354';c.lineWidth=.06;c.beginPath();for(let i=0;i<3;i++){const angle=i*Math.PI*2/3;c.moveTo(0,0);c.lineTo(Math.cos(angle)*r*.63,Math.sin(angle)*r*.63);}c.stroke();}}
  else if(d.kind==='fallenBranch'){c.strokeStyle=d.color||'#77664b';c.lineWidth=.10;c.beginPath();c.moveTo(-r,0);c.quadraticCurveTo(-r*.1,-r*.12,r,.09);c.stroke();c.lineWidth=.045;c.beginPath();c.moveTo(-r*.3,-r*.03);c.lineTo(-r*.14,-r*.43);c.moveTo(r*.31,0);c.lineTo(r*.67,r*.31);c.moveTo(-r*.78,0);c.lineTo(-r*.66,r*.18);c.stroke();}
  else for(let i=0;i<4;i++){const x=Math.cos(i*2.4)*r*.6,y=Math.sin(i*2.4)*r*.6;c.beginPath();c.ellipse(x,y,d.kind==='flowers'?.055:r*.20,d.kind==='leaves'?.055:r*.13,i,0,Math.PI*2);c.fill();}c.restore();}
-const api={draw,drawScenery,drawDecor,colorAt,materialAt,noise,chooseLOD,cacheInfo:()=>({tiles:cache.size,limit:TILE_CACHE_LIMIT,palettes:paletteCache.size}),reset(){cache.clear();paletteCache.clear();textureStamps136=new WeakMap();worldIds=new WeakMap();nextWorldId=0;}};
+const api={draw,source219:matter219,drawScenery,drawDecor,colorAt,materialAt,noise,chooseLOD,cacheInfo:()=>({tiles:cache.size,limit:TILE_CACHE_LIMIT,palettes:paletteCache.size}),reset(){cache.clear();paletteCache.clear();textureStamps136=new WeakMap();worldIds=new WeakMap();nextWorldId=0;}};
 root.DeadwallGround135=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

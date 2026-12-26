@@ -144,6 +144,13 @@
   const w=Math.min(width||Infinity,(c.measureText(text)?.width||text.length*7)+10),left=Math.max(4,Math.min((width||Infinity)-w-4,x-w/2));
   c.fillStyle='rgba(12,24,18,.86)';c.fillRect(left,y-12,w,17);c.fillStyle=color;c.fillText(text,left+w/2,y+1,w-6);c.restore();
  }
+ function drawBarrier(c,o){
+  c.save();c.translate(o.x,o.y);
+  if(o.kind==='stake'){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(-.02,.02,.5,.1);c.fillStyle='#6b5a42';c.fillRect(-.07,-.75,.14,.8);c.fillStyle='#b5483a';c.fillRect(-.07,-.75,.34,.2);}
+  else if(o.kind==='tyres')for(const [x,y]of[[-.45,.1],[.4,.15],[0,-.25]]){c.fillStyle='#1c1e1d';c.beginPath();c.arc(x,y,.42,0,Math.PI*2);c.fill();c.strokeStyle='#3b3e3b';c.lineWidth=.07;c.stroke();c.fillStyle='#4a4a42';c.beginPath();c.arc(x,y,.18,0,Math.PI*2);c.fill();}
+  else{c.rotate(o.a);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(-.95,-.25,2,.75);c.fillStyle='#8b8a80';c.fillRect(-1,-.36,2,.72);c.fillStyle='#a9a79a';c.fillRect(-1,-.36,2,.26);c.fillStyle='#b5483a';for(const x of[-.75,-.05,.65])c.fillRect(x,-.1,.32,.22);}
+  c.restore();
+ }
  function install(g,doc){
   if(g.singular219)return g.singular219;if(!g.expansions)throw Error('Installer les opérations avant les lieux singuliers.');
   let state=initial(),clock=-Infinity,seenWorld=null,halted=null;
@@ -192,13 +199,8 @@
    }
    LINES.clear();LINES.set(key,line);return line;
   }
-  function drawBarrier(c,o){
-   c.save();c.translate(o.x,o.y);
-   if(o.kind==='stake'){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(-.02,.02,.5,.1);c.fillStyle='#6b5a42';c.fillRect(-.07,-.75,.14,.8);c.fillStyle='#b5483a';c.fillRect(-.07,-.75,.34,.2);}
-   else if(o.kind==='tyres')for(const [x,y]of[[-.45,.1],[.4,.15],[0,-.25]]){c.fillStyle='#1c1e1d';c.beginPath();c.arc(x,y,.42,0,Math.PI*2);c.fill();c.strokeStyle='#3b3e3b';c.lineWidth=.07;c.stroke();c.fillStyle='#4a4a42';c.beginPath();c.arc(x,y,.18,0,Math.PI*2);c.fill();}
-   else{c.rotate(o.a);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(-.95,-.25,2,.75);c.fillStyle='#8b8a80';c.fillRect(-1,-.36,2,.72);c.fillStyle='#a9a79a';c.fillRect(-1,-.36,2,.26);c.fillStyle='#b5483a';for(const x of[-.75,-.05,.65])c.fillRect(x,-.1,.32,.22);}
-   c.restore();
-  }
+  // Chicanes encore fermées près d'un point, avec leurs obstacles : lecture pour l'image du chef de sortie (src/coop-sortie218.js).
+  const barriers=(x,y,range)=>staked()&&active()?sites().filter(e=>THREATS[e.place.id]?.closed&&!state.decided[e.id]&&Math.hypot(e.x-x,e.y-y)<=range+e.radius+THREATS[e.place.id].closed).flatMap(barrier):[];
   function depthEntries(v,box){
    if(v?.z!==0||!staked()||!active())return[];
    return sites().filter(e=>THREATS[e.place.id]?.closed&&!state.decided[e.id]).filter(e=>{const r=e.radius+THREATS[e.place.id].closed+3;return e.x+r>box.l&&e.x-r<box.r&&e.y+r>box.t&&e.y-r<box.b;})
@@ -354,11 +356,11 @@
     A.render=function(c,game,v,cam,...rest){const result=base.call(this,c,game,v,cam,...rest);if(game?.singular219)safe(()=>game.singular219.drawAtlas(c,cam));return result;};
    }
   }
-  const api=Object.freeze({active:()=>state.active,list,decisions,decideQuote,decide,tick,overview,actions,guests:guestsOf,driveFactor,depthEntries,drawRegion,drawAtlas,drawMinimap,snapshot:()=>validate(state)});g.singular219=api;
+  const api=Object.freeze({active:()=>state.active,list,decisions,decideQuote,decide,tick,overview,actions,guests:guestsOf,driveFactor,barriers,depthEntries,drawRegion,drawAtlas,drawMinimap,snapshot:()=>validate(state)});g.singular219=api;
   g.expansions.register({id:'singular219',title:'Lieux singuliers',overview,actions,validate,snapshot:api.snapshot,
    restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;
  }
- const api=Object.freeze({initial,fresh,validate,countFor,select,slots,known,advance,entryAt,guests,price,install});root.DeadwallSingular219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({initial,fresh,validate,countFor,select,slots,known,advance,entryAt,guests,price,mark,drawBarrier,COLOR,DONE,install});root.DeadwallSingular219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);

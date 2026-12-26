@@ -148,9 +148,11 @@ async function artScene160(page,fixture){return page.evaluate(async f=>{
   // keep the same strict source, destination and matrix comparisons below.
   const transformCanvas=document.createElement('canvas');transformCanvas.width=1;transformCanvas.height=1;
   const transformContext=transformCanvas.getContext('2d');
+  // Matter219 aligns the regional camera on whole device pixels, ground and objects together.
+  const pixel=globalThis.DeadwallMatter219?.enabled()?scale*(g.dpr||1):0,snap=n=>pixel?Math.round(n*pixel)/pixel:n;
   function ownerTransform(extra=[]){
     transformContext.setTransform(g.dpr,0,0,g.dpr,0,0);transformContext.translate(g.width/2,g.height/2);
-    transformContext.scale(scale,scale);transformContext.translate(-v.x,-v.y);
+    transformContext.scale(scale,scale);transformContext.translate(-snap(v.x),-snap(v.y));
     transformContext.translate(p.x,p.y);transformContext.rotate(p.a||0);transformContext.translate(-p.w/2,-p.h/2);
     // Replaying the full sequence avoids a lossy getTransform/setTransform round trip.
     for(const[x,y,angle]of extra){transformContext.translate(x,y);transformContext.rotate(angle);}

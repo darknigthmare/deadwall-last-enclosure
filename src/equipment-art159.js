@@ -1,5 +1,5 @@
 /* Native equipment parts and fallen bodies. Selection is presentation-only. */
-(function(root,factory){'use strict';const api=factory();root.DeadwallEquipmentArt159=api;if(typeof module==='object'&&module.exports)module.exports=api;})(globalThis,function(){
+(function(root,factory){'use strict';const api=factory(root);root.DeadwallEquipmentArt159=api;if(typeof module==='object'&&module.exports)module.exports=api;})(globalThis,function(root){
 'use strict';
 const ASSETS=Object.freeze({
  art159EquipmentFirearmsA:Object.freeze({url:'assets/art159/equipment-firearms-a.png',width:1536,height:1024,matte:'none'}),
@@ -45,13 +45,15 @@ function variantFor(seed,identity,variant,salt){
 function weaponSprite(id,{seed=0,identity=id,variant,held=false}={}){
  let index=FIREARMS.indexOf(id),file,atlas;const v=variantFor(seed,identity,variant,'equipment:'+id);
  if(index>=0){file='equipment-'+(held?'held':'firearms')+'-'+(v?'b':'a')+'.png';atlas=held?(v?'art159EquipmentHeldB':'art159EquipmentHeldA'):(v?'art159EquipmentFirearmsB':'art159EquipmentFirearmsA');}
- else {index=TOOLS.indexOf(id);if(index<0)return null;file='equipment-tools-'+(v?'b':'a')+'.png';atlas=v?'art159EquipmentToolsB':'art159EquipmentToolsA';}
+ else {index=TOOLS.indexOf(id);if(index<0)return root.DeadwallLooksArt219?.sprite(id,held)??null;file='equipment-tools-'+(v?'b':'a')+'.png';atlas=v?'art159EquipmentToolsB':'art159EquipmentToolsA';}
  return Object.freeze({id,variant:v,atlas,rect:CROPS[file][index],anchor:held?HAND_ANCHORS[file][index]:null,length:HELD_LENGTHS[id],firearm:FIREARMS.includes(id)});
 }
 function ready(ctx,art,sprite){
  return !!(ctx&&sprite&&art?.images?.[sprite.atlas]&&typeof ctx.drawImage==='function');
 }
-function paint(ctx,art,sprite,x,y,w,h){
+function paint(ctx,art,sprite,x,y,w,h,look){
+ // Armes composées et apparences choisies (src/looks-art219.js) ; sinon la planche telle quelle.
+ const L=root.DeadwallLooksArt219;if(L&&(sprite.built||look)&&L.weapon(ctx,art,sprite,look,x,y,w,h))return;if(sprite.built)return;
  if(art.blit)art.blit(ctx,sprite.atlas,sprite.rect,x,y,w,h);
  else ctx.drawImage(art.images[sprite.atlas],...sprite.rect,x,y,w,h);
 }
@@ -62,13 +64,13 @@ function drawHeld(ctx,art,id,x=9,y=8,angle=0,opts={}){
  // Place the actual hand on the grip or shaft. A long weapon extends behind
  // the hand; a blade, spear or muzzle extends in the direction of the aim.
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha*=Math.max(0,Math.min(1,opts.alpha??1));
- paint(ctx,art,sprite,-length*sprite.anchor[0],-height*sprite.anchor[1],length,height);ctx.restore();return true;
+ paint(ctx,art,sprite,-length*sprite.anchor[0],-height*sprite.anchor[1],length,height,opts.look??root.DeadwallLooksArt219?.scope?.weapon);ctx.restore();return true;
 }
 function drawIcon(ctx,art,id,x=0,y=0,w=96,h=64,opts={}){
  const sprite=weaponSprite(id,opts);
  if(!ready(ctx,art,sprite)||![x,y,w,h,opts.alpha??1].every(Number.isFinite)||w<=0||h<=0)return false;
  const scale=Math.min(w/sprite.rect[2],h/sprite.rect[3]),dw=sprite.rect[2]*scale,dh=sprite.rect[3]*scale;
- ctx.save();ctx.globalAlpha*=Math.max(0,Math.min(1,opts.alpha??1));paint(ctx,art,sprite,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore();return true;
+ ctx.save();ctx.globalAlpha*=Math.max(0,Math.min(1,opts.alpha??1));paint(ctx,art,sprite,x+(w-dw)/2,y+(h-dh)/2,dw,dh,opts.look);ctx.restore();return true;
 }
 function corpseSprite(c,{seed=0,variant}={}){
  const index=CORPSE_KINDS.indexOf(c?.kind);if(index<0)return null;

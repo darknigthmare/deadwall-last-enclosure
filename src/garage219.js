@@ -42,6 +42,15 @@
   return{version:1,active:raw.active,bays};
  }
  const live=b=>Boolean(b&&!b.dead&&b.health>0),amount=n=>(Math.round(n*10)/10).toLocaleString('fr-FR'),percent=n=>Math.round(n*100)+' %';
+ // Places occupées au-dessus de la porte : un trait par véhicule, plus long s'il prend plus de places, rempli selon son état, ambre
+ // pendant le travail. `list` : places prises, état (0 à 1) et travail en cours de chaque véhicule. Dessin seul, hôte et invité.
+ function paint(c,b,list){
+  const x=(b.left+b.right)/2,y=b.bottom-15,w=R.slots*13+6;c.fillStyle='rgba(16,14,11,.8)';c.fillRect(x-w/2,y,w,11);
+  let at=x-w/2+4;for(const o of list){
+   const size=o.size*13-2;c.fillStyle='#5b5748';c.fillRect(at,y+3,size,5);c.fillStyle=o.busy?'#e2c987':'#9fc39a';c.fillRect(at,y+3,size*o.good,5);at+=size+2;
+  }
+  for(;at<x+w/2-4;at+=13){c.fillStyle='rgba(233,228,214,.18)';c.fillRect(at,y+3,11,5);}
+ }
  function install(g){
   if(g.garage219)return g.garage219;if(!g.expansions||!g.expeditions||!g.roads219)throw Error('Installer les sorties et les routes avant le garage de la cité.');
   let state=initial();
@@ -158,27 +167,19 @@
   };
   const update=g.update;
   g.update=function(...args){const result=update.apply(this,args);if(g.state==='playing'&&!g.paused&&!g.gameOver&&!g.activeOverlay)tick(Math.min(.1,Number(args[0])||0));return result;};
-  // Places occupées au-dessus de la porte : un trait par véhicule, plus long s'il prend plus de places, rempli selon son état, ambre pendant le travail.
-  function paint(c,b){
-   const x=(b.left+b.right)/2,y=b.bottom-15,w=R.slots*13+6;c.fillStyle='rgba(16,14,11,.8)';c.fillRect(x-w/2,y,w,11);
-   let at=x-w/2+4;for(const o of inside(b)){
-    const p=FLEET[o.model],size=R.space[o.model]*13-2,good=Math.min(o.vehicle.health/p.health,1-o.wear/WEAR.life);
-    c.fillStyle='#5b5748';c.fillRect(at,y+3,size,5);c.fillStyle=o.left>0?'#e2c987':'#9fc39a';c.fillRect(at,y+3,size*good,5);at+=size+2;
-   }
-   for(;at<x+w/2-4;at+=13){c.fillStyle='rgba(233,228,214,.18)';c.fillRect(at,y+3,11,5);}
-  }
+  const shares=b=>inside(b).map(o=>({model:o.model,size:R.space[o.model],good:Math.min(o.vehicle.health/FLEET[o.model].health,1-o.wear/WEAR.life),busy:o.left>0}));
   const depth=g.depthEntries;
   if(typeof depth==='function')g.depthEntries=function(view,...rest){
    const entries=depth.call(this,view,...rest);
    if(!Array.isArray(entries)||!state.bays.length||this.frontier?.active?.()&&!view?.homeProjection)return entries;
    for(const b of garages())if(inside(b).length&&(!Number.isFinite(view?.left)||b.right>=view.left&&b.left<=view.right&&b.bottom>=view.top&&b.top<=view.bottom))
-    entries.push({kind:'garage219',id:'garage219:'+b.id,depth:b.bottom+.02,order:entries.length,draw:c=>{c.save();paint(c,b);c.restore();}});
+    entries.push({kind:'garage219',id:'garage219:'+b.id,depth:b.bottom+.02,order:entries.length,draw:c=>{c.save();paint(c,b,shares(b));c.restore();}});
    entries.sort((a,b)=>a.depth-b.depth||(a.order??0)-(b.order??0));return entries;
   };
-  const api=Object.freeze({active,enterQuote,enter,admit,leaveQuote,leave,serviceQuote,service,tick,overview,actions,room:b=>room(b),bays:()=>validate(state).bays,snapshot:()=>validate(state)});g.garage219=api;
+  const api=Object.freeze({active,enterQuote,enter,admit,leaveQuote,leave,serviceQuote,service,tick,overview,actions,room:b=>room(b),shares,bays:()=>validate(state).bays,snapshot:()=>validate(state)});g.garage219=api;
   g.expansions.register({id:'garage219',title:'Garage de la cité',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);},reset:()=>{state=fresh();}});
   return api;
  }
- const api=Object.freeze({initial,fresh,validate,job,install});root.DeadwallGarage219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({initial,fresh,validate,job,paint,install});root.DeadwallGarage219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

@@ -11,7 +11,7 @@
   const g=root.DEADWALL,p=localVehicle(g,v),paint=root.DeadwallFrontierArt?.car;
   if(!paint)return legacyCar(c,v);
   c.save();c.translate(v.x,v.y);c.scale(p.scale,p.scale);
-  paint(c,{...v,x:0,y:0,a:p.angle,w:p.profile.w,h:p.profile.h,type:p.type},!!v.driving,v.health);c.restore();
+  paint(c,{...v,x:0,y:0,a:p.angle,w:p.profile.w,h:p.profile.h,type:p.type,look219:v.look219??g?.looks219?.vehicle()},!!v.driving,v.health);c.restore();
   if(v.health<p.profile.health){const length=Math.max(28,Math.min(80,p.w)),top=v.y-Math.abs(Math.sin(p.angle))*p.w/2-Math.abs(Math.cos(p.angle))*p.h/2-10;c.fillStyle='#111e17';c.fillRect(v.x-length/2,top,length,4);c.fillStyle='#b79562';c.fillRect(v.x-length/2,top,length*Math.max(0,v.health/p.profile.health),3);}
  }
  function siteLabel(c,name){

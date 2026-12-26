@@ -923,12 +923,21 @@
     ctx.restore();
   }
 
+  // Palissade vue d'en haut : planches de tons et de hauteurs inégaux, lisse, ombre au pied.
+  function planks219(ctx,box,vertical,length){
+    const thick=vertical?box.w:box.h,H=globalThis.DeadwallMatter219.hash,plot=(at,off,len,t)=>vertical?ctx.fillRect(box.x+off,box.y+at,t,len):ctx.fillRect(box.x+at,box.y+off,len,t),tones=['#5a452f','#6a5238','#4e3d2b','#74603f'];
+    ctx.fillStyle='rgba(8,10,9,.28)';ctx.fillRect(box.x+3,box.y+4,box.w,box.h);ctx.fillStyle='#2f261c';ctx.fillRect(box.x,box.y,box.w,box.h);
+    for(let p=0,i=0;p<length;p+=6.5,i++){const h=H(Math.round(box.x)+i,Math.round(box.y),219),lift=(h-.5)*thick*.3,len=Math.min(5.7,length-p);if(h>.965)continue;ctx.fillStyle=tones[Math.floor(h*97)%4];plot(p,lift,len,thick);ctx.fillStyle='rgba(226,196,146,.26)';plot(p,lift,len,1.2);}
+    ctx.fillStyle='rgba(20,15,10,.5)';plot(0,thick*.62,length,1.4);
+  }
+
   function drawPalisade(ctx, box) {
     ctx.save();
     ctx.fillStyle = '#4d3c2c'; ctx.fillRect(box.x, box.y, box.w, box.h);
     ctx.strokeStyle = 'rgba(190,156,103,.34)'; ctx.lineWidth = 1;
     const vertical = box.h > box.w;
     const length = vertical ? box.h : box.w;
+    if(globalThis.DeadwallMatter219?.over(ctx,'plaster',{unit:32})){const M=globalThis.DeadwallMatter219;if(!M.cached(ctx,['palissade',box.x,box.y,box.w,box.h].join(':'),box.x-10,box.y-10,box.w+20,box.h+20,c=>planks219(c,box,vertical,length)))planks219(ctx,box,vertical,length);ctx.restore();return;}
     for (let p = 5; p < length; p += 13) {
       ctx.beginPath();
       if (vertical) { ctx.moveTo(box.x + 2, box.y + p); ctx.lineTo(box.x + box.w - 2, box.y + p); }
@@ -942,7 +951,7 @@
     if(drawRotatedFeature(ctx,station,drawStationFloor))return;
     const l = station.x - station.w / 2, t = station.y - station.h / 2;
     ctx.save();
-    ctx.fillStyle = '#686a5d'; ctx.fillRect(l, t, station.w, station.h);
+    ctx.fillStyle = '#686a5d'; ctx.fillRect(l, t, station.w, station.h);if(globalThis.DeadwallMatter219?.wash(ctx,'concrete',l,t,station.w,station.h,{unit:32}))globalThis.DeadwallMatter219.inner(ctx,l,t,station.w,station.h,26,.4);
     ctx.strokeStyle='rgba(32,38,32,.18)';ctx.lineWidth=1;for(let x=l+24;x<l+station.w;x+=24){ctx.beginPath();ctx.moveTo(x,t+8);ctx.lineTo(x,t+station.h-8);ctx.stroke();}for(let y=t+24;y<t+station.h;y+=24){ctx.beginPath();ctx.moveTo(l+8,y);ctx.lineTo(l+station.w-8,y);ctx.stroke();}
     ctx.fillStyle = 'rgba(145,126,80,.20)'; ctx.fillRect(l + 24, t + 24, station.w - 48, station.h - 48);
     const stripe={miniMarket:'#9d7846',garage:'#81705a',rural:'#6f795d',service:'#92744f'}[station.archetype]||'#8a744c';ctx.fillStyle=stripe;ctx.globalAlpha=.34;ctx.fillRect(l+18,t+18,station.w-36,7);ctx.globalAlpha=1;
@@ -1001,7 +1010,7 @@
 
   function drawBackyardFloor(ctx, yard) {
     const l = yard.x - yard.w / 2, t = yard.y - yard.h / 2;
-    ctx.save(); ctx.fillStyle = 'rgba(77,86,61,.22)'; ctx.fillRect(l, t, yard.w, yard.h); ctx.fillStyle = '#8a7851'; if(yard.gate.vertical)ctx.fillRect(yard.gate.x-3,yard.gate.y-yard.gate.width/2,6,yard.gate.width);else ctx.fillRect(yard.gate.x - yard.gate.width / 2, yard.gate.y - 3, yard.gate.width, 6); ctx.restore();
+    ctx.save(); globalThis.DeadwallMatter219?.wash(ctx,'soil',l,t,yard.w,yard.h,{unit:32,alpha:.35}); ctx.fillStyle = 'rgba(77,86,61,.22)'; ctx.fillRect(l, t, yard.w, yard.h); ctx.fillStyle = '#8a7851'; if(yard.gate.vertical)ctx.fillRect(yard.gate.x-3,yard.gate.y-yard.gate.width/2,6,yard.gate.width);else ctx.fillRect(yard.gate.x - yard.gate.width / 2, yard.gate.y - 3, yard.gate.width, 6); ctx.restore();
   }
 
   function drawYardProp(ctx, p) {
@@ -1081,9 +1090,9 @@
     const q=buildingProjection134(building),{l,r,b,height,roofTop,roofBottom,doorWidth,doorHeight,roofOverhang:o}=q,w=building.w,h=building.h,type=building.kind||building.type,p=C.CityGeometry202.presentation;
     const floorHeight=p.storeyHeightMetres*p.projectedHeightUnitsPerMetre,storeys=Math.round(height/floorHeight),doorX=clamp(building.rearDoorX??building.x,l+doorWidth,r-doorWidth),walls={bungalow:'#807966',twoStorey:'#817565',rowHouse:'#707972',farmhouse:'#82735c',houseSmall:'#797568',houseWide:'#807a69',shop:'#758078',workshop:'#73685b',clinic:'#7e8c80',diner:'#897664'},roofs={bungalow:'#5a5145',twoStorey:'#535955',rowHouse:'#62605a',farmhouse:'#71604c',houseSmall:'#63594c',houseWide:'#515c59',shop:'#555c58',workshop:'#646960',clinic:'#666e63',diner:'#675a4c'};
     ctx.save();ctx.fillStyle='rgba(0,0,0,.27)';ctx.fillRect(l+5,q.t+3,w+5,h+5);
-    ctx.fillStyle=walls[type]||'#7d7867';ctx.fillRect(l,roofTop,w,h+height);ctx.fillStyle='rgba(31,33,28,.32)';ctx.fillRect(l,roofBottom,w,height);
+    ctx.fillStyle=walls[type]||'#7d7867';ctx.fillRect(l,roofTop,w,h+height);ctx.fillStyle='rgba(31,33,28,.32)';ctx.fillRect(l,roofBottom,w,height);const M=globalThis.DeadwallMatter219?.facade(ctx,l,roofBottom,w,height,{unit:C.TILE||32,warm:.18})?globalThis.DeadwallMatter219:null;
     ctx.fillStyle='#343831';ctx.fillRect(doorX-doorWidth/2,b-doorHeight,doorWidth,doorHeight);ctx.fillStyle='#b4a071';ctx.fillRect(doorX+doorWidth*.29,b-doorHeight*.43,2,2);
-    for(let floor=0;floor<storeys;floor++)for(let x=l+24;x+38<r-18;x+=76){if(floor===0&&Math.abs(x+19-doorX)<doorWidth/2+24)continue;const y=b-floor*floorHeight-34;ctx.fillStyle='#2d3a37';ctx.fillRect(x,y,38,19);ctx.fillStyle='#87978b';ctx.fillRect(x,y,38,2);ctx.fillRect(x+18,y,2,19);ctx.fillStyle='rgba(183,176,145,.4)';ctx.fillRect(x-3,y+20,44,3);}
+    for(let floor=0;floor<storeys;floor++)for(let x=l+24;x+38<r-18;x+=76){if(floor===0&&Math.abs(x+19-doorX)<doorWidth/2+24)continue;const y=b-floor*floorHeight-34;if(M){M.pane(ctx,x,y,38,19,{unit:C.TILE||32,key:Math.round(x)+floor});continue;}ctx.fillStyle='#2d3a37';ctx.fillRect(x,y,38,19);ctx.fillStyle='#87978b';ctx.fillRect(x,y,38,2);ctx.fillRect(x+18,y,2,19);ctx.fillStyle='rgba(183,176,145,.4)';ctx.fillRect(x-3,y+20,44,3);}
     if(!residential){ctx.fillStyle='#b7b398';ctx.fillRect(l+24,roofBottom+4,w-48,9);ctx.fillStyle=type==='clinic'?'#8d544b':'#53625a';ctx.fillRect(l+28,roofBottom+6,w-56,5);}
     ctx.fillStyle=roofs[type]||'#5d6055';ctx.fillRect(l-o,roofTop-o,w+o*2,h+o*2);
     const roofPainted=globalThis.DeadwallInteriorArt153?.drawLocalRoof(ctx,globalThis.DEADWALL?.art,building,{x:l-o,y:roofTop-o,w:w+o*2,h:h+o*2},{seed:globalThis.DEADWALL?.world?.seed||0});
@@ -1136,7 +1145,7 @@
     const owner=globalThis.DEADWALL,art=owner?.art,interior=globalThis.DeadwallInteriorArt153,assets=globalThis.DeadwallAssets136;
     if(BUILDING_SHELL_WORLD155!==owner?.world){BUILDING_SHELL_CACHE155.clear();BUILDING_SHELL_WORLD155=owner?.world;}
     const images=Object.keys(interior?.ASSETS||{}).map(key=>art?.images?.[key]);
-    BUILDING_SHELL_CACHE155.paint(ctx,building,c=>drawBuildingShell134(c||ctx,building,residential),[residential,owner?.world,owner?.world?.seed,art,interior,assets,art?.diagnostics?.ready?.length,...images,art?.images?.art138RoofMetal],ctx===owner?.ctx&&!owner.frontier?.active?.());
+    BUILDING_SHELL_CACHE155.paint(ctx,building,c=>{const M=globalThis.DeadwallMatter219,draw=()=>drawBuildingShell134(c||ctx,building,residential);return M?M.eager(draw):draw();},[residential,owner?.world,owner?.world?.seed,art,interior,assets,art?.diagnostics?.ready?.length,globalThis.DeadwallMatter219?.revision(building.id??building.x+':'+building.y),...images,art?.images?.art138RoofMetal],ctx===owner?.ctx&&!owner.frontier?.active?.());
   }
   function drawHouse(ctx, house) { drawCachedBuildingShell155(ctx,house,true); }
   function drawSettlementBuilding(ctx, building) { drawCachedBuildingShell155(ctx,building,!!building.residential); }
@@ -1756,7 +1765,9 @@
     game.drawGround = function drawGround125(ctx, view) {
       baseGround(ctx, view);
       if (!inHome(view)) return;
-      drawRoadNetwork(ctx, plan, view);
+      // Voies fixes : peintes une fois dans un calque glissant, puis recopiées.
+      const M=globalThis.DeadwallMatter219,t=M?.enabled()&&ctx.getTransform?.(),k=t?.a,W=ctx.canvas?.width,H=ctx.canvas?.height,paint=(c,b)=>drawRoadNetwork(c,plan,{left:b.l,right:b.r,top:b.t,bottom:b.b});
+      if(!(k>0&&!t.b&&!t.c&&W&&H)||!M.plate(ctx,{name:'voies',clear:true,key:[this.world?.seed,plan.layoutRevision].join(':'),scale:k,dpr:1,width:W,height:H,x:(W/2-t.e)/k,y:(H/2-t.f)/k,paint}))drawRoadNetwork(ctx, plan, view);
       for(const prop of plan.decor||[])if(!['bench','marker','stump'].includes(prop.kind)&&this.visible(prop.x,prop.y,28,view))drawTerrainDecor133(ctx,prop);
       for (const station of plan.stations) if (this.visible(station.x, station.y, Math.max(station.w, station.h), view)) drawStationFloor(ctx, station);
       for (const yard of plan.backyards) if (this.visible(yard.x, yard.y, Math.max(yard.w, yard.h), view)) drawBackyardFloor(ctx, yard);
@@ -2183,5 +2194,5 @@
     return true;
   }
 
-  return Object.freeze({ fpsRoads219, roadEnds219, ensureRuntimeLoot, roadPaint136, doorPaths219, packMetricScenery202, findMetricSceneryBoundaryPlot202, obstacleFootprint202, projectedBuildingBounds202, roadFootprint202, createBuildingShellCache155, drawCachedBuildingShell155, drawBuildingShell134, drawRoadNetwork, firstObstruction134, physicalSolids134, orientedSolid134, buildingProjection134, VERSION, WORLD_CODEX, INVENTORY_SHAPES, INVENTORY_STACKS, VEHICLE_KINDS, createRoadNetwork, createFeaturePlan, circleIntersectsRect, rectsOverlap, buildingFootprint, createSpatialIndex, querySpatialIndexRect, querySpatialIndexCircle, edgeTransition, packInventory, isVehicleNode, roadContains, surfaceAt, postureMultiplier, stationFurniture, normalizeExplorationSave, applyExplorationState, wildHordeDelay, patchWorldPlacement, installCollision, install });
+  return Object.freeze({ planOn219: planOn, fpsRoads219, roadEnds219, ensureRuntimeLoot, roadPaint136, doorPaths219, packMetricScenery202, findMetricSceneryBoundaryPlot202, obstacleFootprint202, projectedBuildingBounds202, roadFootprint202, createBuildingShellCache155, drawCachedBuildingShell155, drawBuildingShell134, drawRoadNetwork, firstObstruction134, physicalSolids134, orientedSolid134, buildingProjection134, VERSION, WORLD_CODEX, INVENTORY_SHAPES, INVENTORY_STACKS, VEHICLE_KINDS, createRoadNetwork, createFeaturePlan, circleIntersectsRect, rectsOverlap, buildingFootprint, createSpatialIndex, querySpatialIndexRect, querySpatialIndexCircle, edgeTransition, packInventory, isVehicleNode, roadContains, surfaceAt, postureMultiplier, stationFurniture, normalizeExplorationSave, applyExplorationState, wildHordeDelay, patchWorldPlacement, installCollision, install });
 });

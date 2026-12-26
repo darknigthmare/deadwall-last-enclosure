@@ -821,3 +821,31 @@ Dépouilles : `UnitRemains218Rules.footSearch` = 6 cases, recherche d'un point l
 ## Carte de D-17 — 219
 
 `C.CityLayout219Rules` : `reach` 1120 (35 m), `centreClear` 1000, `step` 24, `pylonStep` 256, `sideCost` 260, `backCost` 420, `turnFactor` 1,7, `walk` 26. `C.DepositLayout219Rules` : plaine, nourriture 1150–1800 ; zone humide, nourriture 1150–1800 et ferraille 1050–1400. Nourriture à moins de 37,5 m, milieu forcé, 24 graines : plaine 165 → 393, zone humide 169 → 423 (carte sans marque : 411). Mesure : `node scripts/audit-city-layout219.cjs 2000 150`.
+
+## Volumes du plan en vue FPS — 219
+
+`C.PlanFps219Rules`, présentation seule. Détail complet jusqu'à 45 m, moyen jusqu'à 90 m, petits objets jusqu'à 75 m ; en qualité basse 16, 45 et 30 m. Le maillage est refait quand l'œil se déplace de 8 m ou quand le monde change. Aucune de ces valeurs n'entre dans la simulation ni dans la sauvegarde.
+
+## Images de coopération et sols ouverts — 219
+
+Présentation seule. `C.CoopSuite219Rules.land` : 256 fossés, 256 talus, 8 puits, 32 citernes, 8 fuites, 24 bâtiments à sec, 48 bâtiments trop loin de l'eau, 36 véhicules garés. `C.CoopSuite219Rules.region` : 3 avant-postes, 160 points par ligne, 6 lieux singuliers, 420 caractères de trace, 96 obstacles. Le second décor part une image sur 8, jamais avec le premier ; plafond de 30 000 octets et révision 222 inchangés. `C.OpenGround219Rules` : évasement de 7 m, accotement de 0,7 m, berge de 1,1 m, accès dessiné jusqu'à 120 m. Aucune de ces valeurs n'entre dans la simulation ni dans la sauvegarde.
+
+## Neige et première heure — 219
+
+**Neige (`C.Atmosphere219Rules.snow`)**, présentation seule : blanchiment dès 0,02 d'intensité, plein à 0,4 ; fonte en 960 s ; 240 flocons (70 en qualité légère).
+
+**Première heure mesurée** (joueur automatique, standard, graines 17117 / 1 / 42) : enceinte à 53 / 111 / 117 s ; vague 3 tenue à 1084 / 1088 / 1178 s ; cœur à 98 / 57 / 100 % ; munitions à 0 à la fin de la vague 3 dans les trois cas. Aucune valeur modifiée ; source de munitions précoce à trancher.
+
+## Rendu FPS — 219
+
+`C.MatterFps219Rules` et `C.Atmosphere219Rules.fps.tiers` ne règlent que l'image : matières, pénombre, occlusion (0,95 m), rayons (85 m, plafond 0,17), bloom (seuil 1,35), exposition (1,75), corps détaillés (16 m en Automatique, 26 m en Élevée). Aucune valeur de jeu n'en dépend.
+
+## Matières des vues de dessus — 219
+
+`C.Matter219Rules`, présentation seule : 44 lignes et une carte de relief calculées au plus par image ; 56 carrés de sol de 1 Mio, 96 reliefs et 24 Mio d'images détaillées gardés au plus ; contraste de l'herbe 0,55 ; assise des acteurs 0,5 ; force des ombres 1,7 (plafond 0,5). `display-quality153.js` : `strainWindows` 4 avant repli.
+
+## Armes et apparences — 219
+
+`C.Arsenal134Rules.catalog`, `C.Arsenal219Rules` : aucune arme ne domine une autre sur l'ensemble cadence, dégâts soutenus, coup unique, portée, bruit, masse, usure, coût et palier (`tests/arsenal219.test.cjs`). Traits : lot de 8, bois 3 + ferraille 2, 6 s, 24 au plus, reprise 75 %. Fusées : lot de 2, ferraille 5 + carburant 1, 5 s, 6 au plus. Fouille : 1 contenant sur 90, état 30 à 70 %, nouvelles campagnes. `C.Skins219Rules` : seuils de déblocage seulement, relevé toutes les 2 s de jeu.
+
+`C.ArmsFps219Rules` ne contient que des valeurs de dessin (mailles, durées de recul 0,11 s et d'éclair 0,12 s, mémoire) : aucun dégât, aucune portée, aucune munition.
