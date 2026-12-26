@@ -298,7 +298,7 @@
  function abordsOf(scene,options){
   const cur=scene.cur,abords=planOf(cur),v=scene.cars[0],quality=options.settings?.quality,frontier=florist(cur);
   const bays=[...cur.bays||[]].flatMap(([garage,list])=>list.filter(o=>FLEET[o.model]).map((o,i)=>({garage,model:o.model,vehicle:{id:garage*8+i,health:o.good>0?1:0}})));
-  const car=v&&{x:v.x,y:v.y,angle:v.a,health:v.hp,metric174:v.scale>20?1:0};
+  const car=v&&{x:v.x,y:v.y,angle:v.a,health:v.hp,metric174:v.scale>20?1:0,look219:v.look219||null};
   return{state:'playing',...(abords?{exploration125:{generation:4,plan:abords.plan}}:{}),...(frontier?{frontier}:{}),garage219:{bays:()=>bays},expeditions:{car:()=>car||null},worldEvolution:{vehicleProfile:()=>FLEET[v?.type]||null},settings:{reducedMotion:Boolean(options.settings?.reducedMotion),...(quality?{quality}:{})}};
  }
  function fpsFacade(scene,options){
@@ -315,7 +315,7 @@
   const siege=siegeOf(scene),world=worldOf(scene,options,{atCell:siege.atCell}),floor=world.terrain217?root.DeadwallTerrainFPS217?.elevation(world,scene.self.x,scene.self.y)||0:0;
   const eye=(VR?.eyeHeight)||1.7,camera={x:scene.self.x/TILE,y:scene.self.y/TILE,z:eye+floor};
   const q={m:{id:GUEST_MODULE,yaw:finite(options.aim)?options.aim:scene.self.facing,pitch:clamp(Number(options.pitch)||0,-1.2,1.2)},def:{range},b:null,s:null,level:0};
-  const presentation=Object.freeze({controlled:GUEST_MODULE,view:'fps',sites:[],giants:scene.giants,traces:[]}),flat=Object.freeze({z:0}),works=worksOf(cur),posted=scene.units.filter(u=>scene.perches?.has(u.id));
+  const presentation=Object.freeze({controlled:GUEST_MODULE,view:'fps',sites:[],giants:scene.giants,traces:root.DeadwallArmsFPS219?.shots(cur,scene.self,scene.host.away?null:scene.host,scene.elapsed,camera)||[]}),flat=Object.freeze({z:0}),works=worksOf(cur),posted=scene.units.filter(u=>scene.perches?.has(u.id));
   const V=Object.freeze({presentation:()=>presentation,moduleRef:id=>id===GUEST_MODULE?q:null,muzzle:()=>camera,geometry:()=>boxes,pressure:()=>cur.piles||[],
    sightQuery:(origin,reach)=>e=>Boolean(e)&&!e.dead&&Math.hypot(e.x/TILE-origin.x,e.y/TILE-origin.y)<=reach,
    enemyPose:poseOf(scene),population:Object.freeze({pose:u=>scene.perches?.get(u?.id)||flat}),network:Object.freeze({presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]})});
@@ -349,7 +349,7 @@
    if(!fps&&!fpsFailed){try{const L=root.DeadwallLumenFPS219,quality=settings().quality;fps=R.createFPS(canvas,quality==='low'||!L?null:gl=>L.create(gl,{quality}));}catch(error){fps=null;}if(!fps)fpsFailed=true;}
    if(!fps)return false;
    const s=scene.read({...st,aim:o.aim});if(!s)return false;
-   let ok=false;try{ok=fps.draw(fpsFacade(s,{aim:o.aim,pitch:o.pitch,settings:o.settings||settings(),game}));}catch(error){ok=false;if(o.faults)o.faults.push(String(error?.stack||error));}
+   let ok=false;try{const f=fpsFacade(s,{aim:o.aim,pitch:o.pitch,settings:o.settings||settings(),game}),Arms=root.DeadwallArmsFPS219,paint=()=>fps.draw(f);ok=Arms?Arms.frame(f,{self:s.cur.self,looks:s.cur.looks,elapsed:s.elapsed},paint):paint();}catch(error){ok=false;if(o.faults)o.faults.push(String(error?.stack||error));}
    if(ok)fpsPaints++;return ok;
   }
   function dispose(){if(fps)try{fps.dispose();}catch(error){}fps=null;}
