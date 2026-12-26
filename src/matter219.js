@@ -272,32 +272,33 @@
  function cached(c,key,x,y,w,h,draw){
   if(!enabled()||typeof c.getTransform!=='function'||!(w>0&&h>0))return false;const t=c.getTransform(),px=Math.hypot(t.a,t.b),k=Math.min(px<=.4?.4:px<=.7?.7:px<=1.1?1.1:px<=1.7?1.7:2.4,1400/Math.max(w,h)),W=Math.ceil(w*k),H=Math.ceil(h*k),id=key+'|'+W+'x'+H,stamp=(active?.key||'')+':'+cover;let e=kept.get(id);
   if(e){kept.delete(id);kept.set(id,e);}
-  if(!e||e.stamp!==stamp&&renewLeft>0){if(!active)return false;if(e)renewLeft--;const image=e?.image||canvas(W,H),g=image?.getContext?.('2d');if(!g)return false;image.width=W;g.setTransform(W/w,0,0,H/h,-x*W/w,-y*H/h);eager(()=>draw(g));stats.kept=(stats.kept||0)+1;
+  if(!e||e.stamp!==stamp&&renewLeft>0){if(!active)return false;if(e)renewLeft--;const image=e?.image||canvas(W,H),g=image?.getContext?.('2d');if(!g)return false;image.width=W;g.setTransform(W/w,0,0,H/h,-x*W/w,-y*H/h);const late=stats.plain;if(e)eager(()=>draw(g));else draw(g);const full=e||stats.plain===late;stats.kept=(stats.kept||0)+1;
    if(e)e.stamp=stamp;else{const bytes=W*H*4;while(kept.size&&keptBytes+bytes>R.kept){const old=kept.keys().next().value;keptBytes-=kept.get(old).bytes;kept.delete(old);}
-    e={image,bytes,stamp};if(bytes<=R.kept){kept.set(id,e);keptBytes+=bytes;}}}
+    e={image,bytes,stamp:full?stamp:''};if(bytes<=R.kept){kept.set(id,e);keptBytes+=bytes;}}}
   if(e.stamp!==stamp)stats.plain++;c.drawImage(e.image,x,y,w,h);return true;
  }
 
  // Fond composé de la région : ce qui ne bouge pas (sol, chemins, dalles, ombres) est peint une fois dans un calque plus grand que la
  // vue, en pixels entiers, puis recopié. En marchant, le calque glisse et seules les bandes découvertes sont peintes.
- let plateNow=null,plateKey='',plateCalm=0;
- function plate(c,{key,scale,dpr,width,height,x,y,source,paint}){
+ // Un calque par nom ; `clear` : calque transparent posé sur un sol déjà peint. Sans `source`, rien à attendre du sol.
+ const plates=new Map();
+ function plate(c,{name='region',clear=false,key,scale,dpr,width,height,x,y,source,paint}){
   if(!enabled()||!active||active.key!==light.key||typeof c.setTransform!=='function')return false;
-  const P=R.plate,k=scale*dpr,W=Math.ceil(width*dpr),H=Math.ceil(height*dpr),full=[key,active.key,k.toFixed(3),W,H].join('|');plateCalm=full===plateKey?plateCalm+1:0;plateKey=full;
-  const L=Math.round(x*k-width*dpr/2),T=Math.round(y*k-height*dpr/2),m=P.margin,lw=W+m*2,lh=H+m*2;let e=plateNow;
-  const box=(l,t,w,h)=>({l:l/k,t:t/k,r:(l+w)/k,b:(t+h)/k}),ready=b=>covers(source,b,scale,true);
-  const strip=(l,t,w,h)=>{const pen=e.g;pen.save();pen.setTransform(1,0,0,1,0,0);pen.beginPath();pen.rect(l-e.L,t-e.T,w,h);pen.clip();pen.setTransform(k,0,0,k,-e.L,-e.T);eager(()=>paint(pen,box(l,t,w,h)));pen.restore();stats.strips=(stats.strips||0)+1;};
+  const P=R.plate,k=scale*dpr,W=Math.ceil(width*dpr),H=Math.ceil(height*dpr),full=[key,active.key,k.toFixed(3),W,H].join('|');let slot=plates.get(name);if(!slot)plates.set(name,slot={key:'',calm:0,e:null});slot.calm=full===slot.key?slot.calm+1:0;slot.key=full;
+  const X=x*k-width*dpr/2,Y=y*k-height*dpr/2,L=clear?Math.floor(X+.001):Math.round(X),T=clear?Math.floor(Y+.001):Math.round(Y),m=P.margin,lw=W+m*2,lh=H+m*2;let e=slot.e;
+  const box=(l,t,w,h)=>({l:l/k,t:t/k,r:(l+w)/k,b:(t+h)/k}),ready=b=>!source||covers(source,b,scale,true);
+  const strip=(l,t,w,h)=>{const pen=e.g;pen.save();pen.setTransform(1,0,0,1,0,0);pen.beginPath();pen.rect(l-e.L,t-e.T,w,h);pen.clip();if(clear)pen.clearRect(l-e.L,t-e.T,w,h);pen.setTransform(k,0,0,k,-e.L,-e.T);eager(()=>paint(pen,box(l,t,w,h)));pen.restore();stats.strips=(stats.strips||0)+1;};
   const fresh=e?.key===full;
-  if(!fresh||L<e.L||T<e.T||L+W>e.L+lw||T+H>e.T+lh){
+  if(!fresh||L<e.L||T<e.T||L+W+1>e.L+lw||T+H+1>e.T+lh){
    // Changement encore en cours (neige qui tombe, zoom, sol en train d'apparaître) : dessin direct, sans refaire le calque à chaque image.
-   if(!fresh&&plateCalm<P.calm)return false;const nl=L-m,nt=T-m,dx=nl-(e?.L??0),dy=nt-(e?.T??0),slide=fresh&&Math.abs(dx)<lw&&Math.abs(dy)<lh;
+   if(!fresh&&slot.calm<P.calm)return false;const nl=L-m,nt=T-m,dx=nl-(e?.L??0),dy=nt-(e?.T??0),slide=fresh&&Math.abs(dx)<lw&&Math.abs(dy)<lh;
    const bands=slide?[dx?[dx>0?nl+lw-dx:nl,nt,Math.abs(dx),lh]:null,dy?[nl,dy>0?nt+lh-dy:nt,lw,Math.abs(dy)]:null].filter(Boolean):[[nl,nt,lw,lh]];
    if(!bands.every(b=>ready(box(...b))))return false;
-   if(!e||e.canvas.width!==lw||e.canvas.height!==lh){const made=canvas(lw,lh),g=made?.getContext?.('2d',{alpha:false});if(!g)return false;e=plateNow={canvas:made,g};}
-   if(slide){e.g.setTransform(1,0,0,1,0,0);e.g.drawImage(e.canvas,-dx,-dy);}
+   if(!e||e.canvas.width!==lw||e.canvas.height!==lh){const made=canvas(lw,lh),g=made?.getContext?.('2d',{alpha:clear});if(!g)return false;e=slot.e={canvas:made,g};}
+   if(slide){e.g.setTransform(1,0,0,1,0,0);e.g.globalCompositeOperation='copy';e.g.drawImage(e.canvas,-dx,-dy);e.g.globalCompositeOperation='source-over';}
    e.key=full;e.L=nl;e.T=nt;for(const b of bands)strip(...b);
   }
-  const was=c.getTransform();c.setTransform(1,0,0,1,0,0);c.drawImage(e.canvas,L-e.L,T-e.T,W,H,0,0,W,H);c.setTransform(was);return true;
+  const was=c.getTransform();c.setTransform(1,0,0,1,0,0);const more=clear?1:0,fx=clear?L-X:0,fy=clear?T-Y:0;c.drawImage(e.canvas,L-e.L,T-e.T,W+more,H+more,Math.abs(fx)<.02?0:fx,Math.abs(fy)<.02?0:fy,W+more,H+more);c.setTransform(was);return true;
  }
 
  // --- Façades, cultures et ruines ---------------------------------------------------------------------------
@@ -336,8 +337,11 @@
 
  // Pied des cloisons d'un niveau ouvert : trois traits de plus en plus fins, sous les murs ; grain d'usage du sol.
  function rooms(c,w,h,walls){
-  if(!over(c,'asphalt'))return false;wash(c,'asphalt',.24,.24,w-.48,h-.48,{alpha:.34});inner(c,.24,.24,w-.48,h-.48,1.5,.42);c.lineJoin='round';
-  for(const [k,a]of [[1.5,.055],[.85,.085],[.4,.13]]){c.strokeStyle=`rgba(8,10,12,${a})`;c.lineWidth=k;c.beginPath();for(const b of walls)c.rect(b.x,b.y,b.w,b.h);c.stroke();}return true;
+  if(!over(c,'asphalt'))return false;inner(c,.24,.24,w-.48,h-.48,1.5,.42);c.lineJoin='round';
+  
+  // Seules les cloisons proches de l'écran reçoivent leur pied : un hôpital entier en compte des centaines.
+  const t=c.getTransform(),px=Math.hypot(t.a,t.b),W=c.canvas?.width||1e9,H=c.canvas?.height||1e9,near=walls.filter(b=>{const r=(Math.hypot(b.w,b.h)/2+1.5)*px,x=b.x+b.w/2,y=b.y+b.h/2,u=t.a*x+t.c*y+t.e,v=t.b*x+t.d*y+t.f;return u+r>0&&u-r<W&&v+r>0&&v-r<H;});
+  for(const [k,a]of [[1.2,.09],[.45,.15]]){c.strokeStyle=`rgba(8,10,12,${a})`;c.lineWidth=k;c.beginPath();for(const b of near)c.rect(b.x,b.y,b.w,b.h);c.stroke();}return true;
  }
 
  // --- Ombres douces --------------------------------------------------------------------------------------
@@ -350,7 +354,7 @@
  const ring=(x,y,r)=>Array.from({length:10},(_,i)=>[x+Math.cos(i*TAU/10)*r,y+Math.sin(i*TAU/10)*r]);
  // Corps : {x,y,w,h,a,z} boîte de hauteur `z`, ou {x,y,r,z,round} houppier de rayon `r`. `cast` : ombre d'un mètre de haut.
  function caster(b,cast,k,layers=R.shade.layers){
-  const e=((k+.5)/layers-.5)*2*R.shade.spread*b.z*Math.hypot(cast[0],cast[1])*.42,x=b.x+cast[0]*b.z,y=b.y+cast[1]*b.z;
+  const e=((k+.5)/layers-.5)*2*R.shade.spread*b.z*Math.max(.5,Math.hypot(cast[0],cast[1]))*.42,x=b.x+cast[0]*b.z,y=b.y+cast[1]*b.z;
   return hull(b.round?[...ring(b.x,b.y,b.r*.24),...ring(x,y,Math.max(.1,b.r+e))]:[...corners(b.x,b.y,b.w,b.h,b.a||0,-.08),...corners(x,y,b.w,b.h,b.a||0,e)]);
  }
  const trace=(c,p)=>{c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath();};
@@ -400,7 +404,7 @@
   c.drawImage(sole,-size*.42,-size*.34,size*.84,size*.76);return true;
  }
  const shadeBytes=()=>{let n=0;for(const e of shades.values())n+=e.canvas.width*e.canvas.height*4;return n;};
- const diagnostics=()=>{let r=0;for(const map of reliefs.values())r+=map.size;const bytes=reliefBytes+(plateNow?plateNow.canvas.width*plateNow.canvas.height*4:0);
+ const diagnostics=()=>{let r=0;for(const map of reliefs.values())r+=map.size;const bytes=reliefBytes+[...plates.values()].reduce((n,{e})=>n+(e?e.canvas.width*e.canvas.height*4:0),0);
   return{...stats,pending:pending(),light:active?.key||null,tiles:tiles.size,reliefs:r,sheets:sheets.size,
    mebibytes:+((tiles.size*N*N*4+bytes+shadeBytes()+sheets.size*N*N*5+fields.size*N*N*16+lit.size*N*N*1.25)/1048576+keptBytes/1048576).toFixed(1)};};
  // Change quand une carte nouvelle ou une autre lumière rend périmée une copie déjà peinte ailleurs.
@@ -416,6 +420,6 @@
   if(!enabled())return'';const now=(active?.key||'')+':'+cover;if(id===undefined)return now;const was=seen.get(id);if(was===now)return now;
   if(was!==undefined&&renewLeft<=0){stats.plain++;return was;}if(was!==undefined)renewLeft--;if(seen.size>600)seen.clear();seen.set(id,now);return now;
  }
- function reset(){tiles.clear();wanted.clear();reliefs.clear();reliefBytes=0;seen.clear();plateNow=null;shades.clear();kept.clear();keptBytes=0;work=null;relit=null;}
+ function reset(){tiles.clear();wanted.clear();reliefs.clear();reliefBytes=0;seen.clear();plates.clear();shades.clear();kept.clear();keptBytes=0;work=null;relit=null;}
  return Object.freeze({NAMES,GROUND,LANES,hash,lightOf,shadeOf,field,illuminate,reliefPixels,enabled,pump,pending,ground,covers,over,wash,relief,dress,outside,eager,road,base,cached,plate,facade,pane,crate,crops,yard,inner,rooms,shade,drop,foot,hull,caster,revision,tone,curve,diagnostics,reset,lit:()=>active,rules:R});
 });

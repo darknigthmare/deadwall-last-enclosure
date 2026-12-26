@@ -4631,7 +4631,7 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Relief des planches : côté maximal d'une carte d'éclairage, cartes gardées (`bytes` au plus), `whole` : côté en dessous duquel planche et relief sont réunis, cartes calculées par image, force, lumière déjà peinte.
   relief:{edge:128,keep:160,rest:240,perFrame:1,strength:1.15,painted:[-.5,-.62,.6],turns:16,minPixels:56,whole:800,bytes:41943040},
   // Neige posée sur les toits, arbres et véhicules : paliers d'épaisseur, opacité, retenue des pentes et des creux. `leaf` : feuillage traversé par un soleil bas.
-  snow:{steps:6,roof:.86,tree:.62,slope:.3,hollow:2.2,leaf:.34},
+  snow:{steps:6,roof:.86,tree:.9,slope:.3,hollow:2.2,leaf:.34},
   // Fond de région déjà composé (sol, chemins, ombres) : marge en pixels autour de la vue, gardé tant que rien n'y change.
   plate:{margin:112,calm:2},
   // Ombres douces : finesse (texels par pixel d'écran), marge autour de la vue, couches de pénombre et occlusion au pied (mètres, opacité). `foot` : assise des acteurs.
