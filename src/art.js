@@ -758,6 +758,7 @@
       const frame = reducedMotion || previous.until < time || kind==='charger'&&entity.charge?.stage==='windup' ? 0 : Math.floor(time * (kind === 'runner'||kind==='charger'&&entity.charge?.stage==='rush' ? 13 : 9) + phase) % 8;
       const size = (kind === 'player' ? 57 : ['armored','breacher','bloated','shielded'].includes(kind) ? 62 : kind === 'crawler' ? 49 : 55) * (compact ? 1.1 : 1);
       ctx.save(); ctx.translate(entity.x, entity.y);
+      globalThis.DeadwallMatter219?.foot(ctx, size);
       if (kind === 'player') { ctx.strokeStyle = '#ddba69'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(0, 3, 16, 12, 0, 0, Math.PI * 2); ctx.stroke(); }
       if (kind === 'player' && entity.invulnerable > 0 && Math.floor(entity.invulnerable * 10) % 2 === 0) ctx.globalAlpha = .5;
       if(kind==='player'&&this.drawHeroAction133(ctx,entity,reducedMotion,compact)){ctx.restore();WorldVariants158?.drawPlayerGear(ctx,this,entity,{seed:visualSeed,compact});return true;}

@@ -52,7 +52,7 @@
  function*tones(m,cells,octaves,gain,salt){const t=new Float32Array(N*N);yield*fbm(t,cells,octaves,gain,salt);for(let i=0;i<t.length;i++)m.a[i]*=1+t[i];yield;}
  // Force du relief (`k`), occlusion (`ao`) et recette de chaque matière.
  const KINDS=Object.freeze({
-  grass:{k:.42,ao:.2,*fill(m){yield*blades(m,30000,5,12,11);yield*tones(m,6,4,.34,13);}},
+  grass:{k:.42,ao:.2,soft:R.ground.grass,*fill(m){yield*blades(m,30000,5,12,11);yield*tones(m,6,4,.34,13);}},
   soil:{k:.72,ao:.24,*fill(m){yield*fbm(m.h,16,5,2.8,21);m.base=.4;yield*grain(m,.55,.12,23);const t=make();t.base=0;yield*pebbles(t,900,1.2,4.2,.75,25,.6);for(let i=0;i<N*N;i++)if(t.h[i]>0){m.h[i]+=t.h[i];m.a[i]=t.a[i]*1.12;m.u[i]=1;}yield*tones(m,5,4,.36,27);}},
   gravel:{k:.55,ao:.26,*fill(m){yield*pebbles(m,17000,1.6,5.4,.8,31,.75);yield*grain(m,.2,.08,33);yield*tones(m,4,4,.3,35);}},
   litter:{k:.6,ao:.22,*fill(m){yield*fbm(m.h,24,3,.8,41);yield*leaves(m,15000,43);yield*tones(m,5,4,.34,45);}},
@@ -85,7 +85,7 @@
   const m=yield*field(name),out=new Uint8Array(N*N),half=new Uint8Array(N*N/4),k=KINDS[name].k*.5;let total=0;
   for(let y=0;y<N;y++){const up=((y-1)&M)*N,down=((y+1)&M)*N,at=y*N;for(let x=0;x<N;x++){const i=at+x,v=m.a[i]*m.o[i]*shadeOf((m.h[at+((x+1)&M)]-m.h[at+((x-1)&M)])*k,(m.h[down+x]-m.h[up+x])*k,L);out[i]=v>2.3?255:v*110;total+=out[i];}yield;}
   // Moyenne ramenée au neutre : la matière ajoute du relief, jamais une teinte de scène.
-  const gain=110/(total/(N*N));for(let i=0;i<out.length;i++)out[i]=Math.min(255,out[i]*gain);yield;
+  const gain=110/(total/(N*N)),soft=KINDS[name].soft||1;for(let i=0;i<out.length;i++)out[i]=Math.min(255,110+(out[i]*gain-110)*soft);yield;
   for(let y=0;y<N/2;y++)for(let x=0;x<N/2;x++){const i=y*2*N+x*2;half[y*N/2+x]=(out[i]+out[i+1]+out[i+N]+out[i+N+1])>>2;}
   return{out,half,hue:m.u};
  }
@@ -334,6 +334,14 @@
   c.fillStyle='rgba(6,8,10,.13)';for(const e of [.02,.055,.1]){const m=e*Math.min(w,h)*2;c.beginPath();c.ellipse(0,0,w/2*1.04+m,h/2*1.02+m,0,0,TAU);c.fill();}
   return true;
  }
+ // Assise d'un acteur : une tache sombre aux bords fondus, dessinée une fois, qui le détache de l'herbe et du bitume.
+ let sole=null;
+ function foot(c,size){
+  if(!enabled())return false;
+  if(!sole){sole=canvas(64,64);const g=sole?.getContext?.('2d'),f=g?.createRadialGradient?.(32,32,0,32,32,32);if(!f){sole=null;return false;}
+   for(const [at,a]of [[0,1],[.45,.72],[.75,.22],[1,0]])f.addColorStop(at,`rgba(6,8,10,${(a*R.shade.foot).toFixed(3)})`);g.fillStyle=f;g.fillRect(0,0,64,64);}
+  c.drawImage(sole,-size*.42,-size*.34,size*.84,size*.76);return true;
+ }
  const shadeBytes=()=>{let n=0;for(const e of shades.values())n+=e.canvas.width*e.canvas.height*4;return n;};
  const diagnostics=()=>{let r=0,bytes=0;for(const map of reliefs.values())for(const e of map.values()){r++;bytes+=e.canvas.width*e.canvas.height*4;}
   return{...stats,pending:pending(),light:active?.key||null,tiles:tiles.size,reliefs:r,sheets:sheets.size,
@@ -347,5 +355,5 @@
  // --- Relevé ---------------------------------------------------------------------------------------------
  const revision=()=>enabled()?(active?.key||'')+':'+stats.reliefs:'';
  function reset(){tiles.clear();wanted.clear();reliefs.clear();shades.clear();kept.clear();keptBytes=0;work=null;relit=null;}
- return Object.freeze({NAMES,GROUND,LANES,hash,lightOf,shadeOf,field,illuminate,reliefPixels,enabled,pump,pending,ground,covers,over,wash,relief,road,cached,facade,pane,crate,crops,yard,inner,rooms,shade,drop,hull,caster,revision,tone,curve,diagnostics,reset,lit:()=>active,rules:R});
+ return Object.freeze({NAMES,GROUND,LANES,hash,lightOf,shadeOf,field,illuminate,reliefPixels,enabled,pump,pending,ground,covers,over,wash,relief,road,cached,facade,pane,crate,crops,yard,inner,rooms,shade,drop,foot,hull,caster,revision,tone,curve,diagnostics,reset,lit:()=>active,rules:R});
 });

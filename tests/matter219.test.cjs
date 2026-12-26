@@ -71,9 +71,13 @@ test('219 ombres : pénombre plus large au bout qu’au pied, calque refait seul
 test('219 courbe filmique : noir et blanc fixes, croissante, ombres profondes inchangées',()=>{
  const v=M.curve();assert.equal(v[0],0);assert.equal(v.at(-1),1);for(let i=1;i<v.length;i++)assert.ok(v[i]>v[i-1]);assert.ok(Math.abs(M.tone(.04)-.04)<.008);assert.ok(M.tone(.4)>.4&&M.tone(.4)<.52);
 });
+test('219 lisibilité : herbe adoucie sous les acteurs, assise peinte une seule fois',()=>{
+ const l=M.lightOf(noon,.42),spread=n=>{const o=run(M.illuminate(n,l)).out;let s=0;for(const v of o)s+=(v-110)**2;return Math.sqrt(s/o.length);};
+ assert.ok(spread('grass')<24,'contraste herbe '+spread('grass'));const c=context(),n=canvases.length;assert.equal(M.foot(c,55),true);M.foot(c,55);assert.ok(canvases.length-n<=1);assert.equal(c.calls.filter(k=>k[0]==='drawImage').length,2);
+});
 test('219 économie et DOM factice : aucun effet, le peintre d’origine reste seul',()=>{
  const c=context();globalThis.DEADWALL={settings:{quality:'low'}};
- try{assert.equal(M.enabled(),false);assert.equal(M.pump(noon,.42),0);assert.equal(M.ground(c,source(),{l:0,r:10,t:0,b:10},32),false);assert.equal(M.over(c,'asphalt'),null);assert.equal(M.facade(c,0,0,9,9),false);assert.equal(M.cached(c,'k',0,0,9,9,()=>{}),false);assert.equal(M.shade(c,'x',{l:0,r:1,t:0,b:1},32,{}),false);assert.equal(M.drop(c,4,2,0,1),false);assert.equal(M.revision(),'');assert.equal(c.calls.length,0);}
+ try{assert.equal(M.enabled(),false);assert.equal(M.pump(noon,.42),0);assert.equal(M.ground(c,source(),{l:0,r:10,t:0,b:10},32),false);assert.equal(M.over(c,'asphalt'),null);assert.equal(M.facade(c,0,0,9,9),false);assert.equal(M.cached(c,'k',0,0,9,9,()=>{}),false);assert.equal(M.shade(c,'x',{l:0,r:1,t:0,b:1},32,{}),false);assert.equal(M.drop(c,4,2,0,1),false);assert.equal(M.foot(c,55),false);assert.equal(M.revision(),'');assert.equal(c.calls.length,0);}
  finally{delete globalThis.DEADWALL;}
 });
 test('219 palier automatique : une machine lente à la définition minimale revient au rendu d’origine, sans clignoter',()=>{
