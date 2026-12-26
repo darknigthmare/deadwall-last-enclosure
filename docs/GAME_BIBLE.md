@@ -2554,7 +2554,7 @@ la deuxième enceinte, on a repris l'atelier au matin. »
 | Lire les fronts | Annonce du ou des fronts | **[LIVRÉ en partie]** Le front nomme son côté et la ligne exposée (`siege-readout.js`, `sectors219.js`) ; l'effectif annoncé est celui de toute la vague, le jeu tirant le front de chaque arrivée à son entrée. |
 | Vivre la brèche | Chute d'un mur ou d'une porte | **[LIVRÉ]** La brèche est un **événement nommé** : alerte, côté, ouvrage, compte des infectés entrés (`fallback-order.js`, `breach217.js`, `breach-signs219.js`). |
 | Se replier | Repli des escouades vers une redoute | **[LIVRÉ]** Un **ordre de repli par enceinte**, qui déplace garnison et ouvriers d'un seul geste (`fallback-order.js`). |
-| Choisir | Secteurs sacrifiables en phase d'alerte | **[LIVRÉ]** Sacrifice depuis le dossier des secteurs, avant ou pendant (`sectors219.js`) ; la carte du pan menacé propose tenir, évacuer, sacrifier (`breach-signs219.js`). |
+| Choisir | Secteurs sacrifiables en phase d'alerte | **[LIVRÉ]** Sacrifice depuis le dossier des secteurs, tant que la ligne est fermée (`sectors219.js`) ; la carte du pan menacé propose tenir, évacuer, sacrifier (`breach-signs219.js`). |
 | Gérer le terrain | Pression des cadavres | **[LIVRÉ]** Amas **visible et lisible** : hauteur, seuil, franchissement imminent (`corpse-heaps217.js`). |
 | Conclure | Récompenses de vague | **[LIVRÉ]** Un **bilan de nuit** : secteurs perdus et repris ; pertes ; munitions tirées (`siege-readout.js`). |
 
