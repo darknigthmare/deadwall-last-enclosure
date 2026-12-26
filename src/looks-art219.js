@@ -155,7 +155,7 @@ const LOOKS=Object.freeze({
  minium:{zones:{metal:{c:'#874531',m:.92},cloth:{c:'#5c4031',m:.4}},wear:.24},
  blued:{zones:{metal:{c:'#323b4c',m:.88},wood:{c:'#54301d',m:.7}},gloss:.5,streak:.06},
  notched:{zones:{wood:{c:'#3d2c1f',m:.8},metal:{c:'#5a4c40',m:.35}},on:['wood','cloth'],motif(c,w,h){c.lineCap='round';for(let g=0;g<4;g++)for(let i=0;i<5;i++){const x=w*(.045+g*.058+i*.0085);c.strokeStyle='#d8ad74';c.lineWidth=Math.max(1.4,w*.0052);c.beginPath();if(i<4){c.moveTo(x,h*.24);c.lineTo(x+w*.003,h*.78);}else{c.moveTo(w*(.038+g*.058),h*.68);c.lineTo(w*(.078+g*.058),h*.32);}c.stroke();}}},
- convoy:{zones:{metal:{c:'#6c7a5c',m:.8},wood:{c:'#5b5a40',m:.6}},on:['wood','metal','cloth'],motif(c,w,h){for(const [x,col]of [[.6,'#e0c45c'],[.65,'#e9e3cd'],[.7,'#e0c45c'],[.1,'#e0c45c']]){c.fillStyle=col;c.fillRect(w*x,0,w*.03,h);}},wear:.16},
+ convoy:{zones:{metal:{c:'#6c7a5c',m:.8},wood:{c:'#5b5a40',m:.6}},on:['wood','metal','cloth'],motif(c,w,h){for(const [x,col]of [[.6,'#a88f46'],[.65,'#b9b39d'],[.7,'#a88f46'],[.1,'#a88f46']]){c.fillStyle=col;c.fillRect(w*x,0,w*.03,h);}},wear:.16},
  // Tenues
  patched:{zones:{jacket:{c:'#9a7a48',m:.8},pack:{c:'#6d5a3c',m:.7},trousers:{c:'#4b4740',m:.5}},on:['jacket','pack'],patches:['#6f7d86','#8c4a36','#5f6b43','#b59a68','#4c5560'],wear:.03},
  snow:{zones:{jacket:{c:'#dfe3e2',m:.94},pack:{c:'#a9aea8',m:.8},trousers:{c:'#8f9596',m:.7},boots:{c:'#5a4e43',m:.4}},camo:{on:['jacket','pack'],scale:.06,colors:['#dfe3e2','#e6e9e7','#aeb8bb'],m:.6}},
@@ -167,7 +167,7 @@ const LOOKS=Object.freeze({
  dust:{zones:{jacket:{c:'#b99f78',m:.8},pack:{c:'#9a8a68',m:.75},trousers:{c:'#8b7c62',m:.7},boots:{c:'#9a815f',m:.65}},camo:{on:['jacket','pack','trousers','boots'],scale:.1,colors:['#c9b48f','#a48c66','#8f7a5a'],m:.4}},
  coat:{zones:{jacket:{c:'#5d322d',m:.95},pack:{c:'#54402c',m:.8},trousers:{c:'#3a3230',m:.6}}},
  // Véhicules (avant à droite)
- convoyCar:{zones:{body:{c:'#6f7c5b',m:.9}},on:['body'],motif(c,w,h){c.fillStyle='#e0bd4c';c.fillRect(w*.47,0,w*.035,h);c.fillRect(w*.525,0,w*.035,h);for(let i=0;i<3;i++){const x=w*(.79+i*.045);c.beginPath();c.moveTo(x,h*.2);c.lineTo(x+w*.035,h*.5);c.lineTo(x,h*.8);c.lineTo(x+w*.02,h*.8);c.lineTo(x+w*.055,h*.5);c.lineTo(x+w*.02,h*.2);c.closePath();c.fill();}},wear:.08},
+ convoyCar:{zones:{body:{c:'#6f7c5b',m:.9}},on:['body'],motif(c,w,h){c.fillStyle='#a08a48';c.fillRect(w*.47,0,w*.035,h);c.fillRect(w*.525,0,w*.035,h);for(let i=0;i<3;i++){const x=w*(.79+i*.045);c.beginPath();c.moveTo(x,h*.2);c.lineTo(x+w*.035,h*.5);c.lineTo(x,h*.8);c.lineTo(x+w*.02,h*.8);c.lineTo(x+w*.055,h*.5);c.lineTo(x+w*.02,h*.2);c.closePath();c.fill();}},wear:.08},
  snowCar:{zones:{body:{c:'#d3d9da',m:.9}},wear:.15},
  forestCar:{zones:{},camo:{on:['body'],scale:.055,colors:['#5c6a3c','#3e4a2e','#7b6b42','#8b8a5c'],m:.93},wear:.08},
  careCar:{zones:{body:{c:'#e4e1d3',m:.88}},on:['body'],motif(c,w,h){c.fillStyle='#3f7a5b';c.fillRect(0,h*.43,w,h*.14);c.fillStyle='#e4e1d3';for(let i=0;i<14;i++)c.fillRect(w*(i/14+.02),h*.48,w*.035,h*.04);c.fillStyle='#3f7a5b';c.fillRect(w*.03,0,w*.03,h);},wear:.06},
