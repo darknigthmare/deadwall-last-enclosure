@@ -76,7 +76,7 @@
       heading.textContent='GUIDE DE TERRAIN';intro.textContent='Lieux, ressources et dangers : les moyens utilisables dans la campagne. Les repères de votre carte proviennent de vos découvertes.';
     }
     family.value='all';status.value='terrain';availability.value='all';append(controls,searchLabel,familyLabel,statusLabel,availabilityLabel);
-    const now=el('input'),nowLabel=el('label','UTILE MAINTENANT','codex-guide-now219');now.type='checkbox';now.id='worldCodexNow219';nowLabel.setAttribute('for',now.id);nowLabel.appendChild(now);const needs=el('p',undefined,'world-codex-count');needs.id='worldCodexNeeds219';needs.hidden=true;if(guide)append(controls,nowLabel);
+    const now=el('input'),nowLabel=el('label','UTILE MAINTENANT','codex-guide-now219');now.type='checkbox';now.id='worldCodexNow219';nowLabel.setAttribute('for',now.id);nowLabel.appendChild(now);const needs=el('p',undefined,'world-codex-needs');needs.id='worldCodexNeeds219';needs.hidden=true;if(guide)append(controls,nowLabel);
     const count=el('p','','world-codex-count');count.setAttribute('role','status');count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');
     const list=el('div',undefined,'world-codex-list');list.id='worldCodexResults';
     const coverage=el('p',undefined,'world-codex-boundary');coverage.id='worldCodexCoverage159';const totals=actions159?.availabilitySummary();
