@@ -174,6 +174,8 @@
    eye=gl.getUniformLocation(program,'eye');angles=gl.getUniformLocation(program,'angles');aspect=gl.getUniformLocation(program,'aspect');light=gl.getUniformLocation(program,'light');
    if(position<0||color<0||[eye,angles,aspect,light].some(value=>value===null)||gl.isContextLost())throw Error('Contrat shader indisponible.');
   }catch{free();return null;}finally{for(const value of shaders)remove('deleteShader',value);}
+  // Rendu avancé seulement : matières, bâtiments habillés, corps et armes (src/matter-fps219.js).
+  const Matter=advanced?root.DeadwallMatterFPS219||(typeof require==='function'?require('./matter-fps219.js'):null):null,kit=Matter?new Matter.Skin():null;
   const dynamic=new VertexBuffer(),staticMesh=createStaticMesh(),motion=createMotionSampler();let dynamicCapacity=0,staticCapacity=0,staticUploads=0,pipe=null;try{pipe=advanced?.(gl)||null;}catch{pipe=null;}
   const dropPipe=()=>{try{pipe?.dispose();}catch{/* contexte perdu */}pipe=null;staticCapacity=dynamicCapacity=0;};
   function smokeProgram(SV){
@@ -202,35 +204,47 @@
    // mêmes boîtes, mêmes valeurs, même séquence d'appels. La simulation garde ses hauteurs relatives au sol local ; seule
    // la peinture ajoute le palier (œil, boîtes, infectés, équipe, caisses, gisements) et applique D-O1 à la vue.
    const T=g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,W=g.world,links=T?T.linkFloors(W,V.network.presentation().links):null,lift=(box,dz)=>dz?{...box,z:box.z+dz}:box,add=(z,dz)=>dz?z+dz:z;
-   const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[];out.reset();if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
-   const fixed=(box,tint)=>staticBoxes.push({box,tint});
+   const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[],rich=pipe&&kit?Matter:null;out.reset();kit?.reset();if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
+   const fixed=(box,tint)=>staticBoxes.push({box,tint}),shown=[];
    if(!T)fixed({x:0,y:0,z:-.2,w:(g.local||C.LOCAL_MAP217).size/R.tile,h:(g.local||C.LOCAL_MAP217).size/R.tile,d:.2},[.27,.31,.23]);
    // Chaussées, dessertes et placettes de la carte plate (src/exploration-125.js), aux mêmes places que la vue du dessus.
    if(!T)for(const d of root.DeadwallExploration125?.fpsRoads219?.(g)||[])fixed(d.box,d.tint);
-   for(const b of geometry){if(b.module===q.m.id)continue;const def=R.bases[g.world.buildings.get(b.owner)?.type];let tint=b.type==='deck'?[.60,.59,.48]:b.type==='module'?[.35,.42,.34]:[.50,.52,.43];if(def?.age177&&b.type==='structure')tint=[1,3,5].map(i=>parseInt(def.color.slice(i,i+2),16)/255);fixed(T?lift(b,T.boxFloor(W,b,links)):b,tint);}
+   for(const b of geometry){if(b.module===q.m.id)continue;const def=R.bases[g.world.buildings.get(b.owner)?.type];let tint=b.type==='deck'?[.60,.59,.48]:b.type==='module'?[.35,.42,.34]:[.50,.52,.43];if(def?.age177&&b.type==='structure')tint=[1,3,5].map(i=>parseInt(def.color.slice(i,i+2),16)/255);const placed=T?lift(b,T.boxFloor(W,b,links)):b;
+    if(rich){const module=b.type==='module'?V.moduleRef(b.module):null,owner=b.type==='structure'?W.buildings.get(b.owner):null,parts=owner&&Matter.dress(W,owner,placed,Math.hypot(b.x+b.w/2-view.x,b.y+b.h/2-view.y));
+     if(parts){for(const p of parts)fixed(p.box,p.tint);continue;}
+     if(module?.def?.range){fixed({...placed,d:placed.d*.16},Matter.mark([.42,.42,.38],Matter.M.concrete));shown.push([placed,module.m.yaw||0,module.def.size[0]>1.5]);continue;}
+     tint=Matter.mark(b.type==='module'?tint:tint.map(v=>v*.70),b.type==='module'?Matter.M.steel:Matter.M.concrete);}
+    fixed(placed,tint);}
    for(const s of state.sites){const b=g.world.buildings.get(s.id);if(!alive(b)||!b.completed)continue;const box=S.bounds(b);for(let i=0;i<s.decks.length;i++){if(s.decks[i].progress<1)continue;const z=R.bases[b.type].height+i*R.deckRise;
-     for(const rail of V.network.railGeometry(b,i))fixed(T?lift(rail,T.siteFloor(W,b)):rail,[.68,.64,.47]);
+     for(const rail of V.network.railGeometry(b,i))fixed(T?lift(rail,T.siteFloor(W,b)):rail,rich?Matter.mark([.44,.45,.41],Matter.M.steel):[.68,.64,.47]);
     }}
    for(const pile of V.pressure()){if(pile.height<.3)continue;const b=g.world.buildings.get(pile.site);if(!alive(b))continue;const box=S.bounds(b),N=C.VerticalSiege176.pressureSteps,apron=C.VerticalSiege176.apron,floor=T?T.siteFloor(W,b):0;
     for(let i=0;i<N;i++){const size=apron*(N-i)/N,vertical=pile.height/N,z=i*vertical,side=pile.side;const shape=side===0?{x:box.x,y:box.y-size,w:box.w,h:size}:side===1?{x:box.x+box.w,y:box.y,w:size,h:box.h}:side===2?{x:box.x,y:box.y+box.h,w:box.w,h:size}:{x:box.x-size,y:box.y,w:size,h:box.h};cube(out,{...shape,z:add(z,floor),d:vertical},[.32,.29,.23]);}
    }
+   if(rich){kit.fill(out,Matter.M.cloth);for(const [box,yaw,big]of shown)Matter.turret(out,kit,box,yaw,big);}
    const visible=V.sightQuery(camera,q.def.range,q.m.id,geometry);
    // D-O1 : depuis le palier du support, un infecté au-dessus d'une falaise montante n'est pas peint.
    const level=T?T.levelOf(W,q.b):undefined,clear=T?e=>T.sightClear(W,camera,e,level):()=>true,seen=T?e=>visible(e)&&clear(e):visible;
    // Franchissement et engouffrement (src/siege-view219.js) : hauteur et bascule ajoutées au dessin, jamais à la simulation.
    const SV=root.DeadwallSiegeView219;
+   // Corps complets : les plus proches d'abord dans leur portée, sous un plafond ; au-delà, la silhouette simple.
+   const nearBody=rich?pipe.bodies:0;let bodies=0;
    for(const e of g.zombies){
     const p=V.enemyPose(e),c=SV?.look?.(g,e),up=c?.z||0;if(!seen(e)&&!(up>0&&visible.raised?.(e,up,c.wall?.id??null)&&clear(e)))continue;
-    const x=e.x/R.tile,y=e.y/R.tile,H=e.kind==='crawler'?.6:1.8,z=(T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z)+up,start=out.length;
-    if(pipe&&Math.hypot(x-view.x,y-view.y)>pipe.actorDetail)farActor(out,x,y,H,e.radius/R.tile,z);
+    const x=e.x/R.tile,y=e.y/R.tile,H=e.kind==='crawler'?.6:1.8,away=pipe?Math.hypot(x-view.x,y-view.y):0,z=(T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z)+up,start=out.length;
+    if(rich&&away<=pipe.actorDetail)Matter.body(out,kit,{x,y,z,H:H===.6?1.55:H,r:e.radius/R.tile,yaw:e.facing||0,swing:motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,full:away<nearBody&&++bodies<=60});
+    else if(pipe&&away>pipe.actorDetail)farActor(out,x,y,H,e.radius/R.tile,z);
     else humanoid(out,x,y,H,e.radius/R.tile,e.facing||0,motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),false,z);
+    if(rich)kit.fill(out,Matter.M.cloth,{x,y,z,yaw:e.facing||0});
     if(c)SV.tilt(out,start,x,y,z,c);
    }
-   for(const e of state.giants){if(!seen(e))continue;const d=R.siege.kinds[e.kind];humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,motion(e,g.elapsed,0,!!g.settings?.reducedMotion),e.windup>0,T?T.elevation(W,e.x,e.y):0);}
+   for(const e of state.giants){if(!seen(e))continue;const d=R.siege.kinds[e.kind];if(rich){Matter.body(out,kit,{x:e.x/R.tile,y:e.y/R.tile,z:T?T.elevation(W,e.x,e.y):0,H:d.height,r:d.radius,yaw:e.yaw,swing:motion(e,g.elapsed,0,!!g.settings?.reducedMotion),kind:'giant',id:e.id,telegraph:e.windup>0,giant:true});continue;}humanoid(out,e.x/R.tile,e.y/R.tile,d.height,d.radius,e.yaw,motion(e,g.elapsed,0,!!g.settings?.reducedMotion),e.windup>0,T?T.elevation(W,e.x,e.y):0);}
    for(const c of V.network.presentation().crates)cube(out,{x:c.x/R.tile-.325,y:c.y/R.tile-.325,z:T?c.z+T.actorFloor(W,c,c,W.buildings,links):c.z,w:.65,h:.65,d:.65},[.56,.44,.28]);
-   for(const u of g.units)if(alive(u)&&!u.regionAbsent){const p=V.population.pose(u);humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z);}
+   if(rich)kit.fill(out,Matter.M.wood);
+   for(const u of g.units)if(alive(u)&&!u.regionAbsent){const p=V.population.pose(u);if(rich){Matter.body(out,kit,{x:u.x/R.tile,y:u.y/R.tile,z:T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z,H:1.8,r:.34,yaw:u.facing||0,swing:motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:u.kind,id:u.id,full:Math.hypot(u.x/R.tile-view.x,u.y/R.tile-view.y)<nearBody*1.5,guard:true});continue;}humanoid(out,u.x/R.tile,u.y/R.tile,1.8,.28,u.facing||0,motion(u,g.elapsed,p.z,!!g.settings?.reducedMotion),false,T?p.z+T.actorFloor(W,u,p,W.buildings,links):p.z);}
    // Volumes du plan, gisements et arbres (src/plan-fps219.js), gardés d'une image à l'autre ; sans lui, un volume par gisement.
-   const P=root.DeadwallPlanFPS219,decor=P?.decor(g,T,view)||null;P?.service(g,T,out);
+   const P=root.DeadwallPlanFPS219,decor=P?.decor(g,T,view)||null,car=P?.service(g,T,out);
+   if(rich){if(car?.skin){const n=kit.count;kit.fill(out,0,{x:car.x/R.tile,y:car.y/R.tile,z:0,yaw:car.angle});kit.data.set(car.skin,n*4);}else kit.fill(out);}
    if(!decor)for(const n of g.world.nodes)if(!n.depleted&&n.amount>0){const x=n.x/R.tile,y=n.y/R.tile,z=T?T.elevation(W,n.x,n.y):0;if(pipe){for(const d of pipe.nodeBoxes(n,x,y,z,Math.hypot(x-view.x,y-view.y)))fixed(d.box,d.tint);continue;}if(n.type==='wood'){fixed({x:x-.12,y:y-.12,z,w:.24,h:.24,d:2.5},[.35,.27,.17]);fixed({x:x-.8,y:y-.8,z:add(1.8,z),w:1.6,h:1.6,d:2.2},[.18,.28,.16]);}else fixed({x:x-.5,y:y-.5,z,w:1,h:1,d:.7},[.40,.42,.34]);}
    // Décor des quartiers de la cité de terrain (src/quarter-decor218.js) : boîtes posées sur le relief ; jamais sans terrain.
    if(T)for(const d of root.DeadwallQuarterDecor218?.boxesFor?.(g,T)||[])fixed(d.box,d.tint);
@@ -247,9 +261,15 @@
    // Amas, feux, brèches, fissures et dépouilles (src/siege-view219.js), sous un plafond de boîtes.
    for(const d of SV?.fpsBoxes?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw})||[])cube(out,d.box,d.tint,d.pose||null);
    const puffs=SV?.fpsSmoke?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw,pitch:q.m.pitch})||[];
+   // Traits des tirs réels et arme de l'affût. Les traces sont celles de la simulation ; un tir parti d'ici fait reculer le canon.
+   let flashes=[];
+   if(rich){kit.fill(out);const up=view.z-camera.z;let kick=0;
+    for(const t of state.traces||[]){const a={x:t.from.x,y:t.from.y,z:t.from.z+up},b=[t.to.x-a.x,t.to.y-a.y,t.to.z+up-a.z],l=Math.hypot(...b),mine=Math.hypot(a.x-view.x,a.y-view.y,a.z-view.z)<.6;if(!(l>1))continue;if(mine)kick=.07;const s=mine?2.2:.9,low=mine?.21:0;flashes.push([a.x+b[0]/l*s,a.y+b[1]/l*s,a.z+b[2]/l*s-low]);
+     Matter.limb(out,kit,{x:a.x,y:a.y,z:a.z-low,c:1,s:0,seed:0,dim:.78},[b[0]/l*s,b[1]/l*s,b[2]/l*s],[b[0]*.98,b[1]*.98,b[2]*.98+low],.012,.02,[1.9,1.25,.55],Matter.M.plain);}
+    if(!q.def?.unarmed)Matter.weapon(out,kit,view,q.m.yaw,q.m.pitch,q.m.kind&&!/hand|sentry/i.test(q.m.kind),kick);}
    const changed=staticMesh.update(staticBoxes,decor);
    if(pipe){
-    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,decor:decor?.field||null,dynamic:out,smoke:puffs,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
+    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,decor:decor?.field||null,skin:decor?.skin||null,kit:rich?kit:null,flashes,dynamic:out,smoke:puffs,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
     // Un rendu avancé en échec est retiré une fois pour toutes ; l'image suivante est tracée par la séquence d'origine.
     catch(error){dropPipe();if(gl.isContextLost()){lost=true;return false;}resetState();root.console?.warn?.('Rendu avancé retiré : '+(error?.message||error));staticMesh.update([]);return draw(g);}
    }
@@ -270,7 +290,7 @@
    if(relief&&terrainBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);if(terrainUploaded!==relief){gl.bufferData(gl.ARRAY_BUFFER,relief.data,gl.STATIC_DRAW??gl.DYNAMIC_DRAW);terrainUploaded=relief;}paint(terrainBuffer,relief);}
    dynamicCapacity=upload(buffer,out,dynamicCapacity);paint(staticBuffer,staticMesh.mesh);if(ground)gl.uniform1f(ground.at.white,0);paint(buffer,out);
    if(puffs.length){const s=smokeProgram(SV);if(s.ok){gl.useProgram(s.program);gl.uniform3f(s.at.eye,view.x,view.y,view.z);gl.uniform2f(s.at.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.at.aspect,w/h);gl.uniform1f(s.at.light,day);SV.drawSmoke(gl,s.program,s.buffer,SV.smokeMesh(puffs));}}
-   if(cold?.flakes&&air.snow>.02){const s=cold.flakes,still=!!g.settings?.reducedMotion,v=L.fall(air,still?0:g.elapsed%600,still);gl.useProgram(s.program);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform2f(s.at.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.at.aspect,w/h);for(const k of Object.keys(v))gl.uniform1f(s.at[k],v[k]);
+   if(cold?.flakes&&air.snow>.02){const s=cold.flakes,still=!!g.settings?.reducedMotion,v=L.fall(air,still?0:g.elapsed%600,still);gl.useProgram(s.program);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);gl.uniform2f(s.at.angles,q.m.yaw,q.m.pitch);gl.uniform1f(s.at.aspect,w/h);for(const k of Object.keys(v))gl.uniform1f(s.at[k],v[k]);
     const corner=gl.getAttribLocation(s.program,'corner');gl.bindBuffer(gl.ARRAY_BUFFER,cold.quad);gl.enableVertexAttribArray(corner);gl.vertexAttribPointer(corner,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);}
    return !gl.isContextLost();
   }

@@ -4589,8 +4589,34 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
    dome:512,domeHigh:1024,domeStrips:32,cloudSteps:44,farShadow:112,nearShadow:26,shadowDepth:170,shadowTurn:.006,
    terrainChunk:32,terrainBudget:90000,terrainRange:210,giveUp:45,
    detail:{near:34,far:95,actor:48},
-   tiers:[{scale:.7,near:0,far:1024,strips:1},{scale:1,near:1024,far:1024,strips:2},{scale:1.5,near:2048,far:2048,strips:2}]
+   // Paliers. `hdr` : tampon de lumière, halo des sources et lissage des contours ; `ao` et `shafts` : lectures de l'occlusion de
+   // contact et pas des rayons dans la brume ; `penumbra` : prises de la pénombre ; `mirror` : échelle du reflet plan ; `bodies` :
+   // portée (m) des corps complets. Le palier 0 garde l'éclairage direct, sans aucune de ces passes.
+   tiers:[{scale:.7,near:0,far:1024,strips:1,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:0},{scale:1,near:1024,far:1024,strips:2,hdr:1,ao:8,shafts:8,penumbra:1,mirror:0,bodies:16},{scale:1.5,near:2048,far:2048,strips:2,hdr:1,ao:12,shafts:16,penumbra:2,mirror:.5,bodies:26}]
   }
+ });
+ // Matières, corps et passes de lumière de la vue FPS (src/matter-fps219.js, src/post-fps219.js). Présentation seule, en mètres.
+ // `matters` : numéro porté par chaque sommet (1 à 25), rugosité, part de métal, force du relief, part de lumière traversante.
+ root.DeadwallCore.MatterFps219Rules=freeze({
+  version:1,
+  matters:{
+   plain:{id:1,rough:.7,metal:0,bump:.35,thin:0},brick:{id:2,rough:.88,metal:0,bump:1,thin:0},plaster:{id:3,rough:.92,metal:0,bump:.55,thin:0},
+   wood:{id:4,rough:.8,metal:0,bump:.8,thin:0},sheet:{id:5,rough:.46,metal:.55,bump:.8,thin:0},tile:{id:6,rough:.82,metal:0,bump:1,thin:0},
+   slate:{id:7,rough:.55,metal:0,bump:.8,thin:0},concrete:{id:8,rough:.9,metal:0,bump:.5,thin:0},asphalt:{id:9,rough:.93,metal:0,bump:.55,thin:0},
+   earth:{id:10,rough:.97,metal:0,bump:1,thin:0},grass:{id:11,rough:.95,metal:0,bump:1.1,thin:.25},rock:{id:12,rough:.9,metal:0,bump:1.2,thin:0},
+   leaf:{id:13,rough:.72,metal:0,bump:1.1,thin:.85},glass:{id:14,rough:.05,metal:0,bump:.05,thin:0},steel:{id:15,rough:.42,metal:.35,bump:.3,thin:0},
+   cloth:{id:16,rough:.94,metal:0,bump:.6,thin:.3},skin:{id:17,rough:.62,metal:0,bump:.5,thin:.18},bark:{id:18,rough:.95,metal:0,bump:1.2,thin:0},
+   rubber:{id:19,rough:.86,metal:0,bump:.25,thin:0},facade:{id:20,rough:.88,metal:0,bump:.6,thin:0}
+  },
+  detail:{size:256,cells:8,octaves:5},
+  // Bâtiments de la cité habillés jusqu'à `near` ; corps moyens jusqu'à `Atmosphere219Rules.fps.detail.actor`.
+  dress:{near:75},
+  // Pénombre : demi-angle apparent du soleil (grossi), plafond en mètres. Reflet plan : épaisseur admise, portée du décor réfléchi.
+  sun:{spread:.032,widest:.3},mirror:{slack:.14,reach:95,wet:.12},
+  // Occlusion de contact : rayon (m) et force. Rayons : portée, part ajoutée à la brume, plafond d'exposition (la horde reste lisible).
+  ao:{radius:.95,strength:1.15},shafts:{reach:85,sun:.34,lamp:1.1,cap:.17},
+  // Halo : seuil et genou en lumière exposée, parts de l'étage fin et de l'étage large ; lampes peintes au plus.
+  bloom:{threshold:1.35,knee:.6,fine:.10,wide:.07},lamps:{max:24,core:.11,halo:.34,power:5},exposure:1.75
  });
  // Surface de l'eau (docs/WATER_219.md). Présentation seule : longueurs en mètres, durées en secondes, couleurs 0…1.
  root.DeadwallCore.WaterSurface219Rules=freeze({
