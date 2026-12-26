@@ -344,16 +344,26 @@ function shots(cur,self,host,elapsed,camera){
 }
 
 // ——— Véhicule en livrée et postes déployés, joints au service de src/plan-fps219.js ———
-let livery=null,warned=false;
+let livery=null,pattern=null,warned=false;
+// Repère du maillage : même écart aux 45° que `Pen.at` de src/plan-fps219.js.
+const heading=a=>Math.abs(Math.abs(Math.cos(a))-Math.abs(Math.sin(a)))<.05?a+.05:a;
 // Peinture du véhicule : la teinte la plus étendue hors vitres et pneus ; les nuances d'une même teinte vont ensemble.
-function repaint(car,id){
- const look=lookOf(id);if(!look)return null;const d=car.data,c=Math.cos(car.angle),s=Math.sin(car.angle),ox=car.x/TILE,oy=car.y/TILE,tris=[],area=new Map();
- for(let i=0;i<d.length;i+=18){const p=[0,6,12].map(k=>{const x=d[i+k]-ox,y=d[i+k+1]-oy;return[x*c+y*s,y*c-x*s,d[i+k+2]];}),t=[d[i+3],d[i+4],d[i+5]],n=cross(sub(p[1],p[0]),sub(p[2],p[0])),peak=Math.max(...t),key=peak>.20?t.map(v=>Math.round(v/peak*24)).join():'';tris.push({p,t,key,v:i/6});if(key)area.set(key,(area.get(key)||0)+Math.hypot(...n));}
+// Le motif est découpé une fois dans le repère du véhicule ; en roulant, seules places et lumières sont reprises.
+function cutLivery(car,look){
+ const d=car.data,angle=heading(car.angle),c=Math.cos(angle),s=Math.sin(angle),ox=car.x/TILE,oy=car.y/TILE,tris=[],area=new Map();let floor=Infinity;for(let i=2;i<d.length;i+=6)floor=Math.min(floor,d[i]);
+ for(let i=0;i<d.length;i+=18){const p=[0,6,12].map(k=>{const x=d[i+k]-ox,y=d[i+k+1]-oy;return[x*c+y*s,y*c-x*s,d[i+k+2]-floor];}),t=[d[i+3],d[i+4],d[i+5]],n=cross(sub(p[1],p[0]),sub(p[2],p[0])),peak=Math.max(...t),key=peak>.20?t.map(v=>Math.round(v/peak*24)).join():'';tris.push({p,t,key,v:i/6});if(key)area.set(key,(area.get(key)||0)+Math.hypot(...n));}
  const main=[...area].sort((a,b)=>b[1]-a[1])[0]?.[0];if(!main)return null;const box=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];for(const t of tris)for(const p of t.p)for(let i=0;i<3;i++){box[i]=Math.min(box[i],p[i]);box[i+3]=Math.max(box[i+3],p[i]);}
- const top=Math.max(...tris.filter(t=>t.key===main).map(t=>Math.max(...t.t))),cuts=planes(look,box,R.carCell),data=[],skin=[];
- for(const t of tris){const body=t.key===main;let polys=[t.p];if(body)for(let a=0;a<3;a++)polys=slice(polys,a,cuts[a]);const light=Math.max(...t.t)/top,base=t.t.map(v=>v/light),k=[0,1,2,3].map(i=>car.skin[t.v*4+i]);
-  for(const poly of polys){const q=body?tint(look,'body',base,mid(poly),box,R.carCell).map(v=>v*light):t.t;for(let i=1;i+1<poly.length;i++)for(const p of [poly[0],poly[i],poly[i+1]]){data.push(ox+p[0]*c-p[1]*s,oy+p[0]*s+p[1]*c,p[2],...q);skin.push(...k);}}}
- return{data:new Float32Array(data),skin:new Int8Array(skin)};
+ const cell=Math.max(R.carCell,(box[3]-box[0])*R.carShare),cuts=planes(look,box,cell),top=Math.max(...tris.filter(t=>t.key===main).map(t=>Math.max(...t.t))),list=[];
+ for(const t of tris){const body=t.key===main;let polys=[t.p];if(body)for(let a=0;a<3;a++)polys=slice(polys,a,cuts[a]);const light=Math.max(...t.t)/top,base=t.t.map(v=>v/light);
+  // Rapport entre peinture et teinte d'origine : la lumière du maillage du jour le multiplie.
+  for(const poly of polys){const q=body?tint(look,'body',base,mid(poly),box,cell).map((v,i)=>v/(base[i]||1)):[1,1,1];for(let i=1;i+1<poly.length;i++)for(const p of [poly[0],poly[i],poly[i+1]])list.push(t.v,...p,...q);}}
+ return new Float32Array(list);
+}
+function repaint(car,id){
+ const look=lookOf(id);if(!look||!car.data.length)return null;const d=car.data,key=[id,car.type,car.dead,d.length].join();if(pattern?.key!==key)pattern={key,list:cutLivery(car,look)};
+ const l=pattern.list;if(!l)return null;const angle=heading(car.angle),c=Math.cos(angle),s=Math.sin(angle),ox=car.x/TILE,oy=car.y/TILE,n=l.length/7,data=new Float32Array(n*6),skin=new Int8Array(n*4);let floor=Infinity;for(let i=2;i<d.length;i+=6)floor=Math.min(floor,d[i]);
+ for(let i=0,j=0,k=0;i<l.length;i+=7,j+=6,k+=4){const v=l[i],x=l[i+1],y=l[i+2],o=v*6+3;data[j]=ox+x*c-y*s;data[j+1]=oy+x*s+y*c;data[j+2]=l[i+3]+floor;data[j+3]=d[o]*l[i+4];data[j+4]=d[o+1]*l[i+5];data[j+5]=d[o+2]*l[i+6];for(let a=0;a<4;a++)skin[k+a]=car.skin[v*4+a];}
+ return{data,skin};
 }
 let nest=null;
 function posts(g,T){

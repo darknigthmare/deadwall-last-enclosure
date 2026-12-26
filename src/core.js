@@ -2136,9 +2136,10 @@ root.DeadwallCore.Skins219Rules=F({version:1,every:2,frame:200,maxWeapons:64,cat
 
 /* K49 — armes, tenues et livrées en vue FPS (src/arms-fps219.js) : dessin seul. `grain` : échelle
    de la matière sur une arme ; `armCell` : maille des motifs, en part de la
-   longueur ; `carCell` : maille du véhicule, en mètres ; `kick` et `flash` : durées en secondes ; `shotReach` : distance, en
+   longueur ; `carCell` et `carShare` : maille du
+   véhicule, en mètres et en part de sa longueur (la plus grande des deux) ; `kick` et `flash` : durées en secondes ; `shotReach` : distance, en
    unités, où un projectile vient de quitter une bouche ; `slung` : longueur montrée de l'arme accrochée à l'affût. */
-globalThis.DeadwallCore.ArmsFps219Rules=Object.freeze({version:1,dim:.78,grain:4,armCell:.022,carCell:.16,models:64,kick:.11,flash:.12,shotReach:170,slung:.62});
+globalThis.DeadwallCore.ArmsFps219Rules=Object.freeze({version:1,dim:.78,grain:4,armCell:.022,carCell:.16,carShare:.034,models:64,kick:.11,flash:.12,shotReach:170,slung:.62});
 
 /* 1.34 — field intervention and physical barricade balance. */
 (function(root){'use strict';
