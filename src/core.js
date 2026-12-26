@@ -4624,14 +4624,18 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Carte de matière : `size` texels pour `metres` mètres, sans couture. `rows` : lignes calculées au plus par image dessinée.
   size:512,metres:16,rows:44,
   // Sol cuit par carrés du monde : `from` = pixels par mètre à partir desquels la finesse sert. `keep` : carrés gardés (1 Mio chacun).
-  // `grass` : contraste gardé de l'herbe, bas pour que les infectés s'y lisent d'abord.
-  ground:{fine:{span:16,from:15},wide:{span:40,from:7},keep:56,node:2,fade:14,grass:.55},
+  // `grass` : contraste gardé de l'herbe, bas pour que les infectés s'y lisent d'abord. `gravel` : même règle pour les cailloux.
+  ground:{fine:{span:16,from:15},wide:{span:40,from:7},keep:56,node:2,fade:14,grass:.55,gravel:.5},
   // Soleil : pas de la journée, hauteur minimale retenue, part de lumière directe par temps clair et couvert ; nuit : lumière neutre.
   light:{steps:20,floor:.34,clear:.62,overcast:.22,night:[-.42,-.5,.76],nightShare:.3,overcastFrom:.72},
-  // Relief des planches : côté maximal d'une carte d'éclairage, cartes gardées, cartes calculées par image, force, lumière déjà peinte.
-  relief:{edge:128,keep:96,rest:240,perFrame:1,strength:1.15,painted:[-.5,-.62,.6],turns:16,minPixels:56},
+  // Relief des planches : côté maximal d'une carte d'éclairage, cartes gardées (`bytes` au plus), `whole` : côté en dessous duquel planche et relief sont réunis, cartes calculées par image, force, lumière déjà peinte.
+  relief:{edge:128,keep:160,rest:240,perFrame:1,strength:1.15,painted:[-.5,-.62,.6],turns:16,minPixels:56,whole:800,bytes:41943040},
+  // Neige posée sur les toits, arbres et véhicules : paliers d'épaisseur, opacité, retenue des pentes et des creux. `leaf` : feuillage traversé par un soleil bas.
+  snow:{steps:6,roof:.86,tree:.62,slope:.3,hollow:2.2,leaf:.34},
+  // Fond de région déjà composé (sol, chemins, ombres) : marge en pixels autour de la vue, gardé tant que rien n'y change.
+  plate:{margin:112,calm:2},
   // Ombres douces : finesse (texels par pixel d'écran), marge autour de la vue, couches de pénombre et occlusion au pied (mètres, opacité). `foot` : assise des acteurs.
-  shade:{detail:.34,margin:.22,layers:4,spread:.34,strength:1.7,cells:8,max:900,contact:[[.35,.17],[.95,.11],[1.9,.07]],actors:140,foot:.5},
+  shade:{detail:.34,margin:.22,layers:4,spread:.34,strength:1.7,cells:16,max:900,contact:[[.35,.17],[.95,.11],[1.9,.07]],actors:140,foot:.5},
   // Courbe filmique commune (ACES approchée, normalisée) : exposition, part dans le mélange, points ; noir et blanc restent en place.
   tone:{exposure:.9,mix:.35,steps:17},
   // Façades, cultures, cours et ruines gardées en image : octets au plus.

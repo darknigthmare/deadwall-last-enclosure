@@ -1145,7 +1145,7 @@
     const owner=globalThis.DEADWALL,art=owner?.art,interior=globalThis.DeadwallInteriorArt153,assets=globalThis.DeadwallAssets136;
     if(BUILDING_SHELL_WORLD155!==owner?.world){BUILDING_SHELL_CACHE155.clear();BUILDING_SHELL_WORLD155=owner?.world;}
     const images=Object.keys(interior?.ASSETS||{}).map(key=>art?.images?.[key]);
-    BUILDING_SHELL_CACHE155.paint(ctx,building,c=>drawBuildingShell134(c||ctx,building,residential),[residential,owner?.world,owner?.world?.seed,art,interior,assets,art?.diagnostics?.ready?.length,globalThis.DeadwallMatter219?.revision(),...images,art?.images?.art138RoofMetal],ctx===owner?.ctx&&!owner.frontier?.active?.());
+    BUILDING_SHELL_CACHE155.paint(ctx,building,c=>{const M=globalThis.DeadwallMatter219,draw=()=>drawBuildingShell134(c||ctx,building,residential);return M?M.eager(draw):draw();},[residential,owner?.world,owner?.world?.seed,art,interior,assets,art?.diagnostics?.ready?.length,globalThis.DeadwallMatter219?.revision(building.id??building.x+':'+building.y),...images,art?.images?.art138RoofMetal],ctx===owner?.ctx&&!owner.frontier?.active?.());
   }
   function drawHouse(ctx, house) { drawCachedBuildingShell155(ctx,house,true); }
   function drawSettlementBuilding(ctx, building) { drawCachedBuildingShell155(ctx,building,!!building.residential); }

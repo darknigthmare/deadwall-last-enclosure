@@ -56,7 +56,7 @@
    const map=A.cloudMap(a.seed^0x5e0),w=S.grid*2,h=Math.max(8,Math.round(w*box[3]/box[2])),c=raster('snow',w,h);if(!c)return;
    const data=c.image.data;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){const mx=box[0]+(x+.5)*box[2]/w,my=box[1]+(y+.5)*box[3]/h;data[i]=222;data[i+1]=230;data[i+2]=236;data[i+3]=R.snow.veil*A.opacity(A.mapAt(map,mx*5.2,my*5.2),a.white)*255;}
    c.x.putImageData(c.image,0,0);ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(c.el,...at);ctx.restore();
-   root.DeadwallMatter219?.wash(ctx,'snow',...at,{unit:at[2]/box[2],alpha:a.white*.8});
+   root.DeadwallMatter219?.wash(ctx,'snow',...at,{unit:at[2]/box[2],alpha:a.white});
   }
   // Flocons : mêmes règles que les impacts de pluie, position tirée du temps de jeu et du chemin du vent, ancrée au sol.
   function flakes(ctx){
@@ -116,7 +116,8 @@
     if(a.day<.6&&!a.blackout)tint(ctx,'soft-light',`rgba(70,112,190,${(S.moonlight*2*(1-a.day)).toFixed(3)})`);
     if(a.wet>.05)tint(ctx,'source-over',`rgba(28,38,46,${(S.wetTint*a.wet).toFixed(3)})`);
     if(a.mist>.03){const map=A.cloudMap(a.seed^0x219),layers=root.DeadwallMatter219?.enabled()?C.Matter219Rules.mist.layers:null;
-     if(layers)layers.forEach(([freq,wind,lift,part],i)=>veil(ctx,'mist'+i,view,i===2?[206,212,206]:[188,197,195],(x,y)=>S.mist*a.mist*part*(.2+1.6*A.mapAt(map,x*freq*lift-a.drift[0]*wind+i*37,y*freq*lift-a.drift[1]*wind))));
+     // Trois nappes glissant à des vitesses différentes, réunies dans un seul voile : une seule recopie plein écran.
+     if(layers)veil(ctx,'mist',view,[196,203,199],(x,y)=>{let clear=1;for(let i=0;i<layers.length;i++){const [freq,wind,lift,part]=layers[i];clear*=1-Math.min(.9,S.mist*a.mist*part*(.2+1.6*A.mapAt(map,x*freq*lift-a.drift[0]*wind+i*37,y*freq*lift-a.drift[1]*wind)));}return 1-clear;});
      else veil(ctx,'mist',view,[196,204,200],(x,y)=>S.mist*a.mist*(.35+1.3*A.mapAt(map,x*5.2-a.drift[0]*1.4,y*5.2-a.drift[1]*1.4)));}
    }
    ctx.restore();
@@ -153,7 +154,9 @@
   const night=g.drawNight?.bind(g);if(night)g.drawNight=(ctx,...rest)=>{const r=night(ctx,...rest);guard(above,ctx);return r;};
   g.skyScene219=Object.freeze({current,
    // Sol d'une sortie régionale : appelé par src/frontier-art.js avant les acteurs, vue en mètres.
-   regionGround:(ctx,v,scene)=>{guard(whiten,ctx,[v.l,v.t,v.r-v.l,v.b-v.t],[v.l,v.t,v.r-v.l,v.b-v.t]);if(scene&&!low())guard(regionShade,ctx,scene);},view:()=>viewOf(g),diagnostics:()=>({...stats})});return true;
+   regionGround:(ctx,v,scene)=>{guard(whiten,ctx,[v.l,v.t,v.r-v.l,v.b-v.t],[v.l,v.t,v.r-v.l,v.b-v.t]);if(scene&&!low())guard(regionShade,ctx,scene);},
+   // Ce qui change dans ce sol : épaisseur de neige, force et direction du soleil.
+   plateStamp:()=>{const a=current();return[Math.round(a.white*30),Math.round(castStrength(a)*30),Math.round(g.dayClock*48)].join('.');},view:()=>viewOf(g),diagnostics:()=>({...stats})});return true;
  }
  return Object.freeze({install,viewOf,heightOf,sweep,castVector,castStrength});
 });

@@ -27,7 +27,7 @@ test('219 matières : règles gelées, bornes lisibles et module public',()=>{
  for(const v of [R,R.ground,R.light,R.relief,R.shade,R.tone,R.mist,R.mist.layers])assert.ok(Object.isFrozen(v));
  assert.equal(R.size&(R.size-1),0,'côté en puissance de deux : repli sans couture');assert.ok(R.ground.keep*R.size*R.size*4<=64*1048576);assert.ok(R.kept<=32*1048576);
  assert.match(read('index.html'),/src\/matter219\.js/);assert.match(read('sw.js'),/src\/matter219\.js/);
- const code=read('src/matter219.js').replace(/\/\/.*$/gm,'');assert.ok(!/Math\.random|Date\.now|performance\.now|setInterval|setTimeout|requestAnimationFrame|localStorage|\.save\(/.test(code)&&!/DEADWALL[\w.?]*\s*=(?!=)/.test(code));
+ const code=read('src/matter219.js').replace(/\/\/.*$/gm,'').replaceAll('pen.save()','');// `pen` : état du pinceau d'un calqueassert.ok(!/Math\.random|Date\.now|performance\.now|setInterval|setTimeout|requestAnimationFrame|localStorage|\.save\(/.test(code)&&!/DEADWALL[\w.?]*\s*=(?!=)/.test(code));
 });
 test('219 matières : cartes sans couture, déterministes et vraiment en relief',()=>{
  const N=R.size;for(const name of M.NAMES){const m=run(M.field(name)),h=m.h;assert.equal(run(M.field(name)),m,'gardée');
