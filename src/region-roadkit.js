@@ -35,7 +35,7 @@ function drawNetwork(c,roads,options={}){
  const scale=options.scale||1,minWidth=options.minWidth||0,width=r=>Math.max(r.width,minWidth/scale),shoulder=options.shoulderWidth??STYLE.shoulderWidth;
  c.save();c.lineCap='round';c.lineJoin='round';c.setLineDash([]);
  const matter=!options.scale&&!options.surface?root.DeadwallMatter219:null;matter?.road(c,visible,shoulder,'edge');
- for(const layer of['shoulder','surface']){for(const r of visible){c.strokeStyle=options[layer]||r[layer+'Color']||STYLE[layer];c.lineCap=r.lineCap||'round';c.lineWidth=width(r)+(layer==='shoulder'?shoulder:0);c.beginPath();c.moveTo(r.a.x,r.a.y);c.lineTo(r.b.x,r.b.y);c.stroke();}matter?.road(c,visible,shoulder,layer);}
+ for(const layer of['shoulder','surface']){for(const r of visible){const color=options[layer]||r[layer+'Color']||STYLE[layer];c.strokeStyle=matter?.base(r,layer,color)||color;c.lineCap=r.lineCap||'round';c.lineWidth=width(r)+(layer==='shoulder'?shoulder:0);c.beginPath();c.moveTo(r.a.x,r.a.y);c.lineTo(r.b.x,r.b.y);c.stroke();}matter?.road(c,visible,shoulder,layer);}
  let count=0;
  if(options.markings!==false){c.strokeStyle=options.marking||STYLE.marking;c.lineWidth=.09;c.lineCap='butt';c.setLineDash([2.5,4]);for(const r of visible){if(r.markings===false)continue;const dx=r.b.x-r.a.x,dy=r.b.y-r.a.y,len=Math.hypot(dx,dy);for(const[a,b]of options.spans?.get(r)??markingSpans(r,visible)){c.lineDashOffset=-a;c.beginPath();c.moveTo(r.a.x+dx*a/len,r.a.y+dy*a/len);c.lineTo(r.a.x+dx*b/len,r.a.y+dy*b/len);c.stroke();count++;}}}
  c.restore();return{roads:visible.length,spans:count};

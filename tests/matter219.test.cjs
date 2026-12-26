@@ -27,7 +27,9 @@ test('219 matières : règles gelées, bornes lisibles et module public',()=>{
  for(const v of [R,R.ground,R.light,R.relief,R.shade,R.tone,R.mist,R.mist.layers])assert.ok(Object.isFrozen(v));
  assert.equal(R.size&(R.size-1),0,'côté en puissance de deux : repli sans couture');assert.ok(R.ground.keep*R.size*R.size*4<=64*1048576);assert.ok(R.kept<=32*1048576);
  assert.match(read('index.html'),/src\/matter219\.js/);assert.match(read('sw.js'),/src\/matter219\.js/);
- const code=read('src/matter219.js').replace(/\/\/.*$/gm,'');assert.ok(!/Math\.random|Date\.now|performance\.now|setInterval|setTimeout|requestAnimationFrame|localStorage|\.save\(/.test(code)&&!/DEADWALL[\w.?]*\s*=(?!=)/.test(code));
+ // `pen.save()` : état du pinceau d'un calque, seule écriture admise ; la sauvegarde de partie reste interdite.
+ const code=read('src/matter219.js').replace(/\/\/.*$/gm,'').replaceAll('pen.save()','');
+ assert.ok(!/Math\.random|Date\.now|performance\.now|setInterval|setTimeout|requestAnimationFrame|localStorage|\.save\(/.test(code)&&!/DEADWALL[\w.?]*\s*=(?!=)/.test(code));
 });
 test('219 matières : cartes sans couture, déterministes et vraiment en relief',()=>{
  const N=R.size;for(const name of M.NAMES){const m=run(M.field(name)),h=m.h;assert.equal(run(M.field(name)),m,'gardée');
@@ -84,4 +86,31 @@ test('219 palier automatique : une machine lente à la définition minimale revi
  const Q=require('../src/display-quality153.js'),q=Q.create(1),slow=n=>{for(let i=0;i<n;i++)q.observe(40);};globalThis.DEADWALL={settings:{quality:'auto'},displayQuality153:q};
  try{assert.equal(M.enabled(),true);slow(60);for(let i=0;i<90;i++)q.observe(16);slow(60);assert.equal(M.enabled(),true,'une lenteur brève ne compte pas');slow(120);assert.equal(M.enabled(),false);for(let i=0;i<2000;i++)q.observe(16);assert.equal(M.enabled(),false,'aucun aller-retour');globalThis.DEADWALL.settings.quality='high';assert.equal(M.enabled(),true);q.reset(1);globalThis.DEADWALL.settings.quality='auto';assert.equal(M.enabled(),true);}
  finally{delete globalThis.DEADWALL;}
+});
+test('219 neige : faces hautes blanchies, creux dégagés, rien sans neige',()=>{
+ const w=24,h=24,src=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=(y*w+x)*4,pit=Math.hypot(x-12,y-12)<3;src[q]=src[q+1]=src[q+2]=pit?12:150;src[q+3]=255;}
+ const at=(o,x,y)=>[...o.slice((y*w+x)*4,(y*w+x)*4+4)],l=[-.4,-.5,.77],bare=M.reliefPixels(src,w,h,l,.6),snowy=M.reliefPixels(src,w,h,l,.6,{snow:R.snow.roof}),flat=at(snowy,4,4);
+ assert.deepEqual(M.reliefPixels(src,w,h,l,.6,{snow:0}),bare);assert.ok(flat[3]>140&&flat[2]>=flat[0]&&flat[0]>150,'toit plat blanc et froid : '+flat);
+ const pit=at(snowy,12,12);assert.ok(pit[3]<flat[3]*.75||pit[0]<120,'creux dégagé : '+pit+' contre '+flat);
+ for(let i=0;i<w*h;i++)src[i*4+3]=0;const none=M.reliefPixels(src,w,h,l,.6,{snow:1});for(let i=0;i<w*h;i++)assert.equal(none[i*4+3],0,'pas de neige hors du dessin');
+});
+test('219 planches : toit enneigé, intérieur nu ; deux tailles du même dessin ne se chassent pas',()=>{
+ M.reset();const c=context(),image={width:128,height:128},rect=[0,0,128,128],snow={...noon,white:1},step=()=>M.pump(snow,.42,3000);for(let i=0;i<400&&(M.pending()||!i);i++)step();
+ const draw=(w,kind)=>{const was=M.outside(kind);M.dress(c,image,rect,0,0,w,w);M.outside(was);};const frame=()=>{step();draw(4,'toit');draw(2,'toit');draw(4,null);};
+ for(let i=0;i<8;i++)frame();step();assert.equal(M.diagnostics().late,0,'tout finit par être prêt');const n=M.diagnostics().reliefs;frame();assert.equal(M.diagnostics().reliefs,n);assert.ok(n>=3,'toit et intérieur ont chacun leur carte');
+ assert.equal(M.outside('toit'),null);M.outside(null);
+});
+test('219 fond composé : recopié tel quel, bandes seules en marchant, dessin direct pendant un changement',()=>{
+ M.reset();const c=context();for(let i=0;i<400&&(M.pending()||!i);i++)M.pump(noon,.42,3000);const boxes=[],o={name:'essai',clear:true,key:'a',scale:32,dpr:1,width:640,height:320,x:100,y:50,paint:(k,b)=>boxes.push(b)};
+ for(let i=0;i<R.plate.calm;i++)assert.equal(M.plate(c,o),false);assert.equal(M.plate(c,o),true);assert.equal(boxes.length,1);M.plate(c,{...o,x:101});assert.equal(boxes.length,1,'dans la marge : rien à peindre');
+ M.plate(c,{...o,x:100+(R.plate.margin+40)/32});assert.equal(boxes.length,2);const band=boxes[1],whole=boxes[0];assert.ok(band.r-band.l<(whole.r-whole.l)/2,'une bande, pas le calque');assert.ok(Math.abs(band.l-whole.r)<1e-6,'raccord exact');
+ assert.equal(M.plate(c,{...o,key:'b'}),false);assert.ok(M.diagnostics().mebibytes<200);M.reset();
+});
+test('219 images gardées : au changement de lumière, une seule est repeinte par image',()=>{
+ M.reset();const c=context();for(let i=0;i<400&&(M.pending()||!i);i++)M.pump(noon,.42,3000);let n=0;const all=()=>{for(let i=0;i<6;i++)M.cached(c,'mur'+i,i,0,2,2,()=>n++);};all();assert.equal(n,6);M.pump(noon,.42);all();assert.equal(n,6);
+ M.pump({...noon,white:1},.42);n=0;all();assert.equal(n,1);for(let i=0;i<6;i++){M.pump({...noon,white:1},.42);all();}assert.equal(n,6);M.reset();
+});
+test('219 sans courant : voile léger et pastille, jamais un masque opaque',()=>{
+ const g=read('src/game.js'),at=g.indexOf('drawUnpowered219(ctx,b,l,t,w,h){'),body=g.slice(at,g.indexOf('drawUnit(ctx,u)',at));assert.ok(at>0);assert.match(g,/d\.powerUse&&!b\.powered\)\{this\.drawUnpowered219/);
+ const veil=Number(body.match(/rgba\(24,34,48,(\.\d+)\)/)[1]);assert.ok(veil<=.35);assert.match(body,/arc\(x,y,r/);
 });

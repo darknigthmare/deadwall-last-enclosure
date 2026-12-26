@@ -56,7 +56,7 @@
    g.save?.(false);return{ok:true};
   }
   const update=g.update;
-  g.update=function(...args){const result=update.apply(this,args);if(g.state==='playing'&&!(g.elapsed-clock<R.every&&g.elapsed>=clock)){clock=g.elapsed;survey();}return result;};
+  g.update=function(...args){const result=update.apply(this,args);if(g.state==='playing'&&!g.gameOver&&!(g.elapsed-clock<R.every&&g.elapsed>=clock)){clock=g.elapsed;survey();}return result;};
   // Clé facultative : arme tenue (si ce n'est pas le fusil que l'invité dessine déjà) et apparences choisies.
   function frame(){
    const id=held(),weapon=id&&state.weapons[id]||null,spec=g.player?.reload>0?g.arsenal134?.weaponSpec?.()?.reload:0,load=spec>0?Math.round((1-g.player.reload/spec)*20)/20:0,looks={...(state.outfit?{outfit:state.outfit}:{}),...(id&&(weapon||id!=='rifle')?{arm:id}:{}),...(weapon?{weapon}:{}),...(state.mates?{mates:state.mates}:{}),...(state.vehicle?{car:state.vehicle}:{}),...(load>0&&load<1?{load}:{})};

@@ -380,7 +380,7 @@
     c.fillStyle='#c1b38b';c.fillRect(x+w*.975,y+h*.18,w*.025,h*.12);c.fillRect(x+w*.975,y+h*.70,w*.025,h*.12);
   }
   function metricRuin202(c,art,node,f,seed) {
-    const q=f.bounds;if(!globalThis.DeadwallMatter219?.cached(c,['ruine',f.identity,seed,Math.round(node.x),Math.round(node.y),globalThis.DeadwallMatter219.revision(),art?.diagnostics?.ready?.length].join(':'),q.x,q.y,q.w,q.h,k=>paintRuin202(k,art,node,f,seed)))paintRuin202(c,art,node,f,seed);
+    const q=f.bounds;if(!globalThis.DeadwallMatter219?.cached(c,['ruine',f.identity,seed,Math.round(node.x),Math.round(node.y),art?.diagnostics?.ready?.length].join(':'),q.x,q.y,q.w,q.h,k=>paintRuin202(k,art,node,f,seed)))paintRuin202(c,art,node,f,seed);
   }
   function paintRuin202(c,art,node,f,seed) {
     const {l,t,r,b}=f.body,{w,h,wall,units:u}=f,type=f.kind==='ruinedHouse'?'house':f.kind==='ruinedShop'?'grocer':'warehouse';
@@ -519,11 +519,13 @@
     }
     blit(ctx, atlas, rect, x, y, w, h) {
       const image = this.images[atlas]; if (!image) return false;
+      // Planche éclairée par le vrai soleil, déjà réunie à son relief (src/matter219.js) ; les acteurs et le sol gardent leur seule lumière peinte.
+      const M=FLAT_LIGHT219.test(atlas)?null:globalThis.DeadwallMatter219;
+      if(M?.dress(ctx,image,rect,x,y,w,h)){this.diagnostics.draws[atlas]=(this.diagnostics.draws[atlas]||0)+1;return true;}
       const cached=this.renderCache153?.get(ctx,atlas,image,rect,w,h);
       if(cached)ctx.drawImage(cached.image,0,0,cached.width,cached.height,x,y,w,h);
       else ctx.drawImage(image, ...rect, x, y, w, h);
-      // Relief calculé des planches (src/matter219.js) ; les acteurs et le sol gardent leur seule lumière peinte.
-      if(!FLAT_LIGHT219.test(atlas))globalThis.DeadwallMatter219?.relief(ctx,cached?cached.image:image,cached?[0,0,cached.width,cached.height]:rect,x,y,w,h);
+      M?.relief(ctx,image,rect,x,y,w,h);
       this.diagnostics.draws[atlas] = (this.diagnostics.draws[atlas] || 0) + 1;
       return true;
     }
@@ -537,6 +539,9 @@
       ctx.restore(); return true;
     }
     drawBuilding(ctx, b, world) {
+      const M=globalThis.DeadwallMatter219,was=M?.outside('toit');try{return this.drawBuilding219(ctx,b,world);}finally{M?.outside(was);}
+    }
+    drawBuilding219(ctx, b, world) {
       const g=root.DEADWALL;
       if(b.type==='spikes'&&TrapArt159?.drawSpikes(ctx,this,b,{seed:world?.seed??0,reducedMotion:!!g?.settings?.reducedMotion,presentation:g?.fortificationPack?.presentation(b)?.spikes}))return true;
       if(BuildingVariants157?.drawBuilding(ctx,this,b,world))return true;

@@ -937,7 +937,7 @@
     ctx.strokeStyle = 'rgba(190,156,103,.34)'; ctx.lineWidth = 1;
     const vertical = box.h > box.w;
     const length = vertical ? box.h : box.w;
-    if(globalThis.DeadwallMatter219?.over(ctx,'plaster',{unit:32})){planks219(ctx,box,vertical,length);ctx.restore();return;}
+    if(globalThis.DeadwallMatter219?.over(ctx,'plaster',{unit:32})){const M=globalThis.DeadwallMatter219;if(!M.cached(ctx,['palissade',box.x,box.y,box.w,box.h].join(':'),box.x-10,box.y-10,box.w+20,box.h+20,c=>planks219(c,box,vertical,length)))planks219(ctx,box,vertical,length);ctx.restore();return;}
     for (let p = 5; p < length; p += 13) {
       ctx.beginPath();
       if (vertical) { ctx.moveTo(box.x + 2, box.y + p); ctx.lineTo(box.x + box.w - 2, box.y + p); }
@@ -1145,7 +1145,7 @@
     const owner=globalThis.DEADWALL,art=owner?.art,interior=globalThis.DeadwallInteriorArt153,assets=globalThis.DeadwallAssets136;
     if(BUILDING_SHELL_WORLD155!==owner?.world){BUILDING_SHELL_CACHE155.clear();BUILDING_SHELL_WORLD155=owner?.world;}
     const images=Object.keys(interior?.ASSETS||{}).map(key=>art?.images?.[key]);
-    BUILDING_SHELL_CACHE155.paint(ctx,building,c=>drawBuildingShell134(c||ctx,building,residential),[residential,owner?.world,owner?.world?.seed,art,interior,assets,art?.diagnostics?.ready?.length,globalThis.DeadwallMatter219?.revision(),...images,art?.images?.art138RoofMetal],ctx===owner?.ctx&&!owner.frontier?.active?.());
+    BUILDING_SHELL_CACHE155.paint(ctx,building,c=>{const M=globalThis.DeadwallMatter219,draw=()=>drawBuildingShell134(c||ctx,building,residential);return M?M.eager(draw):draw();},[residential,owner?.world,owner?.world?.seed,art,interior,assets,art?.diagnostics?.ready?.length,globalThis.DeadwallMatter219?.revision(building.id??building.x+':'+building.y),...images,art?.images?.art138RoofMetal],ctx===owner?.ctx&&!owner.frontier?.active?.());
   }
   function drawHouse(ctx, house) { drawCachedBuildingShell155(ctx,house,true); }
   function drawSettlementBuilding(ctx, building) { drawCachedBuildingShell155(ctx,building,!!building.residential); }
@@ -1765,7 +1765,9 @@
     game.drawGround = function drawGround125(ctx, view) {
       baseGround(ctx, view);
       if (!inHome(view)) return;
-      drawRoadNetwork(ctx, plan, view);
+      // Voies fixes : peintes une fois dans un calque glissant, puis recopiées.
+      const M=globalThis.DeadwallMatter219,t=M?.enabled()&&ctx.getTransform?.(),k=t?.a,W=ctx.canvas?.width,H=ctx.canvas?.height,paint=(c,b)=>drawRoadNetwork(c,plan,{left:b.l,right:b.r,top:b.t,bottom:b.b});
+      if(!(k>0&&!t.b&&!t.c&&W&&H)||!M.plate(ctx,{name:'voies',clear:true,key:[this.world?.seed,plan.layoutRevision].join(':'),scale:k,dpr:1,width:W,height:H,x:(W/2-t.e)/k,y:(H/2-t.f)/k,paint}))drawRoadNetwork(ctx, plan, view);
       for(const prop of plan.decor||[])if(!['bench','marker','stump'].includes(prop.kind)&&this.visible(prop.x,prop.y,28,view))drawTerrainDecor133(ctx,prop);
       for (const station of plan.stations) if (this.visible(station.x, station.y, Math.max(station.w, station.h), view)) drawStationFloor(ctx, station);
       for (const yard of plan.backyards) if (this.visible(yard.x, yard.y, Math.max(yard.w, yard.h), view)) drawBackyardFloor(ctx, yard);
