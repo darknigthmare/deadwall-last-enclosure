@@ -120,8 +120,33 @@
   const lot=p=>{const centre=F.global(p,p.w/2,p.h/2+(R.lot.back-R.lot.front)/2);return{x:centre.x,y:centre.y,w:p.w+2*R.lot.side,h:p.h+R.lot.front+R.lot.back,a:p.a};};
   const corridorHits=(drive,box)=>F.segmentRect(drive.a,drive.b,{x:box.l-drive.width/2,y:box.t-drive.width/2,w:box.r-box.l+drive.width,h:box.b-box.t+drive.width});
 
+  // Lieu réel (docs/REAL_EARTH_219.md) : usage, nom, emprise et orientation relevés ; seuls les occupants sont tirés, comme ailleurs.
+  function fitReal(self,s){
+   const c=self.canton,ent=K.parseEntity(s.id),def=BY[s.biome],legacy=F.BY[s.real.type],road=c.roads.find(r=>r.id===s.road);if(!def||!legacy||!road||!ent)return null;
+   const q=s.real,p={id:s.id,type:q.type,x:s.x,y:s.y,a:q.a,w:q.w,h:q.h,levels:legacy.levels,codex:legacy.codex,road:road.id,generation:12},b=F.bounds(p),pad=1;
+   if(c.id===home.canton&&F.overlap(b,{l:city.minX,r:city.maxX,t:city.minY,b:city.maxY}))return refuse('fondation')||null;
+   if(self.places.some(o=>F.obb(p,o)))return refuse('voisin')||null;
+   const near=nearestOn(road.points,F.global(p,p.w/2,0));if(!near)return null;
+   p.drive={a:{x:near.x,y:near.y},b:F.global(p,p.w/2,0),width:R.drive.width};p.reserve={l:b.l-pad,t:b.t-pad,r:b.r+pad,b:b.b+pad};
+   const distance=far(s.x-home.x,s.y-home.y),band=graded?bandOf(distance):null,draw=name=>unit(seed,ent.cx,ent.cy,'gradient219-'+name+'-'+ent.index);let occupancy=S.roll({seed,id:p.id,biome:def.spawnBiome,distance});
+   if(band&&(occupancy.kind==='allied'&&draw('relais')>=band.relay||occupancy.kind==='empty'&&distance>S.RULES.protectedRadius&&draw('foyer')<band.infest))occupancy={...occupancy,kind:'infected'};
+   Object.assign(p,{name:q.name||legacy.name,real:true,canton:c.id,level:s.level,biome:def.id,biomeAliases:Object.freeze([def.id,...(def.aliases||[])]),town:null,townKind:null,occupation:occupancy.kind,distanceBand:occupancy.band,zone:'centre',sector:c.id,frontier131:{role:occupancy.kind==='allied'?'relay':occupancy.kind==='infected'?'contested':'waypoint'},anchor:Object.freeze({x:s.x,y:s.y}),
+    ...(band?{gradient219:{band:band.id,threat:Math.floor(draw('menace')*(band.threat+1)),riches:band.riches}}:{}),parking:[],outdoor:[]});
+   const join=Fr.resolve(p,self.segs.filter(r=>r.road===road.id));if(join.ok){p.connection=join.connection;p.surface=join.surface;}
+   return deepFreeze(p);
+  }
+  // Calque d'obstacles relevé (bâtiments, eau, parois) d'un canton réel ; aucun effet ailleurs.
+  const Real=()=>root.DeadwallEarthRegion219;
+  function fabricHit(x,y,r,optical){
+   for(let ky=Math.floor((y-r)/SIZE);ky<=Math.floor((y+r)/SIZE);ky++)for(let kx=Math.floor((x-r)/SIZE);kx<=Math.floor((x+r)/SIZE);kx++){const c=info(kx,ky).canton;if(!c.fabric)continue;const E=Real();if(E.hit(c,x,y,r,optical?E.SIGHT:E.WALK))return true;}
+   return false;
+  }
+  const fabricLine=(a,b,r,optical)=>{const d=far(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d));for(let k=0;k<=n;k++)if(fabricHit(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n,r,optical))return true;return false;};
+  const surveyed=!!world.canton(0,0).fabric;
+
   // Un lieu candidat devient un lieu complet : genre, programme, emprise, accès, occupants.
   function fit(self,s){
+   if(s.real)return fitReal(self,s);
    const c=self.canton,ent=K.parseEntity(s.id),def=BY[s.biome],road=c.roads.find(r=>r.id===s.road);
    if(!def||!road||!ent)return null;
    const pool=Object.fromEntries(Object.entries(def.buildings).filter(([t,w])=>F.BY[t]&&w>0)),first=weighted(pool,unit(seed,ent.cx,ent.cy,'lieu-genre-'+ent.index));
@@ -246,6 +271,7 @@
    for(const r of self.roadCells[i]||[])if(pointSegment(x,y,r.a.x,r.a.y,r.b.x,r.b.y)<r.width/2+rule.roadClearance+pad)return false;
    for(const r of self.riverCells[i]||[])if(pointSegment(x,y,r.a.x,r.a.y,r.b.x,r.b.y)<r.width/2+rule.waterClearance+pad)return false;
    for(const p of self.places)if(x>p.reserve.l-pad&&x<p.reserve.r+pad&&y>p.reserve.t-pad&&y<p.reserve.b+pad)return false;
+   if(c.fabric&&Real().hit(c,x,y,Math.max(1,pad),Real().WALK))return false;
    const q=R.homeClearance+pad;if(c.id===home.canton&&x>city.minX-q&&x<city.maxX+q&&y>city.minY-q&&y<city.maxY+q)return false;
    return true;
   }
@@ -311,6 +337,7 @@
   // --- Collisions communes, aux conventions de la région finie ----------------
   function blocked(x,y,r=R.footRadius,z=0,insideId=null,ignore=null,optical=false,naturalWaterIgnored=false){
    if(!finite(x,y)||!inside(x,y,r))return true;
+   if(surveyed&&z===0&&!naturalWaterIgnored&&fabricHit(x,y,r,optical))return true;
    if(z===0&&!optical){if(terrainBlocked(x,y,r))return true;if(!naturalWaterIgnored&&waterBlocked(x,y,r))return true;}
    if(z!==0){const p=site(insideId);if(!p||!p.levels.includes(z))return true;const q=F.local(p,x,y);if(q.x<r||q.y<r||q.x>p.w-r||q.y>p.h-r)return true;}
    for(const p of nearPOI(x,y,r+3)){
@@ -329,6 +356,7 @@
    if(z===0&&purpose==='movement'){if(terrainLine(a,b,r))return false;const n=Math.max(1,Math.ceil(length/R.lineStep));for(let k=0;k<=n;k++)if(waterBlocked(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n,r))return false;}
    if(z===0&&purpose!=='movement'&&!lineOfSight(a,b))return false;
    if(length<1e-6)return!blocked(b.x,b.y,r,z,insideId,ignore,purpose!=='movement');
+   if(surveyed&&z===0&&fabricLine(a,b,r,purpose!=='movement'))return false;
    const circle=(p,radius)=>pointSegment(p.x,p.y,a.x,a.y,b.x,b.y)<radius-1e-9;
    const rect=(u,v,o)=>F.segmentRect(u,v,{x:o.x-r,y:o.y,w:o.w+2*r,h:o.h})||F.segmentRect(u,v,{x:o.x,y:o.y-r,w:o.w,h:o.h+2*r})||r>0&&[[o.x,o.y],[o.x+o.w,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]].some(([x,y])=>pointSegment(x,y,u.x,u.y,v.x,v.y)<r-1e-9);
    if(z!==0){const p=site(insideId);if(!p||!p.levels.includes(z))return false;for(const point of [a,b]){const q=F.local(p,point.x,point.y);if(q.x<r||q.y<r||q.x>p.w-r||q.y>p.h-r)return false;}}
@@ -350,6 +378,7 @@
    if(cliffs(x-pad,y-pad,x+pad,y+pad).some(e=>F.segmentRect(F.local(car,e.a.x,e.a.y),F.local(car,e.b.x,e.b.y),{x:0,y:0,w,h})))return false;
    const corners=[[0,0],[w,0],[w,h],[0,h]].map(([u,v])=>F.global(car,u,v));
    if(waterBlocked(x,y,0))return false;
+   if(surveyed){for(let u=0;u<=4;u++)for(let v=0;v<=2;v++){const p=F.global(car,w*u/4,h*v/2);if(fabricHit(p.x,p.y,0,false))return false;}}
    for(let i=0;i<4;i++){const p=corners[i],q=corners[(i+1)%4],n=Math.max(1,Math.ceil(far(q.x-p.x,q.y-p.y)/R.lineStep));for(let k=0;k<n;k++)if(waterBlocked(p.x+(q.x-p.x)*k/n,p.y+(q.y-p.y)*k/n,0))return false;}
    for(const p of nearPOI(x,y,pad)){const pl=plan(p,0),destroyed=!!effects.structureDestroyed?.(p.id);for(const o of [...(destroyed?[]:pl.walls),...pl.objects,...(p.outdoor||[]),...solids(p,0,'interior'),...solids(p,0,'outdoor')]){const centre=F.global(p,o.x+o.w/2,o.y+o.h/2);if(F.obb(car,{...centre,w:o.w,h:o.h,a:p.a}))return false;}for(const v of p.parking)if(F.obb(car,v))return false;}
    for(const c of around(x,y,7))for(const t of [...c.trees,...c.rocks]){const q=F.local(car,t.x,t.y),radius=sceneryRadius(t);if(radius>0&&F.circleRect(q.x,q.y,radius,{x:0,y:0,w,h}))return false;}

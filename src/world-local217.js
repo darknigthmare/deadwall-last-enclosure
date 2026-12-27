@@ -281,22 +281,30 @@
  }
 
  // --- Carte locale ------------------------------------------------------
+ // Lieux réels (docs/REAL_EARTH_219.md) : une graine liée à un lieu de la vraie Terre rend sa carte relevée, sans tirage.
+ const places=new Map();
+ function provide(seed,local){if(local)places.set(seed,local);else places.delete(seed);}
  function describe(seed,options={}){
-  const g=grid(seed,options),S=g.S,centre=(S/2)*S+S/2;
+  const real=places.get(seed);if(real&&!Object.keys(options).length)return real;
+  return fromGrid(grid(seed,options),seed);
+ }
+ // Suite commune à une grille tirée ou relevée : accès, côtés, gisements et fiche. `sidesFor` : mesure des côtés.
+ function fromGrid(g,seed,sidesFor=sidesOf){
+  const S=g.S,centre=(S/2)*S+S/2;
   if(g.deep(centre))throw Error('Centre de la carte locale sous l’eau.');
-  const reach=reachFrom(g,centre),sides=sidesOf(g,reach),deposits=depositsOf(g,reach),sheet=sheetOf(g,sides,reach);
+  const reach=reachFrom(g,centre),sides=sidesFor(g,reach),deposits=depositsOf(g,reach),sheet=sheetOf(g,sides,reach);
   const cost=new Int32Array(S*S);for(let i=0;i<cost.length;i++)cost[i]=Number.isFinite(reach.dist[i])?reach.dist[i]:-1;
   // Une route peut longer le cadre sur un autre palier, sa rampe restant dehors : `linked` dit si elle mène à la cité sans sortir du cadre.
   const at=n=>Math.min(S-1,Math.max(0,Math.floor(n))),accesses=g.accesses.map(a=>Object.freeze({...a,linked:cost[at(a.y)*S+at(a.x)]>=0}));
   const local={version:R.version,generation:K.RULES.reservedGeneration,seed,canton:g.canton.id,site:g.site.id,frame:S,tile:R.tile,cells:S/R.tile,unit:C.TILE,ramp:g.ramp,
    origin:Object.freeze({x:g.canton.bounds.x+g.ox,y:g.canton.bounds.y+g.oy}),centre:Object.freeze({x:S/2,y:S/2}),level:g.levels[centre],biome:G.BIOMES[g.biomes[centre]],
-   levels:g.levels,biomes:g.biomes,water:g.water,passes:g.passes,kinds:g.kinds,roads:g.roads,cost,accesses:Object.freeze(accesses),cols:Object.freeze(g.cols),sides,deposits,sheet};
+   levels:g.levels,biomes:g.biomes,water:g.water,passes:g.passes,kinds:g.kinds,roads:g.roads,...(g.built?{built:g.built}:{}),cost,accesses:Object.freeze(accesses),cols:Object.freeze(g.cols),sides,deposits,sheet};
   local.digest=digest(local);
   return Object.freeze(local);
  }
  function digest(l){
   let h=2166136261;const eat=v=>{h^=v&255;h=Math.imul(h,16777619);},text=s=>{for(let i=0;i<s.length;i++){const v=s.charCodeAt(i);eat(v);eat(v>>>8);}};
-  for(const list of [l.levels,l.biomes,l.water,l.passes,l.kinds,l.roads])for(let i=0;i<list.length;i++)eat(list[i]);
+  for(const list of [l.levels,l.biomes,l.water,l.passes,l.kinds,l.roads,...(l.built?[l.built]:[])])for(let i=0;i<list.length;i++)eat(list[i]);
   for(let i=0;i<l.cost.length;i++){const v=l.cost[i];eat(v);eat(v>>>8);eat(v>>>16);}
   text(JSON.stringify([l.seed,l.frame,l.origin,l.accesses,l.cols,l.sides,l.deposits,l.sheet]));
   return(h>>>0).toString(16).padStart(8,'0');
@@ -307,7 +315,7 @@
  // calcul de `describe`. Une cité sans aucun front n'aurait ni siège ni sortie : `enclosed`.
  function siege(local){
   const S=local.frame,size=S*S,{levels,passes,water,roads}=local,centre=(S/2)*S+S/2;
-  const deep=i=>{const w=water[i];return w===W.sea||w===W.lake||(w===W.river&&!roads[i]);};
+  const deep=i=>{const w=water[i];return w===W.sea||w===W.lake||(w===W.river&&!roads[i])||!!local.built?.[i];};
   const steps=new Int32Array(size).fill(-1),queue=[centre];steps[centre]=0;
   for(let q=0;q<queue.length;q++){const i=queue[q],x=i%S,y=(i-x)/S;
    for(let k=0;k<4;k++){const nx=x+DX[k],ny=y+DY[k];if(nx<0||ny<0||nx>=S||ny>=S)continue;const j=ny*S+nx;if(steps[j]>=0||deep(j))continue;
@@ -340,5 +348,5 @@
   return out;
  }
 
- return Object.freeze({RULES:R,KIND,SIDES,WHERE,describe,siege,pathToCentre,digest});
+ return Object.freeze({RULES:R,KIND,SIDES,WHERE,describe,provide,fromGrid,mover,borderCell,segments,siege,pathToCentre,digest});
 });

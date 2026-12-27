@@ -3647,6 +3647,28 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   deposits:f({zone:128,clear:9,spacing:2.5,lattice:2,foot:8,roadside:10,edge:12,spread:f([.72,1.35]),
    kinds:f({stone:f({count:40,amount:100,radius:.75}),wood:f({count:100,amount:85,radius:.69}),scrap:f({count:52,amount:70,radius:.63})}),
    weights:f({base:.12,cliffFoot:6,rock:1,tree:5,edge:2.5,roadside:5})})});}
+ // Vraie Terre (src/earth-city219.js, docs/REAL_EARTH_219.md). frame : cadre de la cité (m), 1 case = 1 m réel.
+ // relief : palier de jeu (m), maille de lecture (m), pente (0,7 = 35°) au-delà de laquelle une paroi ne se monte pas, demi-largeur (cases)
+ // du raccord en pente entre deux paliers, palier le plus haut. site : rayon de recherche du refuge (m), disque dégagé, disque plat, cœur sans rue ;
+ // walk/slope/walls : poids de l'éloignement, de la pente et des murs. roads : rang du jeu et largeur (m) par classe OpenMapTiles.
+ // buildings : cases et hauteurs (m) admises, hauteur si elle n'est pas relevée, nombre au plus. landuse/landcover : milieux du jeu.
+ {const f=Object.freeze;C.EarthRules219=f({version:1,frame:192,
+  relief:f({step:4,lattice:8,cliff:.7,ramp:3,levels:60}),
+  site:f({reach:400,clear:30,flat:22,core:9,walk:60,slope:14,walls:5}),
+  water:f({widths:f({river:12,canal:8,stream:2,ditch:1.5,drain:1.5})}),
+  roads:f({codes:f({motorway:1,trunk:1,primary:1,secondary:2,tertiary:2,minor:3,service:3,busway:3,raceway:3,track:3}),
+   metres:f({motorway:14,trunk:11,primary:10,secondary:8,tertiary:7,minor:6,service:4,busway:6,raceway:8,track:3})}),
+  buildings:f({least:6,most:600,low:2.5,high:200,usual:5}),
+  // region : maille (m) du calque d'obstacles et du relief d'un canton ; lieux à fouiller au plus par canton, écart (m) entre deux, côtés (m)
+  // admis d'un bâtiment à fouiller ; maisons ordinaires ouvertes en plus des commerces ; anonymous : cabinets, dont l'enseigne est souvent le nom d'une personne, jamais repris ; marge (m) au bord du canton.
+  region:f({cell:2,relief:16,sites:40,spacing:14,least:8,most:60,homes:14,seam:3,anonymous:f(['clinic','dental','veterinary']),classes:f(['','regional','secondary','local'])}),
+  // Vrais lieux (classe ou sous-classe OpenMapTiles) vers les plans intérieurs du jeu. Les premiers servis sont les plus utiles à la survie.
+  places:f({hospital:'medicalCentre',clinic:'clinic',doctors:'clinic',pharmacy:'pharmacy',dentist:'dental',veterinary:'veterinary',police:'bunker',fire_station:'firestation',fuel:'fuel',supermarket:'market',mall:'superstore',department_store:'superstore',
+   convenience:'grocer',grocery:'grocer',greengrocer:'grocer',butcher:'grocer',hardware:'hardware',doityourself:'hardware',car_repair:'garage',car_parts:'garage',car:'garage',bicycle:'smallWorkshop',school:'school',kindergarten:'school',college:'school',university:'school',
+   bakery:'bakery',restaurant:'diner',fast_food:'diner',food_court:'diner',cafe:'cafe',bar:'cafe',pub:'cafe',beer:'cafe',bank:'bank',post_office:'postoffice',post:'postoffice',town_hall:'townhall',townhall:'townhall',courthouse:'townhall',library:'library',community_centre:'library',
+   place_of_worship:'chapel',hotel:'hotel',hostel:'inn',guest_house:'inn',motel:'motel',sports_centre:'gym',fitness_centre:'gym',laundry:'laundry',dry_cleaning:'laundry',garden_centre:'garden',outdoor:'hardware',clothes:'cornerShop',shoes:'cornerShop',books:'cornerShop',electronics:'cornerShop',furniture:'cornerShop',shop:'cornerShop'}),
+  landuse:f({residential:'meadow',suburb:'meadow',neighbourhood:'meadow',industrial:'brownfield',commercial:'brownfield',retail:'brownfield',railway:'brownfield',quarry:'limestone',military:'brownfield',cemetery:'meadow'}),
+  landcover:f({wood:'deciduous',forest:'mixed',farmland:'agriculturalPlateau',orchard:'orchard',vineyard:'orchard',grass:'meadow',scrub:'heath',heath:'heath',wetland:'wetland',bog:'peatland',marsh:'wetland',sand:'sandyPine',beach:'sandyPine',rock:'rockyHighland',scree:'rockyHighland',bare_rock:'rockyHighland',ice:'rockyHighland',glacier:'rockyHighland'})});}
  // Lieux remarquables et nids (docs/GAME_BIBLE.md §7.13), nouvelles campagnes seulement.
  // cantonSize/perCanton/spacing : au plus `perCanton` lieux promus par canton carré de `cantonSize` m, espacés d'au moins `spacing` m.
  // minArea : emprise minimale (m²) pour loger un nid ; maxGeneration : seuls les lieux du socle de monde sont promus.

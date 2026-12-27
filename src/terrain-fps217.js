@@ -45,6 +45,14 @@
     // Rampes : composantes connexes de cases de rampe ; axe et sens par les arêtes franchies qui changent de palier ;
     // plan incliné du palier bas au palier haut sur toute la longueur de la composante.
     const seen = new Uint8Array(cells), ramps = [];
+    // Relief réel : les paliers suivent les courbes de niveau. Le raccord n'a pas d'axe : chaque coin prend la hauteur moyenne autour de lui.
+    if (t.gentle) {
+      const D = 3, W = N + 1, sum = new Float64Array(W * W), top = new Float32Array(W * W);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) sum[(y + 1) * W + x + 1] = L[y * N + x] * R.stepMetres + sum[y * W + x + 1] + sum[(y + 1) * W + x] - sum[y * W + x];
+      for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) { const l = Math.max(0, x - D), r = Math.min(N, x + D), a = Math.max(0, y - D), b = Math.min(N, y + D); top[y * W + x] = (sum[b * W + r] - sum[a * W + r] - sum[b * W + l] + sum[a * W + l]) / ((r - l) * (b - a)); }
+      for (let i = 0; i < cells; i++) if (t.kinds[i] === RAMP) { const x = i % N, y = (i - x) / N, k = i * 4; out[k] = top[y * W + x]; out[k + 1] = top[y * W + x + 1]; out[k + 2] = top[(y + 1) * W + x + 1]; out[k + 3] = top[(y + 1) * W + x]; }
+      return { heights: out, ramps };
+    }
     for (let s = 0; s < cells; s++) {
       if (seen[s] || t.kinds[s] !== RAMP) continue;
       const list = [s]; seen[s] = 1; let ax = 0, ay = 0, l = N, r = 0, top = N, bottom = 0, lo = 255, hi = 0;
