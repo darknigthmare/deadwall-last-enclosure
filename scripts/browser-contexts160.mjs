@@ -185,7 +185,12 @@ async function artScene160(page,fixture){return page.evaluate(async f=>{
   }
   const observedAtlases=[...new Set([...Object.keys(A.ASSETS),...expected.map(e=>e.atlas)])];
   const original=ctx.drawImage,own=Object.getOwnPropertyDescriptor(ctx,'drawImage'),calls=[];
-  ctx.drawImage=function(image,...args){const matrix=this.getTransform(),atlas=observedAtlases.find(key=>g.art.images[key]===image);
+  // Matter219 merges the exact atlas cut with its sunlight before one whole-canvas draw: identify it by the cut it was asked for.
+  const matter = globalThis.DeadwallMatter219; let lit = null;
+  if (matter) globalThis.DeadwallMatter219 = { ...matter, dress(c, image, rect, ...at) { const was = lit; lit = { image, rect }; try { return matter.dress(c, image, rect, ...at); } finally { lit = was; } } };
+  ctx.drawImage=function(image,...args){if(lit&&args.length===4){const kept=lit;lit=null;try{const m=this.getTransform(),key=observedAtlases.find(key=>g.art.images[key]===kept.image);if(key){const observedMatrix=[m.a,m.b,m.c,m.d,m.e,m.f],source=[...kept.rect],matches=expected.filter(e=>e.visible&&e.atlas===key&&same(source,e.source)&&same(args,e.destination)&&same(observedMatrix,e.matrix));
+      calls.push({atlas:key,source,destination:args,matrix:observedMatrix,cache:null,lit:true,owners:matches.map(e=>e.owner),kinds:matches.map(e=>e.kind)});}return original.call(this,image,...args);}finally{lit=kept;}}
+    const matrix=this.getTransform(),atlas=observedAtlases.find(key=>g.art.images[key]===image);
     let cache=null;if(!atlas&&args.length===8){const item=[...(g.art.renderCache153?.items?.entries()||[])].find(([,value])=>value.image===image&&observedAtlases.some(key=>g.art.images[key]===value.source));if(item)cache={key:item[0],sourceAtlas:observedAtlases.find(key=>g.art.images[key]===item[1].source),width:item[1].width,height:item[1].height,level:item[1].level};}
     if(atlas||cache){const sampling=cache?[0,0,cache.width,cache.height]:args.slice(0,4),source=args.slice(0,4),destination=args.slice(4),observedMatrix=[matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f];
       const matches=expected.filter(e=>e.visible&&e.atlas===(atlas||cache.sourceAtlas)&&same(destination,e.destination)&&same(observedMatrix,e.matrix)&&
@@ -193,12 +198,12 @@ async function artScene160(page,fixture){return page.evaluate(async f=>{
       calls.push({atlas:atlas||cache.sourceAtlas,source,destination,matrix:observedMatrix,cache,owners:matches.map(e=>e.owner),kinds:matches.map(e=>e.kind)});}
     return original.call(this,image,...args);
   };
-  try{g.render();}finally{if(own)Object.defineProperty(ctx,'drawImage',own);else delete ctx.drawImage;}
+  try{g.render();}finally{if(own)Object.defineProperty(ctx,'drawImage',own);else delete ctx.drawImage;if(matter)globalThis.DeadwallMatter219=matter;}
   const pixels=ctx.getImageData(0,0,g.canvas.width,g.canvas.height).data,colors=new Set();let opaque=0,samples=0;const stride=Math.max(1,Math.floor(Math.min(g.canvas.width,g.canvas.height)/35));
   for(let y=0;y<g.canvas.height;y+=stride)for(let x=0;x<g.canvas.width;x+=stride){const i=(y*g.canvas.width+x)*4;samples++;if(pixels[i+3]>240)opaque++;colors.add([pixels[i]>>3,pixels[i+1]>>3,pixels[i+2]>>3].join(','));}
   return{site:p.id,programme:p.codex,mode:p.context160.mode,layout:plan.style,activity:g.contextOperations160.activity(),terrain:plan.terrain160.map(o=>({id:o.id,kind:o.kind,blocked:!!o.blocked})),volumes:plan.volumes160.length,calls,
     ready:Object.keys(A.ASSETS).every(key=>g.art.diagnostics.ready.includes(key)),failed:g.art.diagnostics.failed,expected:expected.filter(e=>e.visible),matchedOwners:[...new Set(calls.flatMap(call=>call.owners))],
-    pixels:{samples,opaque,colors:colors.size},wrappersRestored:ctx.drawImage===original,persistentUnchanged:before===persistent()};
+    pixels:{samples,opaque,colors:colors.size},wrappersRestored:ctx.drawImage===original&&globalThis.DeadwallMatter219===matter,persistentUnchanged:before===persistent()};
 },fixture);}
 function prepareArtFixture160(request){
   const g=DEADWALL,w=g.frontier.world(),G=DeadwallFrontierGeometry,A=DeadwallContextArt160;let chosen;

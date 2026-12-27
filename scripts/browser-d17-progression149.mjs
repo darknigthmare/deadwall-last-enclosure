@@ -315,6 +315,9 @@ async function inspectArtStage149(page, age, check, expectedAssets) {
         return result;
       } finally { paintingCore = previous; }
     };
+    // Matter219 merges the exact atlas cut with its sunlight before one whole-canvas draw: identify it by the cut it was asked for.
+    const matter = globalThis.DeadwallMatter219; let lit = null;
+    if (matter) globalThis.DeadwallMatter219 = { ...matter, dress(c, image, rect, ...at) { const was = lit; lit = { image, rect }; try { return matter.dress(c, image, rect, ...at); } finally { lit = was; } } };
     context.drawImage = function(image, ...args) {
       // Observe the real main-canvas draw, including a warm native raster cache.
       // Atlas-global counters alone cannot prove this core's selected cut drew.
@@ -333,8 +336,10 @@ async function inspectArtStage149(page, age, check, expectedAssets) {
             }
           }
         }
-        const destination = args.slice(4), matrix = this.getTransform();
-        observed.push({ ownerId: core.id, sampling, source: args.slice(0, 4), destination,
+        const baked = lit && args.length === 4 && lit.image === sourceImage;
+        if (baked) { sampling = 'lit-relief'; matchedSource = same([...lit.rect], expected?.source); }
+        const destination = baked ? args : args.slice(4), matrix = this.getTransform();
+        observed.push({ ownerId: core.id, sampling, source: baked ? [...lit.rect] : args.slice(0, 4), destination,
           transform: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f],
           matched: matchedSource && same(destination, expected.destination) });
       }
@@ -343,6 +348,7 @@ async function inspectArtStage149(page, age, check, expectedAssets) {
     try { g.render(); }
     finally {
       g.art.drawBuilding = drawBuilding;
+      if (matter) globalThis.DeadwallMatter219 = matter;
       if (ownDrawImage) Object.defineProperty(context, 'drawImage', ownDrawImage);
       else delete context.drawImage;
     }
