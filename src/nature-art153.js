@@ -28,24 +28,25 @@
   if(cached&&cached.id===id&&cached.seed===seed&&cached.family===family)return cached.sprite;
   const sprite=select(family,id,seed);selections.set(item,{id,seed,family,sprite});return sprite;
  }
- function paint(c,art,sprite,x,y,width,height,{angle=0,alpha=1}={}){
+ function paint(c,art,sprite,x,y,width,height,{angle=0,alpha=1,leafy=false}={}){
   const image=sprite&&art?.images?.[sprite.atlas];
   if(!image||!c?.drawImage||!finite(x,y,width,height,angle,alpha)||width<=0||height<=0||alpha<=0)return false;
   const source=sprite.rect,scale=Math.min(width/source[2],height/source[3]),w=source[2]*scale,h=source[3]*scale;
   c.save();c.translate(x,y);if(angle)c.rotate(angle);c.globalAlpha*=Math.min(1,alpha);
+  const M=globalThis.DeadwallMatter219,was=M?.outside(leafy?'arbre':'toit');
   const painted=typeof art.blit==='function'?art.blit(c,sprite.atlas,source,-w/2,-h/2,w,h):(c.drawImage(image,...source,-w/2,-h/2,w,h),true);
-  c.restore();return painted!==false;
+  M?.outside(was);c.restore();return painted!==false;
  }
  function drawSprite(c,art,family,id,x,y,width,height,options={}){
   const seed=options.seed??0,sprite=options.variant!==undefined&&Object.hasOwn(FAMILIES,family)?FAMILIES[family][options.variant]:select(family,id,seed);
-  return paint(c,art,sprite,x,y,width,height,options);
+  return paint(c,art,sprite,x,y,width,height,{...options,leafy:TREES.includes(family)});
  }
  function drawTree(c,art,t,options={}){
   if(!t||!TREES.includes(t.species))return false;
   const used=!!options.used,seed=options.seed??0,size=options.size??(used?Math.min(t.r||.3,.18)*2.8:(t.canopy||3)*2);
   const stumpIndex=t.species==='birch'?1:['pine','fir'].includes(t.species)?2:variant(t.id,seed)%2?3:0;
   const sprite=used?FAMILIES.stump?.[stumpIndex]:forObject(t.species,t,seed);
-  return paint(c,art,sprite,options.x??t.x,options.y??t.y,size,size,{angle:options.angle??t.a??0,alpha:options.alpha??1});
+  return paint(c,art,sprite,options.x??t.x,options.y??t.y,size,size,{angle:options.angle??t.a??0,alpha:options.alpha??1,leafy:!used});
  }
  function drawRock(c,art,t,options={}){
   if(!t||!ROCKS.includes(t.species))return false;

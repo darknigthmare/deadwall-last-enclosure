@@ -33,12 +33,12 @@
    else{c.fillRect(w*.47,-h*.35,w*.023,h*.11);c.fillRect(w*.47,h*.24,w*.023,h*.11);}
   }
  }
- function drawVehicle(c,art,type,w,h,{hp=1,opened=false,dismantled=false,exhausted=false,active=false,identity,seed=0,variant}={}){
+ function drawVehicle(c,art,type,w,h,{hp=1,opened=false,dismantled=false,exhausted=false,active=false,identity,seed=0,variant,look}={}){
   if(!Object.hasOwn(SPRITES,type))return false;
   const alternative=Variants?.measureVehicle(type,identity,w,h,{seed,variant,groundFootprint:true}),frame=alternative&&art?.images?.[alternative.sprite.atlas]?{atlas:alternative.sprite.atlas,source:alternative.source,destination:alternative.destination}:measureGround(type,w,h);
   if(!frame||!c?.drawImage||!art?.images?.[frame.atlas])return false;
   c.save();if(hp<=0)c.globalAlpha*=.7;
-  const painted=art.blit?art.blit(c,frame.atlas,frame.source,...frame.destination):(c.drawImage(art.images[frame.atlas],...frame.source,...frame.destination),true);
+  const painted=look&&globalThis.DeadwallLooksArt219?.vehicle(c,art,frame.atlas,frame.source,frame.destination,look)||(art.blit?art.blit(c,frame.atlas,frame.source,...frame.destination):(c.drawImage(art.images[frame.atlas],...frame.source,...frame.destination),true));
   c.restore();if(!painted)return false;
   // Service indicators attach to the scaled silhouette, while the caller keeps
   // its physical collision rectangle, sunlight shadow and depth unchanged.

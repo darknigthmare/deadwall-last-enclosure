@@ -19,7 +19,7 @@ function economic(g){return{resources:clone(g.resources),bag:clone(g.player.carr
 function item(g,uid){const s=g.arsenal134.snapshot();return [...s.carried,...s.locker].find(i=>i.uid===uid);}
 
 test('148 atelier : trois recettes et contreparties sans changer les armes et outils historiques',()=>{
- assert.equal(Object.keys(D).length,40);assert.equal(D.singleShot.magazine,1);assert.equal(D.singleShot.ammoPerReload,1);assert.ok(D.singleShot.damage<D.hunting.damage);assert.ok(D.singleShot.range<D.hunting.range);assert.ok(D.singleShot.fireRate<D.hunting.fireRate);assert.ok(D.singleShot.kg<D.hunting.kg);
+ assert.equal(Object.keys(D).length,52);assert.equal(D.singleShot.magazine,1);assert.equal(D.singleShot.ammoPerReload,1);assert.ok(D.singleShot.damage<D.hunting.damage);assert.ok(D.singleShot.range<D.hunting.range);assert.ok(D.singleShot.fireRate<D.hunting.fireRate);assert.ok(D.singleShot.kg<D.hunting.kg);
  assert.deepEqual(D.assemblyHammer.cost,{wood:4,scrap:12});assert.deepEqual(D.wreckingBar.cost,{wood:3,scrap:18});assert.deepEqual(D.singleShot.cost,{wood:6,scrap:18});
  assert.equal(D.assemblyHammer.requires,'workshop');assert.equal(D.wreckingBar.requires,'workshop');assert.ok(D.assemblyHammer.kg>D.hammer.kg);assert.ok(D.wreckingBar.kg>D.crowbar.kg);assert.ok(D.assemblyHammer.damage<D.hammer.damage);assert.ok(D.wreckingBar.fireRate<D.crowbar.fireRate);
  assert.deepEqual(R.toolBonuses.barricade,{id:'hammer',factor:1.25});assert.deepEqual(R.toolBonuses.dismantle,{id:'crowbar',factor:1.2});assert.equal(R.toolWear,.12);assert.deepEqual(Object.keys(C.WEAPONS),['pistol','rifle','shotgun']);

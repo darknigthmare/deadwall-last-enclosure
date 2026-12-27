@@ -42,3 +42,11 @@ test('ouvriers : collecte autonome payante sans acteur sous un décor',()=>{cons
 test('navigation : le trajet de retour cible la façade et non le centre solide',()=>{const{game:g}=fresh();g.player.x=2300;g.player.y=2048;assert.ok(g.recon.returnHome());const route=g.recon.route(true);assert.ok(route.ok);const end=route.path.at(-1);assert.ok(g.friendlyPositionClear(g.player,end.x,end.y));assert.ok(g.fieldcraft.distance(end,g.core())<=90);});
 test('horde : la migration dégage un infecté chargé dans un décor devenu solide',()=>{const{game:g}=fresh(903145),n=g.world.nodes.find(n=>n.id===276);g.spawnZombie('walker');const z=g.zombies.at(-1);z.x=n.x;z.y=n.y;const h=z.health,c=g.zombies.length;g.fieldcraft.setup(g.fieldcraft.snapshot().nodes);assert.equal(g.zombies.length,c);assert.equal(z.health,h);assert.ok(![...g.fieldcraft.props(z.x,z.y,z.radius)].some(p=>require('../src/fieldcraft.js').collides(p,z.x,z.y,z.radius*.7)));});
 test('horde : un infecté contourne le décor frontal sans traversée ni élimination artificielle',()=>{const{game:g}=fresh(903145);g.spawnZombie('walker');const z=g.zombies.at(-1);z.x=4066;z.y=1554.7;const before={x:z.x,y:z.y},hp=z.health;g.flow.rebuild(g.world,g.core());for(let i=0;i<1500&&!z.dead;i++){g.elapsed+=.04;g.rebuildBuckets();g.updateZombies(.04);assert.ok(![...g.fieldcraft.props(z.x,z.y,z.radius)].some(p=>require('../src/fieldcraft.js').collides(p,z.x,z.y,z.radius*.7)),'aucune traversée de prop');}assert.ok(Math.hypot(z.x-before.x,z.y-before.y)>350,'progression vers la cité');assert.equal(z.health,hp);});
+test('collisions : un infecté arrêté contre l’angle d’une maison de la carte repart, sinon la vague ne finit jamais',()=>{
+ const{game:g}=fresh();g.phase='assault';g.spawnQueue=[];g.spawnTimer=1e6;g.units=[];g.player.x=g.core().x;g.player.y=g.core().y+60;
+ for(const [x,y]of [[2384,1779],[2384,1785],[2390,1788],[2381,1794]]){
+  g.zombies=[];g.spawnZombie('walker','west');const z=g.zombies[0];Object.assign(z,{x,y});assert.ok(g.hostilePositionClear(z,x,y),'départ libre');
+  for(let i=0;i<150;i++){g.update(.04);assert.ok(z.dead||g.hostilePositionClear(z,z.x,z.y),'jamais dans un mur');}
+  assert.ok(z.stuck<2,'encore figé en '+z.x.toFixed(1)+','+z.y.toFixed(1)+' depuis '+z.stuck.toFixed(1)+' s');
+ }
+});

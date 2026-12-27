@@ -172,13 +172,16 @@
  function cacheSize(world){return caches.get(world)?.size||0;}
  function draw(c,site){if(!c||!site)return false;const material=MATERIALS[site.profile.material],b=site.bounds;
   c.save();try{c.beginPath();c.rect(b.x,b.y,b.w,b.h);c.clip();
-   for(const p of site.pads){c.fillStyle=MATERIALS[p.material].base;c.fillRect(p.x,p.y,p.w,p.h);}
+   for(const p of site.pads){c.fillStyle=MATERIALS[p.material].base;c.fillRect(p.x,p.y,p.w,p.h);root.DeadwallMatter219?.wash(c,p.material==='gravel'?'gravel':'concrete',p.x,p.y,p.w,p.h);}
    c.lineCap='round';c.lineJoin='round';
    // Sentier de jardin : terre usée à bords fondus. Cour de service : dallage bordé.
-   if(site.profile.natural){c.globalAlpha*=.17;c.strokeStyle=MATERIALS.earth.base;for(const k of[1.7,1.35,1,.65]){c.lineWidth=RULES.pathWidth*k;c.beginPath();for(const s of site.paths){c.moveTo(s.a.x,s.a.y);c.lineTo(s.b.x,s.b.y);}c.stroke();}return true;}
+   if(site.profile.natural){c.globalAlpha*=.17;c.strokeStyle=MATERIALS.earth.base;for(const k of[1.7,1.35,1,.65]){c.lineWidth=RULES.pathWidth*k;c.beginPath();for(const s of site.paths){c.moveTo(s.a.x,s.a.y);c.lineTo(s.b.x,s.b.y);}c.stroke();}
+    const worn=root.DeadwallMatter219?.over(c,'soil');if(worn){c.globalAlpha=.6;c.strokeStyle=worn;c.lineWidth=RULES.pathWidth;c.stroke();}return true;}
    c.strokeStyle=material.edge;c.lineWidth=RULES.pathWidth;
    c.beginPath();for(const s of site.paths){c.moveTo(s.a.x,s.a.y);c.lineTo(s.b.x,s.b.y);}c.stroke();
-   c.strokeStyle=material.base;c.lineWidth=RULES.pathWidth*.72;c.stroke();return true;
+   c.strokeStyle=material.base;c.lineWidth=RULES.pathWidth*.72;c.stroke();
+   // Dallage usé : couleur terreuse, grain et bords encrassés (src/matter219.js).
+   const worn=root.DeadwallMatter219?.over(c,'concrete');if(worn){c.strokeStyle='rgba(112,104,84,.62)';c.lineWidth=RULES.pathWidth;c.stroke();c.strokeStyle='rgba(40,38,28,.14)';for(const k of[1.5,1.22]){c.lineWidth=RULES.pathWidth*k;c.stroke();}c.strokeStyle=worn;c.lineWidth=RULES.pathWidth;c.stroke();}return true;
   }finally{c.restore();}
  }
  return freeze({RULES,MATERIALS,PROFILES,FAMILIES,describe,profileFor,obstacles,build,forWorld,cacheSize,draw});

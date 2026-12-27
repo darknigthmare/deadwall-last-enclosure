@@ -47,6 +47,19 @@ test('son de la horde 219 : motifs aux grands moments seulement, bornés, jamais
   lost={ring:2};f.run(.2);lost=null;f.g.world={};f.g.hordeAudio219.play('lastStand');f.run(.2);assert.equal(last(),'lastStand','autre campagne : pas de reconquête');
 });
 
+test('son de la horde 219 : le dernier carré sonne en sortie, une fois par événement, quand la radio porte, jamais à la reprise',()=>{
+  let stand={wave:4},radio=false,away=true;const patch=()=>({frontier:{active:()=>away},lastStand219:{stand:()=>stand},outposts217:{radioInRange:()=>radio}});
+  const f=fixture({...patch(),lastStand219:{stand:()=>null}}),{g}=f,state=()=>f.state();let plays=0;
+  const count=()=>{const now=Boolean(state().motif);if(now&&!count.on)plays++;count.on=now;},run=n=>{for(let i=0;i<n*10;i++){f.run(.1);count();}};
+  g.lastStand219={stand:()=>stand};run(2);assert.equal(plays,0,'hors de portée radio : silence');
+  radio=true;g.activeOverlay={};run(1);assert.equal(plays,0,'dossier ouvert : il attend');g.activeOverlay=null;run(1);assert.equal(plays,1);assert.equal(state().motif,'lastStand');
+  const bus=f.nodes.filter(n=>n.live&&n.kind==='gain')[0];assert.ok(bus.gain.value>0,'audible en sortie');assert.equal(f.g.hordeAudio219.levels().rumble,0,'la rumeur reste muette en sortie');
+  run(30);assert.equal(plays,1,'une seule fois');away=false;run(2);assert.equal(plays,1);
+  stand=null;run(1);stand={wave:9};run(1);assert.equal(plays,2,'un autre dernier carré sonne de nouveau');run(10);
+  g.world={};run(10);assert.equal(plays,2,'partie reprise pendant un dernier carré : rien n’est rejoué');
+  assert.equal(g.hordeAudio219.play('tide'),true);away=true;assert.equal(g.hordeAudio219.play('rupture'),false,'les autres motifs restent muets en sortie');
+});
+
 test('son de la horde 219 : une panne audio ne bloque ni l’image ni la chute d’un mur, rien n’est tiré ni écrit',()=>{
   const f=fixture({zombies:bodies(50),phase:'assault'});f.run(9);f.g.audio.ctx.createOscillator=()=>{throw Error('panne');};
   f.g.breach217={ruptureOf:()=>1};assert.doesNotThrow(()=>{f.g.destroyBuilding({id:1});f.run(1);});

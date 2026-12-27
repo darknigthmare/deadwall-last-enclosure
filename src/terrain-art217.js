@@ -157,6 +157,33 @@
       }
     }
   }
+  // Matière du sol (src/matter219.js) : couleur de chaque case, herbe sur les plateaux, terre des berges et des chemins.
+  const SOURCES = new WeakMap(); let sources = 0;
+  function matter219(ctx, p, t, view, ask = false) {
+    const M = root.DeadwallMatter219; if (!M?.enabled()) return false;
+    let s = SOURCES.get(p);
+    if (!s) {
+      const N = p.tiles;
+      SOURCES.set(p, s = { id: 't' + (++sources), node(x, y, out) {
+        let r = 0, g = 0, b = 0, road = 0, wet = 0, stone = 0;
+        for (const [ox, oy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) {
+          const cx = clamp(Math.floor(x) + ox, 0, N - 1), cy = clamp(Math.floor(y) + oy, 0, N - 1), i = cy * N + cx, c = p.flat[i];
+          r += c >>> 16 & 255; g += c >>> 8 & 255; b += c & 255; if (t.roads[i]) road += .25; if (t.water[i]) wet += .25; if (t.kinds[i] === RAMP) stone += .25;
+        }
+        r /= 4; g /= 4; b /= 4; const clump = M.hash(Math.floor(x / 6), Math.floor(y / 6), t.seed) * .5 + M.hash(Math.floor(x / 2), Math.floor(y / 2), t.seed) * .3, bare = Math.max(0, clump - .5);
+        out[0] = clamp(.72 - road * 1.1 - wet * .5 - stone * .4 - bare, 0, 1); out[1] = clamp(.12 + bare * 1.6 + wet * .7 + (road > .5 ? .25 : road), 0, 1); out[2] = clamp(road * .95 + stone * .8 + bare * .5 - .05, 0, 1); out[3] = clamp(.1 + (clump - .4) * .5, 0, .5);
+        out[4] = r * 1.04 + 5; out[5] = g * .97; out[6] = b * .9; out[7] = r * .86 + 22; out[8] = g * .8 + 16; out[9] = b * .8 + 8; out[10] = r * .6 + 46; out[11] = g * .6 + 42; out[12] = b * .6 + 38; out[13] = r * .8 + 14; out[14] = g * .74 + 8; out[15] = b * .7 + 2; out[16] = wet;
+      }, finish(c, { x0, y0, span, mpp }) {
+        // L'eau garde sa couleur d'origine ; la surface animée se peint ensuite par-dessus.
+        const img = image(p), cells = []; for (let y = Math.max(0, Math.floor(y0)); y < Math.min(N, y0 + span); y++) for (let x = Math.max(0, Math.floor(x0)); x < Math.min(N, x0 + span); x++) if (t.water[y * N + x]) cells.push([x, y]);
+        if (!img || !cells.length) return; c.save(); c.scale(1 / mpp, 1 / mpp); c.translate(-x0, -y0); c.beginPath(); for (const [x, y] of cells) c.rect(x, y, 1.02, 1.02); c.clip(); c.drawImage(img, 0, 0); c.restore();
+      } });
+    }
+    const size = p.tiles, box = { l: Math.max(0, view.left / TILE), r: Math.min(size, view.right / TILE), t: Math.max(0, view.top / TILE), b: Math.min(size, view.bottom / TILE) };
+    // `ask` : le sol fin couvre-t-il déjà toute la vue ? L'image d'un pixel par case n'a alors plus à être peinte.
+    if (ask) return M.covers(s, box, (root.DEADWALL?.camera?.zoom || 1) * 32);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, size * TILE, size * TILE); ctx.clip(); ctx.scale(TILE, TILE); M.ground(ctx, s, box, (root.DEADWALL?.camera?.zoom || 1) * 32); ctx.restore();
+  }
   function drawRamps(ctx, p, box, t) {
     for (const ramp of p.ramps) {
       if (ramp.right < box.x0 || ramp.left > box.x1 || ramp.bottom < box.y0 || ramp.top > box.y1) continue;
@@ -196,6 +223,7 @@
     const foot = ctx.createLinearGradient(0, y + h, 0, y + h + TILE * .8); foot.addColorStop(0, 'rgba(10,12,10,.42)'); foot.addColorStop(1, 'rgba(10,12,10,0)');
     ctx.fillStyle = foot; ctx.fillRect(x0 + bevel, y + h, x1 - x0 - bevel * 2, TILE * .8);
     ctx.fillStyle = rock; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.lineTo(x1 - bevel, y + h); ctx.lineTo(x0 + bevel, y + h); ctx.closePath(); ctx.fill();
+    for (const kind of ['plaster', 'gravel']) { const rockGrain = root.DeadwallMatter219?.over(ctx, kind, { unit: TILE }); if (rockGrain) { ctx.fillStyle = rockGrain; ctx.fill(); } }
     // Strates verticales, placées par hachage de la case.
     ctx.strokeStyle = 'rgba(20,20,18,.28)'; ctx.lineWidth = 1.5; ctx.beginPath();
     for (let x = f.x0; x < f.x1; x++) for (let k = 0; k < 2; k++) {
@@ -232,7 +260,8 @@
     const t = terrainOf(game); if (!t || !ctx || !view) return false;
     const p = prepare(t), N = p.tiles, box = cellsIn(view, N), H = projected();
     ctx.save();
-    drawBase(ctx, p, box);
+    if (!matter219(ctx, p, t, view, true)) drawBase(ctx, p, box);
+    matter219(ctx, p, t, view);
     root.DEADWALL?.waterSurface219?.city(ctx, t, view);
     drawRamps(ctx, p, box, t);
     for (const s of p.sides) if (s.x >= box.x0 && s.x <= box.x1 && s.y1 >= box.y0 && s.y0 <= box.y1) drawSide(ctx, s, s.drop * H);

@@ -138,6 +138,28 @@
   }
   c.strokeStyle='rgba(224,162,76,.85)';c.lineWidth=2;c.setLineDash?.([7,6]);for(const b of l.dry){c.beginPath();c.moveTo(cx,cy);c.lineTo(b.x,b.y);c.stroke();}c.setLineDash?.([]);
  }
+ // Château d'eau debout : jauge sur sa cuve, givre du toit par gel. `t` : son volume (`silhouettes`, src/great-works219.js).
+ function paintTower(c,t,level,L,Water){
+  const x=(t.left+t.right)/2;
+  if(L.frozen){const w=t.right-t.left;for(const [k,o]of[[1,.4],[.93,.5],[.8,.6]]){c.fillStyle='rgba(238,245,248,'+o+')';oval(c,x,(t.top+t.bottom)/2-t.height-7,w*.55*k,w*.21*k);c.fill();}}
+  Water.gauge(c,x-7,t.bottom-t.height+9,14,58,level,L);
+ }
+ // Dessins de la vue de cité, chacun avec sa profondeur : puits, château d'eau, ruptures, bâtiments trop loin de l'eau. Même
+ // liste chez l'hôte et chez l'invité (src/coop-views218.js) ; `inside(emprise, hauteur)` écarte ce qui sort du cadre.
+ function scenery({wells=[],leaks=[],tower=null,level=0,dry=[]},L,time,inside=()=>true){
+  const out=[],Water=root.DeadwallWaterSurface219||null,push=(id,depth,paint)=>out.push({id,depth,draw:c=>{c.save();try{paint(c);}catch(error){/* affichage facultatif */}finally{c.restore();}}});
+  wells.forEach((v,i)=>{if(inside(v,40))push('well'+i,v.bottom,c=>paintWell(c,v,L,Water));});
+  if(tower?.done&&L&&Water&&inside(tower,tower.height))push('tower',tower.bottom+.01,c=>paintTower(c,tower,level,L,Water));
+  // Au sol, sous tout le reste ; ses traits peuvent sortir loin de la flaque.
+  leaks.forEach((l,i)=>push('leak'+i,l.top-R.leak.radius*TILE,c=>paintLeak(c,l,L,time)));
+  for(const b of dry)if(inside(b,30))push('dry'+b.id,b.bottom+.02,c=>paintDry(c,b.x,b.top-12));
+  return out;
+ }
+ // Ce que lit la vue à la première personne. Le château d'eau n'a pas de réserve à lui : il montre celle des citernes qu'il remplit.
+ function volumes(L,{wells,leaks,cisterns,tower,level}){
+  return{tone:root.DeadwallWaterSurface219.tone(L),frozen:L.frozen,leaks,wells,tanks:[...cisterns.map(({b,level})=>({left:b.left,top:b.top,right:b.right,bottom:b.bottom,owner:b,level,low:.4,high:C.CityGeometry202.structureHeight(b.def,b.geometryVersion202??0)-.3,out:0,wide:.6})),
+   ...(tower?.done?[{left:tower.left,top:tower.top,right:tower.right,bottom:tower.bottom,level,low:tower.levels[1]/UNIT+.8,high:tower.levels[2]/UNIT-.8,out:.25,wide:.9}]:[])]};
+ }
  // Vue à la première personne : boîtes en mètres (une case = un mètre), sur le relief. Puits, jauges des citernes et du château
  // d'eau. Niveaux et teintes par crans : le décor fixe n'est pas renvoyé à la carte graphique à chaque image.
  function fpsBoxes(g,T){
@@ -497,26 +519,15 @@
   const table=()=>Math.min(1,.85*factors().source);
   const wellViews=()=>sites().map(s=>({...box(s),stage:s.stage,level:table(),progress:s.stage==='dig'?1-state.dig/R.well.digSeconds:0,wear:s.hits/R.well.health,seed:s.gx*131+s.gy}));
   const fullness=()=>{const r=reserve();return r.capacity>0?r.water/r.capacity:0;};
-  // Lu par la vue à la première personne. Le château d'eau n'a pas de réserve à lui : il montre celle des citernes qu'il remplit.
-  function waterView(){
-   const L=sky();if(!L)return null;const t=tower(),ratio=b=>g.siege?.presentationWaterRatio?.(b)||0;
-   return{tone:Water().tone(L),frozen:L.frozen,leaks:leaks(),wells:wellViews(),tanks:[...buildings().filter(b=>b.type==='fireCistern'&&live(b)&&b.completed).map(b=>({left:b.left,top:b.top,right:b.right,bottom:b.bottom,owner:b,level:ratio(b),low:.4,high:C.CityGeometry202.structureHeight(b.def,b.geometryVersion202??0)-.3,out:0,wide:.6})),
-    ...(t?.done?[{left:t.left,top:t.top,right:t.right,bottom:t.bottom,level:fullness(),low:t.levels[1]/UNIT+.8,high:t.levels[2]/UNIT-.8,out:.25,wide:.9}]:[])]};
-  }
+  const cisterns=()=>buildings().filter(b=>b.type==='fireCistern'&&live(b)&&b.completed).map(b=>({b,level:g.siege?.presentationWaterRatio?.(b)||0}));
+  const waterFacts=()=>({wells:wellViews(),leaks:leaks(),cisterns:cisterns(),tower:tower(),level:fullness(),dry:remote()});
+  function waterView(){const L=sky();return L?volumes(L,waterFacts()):null;}
   const depth=g.depthEntries;
   if(typeof depth==='function')g.depthEntries=function(view,...rest){
    const entries=depth.call(this,view,...rest);
    if(!Array.isArray(entries)||!active()||this.frontier?.active?.()&&!view?.homeProjection)return entries;
    const from=entries.length,inside=(r,rise)=>!Number.isFinite(view?.left)||r.right>=view.left-8&&r.left<=view.right+8&&r.bottom+18>=view.top&&r.top-rise<=view.bottom;
-   const push=(id,at,paint)=>entries.push({kind:'cityWater219',id:'water219:'+id,depth:at,order:entries.length,draw:c=>{c.save();try{paint(c);}catch(error){/* affichage facultatif */}finally{c.restore();}}});
-   wellViews().forEach((v,i)=>{if(inside(v,40))push('well'+i,v.bottom,c=>paintWell(c,v,sky(),Water()));});
-   const t=tower();if(t?.done&&inside(t,t.height)&&sky())push('tower',t.bottom+.01,c=>{
-    const x=(t.left+t.right)/2,L=sky();
-    if(L.frozen){const w=t.right-t.left;for(const [k,o]of[[1,.4],[.93,.5],[.8,.6]]){c.fillStyle='rgba(238,245,248,'+o+')';oval(c,x,(t.top+t.bottom)/2-t.height-7,w*.55*k,w*.21*k);c.fill();}}
-    Water().gauge(c,x-7,t.bottom-t.height+9,14,58,fullness(),L);});
-   // Au sol, sous tout le reste ; ses traits peuvent sortir loin de la flaque.
-   leaks().forEach((l,i)=>push('leak'+i,l.top-R.leak.radius*TILE,c=>paintLeak(c,l,sky(),g.settings?.reducedMotion?0:g.elapsed||0)));
-   for(const b of remote())if(inside(b,30))push('dry'+b.id,b.bottom+.02,c=>paintDry(c,b.x,b.top-12));
+   for(const q of scenery({wells:wellViews(),leaks:leaks(),tower:tower(),level:fullness(),dry:remote()},sky(),g.settings?.reducedMotion?0:g.elapsed||0,inside))entries.push({...q,kind:'cityWater219',id:'water219:'+q.id,order:entries.length});
    if(entries.length>from)entries.sort((a,b)=>a.depth-b.depth||(a.order??0)-(b.order??0));
    return entries;
   };
@@ -550,11 +561,11 @@
   };
   const economy=g.economyTick;
   g.economyTick=function(dt,...rest){supply(dt);const result=economy.call(this,dt,...rest);tick(dt);return result;};
-  const api=Object.freeze({active,needed,widerDepartures:active,needs,account,yieldFactor,careFactor,rationOnCrops,rationPrice,wells:()=>state.wells,wellFlow,digQuote,dig,pourQuote,pour,seasonal,factors,tick,overview,actions,sites:()=>sites().map(s=>({...s})),siteQuote,choose,settleQuote,settle,rebuildQuote,rebuild,targets,remote,haul,loadQuote,load,unload,fillCans,emptyQuote,empty,rupture,leaks,sky,waterView,snapshot:()=>validate(state)});g.cityWater219=api;
+  const api=Object.freeze({active,needed,widerDepartures:active,needs,account,yieldFactor,careFactor,rationOnCrops,rationPrice,wells:()=>state.wells,wellFlow,digQuote,dig,pourQuote,pour,seasonal,factors,tick,overview,actions,sites:()=>sites().map(s=>({...s})),siteQuote,choose,settleQuote,settle,rebuildQuote,rebuild,targets,remote,haul,loadQuote,load,unload,fillCans,emptyQuote,empty,rupture,leaks,sky,waterView,waterFacts,snapshot:()=>validate(state)});g.cityWater219=api;
   const clear=()=>{cropRatio=1;careRatio=1;short=false;calm=0;reread();};
   g.expansions.register({id:'cityWater219',title:'Puits et usages de l’eau',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);clear();},reset:()=>{state=fresh();clear();}});
   return api;
  }
- const api=Object.freeze({initial,fresh,validate,wellCap,wellCost,served,fpsBoxes,install});root.DeadwallCityWater219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({initial,fresh,validate,wellCap,wellCost,served,fpsBoxes,scenery,volumes,paintLeak,install});root.DeadwallCityWater219=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

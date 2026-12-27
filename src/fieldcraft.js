@@ -128,10 +128,13 @@ function attach(g){
  function propSegment(z,to){const n=Math.max(1,Math.ceil(Math.hypot(to.x-z.x,to.y-z.y)/4));for(let i=1;i<=n;i++){const x=z.x+(to.x-z.x)*i/n,y=z.y+(to.y-z.y)*i/n;if([...props(x,y,z.radius)].some(p=>collides(p,x,y,z.radius*.7)))return false;}return true;}
  function steerZombie(z,dir,step){
   if(!Number.isFinite(step)||step<=0)return dir;
-  if(propSegment(z,{x:z.x+dir.x*step,y:z.y+dir.y*step}))return dir;
+  // Arrêté contre l'angle d'une construction de la carte (jamais un ouvrage du joueur, qu'il attaque) : il vise le centre de la case
+  // voisine dont le premier pas est libre. Sans cela, un seul infecté figé empêchait la vague de finir.
+  const wedged=z.stuck>.3&&!g.hostilePositionClear(z,z.x+dir.x*step,z.y+dir.y*step)&&!g.hostileBuildingAt(z,z.x+dir.x*step,z.y+dir.y*step);
+  if(!wedged&&propSegment(z,{x:z.x+dir.x*step,y:z.y+dir.y*step}))return dir;
   const T217=g.local.tiles,gx=Math.max(0,Math.min(T217-1,Math.floor(z.x/32))),gy=Math.max(0,Math.min(T217-1,Math.floor(z.y/32))),candidates=[];
-  for(const [dx,dy]of [[0,0],[-1,0],[1,0],[0,-1],[0,1]]){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=T217||y>=T217)continue;const p={x:x*32+16,y:y*32+16},d=Math.hypot(p.x-z.x,p.y-z.y);if(d<.05||!propSegment(z,p))continue;candidates.push({...p,d,cost:g.flow.values[y*T217+x]});}
-  candidates.sort((a,b)=>a.cost-b.cost||a.d-b.d);const p=candidates[0];if(!p)return{x:0,y:0};const scale=Math.max(p.d,step);return{x:(p.x-z.x)/scale,y:(p.y-z.y)/scale};
+  for(const [dx,dy]of [[0,0],[-1,0],[1,0],[0,-1],[0,1]]){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=T217||y>=T217)continue;const p={x:x*32+16,y:y*32+16},d=Math.hypot(p.x-z.x,p.y-z.y);if(d<.05||!propSegment(z,p)||wedged&&!g.hostilePositionClear(z,z.x+(p.x-z.x)/Math.max(d,step)*step,z.y+(p.y-z.y)/Math.max(d,step)*step))continue;candidates.push({...p,d,cost:g.flow.values[y*T217+x]});}
+  candidates.sort((a,b)=>a.cost-b.cost||a.d-b.d);const p=candidates[0];if(!p)return wedged?dir:{x:0,y:0};const scale=Math.max(p.d,step);return{x:(p.x-z.x)/scale,y:(p.y-z.y)/scale};
  }
  wrap('spawnZombie',(old,...a)=>{const r=old(...a),z=r?g.zombies[g.zombies.length-1]:null;if(z&&[...props(z.x,z.y,z.radius)].some(p=>collides(p,z.x,z.y,z.radius*.7)))recoverActor(z);return r;});
  const hostile=g.hostilePositionClear.bind(g);g.hostilePositionClear=(u,x,y)=>hostile(u,x,y)&&![...props(x,y,u.radius)].some(p=>collides(p,x,y,u.radius*.7));

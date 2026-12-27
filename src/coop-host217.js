@@ -41,7 +41,7 @@
   if(!g||g.coopHost217||!C||!S||typeof g.update!=='function')return false;
   const A=R.avatar,F=R.frame;
   let session=null,link=null,code='',status='idle',notice='',tick=0,frameClock=0,hiddenSince=null,lastWall=0,timer=null,relayUrl='',retry=null,Socket=null;
-  const peers=new Map(),avatars=new Map(),pings=[],sorties=new Map(),tokens=new Map(),held=new Map();
+  const peers=new Map(),avatars=new Map(),pings=[],sorties=new Map(),tokens=new Map(),held=new Map(),sent=new Map();
   const playing=()=>g.state==='playing'&&!g.gameOver;
   // Prédicat unique du temps continu (C5) : une session ouverte et au moins un invité assis (cité ou région).
   const live=()=>Boolean(session)&&(avatars.size+sorties.size)>0&&playing();
@@ -180,18 +180,51 @@
     const beams=W.beams();
     return{pan:[v.left,v.top,v.right,v.bottom].map(n=>Math.round(n/TILE)).concat(v.steps,v.building?round(v.share*100):-1,v.scarred?1:0,worn(v)),
      stair:W.stair().slice(0,Q.maxStair).map(p=>[round(p.x),round(p.y),round(p.z*10)]),lamps:W.lampPosts().slice(0,Q.maxLamps).map((p,k)=>[round(p.x),round(p.y),p.lit&&beams[k]?1:0,round((beams[k]?.angle||0)*100)])};},{});
+   // Abominations parmi les infectés de l'image : identité et rang (Meneuse, Comble-fossé, Traîne-épave). Clé absente sans elles.
+   const marks=attempt(()=>{const out=[],here=id=>shownZ.some(e=>e.id===id),l=attempt(()=>g.abominations217?.leader?.(),null),m=attempt(()=>g.abominationsSiege217?.mark?.(),null);if(l&&here(l.id))out.push([l.id,0]);
+    const z=m&&m.x!==null&&shownZ.find(e=>e.x===m.x&&e.y===m.y);if(z)out.push([z.id,m.kind==='fill'?1:2]);return out;},[]);
    const c=core(),relief=g.world.terrain217?.digest;
-   return{gk,giants,piles,banks,hits,blazes,fires,ramps,breaches,flows,climbers,posts,...pan,wk,works,places,cars,trucks,...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{})};
+   return{gk,giants,piles,banks,hits,blazes,fires,ramps,breaches,flows,climbers,posts,...pan,wk,works,places,cars,trucks,...(marks.length?{marks}:{}),...(c?{c:[round(c.x),round(c.y)]}:{}),...(relief?{relief}:{}),...(plan?{plan}:{}),...attempt(()=>g.looks219?.frame()||{},{})};
   }
   // Décor lent (gisements, cadavres, pièces de quartier) : une image sur `staticEvery` ; l'invité garde le précédent.
   function decor(av,code){
    const nk=[],sk=[],n=nearest(g.world.nodes.filter(q=>!q.depleted&&q.amount>0),av,Q.maxNodes).map(q=>{const body=q.metric202===1&&q.body202;
     return[q.id,code(nk,q.type),round(q.x),round(q.y),pct(q.amount,q.maxAmount),round(q.radius),q.variant|0,round(q.renderSize||0),q.sceneryKind?code(sk,q.sceneryKind):-1,body?round(body.w*10)/10:0,body?round(body.h*10)/10:0];});
+   av.nodes219=n.map(r=>r[0]);
    const ck=[],corpses=nearest((g.corpses||[]).filter(q=>!(q.altitude>0)),av,Q.maxCorpses).map(q=>[round(q.x),round(q.y),code(ck,q.kind),+(q.rotation||0).toFixed(2),+(q.scale||1).toFixed(2),round(q.age||0)]);
    const pk=[],quarters=attempt(()=>{let left=Q.maxPieces;const out=[];for(const q of g.quarterDecor218?.plan?.()?.quarters||[]){const list=nearest(q.pieces.map(p=>({p,x:(p.x+p.w/2)*TILE,y:(p.y+p.h/2)*TILE})),av,left).map(({p})=>[code(pk,p.kind),p.x,p.y,p.w,p.h,p.height]);left-=list.length;if(list.length)out.push([q.x,q.y,q.name,list]);}return out;},[]);
    return{fixed:1,nk,sk,n,ck,corpses,pk,quarters};
   }
-  function viewFor(av,full=true){
+  const MODELS=Object.keys(C.WorldEvolution.RULES.vehicles);
+  // Second décor lent (K45), à l'autre moitié du cycle : ce que les peintres de la cité montrent des terrassements, de l'eau et du garage.
+  function land(av,shownB,code){
+   const L=SU.land,cell=q=>({q,x:(q.x+.5)*TILE,y:(q.y+.5)*TILE}),centre=q=>({q,x:(q.left+q.right)/2,y:(q.top+q.bottom)/2}),E=root.DeadwallEarthworks217,E1=g.earthworks217;
+   const out={land:1};
+   attempt(()=>{const d=nearest(E1.list().map(cell),av,L.maxDitches).map(o=>E.pack(o.q)),b=nearest(E1.banks().map(cell),av,L.maxBanks).map(o=>E.packBank(o.q));if(d.length)out.ditches=d;if(b.length)out.mounds=b;});
+   attempt(()=>{
+    const W=g.cityWater219;if(!W?.waterFacts)return;const f=W.waterFacts(),stage=['up','dig','down'];
+    out.water=[W.sky?.()?.frozen?1:0,round(f.level*100)];
+    out.wells=nearest(f.wells.map(centre),av,L.maxWells).map(({q})=>[round(q.left/TILE),round(q.top/TILE),stage.indexOf(q.stage),round(q.level*100),Math.floor(q.progress*100),Math.ceil(q.wear*100)]);
+    out.tanks=nearest(f.cisterns.filter(q=>shownB.has(q.b.id)).map(q=>({q,x:q.b.x,y:q.b.y})),av,L.maxTanks).map(({q})=>[q.b.id,round(q.level*100)]);
+    let left=L.maxDry;out.leaks=nearest(f.leaks.map(centre),av,L.maxLeaks).map(({q})=>{const dry=q.dry.slice(0,left);left-=dry.length;return[[q.left,q.top,q.right,q.bottom,Math.ceil(q.seconds)].map(round),dry.map(b=>[round(b.x),round(b.y)])];});
+    out.thirsty=nearest(f.dry.filter(b=>shownB.has(b.id)),av,L.maxThirsty).map(b=>b.id);
+   });
+   // Essence de chaque arbre et roche de chaque bloc, un signe par gisement du dernier décor envoyé, dans son ordre : même choix pur
+   // que les peintres de l'hôte (src/art.js, src/plan-fps219.js). L'invité ne pourrait le refaire qu'en générant toute la région.
+   attempt(()=>{
+    const pose=g.frontier?.position?.(),P=root.DeadwallAtlasProjection,ids=av.nodes219;if(!(pose?.generation>=7)||!P||!ids?.length)return;
+    const B=pose.ecologyVersion===1?g.frontier.world().biomes:root.DeadwallBiomes135,byId=new Map(g.world.nodes.map(q=>[q.id,q])),tk=[];
+    const kinds=ids.map(id=>{const q=byId.get(id);if(!q||q.sceneryKind||q.type!=='wood'&&q.type!=='stone')return'-';const p=P.toRegion(q.x,q.y,g);
+     return code(tk,(q.type==='stone'?B.pickRock:B.pickTree).call(B,g.world.seed,p.x,p.y,'local:'+q.id,{generation:pose.generation}).species).toString(36);}).join('');
+    if(tk.length){out.fk=tk;out.flora=kinds;}
+   });
+   // Un véhicule par ligne : garage, places prises, état (centièmes), 1 pendant la remise en état, modèle.
+   attempt(()=>{const G=g.garage219,rows=nearest([...shownB].map(id=>g.world.buildings.get(id)).filter(b=>b?.type==='expeditionGarage'),av,L.maxBays).flatMap(b=>G.shares(b).map(o=>[b.id,o.size,round(clamp(o.good,0,1)*100),o.busy?1:0,MODELS.indexOf(o.model)])).slice(0,L.maxBays);if(rows.length)out.bays=rows;});
+   return out;
+  }
+  // Rang d'une image dans le cycle du décor lent : premier décor, second décor, ou aucun.
+  const slot=(n,at)=>n%SU.staticEvery===at,SECOND=1+(SU.staticEvery>>1);
+  function viewFor(av,full=true,ground=full){
    const reach=F.radius+4*TILE,near=[],zombies=[];
    for(const b of g.world.buildings.values())if(!b.dead&&Math.hypot(b.x-av.x,b.y-av.y)<=reach)near.push({id:b.id,type:b.type,gx:b.gx,gy:b.gy,health:b.health});
    const realZ=new Map();for(const z of g.zombies)if(!z.dead){zombies.push({id:z.id,kind:z.kind,x:z.x,y:z.y,health:z.health});realZ.set(z.id,z);}
@@ -228,10 +261,12 @@
     pings:pings.filter(q=>g.elapsed-q.at<F.pingSeconds).map(q=>[q.seat,round(q.x),round(q.y),+(g.elapsed-q.at).toFixed(1)]),districts};
    // Heure du jour (ciel et lumière de la vue FPS) et nuit noire : le voile de l'invité est celui de l'hôte.
    if(V2)Object.assign(view,{dc:+(Number(g.dayClock)||0).toFixed(3),...(g.nightwatch?.isBlackout?.()?{blackout:1}:{}),seed:Number(g.world.seed)>>>0,e:+(Number(g.elapsed)||0).toFixed(2),w:+(Number(g.weather)||0).toFixed(2),ukinds,u,decks});
-   Object.assign(view,extras(av,new Set(b.map(x=>x[0])),code,z.map(x=>realZ.get(x[0])).filter(Boolean),shownU));if(full)Object.assign(view,decor(av,code));
+   Object.assign(view,extras(av,new Set(b.map(x=>x[0])),code,z.map(x=>realZ.get(x[0])).filter(Boolean),shownU));if(full)Object.assign(view,decor(av,code));if(ground)Object.assign(view,land(av,new Set(b.map(x=>x[0])),code));
    // Budget du relais (octets) : le décor ajouté cède le premier (cadavres, gisements, quartiers), puis on retire d'abord les bâtiments, puis les corps les plus lointains.
    let text=JSON.stringify(view);
    for(const key of full?['corpses','n','quarters']:[])while(view[key].length&&bytes(text)>R.relay.hostChars-400){view[key]=view[key].slice(0,Math.floor(view[key].length/2));text=JSON.stringify(view);}
+   if(full)av.nodes219=view.n.map(r=>r[0]);
+   for(const key of ['ditches','mounds'])while(view[key]?.length&&bytes(text)>R.relay.hostChars-400){view[key]=view[key].slice(0,Math.floor(view[key].length/2));text=JSON.stringify(view);}
    while(bytes(text)>R.relay.hostChars-400&&(view.b.length>16||view.z.length>16||view.u?.length||view.decks?.length)){
     if(view.decks?.length)view.decks=view.decks.slice(0,Math.floor(view.decks.length*.5));else if(view.u?.length)view.u=view.u.slice(0,Math.floor(view.u.length*.5));
     else if(view.b.length>16)view.b=view.b.slice(0,Math.ceil(view.b.length*.7));else{const cut=view.z.length-Math.ceil(view.z.length*.7);view.z=view.z.slice(0,view.z.length-cut);view.hidden+=cut;}
@@ -240,13 +275,13 @@
    return view;
   }
   // C7 : image régionale du chef de sortie (src/coop-sortie218.js), avec l'état de la cité en quelques nombres.
-  function sortieView(b){
+  function sortieView(b,ground=true){
    const p=g.player;
-   return{...b.view(),wave:g.wave,phase:g.phase,phaseTime:Math.round((Number(g.phaseTime)||0)*10)/10,night:+(1-(g.daylight?.()??1)).toFixed(2),ammo:Math.floor(Number(g.resources.ammo)||0),
-    host:{x:0,y:0,a:0,away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0,...waits()}};
+   return{...b.view(ground),wave:g.wave,phase:g.phase,phaseTime:Math.round((Number(g.phaseTime)||0)*10)/10,night:+(1-(g.daylight?.()??1)).toFixed(2),ammo:Math.floor(Number(g.resources.ammo)||0),
+    host:{x:0,y:0,a:0,away:p.regionAbsent?1:0,dead:p.dead?1:0,dossier:g.paused||g.activeOverlay?1:0,...waits()},...attempt(()=>g.looks219?.frame()||{},{})};
   }
   function sendFrames(){
-   for(const [peer,seat] of peers){const av=avatars.get(seat),b=sorties.get(seat);if(!av&&!b)continue;guarded(seat,()=>{const full=av?(av.sent219=(av.sent219||0)+1)%SU.staticEvery===1:false,frame=session.frame(seat,b?sortieView(b):viewFor(av,full));if(frame)sendTo(peer,frame);});}
+   for(const [peer,seat] of peers){const av=avatars.get(seat),b=sorties.get(seat);if(!av&&!b)continue;guarded(seat,()=>{const n=(sent.get(seat)||0)+1;sent.set(seat,n);const frame=session.frame(seat,b?sortieView(b,slot(n,1)):viewFor(av,slot(n,1),slot(n,SECOND)));if(frame)sendTo(peer,frame);});}
   }
   // C7 : un seul chef de sortie à la fois, et seulement si la région se lit par les accesseurs de la bulle.
   function seatSortie(seat,name){
@@ -260,6 +295,7 @@
   }
   // Asseoir un invité admis (ou revenu) : avatar de cité ou bulle régionale. Faux si le rôle ne peut pas être tenu.
   function seatUp(peer,seat,name,role){
+   sent.delete(seat);
    if(role==='sortie'){if(!seatSortie(seat,name))return false;}
    else avatars.set(seat,avatar(seat,name,role));
    peers.set(peer,seat);return true;

@@ -579,6 +579,9 @@ async function artScene150(page, touch, rec) {
         return result;
       } finally { paintingOwner = previous; }
     };
+    // Matter219 merges the exact atlas cut with its sunlight before one whole-canvas draw: identify it by the cut it was asked for.
+    const matter = globalThis.DeadwallMatter219; let lit = null;
+    if (matter) globalThis.DeadwallMatter219 = { ...matter, dress(c, image, rect, ...at) { const was = lit; lit = { image, rect }; try { return matter.dress(c, image, rect, ...at); } finally { lit = was; } } };
     context.drawImage = function(image, ...args) {
       if (paintingOwner) {
         const { expected, image: sourceImage, proof } = paintingOwner;
@@ -600,7 +603,9 @@ async function artScene150(page, touch, rec) {
             }
           }
         }
-        const destination = args.slice(4), matrix = this.getTransform();
+        const baked = lit && args.length === 4 && lit.image === sourceImage;
+        if (baked) { sampling = 'lit-relief'; matchedSource = same([...lit.rect], expected?.source); }
+        const destination = baked ? args : args.slice(4), matrix = this.getTransform();
         const transform = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f];
         // Repeat the production camera operations through Canvas itself so
         // its native matrix rounding is compared against the same operations.
@@ -610,7 +615,7 @@ async function artScene150(page, touch, rec) {
         referenceContext.translate(-g.camera.x, -g.camera.y);
         const referenceMatrix = referenceContext.getTransform();
         const expectedTransform = [referenceMatrix.a, referenceMatrix.b, referenceMatrix.c, referenceMatrix.d, referenceMatrix.e, referenceMatrix.f];
-        const paint = { ownerId: proof.id, type: proof.type, key: expected?.atlas, rect: args.slice(0, 4), destination, transform, expectedTransform, sampling, cacheKey,
+        const paint = { ownerId: proof.id, type: proof.type, key: expected?.atlas, rect: baked ? [...lit.rect] : args.slice(0, 4), destination, transform, expectedTransform, sampling, cacheKey,
           matched: matchedSource && same(destination, expected?.destination) && same(transform, expectedTransform) };
         paints.push(paint); proof.observed.push(paint);
       }
@@ -623,6 +628,7 @@ async function artScene150(page, touch, rec) {
     } catch (error) { Object.assign(g.camera, original); delete globalThis.__CITY150_PHOTO__; throw error; }
     finally {
       g.art.drawBuilding = drawBuilding;
+      if (matter) globalThis.DeadwallMatter219 = matter;
       if (ownDrawImage) Object.defineProperty(context, 'drawImage', ownDrawImage);
       else delete context.drawImage;
     }

@@ -20,7 +20,7 @@ function fakeDocument(){return{createElement(tag){if(tag==='canvas'){const canva
 
 test('equipment 159 covers each real portable Arsenal model and no undeclared item',()=>{
  const catalog=Object.values(C.Arsenal134Rules.catalog),portable=catalog.filter(x=>x.category!=='deployed').map(x=>x.id).sort();
- assert.equal(portable.length,36);assert.deepEqual([...E.FIREARMS,...E.TOOLS].sort(),portable);
+ const L=require('../src/looks-art219.js'),built=Object.keys(L.BUILT);assert.equal(built.length,12);assert.equal(portable.length,48);assert.deepEqual([...E.FIREARMS,...E.TOOLS,...built].sort(),portable);// K49 : douze armes composées
  for(const model of catalog){assert.equal(!!E.weaponSprite(model.id),model.category!=='deployed',model.id);}
  assert.equal(E.weaponSprite('nonexistent'),null);
  assert.deepEqual([...E.CORPSE_KINDS].sort(),Object.keys(C.ENEMIES).sort());

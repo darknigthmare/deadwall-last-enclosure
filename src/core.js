@@ -2065,8 +2065,81 @@ post('heavyNest','Nid de tir lourd',3,66,1.8,28,48,12,{wood:20,scrap:95,stone:15
 post('boltNest','Lance-traits de défense',1,65,.48,12,20,6,{wood:28,scrap:30},140,.35,1);
 post('spikeFrame','Chevalet à pointes',0,50,.65,1.4,0,5,{wood:18,scrap:9},115,1.5,0);
 for(const item of list)if(['knife','machete'].includes(item.id))item.workBonuses={...(item.workBonuses||{}),butcher:1.2};
+/* K49 — armes alternatives. Chaque arme a un emploi que les autres n'ont pas : portée, bruit, munition, recul, masse, usure.
+   Champs propres à ces armes (lus par src/arsenal219.js, absents des anciennes) :
+   `noise` : portée du bruit d'un tir en région, en mètres (sinon le bruit de la famille) ; `feed` : munition particulière
+   (sac de tir `bolts`/`flares`, ou ressource transportée) ; `effort` : endurance par tir ; `kick` : dispersion ajoutée par tir
+   rapproché, jusqu'à `kickMax` ; `push` : recul imposé en mètres ; `pin` : secondes d'arrêt imposées ; `pierce` : cibles
+   traversées ; `braced` : dispersion multipliée si le tireur bouge ; `pace` : allure à pied, arme en main ; `overWall` : frappe
+   par-dessus un ouvrage de D-17 ; `guard` : part d'un coup de face arrêtée ; `lure` : bruit au point d'impact. */
+const alt=(id,name,category,base,tier,damage,rate,range,magazine,reload,spread,kg,cost,wear,description,more={})=>list.push({id,name,category,base,tier,damage,fireRate:rate,range,magazine,reload,spread,kg,cost,wear,pellets:1,ammoPerReload:category==='firearm'?1:0,headshotChance:category==='firearm'?.13:0,headshotMultiplier:category==='firearm'?1.75:1,stamina:0,arc:0,targets:1,description,...more});
+alt('bow','Arc de chasse','firearm','rifle',0,46,.9,21,1,1.1,.03,.9,{wood:9,scrap:2},.4,'Presque silencieux. Chaque trait demande de l’endurance et se reprend souvent au sol.',{noise:4,feed:'bolts',effort:9,sound:'string'});
+alt('crossbow','Arbalète de récupération','firearm','rifle',1,96,1,27,1,3,.012,3.3,{wood:14,scrap:24},.35,'Silencieuse et précise, un seul trait avant un long rechargement. Les traits se reprennent souvent au sol.',{noise:6,feed:'bolts',sound:'string'});
+alt('slingshot','Lance-pierres','firearm','pistol',0,5,1.2,24,6,1.4,.03,.25,{wood:3,scrap:1},.5,'Ne tue pas. La pierre fait du bruit où elle tombe : les infectés de la région vont voir ailleurs.',{noise:3,feed:'stone',ammoPerReload:.1,headshotChance:0,lure:{radius:26,seconds:0},sound:'string'});
+alt('flareGun','Pistolet de détresse','firearm','pistol',1,30,1,18,1,2.6,.05,.9,{scrap:18},1.2,'La fusée éclaire son point de chute. En région, elle attire aussi les infectés pendant qu’elle brûle.',{noise:30,feed:'flares',headshotChance:0,lure:{radius:48,seconds:22,light:9},sound:'flare'});
+alt('rimfire','Carabine de petit calibre','firearm','rifle',1,27,2.2,30,10,2.1,.012,2.1,{wood:4,scrap:16},.12,'Deux coups par munition, bruit contenu, usure faible. Impact léger contre les infectés lourds.',{noise:17,ammoPerReload:.5,sound:'light'});
+alt('shopSmg','Mitraillette d’atelier','firearm','rifle',1,21,11,13,25,2,.07,2.6,{scrap:26},.55,'À monter auprès d’un atelier alimenté. Bon marché tôt dans la campagne ; se disperse en rafale et s’use vite.',{requires:'workshop',kick:.028,kickMax:.2,noise:54});
+alt('sawnOff','Canon scié','firearm','shotgun',0,13,1,6.5,1,1.9,.42,1.9,{scrap:14},.7,'Une double décharge à bout portant qui repousse le groupe. Quatre munitions par coup, très bruyant.',{pellets:14,ammoPerReload:4,headshotChance:.03,push:1.1,noise:68});
+alt('nailGun','Cloueuse de chantier','firearm','rifle',2,17,4.5,7,30,2.6,.06,3.6,{scrap:34},.2,'À monter auprès d’un atelier alimenté. Tire de la ferraille, sans munition ; cloue sur place à courte portée.',{requires:'workshop',feed:'scrap',ammoPerReload:.1,headshotChance:0,pin:.5,noise:14,sound:'light'});
+alt('rampartRifle','Fusil de rempart','firearm','rifle',3,215,.4,48,1,3.6,.008,8.4,{wood:12,scrap:66},.8,'À monter auprès d’un atelier alimenté. Traverse trois infectés, mais seulement tiré à l’arrêt. Lourd, lent, assourdissant.',{requires:'workshop',ammoPerReload:4,pierce:3,braced:16,pace:.8,noise:84,sound:'heavy'});
+alt('rampartPike','Perche de rempart','melee','pistol',1,44,.8,4.2,0,0,0,4.2,{wood:14,scrap:12},.6,'Frappe une cible par-dessus un mur ou une porte de D-17. Geste étroit et fatigant ; les corps restent au pied du mur.',{stamina:15,arc:.22,overWall:true});
+alt('doorShield','Portière-bouclier','improvised','pistol',1,12,.8,1.5,0,0,0,6.4,{scrap:16},.9,'Repousse jusqu’à cinq infectés et arrête une part des coups reçus de face. Blesse peu, ralentit la marche.',{stamina:18,arc:1.3,targets:5,push:1.6,guard:.45,guardArc:1.1,guardWear:1.5,pace:.88});
+alt('fireAxe','Hache de secours','tool','pistol',1,82,.8,1.6,0,0,0,3,{wood:4,scrap:20},.5,'Un coup lourd sur une seule cible. Accélère aussi l’abattage et le démontage des barricades.',{stamina:17,arc:.85,workBonuses:{wood:1.35,dismantle:1.3},workWear:.2});
 C.Arsenal134Rules=Object.freeze({version:1,carryKg:22,maxItems:512,maxPosts:32,homeReach:105,danger:135,deployDistance:62,postRadius:17,maxStep:.1,repairFraction:.42,craftSeconds:4,repairSeconds:3,postReach:100,meleeStagger:.3,buttRange:1.72,buttArc:1.15,buttCooldown:.65,toolWear:.12,toolBonuses:{wood:{id:'hatchet',factor:1.25},stone:{id:'pickaxe',factor:1.25},scrap:{id:'crowbar',factor:1.2},barricade:{id:'hammer',factor:1.25},dismantle:{id:'crowbar',factor:1.2},lock:{id:'crowbar',factor:1.2},repair:{id:'hammer',factor:1.25}},legacy:['pistol','rifle','shotgun'],catalog:Object.freeze(Object.fromEntries(list.map(w=>[w.id,Object.freeze(w)])))});
 })(globalThis);
+
+/* K49 — munitions particulières, armes trouvées en fouille et armes alternatives (src/arsenal219.js). Distances en mètres.
+   `feeds` : lots faits au dépôt (prix, secondes, taille, réserve portée) ; `recover` : part des traits encore bons au sol ;
+   `kickCalm` : dispersion perdue par seconde ; `still` : secondes d'arrêt avant un tir appuyé ; `drain` : dégâts gardés après
+   chaque cible traversée ; `find` : nouvelles campagnes, un contenant sur `every` garde une arme (fonction pure de la graine
+   et de l'identifiant du contenant), état entre `worn` et `fair`, poids de chaque arme dans `pool`. */
+(function(root){'use strict';root.DeadwallCore.Arsenal219Rules=Object.freeze({version:1,
+ feeds:Object.freeze({
+  bolts:Object.freeze({name:'Traits',one:'trait',batch:8,max:24,tier:0,seconds:6,cost:Object.freeze({wood:3,scrap:2})}),
+  flares:Object.freeze({name:'Fusées',one:'fusée',batch:2,max:6,tier:1,seconds:5,cost:Object.freeze({scrap:5,fuel:1})})}),
+ recover:.75,pickup:1.6,maxGround:48,kickCalm:.12,still:.6,stillMove:.3,pinRest:2.5,drain:.7,maxLures:6,lurePulse:1,
+ find:Object.freeze({every:90,worn:30,fair:70,max:256,pool:Object.freeze({bow:4,slingshot:3,sawnOff:4,rimfire:4,crossbow:3,flareGun:3,fireAxe:3,doorShield:2,rampartPike:2,shopSmg:2,nailGun:1,rampartRifle:1})})});})(globalThis);
+
+/* K49 — apparences (src/looks219.js) : dessin seul, aucun effet de jeu, aucun prix, aucun tirage. `need` : faits lus dans la
+   campagne, un seul suffit ; `season` compte les vagues tenues dans la saison, `held` les vagues tenues. `every` : cadence du
+   relevé en secondes de jeu ; `frame` : octets au plus de la clé facultative de l'image coopérative. */
+(function(root){'use strict';const F=Object.freeze,look=(id,target,name,text,need)=>F({id,target,name,text,need:F(need),provisoire:true});
+root.DeadwallCore.Skins219Rules=F({version:1,every:2,frame:200,maxWeapons:64,catalog:F([
+ look('canvas','weapon','Toile enroulée','Bandes de toile sur la crosse et le fût.',{held:1}),
+ look('d17','weapon','Marquage de D-17','Bois sombre, bandes ocre, marquage au pochoir.',{held:5}),
+ look('brushed','weapon','Acier brossé','Métal remis à nu, bois d’origine.',{tier:2}),
+ look('carved','weapon','Crosse sculptée','Bois verni, entailles régulières.',{lost:1,fallen:1}),
+ look('notched','weapon','Entailles de compte','Bois noirci, un trait par nuit.',{kills:1000}),
+ look('blued','weapon','Bleui à l’huile','Métal bleui, bois huilé.',{headshots:100}),
+ look('minium','weapon','Minium','Apprêt antirouille, écaillé par l’usage.',{works:1}),
+ look('autumn','weapon','Camouflage d’automne','Taches ocre, rouille et brun.',{autumn:1,held:18}),
+ look('winter','weapon','Bandes d’hiver','Toile blanche nouée, métal givré.',{winter:1,held:24}),
+ look('convoy','weapon','Bandes de convoi','Peinture grise et repères clairs.',{guarded:3,sites:25}),
+ look('patched','outfit','Toile rapiécée','Veste reprise avec cinq tissus.',{fallen:1,held:3}),
+ look('work','outfit','Bleu de travail','Veste d’atelier, délavée aux plis.',{tier:1}),
+ look('nightwatch','outfit','Tenue de veille','Toile sombre, sans reflet.',{held:10}),
+ look('coat','outfit','Manteau de D-17','Laine brun-rouge, sac de cuir.',{held:20}),
+ look('dust','outfit','Poussière de route','Toile claire, passée par la route.',{sites:20}),
+ look('oilskin','outfit','Ciré','Toile huilée pour la pluie.',{spring:3,held:12}),
+ look('summer','outfit','Camouflage d’été','Taches vertes et sable.',{summer:1,held:15}),
+ look('snow','outfit','Tenue d’hiver','Toile blanche doublée.',{winter:1,held:24}),
+ look('mourning','outfit','Tenue de deuil','Noir, sans marque.',{lost:1,fallen:2}),
+ look('platesCar','vehicle','Tôles rapiécées','Panneaux de récupération rivetés.',{outposts:1,sites:12}),
+ look('convoyCar','vehicle','Livrée de convoi','Gris-vert, bandes et chevrons.',{guarded:1,sites:15}),
+ look('careCar','vehicle','Bande de soins','Caisse claire, bande verte.',{clinics:1}),
+ look('forestCar','vehicle','Camouflage de forêt','Taches vertes et brunes.',{summer:1,held:15}),
+ look('nightCar','vehicle','Noir de nuit','Peinture mate, feux masqués.',{held:15}),
+ look('roofCar','vehicle','Numéro de toit','Le 17 de la cité, lisible d’en haut.',{tier:3}),
+ look('snowCar','vehicle','Lavis d’hiver','Blanc passé au rouleau.',{winter:1,held:24}),
+ look('roadCar','vehicle','Livrée des routes','Bleu-gris, ligne blanche au milieu.',{guarded:6,sites:40})
+])});})(globalThis);
+
+/* K49 — armes, tenues et livrées en vue FPS (src/arms-fps219.js) : dessin seul. `grain` : échelle
+   de la matière sur une arme ; `armCell` : maille des motifs, en part de la
+   longueur ; `carCell` et `carShare` : maille du
+   véhicule, en mètres et en part de sa longueur (la plus grande des deux) ; `kick` et `flash` : durées en secondes ; `shotReach` : distance, en
+   unités, où un projectile vient de quitter une bouche ; `slung` : longueur montrée de l'arme accrochée à l'affût. */
+globalThis.DeadwallCore.ArmsFps219Rules=Object.freeze({version:1,dim:.78,grain:4,armCell:.022,carCell:.16,carShare:.034,models:64,kick:.11,flash:.12,shotReach:170,slung:.62});
 
 /* 1.34 — field intervention and physical barricade balance. */
 (function(root){'use strict';
@@ -3681,6 +3754,9 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
  // Lieux complets et obstacles du monde régional G12 hors jeu (specs/monde-sans-bord/ouverture.md, tranche O2).
  // Finition des lieux régionaux (src/site-design219.js) : révision de détail des campagnes neuves ; front : dégagement devant un meuble adossé (m) ;
  // gap : au-delà, un meuble est rapproché du mur ; un meuble d'usage par areaPerItem m² dans une pièce nue, au plus maxPerRoom (maxPerHall le long d'une grande salle) ; apronReach : portée du sol roulé entre l'allée et une place.
+ // Sol des territoires régionaux ouverts (src/open-ground219.js), dessin seul, en mètres : évasement entre l'allée et la voie, accotement,
+ // usure au bout d'une voie, berge, pas de marche et portée de l'accès dessiné quand la desserte calculée est refusée.
+ C.OpenGround219Rules=Object.freeze({flare:7,shoulder:.7,fray:3,bank:1.1,step:.5,maxAccess:120,cache:24});
  C.SiteDesign219Rules=Object.freeze({detailVersion:14,front:.75,gap:.3,areaPerItem:14,maxPerRoom:6,maxPerHall:14,apronReach:16,
   // Ensembles d'usage au milieu des grandes pièces : allée libre (m), surface à partir de laquelle on compose, meubles au plus par pièce, grille de passage des grands sites.
   aisle:1.2,composeArea:36,composeSide:4.5,maxComposed:144,maxGridCells:450000,
@@ -3942,7 +4018,12 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // colossal, autres grands ouvrages, fosses et bûcher) ; décor lent envoyé
   // une image sur `staticEvery` ; écart entre deux signaux du chef de sortie.
   C.CoopSuite219Rules=Object.freeze({version:1,revision:222,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
-   frame:Object.freeze({maxNodes:160,maxCorpses:120,maxGiants:6,maxTrucks:8,maxPiles:64,maxBanks:120,maxPieces:120,maxPosts:24,maxStair:24,maxLamps:2,maxWorks:12,maxPlaces:16})});
+   frame:Object.freeze({maxNodes:160,maxCorpses:120,maxGiants:6,maxTrucks:8,maxPiles:64,maxBanks:120,maxPieces:120,maxPosts:24,maxStair:24,maxLamps:2,maxWorks:12,maxPlaces:16}),
+   // Second décor lent (K45), envoyé à l'autre moitié du cycle pour ne jamais s'ajouter au premier : fossés et talus d'enceinte,
+   // puits, citernes, ruptures et leurs bâtiments à sec, bâtiments trop loin de l'eau, véhicules au garage.
+   land:Object.freeze({maxDitches:256,maxBanks:256,maxWells:8,maxTanks:32,maxLeaks:8,maxDry:24,maxThirsty:48,maxBays:36}),
+   // En région, même cadence : travaux d'avant-poste (points par ligne), lieux singuliers, texte de la trace, obstacles d'une chicane.
+   region:Object.freeze({maxPosts:3,maxPoints:160,maxSingular:6,traceChars:420,maxBarrier:96})});
   // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte
   // dans la cité laisse un corps. Chance et délai sont ceux de la réanimation ordinaire (SuccessionRules), lus ici et
   // jamais recopiés. Un corps relevé est un marcheur de `risenHealth` points de vie au plus : la pression vient du
@@ -4566,6 +4647,9 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   sun:{rise:.86,south:.5,intensity:20,fade:.09},moon:{intensity:.42},
   fog:{clear:.0011,rain:.0062,mist:.0042,mistStart:.2,mistEnd:.36},
   wet:{from:.04,full:.5,drySeconds:150},
+  // Neige : en hiver, ce qui tombe est de la neige. `from`, `full` : chute à partir de laquelle le sol blanchit, puis est tout blanc ;
+  // `meltSeconds` : durée de la fonte. `veil` : opacité au sol vue de dessus ; `flakes` : flocons à l'écran ; `fps` : couches de flocons par palier.
+  snow:{season:'winter',from:.02,full:.4,meltSeconds:960,veil:.66,flakes:240,flakesLow:70,fps:{low:1,tiers:[2,3,3],drift:.0033,fall:2.2,glare:.38,nightGlare:.76}},
   // Teinte de la lumière par saison (rouge, vert, bleu), lue chez src/seasons219.js.
   seasons:{spring:[1,1.02,.98],summer:[1.05,1.01,.93],autumn:[1.06,.98,.88],winter:[.92,.98,1.08]},
   // Éclairs : forte averse seulement, au plus un par fenêtre, jamais en animations réduites.
@@ -4576,10 +4660,67 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   fps:{
    window:128,volume:64,slices:8,directions:12,traceSteps:7,surfaceEvery:4,blend:.34,lights:6,
    dome:512,domeHigh:1024,domeStrips:32,cloudSteps:44,farShadow:112,nearShadow:26,shadowDepth:170,shadowTurn:.006,
-   terrainChunk:32,terrainBudget:90000,terrainRange:210,giveUp:45,
+   terrainChunk:32,terrainBudget:90000,terrainRange:210,giveUp:45,giantShadow:6,
    detail:{near:34,far:95,actor:48},
-   tiers:[{scale:.7,near:0,far:1024,strips:1},{scale:1,near:1024,far:1024,strips:2},{scale:1.5,near:2048,far:2048,strips:2}]
+   // Paliers. `hdr` : tampon de lumière, halo des sources et lissage des contours ; `ao` et `shafts` : lectures de l'occlusion de
+   // contact et pas des rayons dans la brume ; `penumbra` : prises de la pénombre ; `mirror` : échelle du reflet plan ; `bodies` :
+   // portée (m) des corps complets. Le palier 0 garde l'éclairage direct, sans aucune de ces passes.
+   tiers:[{scale:.7,near:0,far:1024,strips:1,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:0},{scale:1,near:1024,far:1024,strips:2,hdr:1,ao:8,shafts:8,penumbra:1,mirror:0,bodies:16},{scale:1.5,near:2048,far:2048,strips:2,hdr:1,ao:12,shafts:16,penumbra:2,mirror:.4,bodies:26}],
+   // Première étape de repli d'« Automatique » : palier 1 sans occlusion, rayons ni halo.
+   lean:{scale:1,near:1024,far:1024,strips:2,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:16}
   }
+ });
+ // Matières, corps et passes de lumière de la vue FPS (src/matter-fps219.js, src/post-fps219.js). Présentation seule, en mètres.
+ // `matters` : numéro porté par chaque sommet (1 à 25), rugosité, part de métal, force du relief, part de lumière traversante.
+ root.DeadwallCore.MatterFps219Rules=freeze({
+  version:1,
+  matters:{
+   plain:{id:1,rough:.7,metal:0,bump:.35,thin:0},brick:{id:2,rough:.88,metal:0,bump:1,thin:0},plaster:{id:3,rough:.92,metal:0,bump:.55,thin:0},
+   wood:{id:4,rough:.8,metal:0,bump:.8,thin:0},sheet:{id:5,rough:.46,metal:.55,bump:.8,thin:0},tile:{id:6,rough:.82,metal:0,bump:1,thin:0},
+   slate:{id:7,rough:.55,metal:0,bump:.8,thin:0},concrete:{id:8,rough:.9,metal:0,bump:.5,thin:0},asphalt:{id:9,rough:.93,metal:0,bump:.55,thin:0},
+   earth:{id:10,rough:.97,metal:0,bump:1,thin:0},grass:{id:11,rough:.95,metal:0,bump:1.1,thin:.25},rock:{id:12,rough:.9,metal:0,bump:1.2,thin:0},
+   leaf:{id:13,rough:.72,metal:0,bump:1.1,thin:.85},glass:{id:14,rough:.05,metal:0,bump:.05,thin:0},steel:{id:15,rough:.42,metal:.35,bump:.3,thin:0},
+   cloth:{id:16,rough:.94,metal:0,bump:.6,thin:.3},skin:{id:17,rough:.62,metal:0,bump:.5,thin:.18},bark:{id:18,rough:.95,metal:0,bump:1.2,thin:0},
+   rubber:{id:19,rough:.86,metal:0,bump:.25,thin:0},facade:{id:20,rough:.88,metal:0,bump:.6,thin:0}
+  },
+  detail:{size:256,cells:8,octaves:5},
+  // Bâtiments de la cité habillés jusqu'à `near` ; corps moyens jusqu'à `Atmosphere219Rules.fps.detail.actor`.
+  dress:{near:75},
+  // Visages et doigts : portée (m) et nombre par image, dans la portée des corps complets.
+  face:{reach:14,max:24},
+  // Pénombre : demi-angle apparent du soleil (grossi), plafond en mètres. Reflet plan : épaisseur admise, portée du décor réfléchi.
+  sun:{spread:.032,widest:.3},mirror:{slack:.14,reach:95,wet:.25,rise:26},
+  // Occlusion de contact : rayon (m) et force. Rayons : portée, part ajoutée à la brume, plafond d'exposition (la horde reste lisible).
+  ao:{radius:.95,strength:1.15},shafts:{reach:85,night:42,sun:.34,mist:.0016,lamp:2.6,core:5,cap:.17},
+  // Halo : seuil et genou en lumière exposée, parts de l'étage fin et de l'étage large ; lampes peintes au plus.
+  bloom:{threshold:1.35,knee:.6,fine:.10,wide:.07},lamps:{max:24,core:.11,halo:.34,power:5},muzzle:{size:.24,power:9},exposure:1.75
+  });
+ // Matières calculées des vues de dessus (src/matter219.js, docs/MATTER_219.md). Présentation seule ; la qualité « Économie » n'en utilise aucune.
+ root.DeadwallCore.Matter219Rules=freeze({
+  version:1,
+  // Carte de matière : `size` texels pour `metres` mètres, sans couture. `rows` : lignes calculées au plus par image dessinée.
+  size:512,metres:16,rows:44,
+  // Sol cuit par carrés du monde : `from` = pixels par mètre à partir desquels la finesse sert. `keep` : carrés gardés (1 Mio chacun).
+  // `grass` : contraste gardé de l'herbe, bas pour que les infectés s'y lisent d'abord. `gravel` : même règle pour les cailloux.
+  ground:{fine:{span:16,from:15},wide:{span:40,from:7},keep:56,node:2,fade:14,grass:.55,gravel:.5},
+  // Soleil : pas de la journée, hauteur minimale retenue, part de lumière directe par temps clair et couvert ; nuit : lumière neutre.
+  light:{steps:20,floor:.34,clear:.62,overcast:.22,night:[-.42,-.5,.76],nightShare:.3,overcastFrom:.72},
+  // Relief des planches : côté maximal d'une carte d'éclairage, cartes gardées (`bytes` au plus), `whole` : côté en dessous duquel planche et relief sont réunis, cartes calculées par image, force, lumière déjà peinte.
+  relief:{edge:128,keep:160,rest:240,perFrame:1,strength:1.15,painted:[-.5,-.62,.6],turns:16,minPixels:56,whole:800,bytes:41943040},
+  // Neige posée sur les toits, arbres et véhicules : paliers d'épaisseur, opacité, retenue des pentes et des creux. `leaf` : feuillage traversé par un soleil bas.
+  snow:{steps:6,roof:.86,tree:.9,slope:.3,hollow:2.2,leaf:.34},
+  // Fond de région déjà composé (sol, chemins, ombres) : marge en pixels autour de la vue, gardé tant que rien n'y change.
+  plate:{margin:112,calm:2},
+  // Ombres douces : finesse (texels par pixel d'écran), marge autour de la vue, couches de pénombre et occlusion au pied (mètres, opacité). `foot` : assise des acteurs.
+  shade:{detail:.34,margin:.22,layers:4,spread:.34,strength:1.7,cells:16,max:900,contact:[[.35,.17],[.95,.11],[1.9,.07]],actors:140,foot:.5},
+  // Courbe filmique commune (ACES approchée, normalisée) : exposition, part dans le mélange, points ; noir et blanc restent en place.
+  tone:{exposure:.9,mix:.35,steps:17},
+  // Façades, cultures, cours et ruines gardées en image : octets au plus.
+  kept:25165824,
+  // Cœur lumineux des vraies lampes, dans leur halo existant : force et rayon.
+  bloom:{core:.3,radius:.24},
+  // Brume en trois nappes : maille, vitesse du vent, défilement relatif (hauteur), part de l'opacité d'origine.
+  mist:{layers:[[5.2,1.4,1,.5],[2.6,.7,1.06,.42],[11.5,2.6,1.16,.3]]}
  });
  // Surface de l'eau (docs/WATER_219.md). Présentation seule : longueurs en mètres, durées en secondes, couleurs 0…1.
  root.DeadwallCore.WaterSurface219Rules=freeze({
@@ -4610,6 +4751,9 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
 (function(root){
  'use strict';
  const freeze=value=>{for(const child of Object.values(value))if(child&&typeof child==='object')freeze(child);return Object.freeze(value);};
+ // Volumes du plan en vue FPS (src/plan-fps219.js), en mètres : détail complet, détail moyen, portée des petits objets, et
+ // déplacement de l'œil qui fait refaire le maillage.
+ root.DeadwallCore.PlanFps219Rules=freeze({near:45,mid:90,small:75,step:8,low:{near:16,mid:45,small:30}});
  root.DeadwallCore.SiegeView219Rules=freeze({
   version:1,refresh:.25,
   // Étapes d’un grimpeur de citadelle (src/vertical-siege176.js), dans l’ordre des codes de l’image de l’invité.

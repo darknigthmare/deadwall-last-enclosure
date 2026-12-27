@@ -149,7 +149,7 @@
   if(!sprite||!art?.images?.[sprite.atlas]||!validRect(rect))return false;
   c.save();c.beginPath();c.rect(rect.x,rect.y,rect.w,rect.h);c.clip();
   c.fillStyle=family==='greenhouse'?'#687a65':'#625f53';c.fillRect(rect.x,rect.y,rect.w,rect.h);
-  const done=paint(c,art,sprite,rect);c.restore();return done;
+  const M=root.DeadwallMatter219,was=M?.outside('toit'),done=paint(c,art,sprite,rect);M?.outside(was);c.restore();return done;
  }
  function drawRoof(c,art,item,rect={x:.2,y:.2,w:item?.w-.4,h:item?.h-.4},options={}){
   return roofPlane(c,art,spriteForRoof(item,options),roofFamily(item),rect);

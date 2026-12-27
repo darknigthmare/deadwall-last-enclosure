@@ -175,7 +175,12 @@
       });
     }
     shot(weapon) {
-      if (weapon === 'shotgun') { this.noise(.18, .25, 900); this.tone(70, .14, 'sawtooth', .11, -35); }
+      // Armes alternatives : corde, petite charge, fusée et gros calibre (C.Arsenal134Rules, champ `sound`).
+      if (weapon === 'string') { this.noise(.05, .045, 900); this.tone(190, .07, 'triangle', .035, -90); }
+      else if (weapon === 'light') { this.noise(.045, .07, 1900); this.tone(170, .04, 'square', .03, -60); }
+      else if (weapon === 'flare') { this.noise(.45, .12, 1500); this.tone(420, .35, 'triangle', .03, 240); }
+      else if (weapon === 'heavy') { this.noise(.32, .3, 700); this.tone(55, .24, 'sawtooth', .13, -25); }
+      else if (weapon === 'shotgun') { this.noise(.18, .25, 900); this.tone(70, .14, 'sawtooth', .11, -35); }
       else if (weapon === 'rifle') { this.noise(.065, .13, 1600); this.tone(110, .055, 'square', .07, -50); }
       else { this.noise(.09, .13, 1350); this.tone(135, .08, 'square', .06, -70); }
     }
@@ -1572,7 +1577,7 @@
       const up = this.input.keys.has('KeyW') || this.input.keys.has('KeyZ') || this.input.keys.has('ArrowUp');
       const down = this.input.keys.has('KeyS') || this.input.keys.has('ArrowDown'); const left = this.input.keys.has('KeyA') || this.input.keys.has('KeyQ') || this.input.keys.has('ArrowLeft'); const right = this.input.keys.has('KeyD') || this.input.keys.has('ArrowRight');
       let dx = (right ? 1 : 0) - (left ? 1 : 0), dy = (down ? 1 : 0) - (up ? 1 : 0), len = Math.hypot(dx, dy); if (len) { dx /= len; dy /= len; }
-      const sprint = !this.essentials?.carrying() && !this.campaignPack?.carrying() && this.input.keys.has('ShiftLeft') && p.stamina > 2 && len > 0; const speed = (sprint ? 205 : 136) * (this.essentials?.carrying()?C.Essentials.RULES.packSpeed:1) * (this.campaignPack?.movementFactor?.()??1);
+      const sprint = !this.essentials?.carrying() && !this.campaignPack?.carrying() && this.input.keys.has('ShiftLeft') && p.stamina > 2 && len > 0; const speed = (sprint ? 205 : 136) * (this.essentials?.carrying()?C.Essentials.RULES.packSpeed:1) * (this.campaignPack?.movementFactor?.()??1) * (this.arsenal219?.pace()??1);
       if (sprint) p.stamina = Math.max(0, p.stamina - dt * 25); else p.stamina = Math.min(p.maxStamina, p.stamina + dt * 17);
       p.vx = dx * speed; p.vy = dy * speed; this.moveFriendly(p, p.vx * dt, p.vy * dt);
       if(this.input.touchFire){if(this.nightwatch?.isBlackout())p.facing=Math.atan2(this.input.mouseWorldY-p.y,this.input.mouseWorldX-p.x);const target=this.fireTarget217(p.x,p.y,720);if(target)p.facing=Math.atan2(target.y-p.y,target.x-p.x);}else p.facing = Math.atan2(this.input.mouseWorldY - p.y, this.input.mouseWorldX - p.x);
@@ -1684,7 +1689,7 @@
       const p = this.player, w = this.arsenal134?.weaponSpec() || WEAPONS[p.weapon]; if (p.dead || p.reload > 0 || p.shootCooldown > 0) return;
       if (this.arsenal134 && !this.arsenal134.beforeShot()) return;
       if (p.magazine[p.weapon] <= 0) { this.startReload(); return; }
-      p.magazine[p.weapon]--; this.arsenal134?.afterShot(); p.shootCooldown = 1 / w.fireRate; this.stats.shots++; this.audio.shot(p.weapon); this.camera.shake = Math.max(this.camera.shake, p.weapon === 'shotgun' ? 8 : p.weapon === 'rifle' ? 3 : 4);
+      p.magazine[p.weapon]--; this.arsenal134?.afterShot(); p.shootCooldown = 1 / w.fireRate; this.stats.shots++; this.audio.shot(w.sound || p.weapon); this.camera.shake = Math.max(this.camera.shake, p.weapon === 'shotgun' ? 8 : p.weapon === 'rifle' ? 3 : 4);
       for (let i = 0; i < w.pellets; i++) {
         const angle = p.facing + this.random.range(-w.spread, w.spread), speed = 970;
         const radius=p.weapon==='shotgun'?1.4:2,origin=this.projectileOrigin(p.x,p.y,angle,22,radius);
@@ -1715,7 +1720,7 @@
     }
 
     damagePlayer(amount) {
-      const p=this.player;if(p.dead||p.invulnerable>0)return;amount=this.playerOps131?.absorbDamage(amount)??amount;p.health-=amount;if(amount>0)this.survivalPack?.damageReceived?.();this.damageFlash=.32;this.camera.shake=Math.max(this.camera.shake,5);
+      const p=this.player;if(p.dead||p.invulnerable>0)return;amount=this.arsenal219?.guarded(amount,this.zombieStrike219)??amount;amount=this.playerOps131?.absorbDamage(amount)??amount;p.health-=amount;if(amount>0)this.survivalPack?.damageReceived?.();this.damageFlash=.32;this.camera.shake=Math.max(this.camera.shake,5);
       if(p.health<=0){p.health=0;p.dead=true;p.downTimer=8;this.input.mouseDown=false;this.notify(this.succession133?'Le survivant est mort. Son équipement reste sur place.':'Commandant à terre — évacuation médicale en cours.','danger');}
     }
 
@@ -2373,7 +2378,7 @@
         // Generated buildings and opening reinforcements stop shots at their first surface.
         // The established low fortification firing rules remain separate.
         for (const z of this.nearbyZombies(p.x + dx / 2, p.y + dy / 2, length / 2 + maxRadius + p.radius + 3)) {
-          if (z.dead || this.vertical175?.enemyPose?.(z)?.z > C.VerticalSiege176.groundShotHeight) continue;
+          if (z.dead || p.hits219?.has(z.id) || this.vertical175?.enemyPose?.(z)?.z > C.VerticalSiege176.groundShotHeight) continue;
           const ox = p.x - z.x, oy = p.y - z.y, radius = z.radius + p.radius + 3, c = ox * ox + oy * oy - radius * radius;
           let time = 0;
           if (c > 0) {
@@ -2390,7 +2395,7 @@
           let damage = p.damage, head = false;
           if (p.owner === 'player' && this.random.chance(p.headshotChance)) { damage *= p.headshotMultiplier; head = true; this.stats.headshots++; }
           const bulletDamage=this.zombieBulletDamage(target,damage,{x:target.x-p.vx,y:target.y-p.vy}),shielded=bulletDamage<damage;damage=bulletDamage;if(shielded)target.shieldImpact=.12;
-          target.health -= damage; target.stagger = Math.max(target.stagger, .08); p.dead = true; this.audio.hit();
+          target.health -= damage; target.stagger = Math.max(target.stagger, .08); p.dead = !this.arsenal219?.struck(p, target); this.audio.hit();
           for (let i = 0; i < 4; i++) this.particles.push(new Particle(target.x, target.y, this.random.range(-45,45), this.random.range(-45,45), .45, 2.5, shielded?'#b4b8ae':'#6d2928', shielded?'spark':'blood'));
           if (head) this.floaters.push({x:target.x,y:target.y-16,text:'TÊTE',color:'#d9b56a',life:.75,maxLife:.75});
           if (target.health <= 0) this.killZombie(target, head);
@@ -2858,10 +2863,19 @@
       else if(d.wall){ctx.fillStyle='rgba(0,0,0,.32)';ctx.fillRect(l+5,t+7,w,h);ctx.fillStyle=d.color;ctx.fillRect(l+1,t+3,w-2,h-4);ctx.fillStyle=d.roof;ctx.fillRect(l+2,t+2,w-4,Math.max(6,h*.28));ctx.strokeStyle='rgba(0,0,0,.32)';ctx.lineWidth=1;for(let i=1;i<Math.max(1,b.w*2);i++){const x=l+i/(b.w*2)*w;ctx.beginPath();ctx.moveTo(x,t+3);ctx.lineTo(x,t+h-2);ctx.stroke();}if(d.gate){ctx.fillStyle='#242b29';ctx.fillRect(l+w*.22,t+h*.25,w*.56,h*.72);ctx.strokeStyle='#9b8b64';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(l+w/2,t+h*.28);ctx.lineTo(l+w/2,t+h-2);ctx.stroke();}if(b.corpseLoad>4){ctx.fillStyle='rgba(63,45,39,.8)';const piles=Math.min(8,Math.floor(b.corpseLoad/3));for(let i=0;i<piles;i++){ctx.beginPath();ctx.ellipse(l+5+(i/Math.max(1,piles-1))*(w-10),t+h+2,8,4+i*.35,0,0,Math.PI*2);ctx.fill();}}}
       else{ctx.fillStyle='rgba(0,0,0,.34)';ctx.fillRect(l+7,t+9,w,h);ctx.fillStyle=d.color;ctx.fillRect(l+1,t+7,w-2,h-8);ctx.fillStyle=d.roof;ctx.fillRect(l+3,t+2,w-6,h*.68);ctx.strokeStyle='rgba(255,255,255,.11)';ctx.strokeRect(l+3,t+2,w-6,h*.68);ctx.fillStyle='rgba(15,20,18,.55)';for(let x=l+10;x<l+w-8;x+=19)ctx.fillRect(x,t+h*.76,9,6);ctx.fillStyle='rgba(235,221,165,.8)';ctx.font=`bold ${Math.max(11,Math.min(18,w*.22))}px Bahnschrift,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(d.symbol||'',l+w/2,t+h*.38);if(this.productionPresentation159(b).smoke){ctx.strokeStyle='rgba(20,23,20,.55)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(l+w*.75,t+4);ctx.lineTo(l+w*.75,t-11);ctx.stroke();ctx.fillStyle='rgba(90,96,89,.38)';ctx.beginPath();ctx.arc(l+w*.75,t-16,7+(this.settings.reducedMotion?0:Math.sin(this.elapsed*1.2+b.id)*2),0,Math.PI*2);ctx.fill();}}
       if(d.range&&!this.art?.drawTurret(ctx,b)){ctx.save();ctx.translate(b.x,b.y-3);ctx.rotate(b.turretAngle);ctx.fillStyle='#232a2a';ctx.fillRect(-6,-6,d.id==='heavyTurret'?30:23,12);ctx.fillStyle='#7d8581';ctx.fillRect(7,-2,d.id==='heavyTurret'?27:20,4);if(b.flash>0){ctx.fillStyle='#ffd06f';ctx.beginPath();ctx.moveTo(33,0);ctx.lineTo(45,-6);ctx.lineTo(42,0);ctx.lineTo(45,6);ctx.closePath();ctx.fill();}ctx.restore();}
-      if(b.selected){ctx.strokeStyle='#e3be60';ctx.lineWidth=2;ctx.setLineDash([8,5]);ctx.strokeRect(l-4,t-4,w+8,h+8);ctx.setLineDash([]);}if(b.health<b.maxHealth||b.underAttack>0||b.selected){const ratio=b.health/b.maxHealth;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(l,t-9,w,5);ctx.fillStyle=ratio<.35?'#b94d43':ratio<.7?'#c49b4b':'#76966a';ctx.fillRect(l+1,t-8,(w-2)*ratio,3);}if(d.powerUse&&!b.powered){ctx.fillStyle='rgba(20,22,20,.7)';ctx.fillRect(l,t,w,h);ctx.fillStyle='#c8944a';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('⚡',b.x,b.y);}
+      if(b.selected){ctx.strokeStyle='#e3be60';ctx.lineWidth=2;ctx.setLineDash([8,5]);ctx.strokeRect(l-4,t-4,w+8,h+8);ctx.setLineDash([]);}if(b.health<b.maxHealth||b.underAttack>0||b.selected){const ratio=b.health/b.maxHealth;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(l,t-9,w,5);ctx.fillStyle=ratio<.35?'#b94d43':ratio<.7?'#c49b4b':'#76966a';ctx.fillRect(l+1,t-8,(w-2)*ratio,3);}if(d.powerUse&&!b.powered){this.drawUnpowered219(ctx,b,l,t,w,h);}
       const integrity=b.health/b.maxHealth;if(integrity<.72){ctx.strokeStyle=integrity<.35?'rgba(201,82,69,.72)':'rgba(20,24,21,.58)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(l+w*.2,t+h*.24);ctx.lineTo(l+w*.32,t+h*.39);ctx.lineTo(l+w*.25,t+h*.56);ctx.moveTo(l+w*.78,t+h*.34);ctx.lineTo(l+w*.66,t+h*.47);ctx.lineTo(l+w*.73,t+h*.62);ctx.stroke();}
       if(integrity<.35&&!this.settings.reducedMotion&&this.art?.drawEffect(ctx,'fire',b.x,b.y-8,Math.max(38,w*.6),(this.elapsed*.7+b.id)%1,.85)){}else if(integrity<.35&&!this.settings.reducedMotion){ctx.fillStyle=`rgba(214,104,48,${.5+Math.sin(this.elapsed*9+b.id)*.22})`;ctx.beginPath();ctx.moveTo(l+w*.7,t+h*.2);ctx.lineTo(l+w*.64,t+h*.04);ctx.lineTo(l+w*.76,t+h*.14);ctx.lineTo(l+w*.8,t+h*.02);ctx.lineTo(l+w*.84,t+h*.24);ctx.closePath();ctx.fill();}
       if(b.underAttack>0){ctx.strokeStyle=`rgba(197,83,73,${.45+Math.sin(this.elapsed*10)*.25})`;ctx.lineWidth=3;ctx.strokeRect(l-2,t-2,w+4,h+4);}ctx.restore();}
+
+    // Sans courant : le bâtiment reste visible, un peu plus froid et sombre ; une pastille « éclair barré » le signale au même endroit.
+    drawUnpowered219(ctx,b,l,t,w,h){
+      const f=globalThis.DeadwallBuildingVariants157?.metricFrame202?.(b,{seed:this.world.seed}),q=f?.ground,top=q?q.y-f.rise:t;
+      ctx.fillStyle='rgba(24,34,48,.26)';if(q)ctx.fillRect(q.x,top,q.w,q.h+f.rise);else ctx.fillRect(l,t,w,h);
+      const r=9,x=b.x,y=b.y-(f?.rise||0)/2;ctx.fillStyle='rgba(18,21,22,.86)';ctx.strokeStyle='#b98a48';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#d9a55a';ctx.beginPath();ctx.moveTo(x+1.5,y-6);ctx.lineTo(x-3.5,y+1);ctx.lineTo(x-.4,y+1);ctx.lineTo(x-1.5,y+6);ctx.lineTo(x+3.5,y-1);ctx.lineTo(x+.4,y-1);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(x-6,y+6);ctx.lineTo(x+6,y-6);ctx.stroke();
+    }
 
     drawUnit(ctx,u){
       if(u.kind==='medic'||u.kind==='engineer'){
