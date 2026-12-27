@@ -105,8 +105,10 @@ export function persistentRestoreComparison({ material, cp, observationKey = '__
   const identityPreserved = DEADWALL.runId === cp.runId && (cp.seed === undefined || DEADWALL.world.seed === cp.seed) &&
     (cp.generation === undefined || DEADWALL.frontier.snapshot().generation === cp.generation) &&
     (cp.buildings === undefined || DEADWALL.world.buildings.size === cp.buildings) && !DEADWALL.campaignIntro132.isOpen();
+  // Une liste d'objets différente nomme ses champs : sans cela, un écart rare ne laisse aucune trace exploitable.
+  const changes = changedKeys.flatMap(key => Array.isArray(before[key]) && Array.isArray(after[key]) ? before[key].flatMap((row, i) => JSON.stringify(row) === JSON.stringify(after[key][i]) ? [] : [{ key, before: row, after: after[key][i] ?? null }]) : []).slice(0, 8);
   return { pass: changedKeys.length === 0 && remaining(before) === remaining(after) && identityPreserved,
-    changedKeys, normalizedFields: legacyQueueMigration ? ['spawnQueue', 'pendingSpawns'] : [], legacyQueueMigration,
+    changedKeys, changes, normalizedFields: legacyQueueMigration ? ['spawnQueue', 'pendingSpawns'] : [], legacyQueueMigration,
     expectedQueue: expected.spawnQueue, restoredQueue: restored.spawnQueue, expectedPending: before.pendingSpawns, restoredPending: after.pendingSpawns,
     expectedRemaining: remaining(before), restoredRemaining: remaining(after), expectedRNG: before.randomState, restoredRNG: after.randomState,
     wavePlanPreserved: JSON.stringify(before.wavePlan) === JSON.stringify(after.wavePlan), nightPreserved: JSON.stringify(before.dayworks?.night) === JSON.stringify(after.dayworks?.night) };

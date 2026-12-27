@@ -70,6 +70,13 @@
     }
   }
 
+  // Gisement disparu, épuisé ou d'un autre type que le sac : la récolte est finie. Écriture et relecture d'une partie
+  // partagent cette règle ; sinon l'ouvrier change d'état au chargement quand un autre vient de vider le gisement.
+  function settledHarvest(u,nodes) {
+    if(u.state!=='gather')return null;
+    const node=nodes.find(item=>item.id===u.targetNode);
+    return !node||node.depleted||(u.carry>0&&u.carryType!==node.type)?{state:u.carry>0?'return':'idle',targetNode:-1}:null;
+  }
   class Unit {
     constructor(id, kind, x, y) {
       const def=Object.prototype.hasOwnProperty.call(C.SURVIVORS,kind)?C.SURVIVORS[kind]:null;
@@ -1050,7 +1057,7 @@
           dead: this.player.dead, downTimer: this.player.downTimer, stamina: this.player.stamina, invulnerable: this.player.invulnerable,
           reload: this.player.reload, reloadTotal: this.player.reloadTotal, shootCooldown: this.player.shootCooldown, meleeCooldown: this.player.meleeCooldown },
         buildings: [...this.world.buildings.values()].map(b => ({ id:b.id,type:b.type,gx:b.gx,gy:b.gy,rotation:b.rotation,progress:b.progress,health:b.health,corpseLoad:b.corpseLoad,priority:b.priority,gateMode:b.gateMode })),
-        units: livingUnits.map(u => ({ id:u.id,kind:u.kind,squad:u.squad,x:u.x,y:u.y,health:u.health,carry:u.carry,carryType:u.carryType,state:u.state,targetNode:u.targetNode,targetBuilding:u.targetBuilding,targetUnit:u.targetUnit,fireCooldown:u.fireCooldown })),
+        units: livingUnits.map(u => ({ id:u.id,kind:u.kind,squad:u.squad,x:u.x,y:u.y,health:u.health,carry:u.carry,carryType:u.carryType,state:u.state,targetNode:u.targetNode,targetBuilding:u.targetBuilding,targetUnit:u.targetUnit,fireCooldown:u.fireCooldown,...settledHarvest(u,this.world.nodes) })),
         zombies: this.zombies.filter(z => !z.dead).map(z => ({ id:z.id,kind:z.kind,x:z.x,y:z.y,health:z.health,attackCooldown:z.attackCooldown,
           stagger:z.stagger,rage:z.rage,...(z.kind==='howler'?{howl:Math.max(0,z.howl)}:{}),
           ...(z.kind==='stalker'?{huntThink:Math.max(0,z.huntThink),preyId:z.prey&&!z.prey.dead&&!z.prey.regionAbsent?(z.prey===this.player?0:preyUnits.has(z.prey)?z.prey.id:null):null}:{}),
@@ -1104,7 +1111,7 @@
       const amounts=new Map(data.nodes);for(const node of nextWorld.nodes)if(amounts.has(node.id)){node.amount=amounts.get(node.id);node.depleted=node.amount<=.01;}
       for(const raw of data.buildings){const b=new Building(raw.id,raw.type,raw.gx,raw.gy,raw.rotation,raw.progress);Object.assign(b,{health:raw.health,corpseLoad:raw.corpseLoad,priority:raw.priority,gateMode:raw.gateMode});nextWorld.add(b);}
       const nextCore=[...nextWorld.buildings.values()].find(b=>b.type==='core');if(!nextCore)throw new Error('Centre absent');
-      const nextUnits=data.units.map(raw=>{const unit=new Unit(raw.id,raw.kind,raw.x,raw.y);Object.assign(unit,raw);if(unit.state==='gather'){const node=nextWorld.nodes.find(item=>item.id===unit.targetNode);if(!node||node.depleted||(unit.carry>0&&unit.carryType!==node.type)){unit.state=unit.carry>0?'return':'idle';unit.targetNode=-1;}else unit.think=.3;}return unit;});
+      const nextUnits=data.units.map(raw=>{const unit=new Unit(raw.id,raw.kind,raw.x,raw.y);Object.assign(unit,raw);Object.assign(unit,settledHarvest(unit,nextWorld.nodes));if(unit.state==='gather')unit.think=.3;return unit;});
       const nextZombies=data.zombies.map(raw=>{const zombie=new Zombie(raw.id,raw.kind,raw.x,raw.y,difficulty,data.wave,nextWorld.local);zombie.health=Math.min(zombie.maxHealth,raw.health);zombie.attackCooldown=raw.attackCooldown;
         zombie.stagger=raw.stagger;zombie.rage=raw.rage;
         if(raw.kind==='howler'&&raw.howl!==undefined)zombie.howl=raw.howl;
