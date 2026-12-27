@@ -572,8 +572,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 498742,
-      "sha256": "e4ca17668735213bc690b800d383fac5e27acdc7291901eea9f5adc36241e1c9"
+      "bytes": 500065,
+      "sha256": "7a53bc6f2fd70ce791cbb86df256221cfc68f34d8bd611bc0ddc283f24122d9f"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -632,13 +632,13 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 16723,
-      "sha256": "e93549de13c9b4b463832362c0d20be9e9087ee78200cedfb7788249206f9622"
+      "bytes": 17340,
+      "sha256": "8f2263c2f01a565311fa5cc041730631dceee49a61a3ee5d9ca0e8997a50e548"
     },
     {
       "path": "src/earth-city219.js",
-      "bytes": 15922,
-      "sha256": "078787ba553357f685775a60effa3c10f6da6ec855b16b9cbbc0bafa31d487df"
+      "bytes": 16139,
+      "sha256": "e6362d33008ab762c08f8246c6fbc633873dc2e5a5a877d3b8da72ce374f711c"
     },
     {
       "path": "src/earth-data219.js",
@@ -1097,8 +1097,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 79056,
-      "sha256": "85abb60987e24a5276068f8fabe78fa413a5233d7ef6c383e147d2e448fab4d6"
+      "bytes": 81400,
+      "sha256": "2ea89b83bcaae748449671b9a87c73191c263bd81721e94e66e0913721d30484"
     },
     {
       "path": "src/map-recovery216.js",
@@ -1107,8 +1107,8 @@
     },
     {
       "path": "src/matter-fps219.js",
-      "bytes": 42396,
-      "sha256": "c9317e7b661f87cbb2ed5979cf16b4dd1906992a6585fd5472812144d71f05de"
+      "bytes": 44407,
+      "sha256": "4a0297200d7fa76cd2ac63c7f38d5eea7bbfb59c35397b151a2bbeeabfa1a238"
     },
     {
       "path": "src/matter219.js",
@@ -1267,8 +1267,8 @@
     },
     {
       "path": "src/region-fps219.js",
-      "bytes": 20125,
-      "sha256": "91a45d8933d24111433e2fba0b7d85fbe609628df99bf3bd92058cd4e5b6d0a3"
+      "bytes": 22028,
+      "sha256": "f59dd65f79c7d50e0215de5a99448e963f6c1bf0d9db8dbb824e746989d48c18"
     },
     {
       "path": "src/region-roadkit.js",
@@ -2319,8 +2319,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 498742,
-      "sha256": "e4ca17668735213bc690b800d383fac5e27acdc7291901eea9f5adc36241e1c9"
+      "bytes": 500065,
+      "sha256": "7a53bc6f2fd70ce791cbb86df256221cfc68f34d8bd611bc0ddc283f24122d9f"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -2379,13 +2379,13 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 16723,
-      "sha256": "e93549de13c9b4b463832362c0d20be9e9087ee78200cedfb7788249206f9622"
+      "bytes": 17340,
+      "sha256": "8f2263c2f01a565311fa5cc041730631dceee49a61a3ee5d9ca0e8997a50e548"
     },
     {
       "path": "src/earth-city219.js",
-      "bytes": 15922,
-      "sha256": "078787ba553357f685775a60effa3c10f6da6ec855b16b9cbbc0bafa31d487df"
+      "bytes": 16139,
+      "sha256": "e6362d33008ab762c08f8246c6fbc633873dc2e5a5a877d3b8da72ce374f711c"
     },
     {
       "path": "src/earth-data219.js",
@@ -2844,8 +2844,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 79056,
-      "sha256": "85abb60987e24a5276068f8fabe78fa413a5233d7ef6c383e147d2e448fab4d6"
+      "bytes": 81400,
+      "sha256": "2ea89b83bcaae748449671b9a87c73191c263bd81721e94e66e0913721d30484"
     },
     {
       "path": "src/map-recovery216.js",
@@ -2854,8 +2854,8 @@
     },
     {
       "path": "src/matter-fps219.js",
-      "bytes": 42396,
-      "sha256": "c9317e7b661f87cbb2ed5979cf16b4dd1906992a6585fd5472812144d71f05de"
+      "bytes": 44407,
+      "sha256": "4a0297200d7fa76cd2ac63c7f38d5eea7bbfb59c35397b151a2bbeeabfa1a238"
     },
     {
       "path": "src/matter219.js",
@@ -3014,8 +3014,8 @@
     },
     {
       "path": "src/region-fps219.js",
-      "bytes": 20125,
-      "sha256": "91a45d8933d24111433e2fba0b7d85fbe609628df99bf3bd92058cd4e5b6d0a3"
+      "bytes": 22028,
+      "sha256": "f59dd65f79c7d50e0215de5a99448e963f6c1bf0d9db8dbb824e746989d48c18"
     },
     {
       "path": "src/region-roadkit.js",
