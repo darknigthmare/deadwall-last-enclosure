@@ -44,6 +44,10 @@ test('219 herbe : sur le seul sol herbeux, au même endroit à chaque retour, bo
  const far=I.meadow(L.buildField([GROUND],null,[40,32]),{x:104,y:96},20,3),key=d=>{const s=new Set();for(let i=0;i<d.count;i++)s.add(d.data[i*I.SOD].toFixed(3)+','+d.data[i*I.SOD+1].toFixed(3));return s;},A=key(a),shared=[...key(far)].filter(k=>A.has(k)).length;assert.ok(shared>200,'mêmes touffes après un déplacement : '+shared);
  assert.equal(I.unmoved(info,{...info}),true);const top=info.top.slice();top[5]++;assert.equal(I.unmoved(info,{...info,top}),false);
 });
+test('219 herbe d’une région sans bord : la fenêtre se recentre, chaque touffe reste à sa place',()=>{
+ const a=I.meadow(L.buildField([GROUND],null,[32,32]),{x:96,y:96},20,3,[0,0]),b=I.meadow(L.buildField([{...GROUND,box:{...GROUND.box,x:-64}}],null,[-32,32]),{x:32,y:96},20,3,[64,0]);
+ assert.equal(a.count,b.count);for(let i=0;i<a.data.length;i++)assert.ok(Math.abs(a.data[i]-b.data[i]-(i%I.SOD?0:64))<1e-4,String(i));
+});
 test('219 gerbes : une par tir réel, au rythme de la partie ; rien en pause, rien après un chargement',()=>{
  const b=new I.Bursts(),out=new I.Grains(),view={x:0,y:0,z:2},shot={},p={key:shot,x:5,y:0,z:1,dx:1,dy:0,floor:0,kind:'wall'},paint=t=>{out.reset(500);b.paint(out,t,view);return[...out.data.subarray(0,out.count*I.GRAIN)];};
  b.see([p],10);b.see([p],10.05);assert.equal(b.list.length,1,'le même tir n’éclate qu’une fois');const a=paint(10.1);assert.ok(a.length>0);assert.deepEqual(paint(10.1),a,'pause : image identique');assert.notDeepEqual(paint(10.2),a);

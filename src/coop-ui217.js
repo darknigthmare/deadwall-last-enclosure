@@ -378,7 +378,7 @@
   root.addEventListener?.('keydown',e=>key(true,e),true);root.addEventListener?.('keyup',e=>key(false,e),true);
   root.addEventListener?.('blur',()=>{if(seated()){held.clear();client.setMove({x:0,y:0});client.intent('fire',{on:false});}});
   // FPS : la souris tourne le regard (déplacement relatif) ; le tangage n'est que d'affichage.
-  fpsCanvas.addEventListener('mousemove',e=>{const dx=Number(e.movementX)||0,dy=Number(e.movementY)||0;if(!dx&&!dy)return;aim=Math.atan2(Math.sin(aim+dx*(VF.turn||.0045)),Math.cos(aim+dx*(VF.turn||.0045)));pitch=Math.max(-(VF.pitchLimit||.6),Math.min(VF.pitchLimit||.6,pitch-dy*(VF.pitch||.004)));client.setAim(aim);if(held.size)client.setMove(walk());});
+  fpsCanvas.addEventListener('mousemove',e=>{const dx=Number(e.movementX)||0,dy=Number(e.movementY)||0;if(!dx&&!dy||Math.max(Math.abs(dx),Math.abs(dy))>(root.innerWidth||1280)/2)return;aim=Math.atan2(Math.sin(aim+dx*(VF.turn||.0045)),Math.cos(aim+dx*(VF.turn||.0045)));pitch=Math.max(-(VF.pitchLimit||.6),Math.min(VF.pitchLimit||.6,pitch-dy*(VF.pitch||.004)));client.setAim(aim);if(held.size)client.setMove(walk());});
   fpsCanvas.addEventListener('mousedown',e=>{if(e.button===0)client.intent('fire',{on:true});else if(e.button===2){e.preventDefault?.();const at=screenToWorld();if(at)client.intent('ping',{x:Math.round(at.x),y:Math.round(at.y)});}});
   fpsCanvas.addEventListener('contextmenu',e=>e.preventDefault?.());
   viewBtn.addEventListener('click',()=>cycleView());

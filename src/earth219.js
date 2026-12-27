@@ -60,8 +60,9 @@
  function hold(r){if(record===r)return;release();if(!r)return;Local.provide(r.seed,r.local);Gen.provide(r.seed,r.give);record=r;}
  function release(){if(!record)return;Local.provide(record.seed,null);Gen.provide(record.seed,null);record=null;}
  function accept(r,p){const key=p.cx+','+p.cy;r.packs.set(key,p);r.made.delete(key);
-  // Mémoire bornée : les cantons les plus loin du joueur partent d'abord ; ils se relisent au retour.
-  while(r.packs.size>Q.kept){let far=null;for(const[k,q]of r.packs)if(q.cx||q.cy){const d=near(r,q.cx,q.cy);if(!far||d>far.d)far={k,d};}r.packs.delete(far.k);r.made.delete(far.k);}}
+  // Mémoire bornée : les cantons les plus loin du joueur partent d'abord ; ils se relisent au retour. Ceux de D-17 restent : les
+  // factions voisines y tiennent leurs lieux.
+  while(r.packs.size>Q.kept){let far=null;for(const[k,q]of r.packs)if(Math.max(Math.abs(q.cx),Math.abs(q.cy))>Q.ahead){const d=near(r,q.cx,q.cy);if(!far||d>far.d)far={k,d};}r.packs.delete(far.k);r.made.delete(far.k);}}
 
  // --- Relevés gardés sur l'appareil (relecture sans connexion) ---
  function store(){
@@ -111,7 +112,8 @@
    if(arrived&&(!jobs.size||missing.every(([x,y])=>Math.max(Math.abs(x-c.cx),Math.abs(y-c.cy))>1))){arrived=0;r.kept=seenSites(r);g.frontier?.refreshRegion219?.();}
    if(trouble&&Date.now()<trouble)return;
    if(on&&missing.every(([x,y])=>Math.max(Math.abs(x-c.cx),Math.abs(y-c.cy))>1))look(r,c);
-   for(const[x,y]of missing.slice(0,3-Math.min(3,jobs.size)))load(r,x,y).catch(()=>{if(!trouble)g.notify?.('Cartes du monde injoignables : les cantons nouveaux restent fermés jusqu’au retour de la connexion.','danger');trouble=Date.now()+30000;});
+   const wanted=missing.length||!on?missing:ring(0,0,Q.ahead).filter(([x,y])=>!r.packs.has(x+','+y));
+   for(const[x,y]of wanted.slice(0,3-Math.min(3,jobs.size)))load(r,x,y).catch(()=>{if(!trouble)g.notify?.('Cartes du monde injoignables : les cantons nouveaux restent fermés jusqu’au retour de la connexion.','danger');trouble=Date.now()+30000;});
   }
   function overview(){
    if(!state.active)return{summary:'Cette campagne n’est pas posée sur un lieu réel.',rows:[]};const p=state.place,r=record;

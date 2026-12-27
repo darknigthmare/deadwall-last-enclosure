@@ -40,14 +40,14 @@ La région réutilise le monde sans bord (génération 12). La vue à la premiè
 - **Eau** : rivières, lacs et mers relevés arrêtent la marche et servent à la faune, aux berges et à la pêche. Un lac ou une mer est plan ; une rivière suit sa vallée.
 - **Missions de services** : chaque mission prend le premier lieu découvert qui convient. Une découverte de plus ne la déplace jamais.
 - **Lieux de canton** : relais, verrous, barricades, lampes, équipe, dépouilles, contrats, avant-postes et missions acceptent `K…:site:…` (`C.PlaceId219`). Cela corrige aussi le monde ouvert ordinaire.
+- **Factions** : les Rouleurs, les Relais et leurs voisins tiennent de vrais lieux (station-service, école, auberge…) à 1,2 à 2 km de la cité. Le choix attend que tout ce voisinage soit relevé et ne change plus ensuite ; ces cantons restent en mémoire.
+- **Fenêtre de volumes** : elle suit le joueur, mais herbe, grain des matières, neige, vagues et ombre des nuages gardent leur place dans le monde.
 - **Qualité** : « Économie » garde des volumes unis sans ciel calculé.
 
 ## Limites connues
 
 - Bâtiments extrudés : hauteur relevée, façades et toits calculés. Une hauteur absente est estimée.
 - Seuls les lieux à fouiller ont un intérieur.
-- Le grain des matières peut sauter quand la fenêtre de rendu se recentre.
-- Repaires des Rouleurs et des Relais absents en monde ouvert, donc ici aussi.
 - Coopération : l’invité voit la cité relevée (relief, eau, rues, bâtiments) dans ses trois vues. L’hôte la lui envoie par morceaux dans le second décor lent, sans nom ni coordonnées ; l’invité la refait, vérifie l’empreinte et refuse un relevé mal formé (sol plat, annoncé). Le chef de sortie reste réservé aux campagnes à région finie.
 - Aucune mesure sur carte graphique réelle ; aucune partie longue jouée à la main.
 - Sans connexion, on reprend et on joue la cité, mais aucun nouveau canton ne s'ouvre.
@@ -55,7 +55,7 @@ La région réutilise le monde sans bord (génération 12). La vue à la premiè
 ## Vérifier
 
 ```bash
-node --test tests/earth219.test.cjs tests/region-fps219.test.cjs tests/place-id219.test.cjs
+node --test tests/earth219.test.cjs tests/region-fps219.test.cjs tests/place-id219.test.cjs tests/earth-factions219.test.cjs tests/coop-earth219.test.cjs
 ```
 
 Ces essais utilisent un bourg inventé (`tests/helpers/earth-town219.cjs`), sans réseau.

@@ -96,7 +96,7 @@
    const self={x:X(v.x),y:Y(v.y),facing:look.yaw,mag:p.magazine[p.weapon],reload:p.reload,dead:p.dead,arm219:g.arsenal134?.visualEquipment?.()?.id||p.weapon,span219:g.arsenal134?.weaponSpec?.()?.reload||C.WEAPONS[p.weapon]?.reload||2};self.weapon219=g.looks219?.weapon?.(self.arm219)||null;
    const traces=Arms?.shots({seed:v.world.seed,self,shots:v.bullets.map(b=>[X(b.x),Y(b.y),b.dx*30*TILE,b.dy*30*TILE])},self,null,g.elapsed,eye)||[],ZERO={z:0},presentation=Object.freeze({controlled:EYE,view:'fps',sites:[],giants:[],traces});
    const zombies=people(v),units=(g.units||[]).filter(u=>!u.dead&&u!==p&&!u.regionAbsent&&city).map(u=>{const h=v.world.home,o=actors.get('u'+u.id)||{id:u.id,kind:u.kind,health:1};o.x=X(h.minX+u.x/TILE);o.y=Y(h.minY+u.y/TILE);o.facing=u.facing;actors.set('u'+u.id,o);return o;});
-   const facade={region219:{air:V.air,boxes:boxes(v),movers:movers(v,eye)},state:g.state,paused:g.paused,elapsed:g.elapsed,dayClock:g.dayClock,weather:g.weather,weather193:g.weather193,seasons219:g.seasons219,settings:g.settings,art:g.art,daylight:()=>g.daylight(),nightwatch:{isBlackout:()=>!!g.nightwatch?.isBlackout?.(),sources:()=>lamps(v,look)},
+   const facade={region219:{air:V.air,shift:[win.x-512,win.y-512].map(n=>(n%8192+8192)%8192),boxes:boxes(v),movers:movers(v,eye)},state:g.state,paused:g.paused,elapsed:g.elapsed,dayClock:g.dayClock,weather:g.weather,weather193:g.weather193,seasons219:g.seasons219,settings:g.settings,art:g.art,daylight:()=>g.daylight(),nightwatch:{isBlackout:()=>!!g.nightwatch?.isBlackout?.(),sources:()=>lamps(v,look)},
     local:{size:V.window*TILE,tiles:V.window},world:W,zombies,units,expeditions:{car:()=>car},worldEvolution:{vehicleProfile:()=>profile},looks219:g.looks219,
     vertical175:{presentation:()=>presentation,moduleRef:id=>id===EYE?q:null,muzzle:()=>eye,geometry:()=>w.geometry,pressure:()=>[],sightQuery:(o,reach)=>e=>Boolean(e)&&Math.hypot(e.x/TILE-o.x,e.y/TILE-o.y)<=reach,enemyPose:e=>({z:e.up||0}),population:{pose:()=>ZERO},network:{presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]}}};
    return{v,win,eye,facade,self,looks:{mates:g.looks219?.chosen?.('outfit')||null}};
@@ -131,7 +131,9 @@
   canvas.addEventListener('pointerdown',e=>{
    if(!playable())return;e.preventDefault();g.audio?.unlock?.();if(e.pointerType==='mouse'){if(!locked()&&canvas.requestPointerLock&&e.button===0){try{canvas.requestPointerLock()?.catch?.(()=>{});}catch{/* refusé : glisser suffit */}drag={id:e.pointerId,x:e.clientX,y:e.clientY};return;}if(e.button===0)g.input.mouseDown=true;return;}
    if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture?.(e.pointerId);}catch{/* sans capture */}}});
-  canvas.addEventListener('pointermove',e=>{if(!playable())return;if(locked()){turn(e.movementX||0,e.movementY||0,V.turn);return;}if(!drag||e.pointerId!==drag.id)return;turn(e.clientX-drag.x,e.clientY-drag.y,V.drag);drag.x=e.clientX;drag.y=e.clientY;});
+  canvas.addEventListener('pointermove',e=>{if(!playable())return;if(locked()){const x=e.movementX||0,y=e.movementY||0;
+   // Certains navigateurs annoncent un bond d'un demi-écran à la prise de la souris : ce n'est pas un geste.
+   if(Math.max(Math.abs(x),Math.abs(y))<(root.innerWidth||1280)/2)turn(x,y,V.turn);return;}if(!drag||e.pointerId!==drag.id)return;turn(e.clientX-drag.x,e.clientY-drag.y,V.drag);drag.x=e.clientX;drag.y=e.clientY;});
   for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(e.pointerType==='mouse')g.input.mouseDown=false;if(drag?.id===e.pointerId)drag=null;});
   // Souris prise : les boutons du bas s'effacent, ils reviennent dès qu'elle est rendue.
   doc.addEventListener('pointerlockchange',()=>{const own=locked();doc.body?.classList?.toggle('region219-look',own);if(!own)g.input.mouseDown=false;});doc.addEventListener('visibilitychange',halt);root.addEventListener?.('blur',halt);

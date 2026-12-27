@@ -3577,7 +3577,8 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // à l'état Hostile), signature +`signature` pendant `noiseWaves` vagues, `cache` du repaire au dépôt ; `reach` : portée (m).
   // exchange : un échange par vague avec les Relais en Entente. tributeScale : tribut = base + perTier × âge + perStep par
   // tranche de `everyWaves` vagues, au plus `max` carburant (reste sous le plafond d'un barrage).
-  lair:Object.freeze({minDistance:1200,maxDistance:4000,spot:600}),
+  // `urban` : en monde sans bord, genres de repli quand une vraie ville n'a ni ferme ni casse.
+  lair:Object.freeze({minDistance:1200,maxDistance:4000,spot:600,urban:Object.freeze({rouleurs:Object.freeze(['smallWorkshop','logisticsHall','freight','selfstorage','hardware','cabin']),relais:Object.freeze(['inn','chapel','gym','library','townhall','residence','familyHouse'])})}),
   escort:Object.freeze({checks:3,beyond:96,minCore:400,margin:200}),
   entente:Object.freeze({memory:4}),intel:Object.freeze({cost:Object.freeze({fuel:8})}),
   rally:Object.freeze({afterWaves:6,members:3,cost:Object.freeze({food:40})}),

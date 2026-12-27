@@ -66,7 +66,7 @@
  // Ombrage du relief et courbes de niveau, une fois par canton (un pixel pour quatre mètres).
  function relief(c){
   const v=region(c);if(v.relief!==null)return v.relief;const f=c.fabric,n=256,k=canvas(n,n);v.relief=false;if(!k||!f.heights.length)return false;
-  const g=c.bounds.w/f.relief+1,x=k.getContext('2d'),d=x.createImageData(n,n),H=new Float32Array(n*n);
+  const g=c.bounds.w/f.relief+1,x=k.getContext('2d'),d=x.createImageData(n,n),H=new Float32Array(n*n);if(!d?.data)return false;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=(i+.5)*(g-1)/n,w=(j+.5)*(g-1)/n,a=Math.floor(u),b=Math.floor(w),q=(p,r)=>f.heights[Math.min(g-1,r)*g+Math.min(g-1,p)]/10,fu=u-a,fw=w-b;H[j*n+i]=(q(a,b)*(1-fu)+q(a+1,b)*fu)*(1-fw)+(q(a,b+1)*(1-fu)+q(a+1,b+1)*fu)*fw;}
   const at=(i,j)=>H[Math.max(0,Math.min(n-1,j))*n+Math.max(0,Math.min(n-1,i))];
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const o=(j*n+i)*4,s=((at(i+1,j)-at(i-1,j))+(at(i,j+1)-at(i,j-1)))/16,h=at(i,j),line=Math.floor(h/A.contour)!==Math.floor(at(i+1,j)/A.contour)||Math.floor(h/A.contour)!==Math.floor(at(i,j+1)/A.contour),main=line&&(Math.floor(h/A.contour/5)!==Math.floor(at(i+1,j)/A.contour/5)||Math.floor(h/A.contour/5)!==Math.floor(at(i,j+1)/A.contour/5));

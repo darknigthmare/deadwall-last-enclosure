@@ -49,15 +49,15 @@
  const SOD=8,PLOT=8,same=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;};
  // Le champ est refait dès qu'un ouvrage change ; l'herbe ne l'est que si son propre sol a changé.
  const unmoved=(a,b)=>a===b||Boolean(a)&&a.origin[0]===b.origin[0]&&a.origin[1]===b.origin[1]&&same(a.soil,b.soil)&&same(a.top,b.top);
- function meadow(info,view,reach,density){
+ function meadow(info,view,reach,density,shift=[0,0]){
   const N=Math.sqrt(info.soil.length),lots=new Map(),r=reach+4;let total=0;
   const x0=Math.max(0,Math.floor(view.x-r-info.origin[0])),x1=Math.min(N,Math.ceil(view.x+r-info.origin[0])),y0=Math.max(0,Math.floor(view.y-r-info.origin[1])),y1=Math.min(N,Math.ceil(view.y+r-info.origin[1]));
-  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*N+x;if(info.soil[i]!==SOIL.grass)continue;const X=x+info.origin[0],Y=y+info.origin[1];if(Math.hypot(X+.5-view.x,Y+.5-view.y)>r)continue;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*N+x;if(info.soil[i]!==SOIL.grass)continue;const X=x+info.origin[0],Y=y+info.origin[1];if(Math.hypot(X+.5-view.x,Y+.5-view.y)>r)continue;const U=X+shift[0],W=Y+shift[1];
    const base=[0,1,2].map(k=>(info.data[i*4+k]/255)**2);
-   for(let k=0;k<density;k++){const px=X+hash(X,Y,2200+k*7),py=Y+hash(X,Y,2201+k*7),s=sod(base,px,py);if(s.bare>.3)continue;
+   for(let k=0;k<density;k++){const px=X+hash(U,W,2200+k*7),py=Y+hash(U,W,2201+k*7),s=sod(base,px+shift[0],py+shift[1]);if(s.bare>.3)continue;
     const key=Math.floor(X/PLOT)+','+Math.floor(Y/PLOT);let lot=lots.get(key);if(!lot)lots.set(key,lot={x:(Math.floor(X/PLOT)+.5)*PLOT,y:(Math.floor(Y/PLOT)+.5)*PLOT,low:1e9,high:-1e9,list:[]});
-    const z=info.top[i],h=R.grass.height[0]+(R.grass.height[1]-R.grass.height[0])*hash(X,Y,2202+k*7)**1.6;lot.low=Math.min(lot.low,z);lot.high=Math.max(lot.high,z+h);
-    lot.list.push(px,py,z-.02,h,...s.rgb,hash(X,Y,2203+k*7));total++;}}
+    const z=info.top[i],h=R.grass.height[0]+(R.grass.height[1]-R.grass.height[0])*hash(U,W,2202+k*7)**1.6;lot.low=Math.min(lot.low,z);lot.high=Math.max(lot.high,z+h);
+    lot.list.push(px,py,z-.02,h,...s.rgb,hash(U,W,2203+k*7));total++;}}
   const data=new Float32Array(total*SOD),plots=[];let first=0;
   for(const lot of lots.values()){data.set(lot.list,first*SOD);const count=lot.list.length/SOD;plots.push({x:lot.x,y:lot.y,z:(lot.low+lot.high)/2,radius:Math.hypot(PLOT*.75,PLOT*.75,(lot.high-lot.low)/2)+.4,first,count});first+=count;}
   return{data,plots,count:total};

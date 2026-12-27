@@ -115,7 +115,7 @@ uniform sampler2D planar;uniform vec2 screen;uniform float planeZ;vec4 planarAt(
 vec4 planarAt(vec3 p,vec2 bend){return vec4(0.);}
 #endif\n`;
  // Reflet approché du décor sur une surface lisse : quelques pas dans le champ de hauteur, couleur lue dans le cache de surface.
- const SCENE='#extension GL_OES_standard_derivatives : enable\n#define GLOW '+f(C.SiegeView219Rules.fps.glow)+'\n'+HEAD+CODE+DOME+FIELD+LAMPS+SHADE+TONE+PLANAR+`varying vec3 tint,world,local;varying vec4 trait;uniform vec3 eye;uniform sampler2D noise;uniform float baked,wet,fog,exposure,flash,time,rain,white,rich,gloom;\n`+Matter.GLSL+`
+ const SCENE='#extension GL_OES_standard_derivatives : enable\n#define GLOW '+f(C.SiegeView219Rules.fps.glow)+'\n'+HEAD+CODE+DOME+FIELD+LAMPS+SHADE+TONE+PLANAR+`varying vec3 tint,world,local;varying vec4 trait;uniform vec3 eye;uniform vec2 shift;uniform sampler2D noise;uniform float baked,wet,fog,exposure,flash,time,rain,white,rich,gloom;\n`+Matter.GLSL+`
 #ifdef RICH
  vec4 around(vec3 p,vec3 d){float t=1.1;for(int i=0;i<9;i++){vec3 q=p+d*t;vec2 u=fieldUV(q.xy);if(inField(u)<.5)break;if(q.z<height(u)-.3)return vec4(dec(texture2D(surface,u).rgb,12.),1.-smoothstep(24.,48.,t));t*=1.5;}return vec4(0.);}
 #endif
@@ -125,21 +125,21 @@ vec4 planarAt(vec3 p,vec2 bend){return vec4(0.);}
   vec3 N=trait.xyz/127.;bool curved=trait.w<0.;int k=int(abs(trait.w)/${f(Matter.STEP)}+.5);if(dot(N,N)<.2)N=ng;else{N=normalize(N);float s=dot(N,ng);if(s<(N.z>.99?-.2:0.)){N=-N;s=-s;}if(s<.2)N=curved?normalize(N+ng*.6):N.z>.99?N:ng;}
   // Les maillages portent une ombre peinte par orientation : elle est retirée, la vraie lumière la remplace.
   float side=abs(ng.z)>.6?(ng.z>0.?1.:.5):abs(ng.y)>abs(ng.x)?(ng.y>0.?.83:.68):(ng.x>0.?.75:.6);vec3 al=pow(clamp(tint/mix(.78,side,baked),0.,1.),vec3(2.2));
-  vec3 p=baked>.5?world:local,T=abs(N.z)<.9995?normalize(vec3(-N.y,N.x,0.)):vec3(1.,0.,0.),B=cross(N,T);if(k==${Matter.M.grass}||k==${Matter.M.asphalt}||k==${Matter.M.earth}&&N.z>.6){T=normalize(vec3(1.,0.,0.)-N*N.x);B=cross(N,T);}
+  vec3 p=baked>.5?world:local;if(baked>.5&&k!=${Matter.M.rock}&&(k!=${Matter.M.earth}||N.z>.6))p.xy+=shift;vec2 ground01=world.xy+shift;vec3 T=abs(N.z)<.9995?normalize(vec3(-N.y,N.x,0.)):vec3(1.,0.,0.),B=cross(N,T);if(k==${Matter.M.grass}||k==${Matter.M.asphalt}||k==${Matter.M.earth}&&N.z>.6){T=normalize(vec3(1.,0.,0.)-N*N.x);B=cross(N,T);}
   vec2 uv=curved?vec2(p.x*.8+p.y*.9,p.z+.28*(p.x-p.y)):k==${Matter.M.grass}||k==${Matter.M.asphalt}||k==${Matter.M.earth}&&N.z>.6?p.xy:vec2(dot(p,T),dot(p,B));
   float px=.62*max(length(dFdx(world)),length(dFdy(world))),ground=9.;if(baked>.5&&N.z<.6){vec2 u=fieldUV(world.xy+N.xy*1.2);if(inField(u)>.5)ground=max(0.,world.z-height(u));}
   if(k==${Matter.M.leaf}&&dist<70.){float rim=abs(dot(N,view)),h=texture2D(matter,uv*1.7).b;if(h>rim*1.7+.34)discard;}
   mAlb=al;matterOf(k,uv,px,p,N.z,ground,local,N,rich>.5);al=mAlb;vec3 n=normalize(N-T*mSlope.x-B*mSlope.y);if(dot(n,view)>-.02)n=normalize(n-view*(dot(n,view)+.02));
   float glassy=max(-mThin,0.),thin=max(mThin,0.),rough=mRough,metal=mMetal;if(k==${Matter.M.glass})glassy=1.;
-  float flat01=smoothstep(.7,.95,N.z)*(1.-glassy),pool=flat01*wet*smoothstep(.52-.2*wet,.66-.2*wet,texture2D(noise,world.xy*.011).r)*baked;
+  float flat01=smoothstep(.7,.95,N.z)*(1.-glassy),pool=flat01*wet*smoothstep(.52-.2*wet,.66-.2*wet,texture2D(noise,ground01*.011).r)*baked;
   al*=mix(1.,.56,(1.-glassy)*wet*mix(.45,1.,flat01));float fibre=max(step(.1,thin),k==${Matter.M.earth}?1.:0.);rough=mix(rough,mix(.24,.66,fibre),wet*(1.-metal)*mix(.45,.8,flat01));
   vec4 gi=irradiance(world+N*1.15);float open=clamp(gi.a*1.15,0.,1.),occ=mix(.42,1.,open)*mCave,snow=0.;
   // Neige : sur ce qui regarde le ciel à découvert, par plaques puis partout ; jamais sur ce qui bouge.
-  if(white>.01){float q=texture2D(noise,world.xy*.017).r*.6+texture2D(noise,world.xy*.13).r*.4;snow=baked*smoothstep(q-.14,q+.14,white*1.1-.08)*smoothstep(.5,.8,N.z+(texture2D(matter,uv*.7).b-.5)*.25)*smoothstep(.12,.45,gi.a)*.96;
-   if(snow>.01){vec4 a=texture2D(matter,world.xy*.10),b=texture2D(matter,world.xy*.9);vec4 s=texture2D(matter,world.xy*vec2(.33,.21)+a.rg*.12),g=texture2D(matter,world.xy*3.1);float fine=1.-smoothstep(.008,.06,px);
+  if(white>.01){float q=texture2D(noise,ground01*.017).r*.6+texture2D(noise,ground01*.13).r*.4;snow=baked*smoothstep(q-.14,q+.14,white*1.1-.08)*smoothstep(.5,.8,N.z+(texture2D(matter,uv*.7).b-.5)*.25)*smoothstep(.12,.45,gi.a)*.96;
+   if(snow>.01){vec4 a=texture2D(matter,ground01*.10),b=texture2D(matter,ground01*.9);vec4 s=texture2D(matter,ground01*vec2(.33,.21)+a.rg*.12),g=texture2D(matter,ground01*3.1);float fine=1.-smoothstep(.008,.06,px);
     // Congères douces, rides de vent et grain ; les creux gardent le bleu du ciel.
     al=mix(al,mix(vec3(.47,.53,.63),vec3(.64,.67,.71),smoothstep(.22,.72,a.b*.45+s.b*.55))*(.92+.14*mix(b.b,g.b,fine*.6)),snow);n=normalize(mix(n,normalize(vec3((a.rg-.5)*-.55+(s.rg-.5)*-.34+(b.rg-.5)*-.20*(1.-smoothstep(.03,.2,px))+(g.rg-.5)*-.30*fine,1.)),snow));occ=mix(occ,mix(.6,1.,open)*(.80+.26*mix(s.b,b.b,.4)),snow);rough=mix(rough,.62,snow);metal*=1.-snow;pool*=1.-snow;glassy*=1.-snow;}}
-  if(pool>.01){vec3 still=vec3(0.,0.,1.);if(rain>.02&&dist<40.){vec2 w=world.xy*3.;float a=texture2D(noise,w*.09+time*.21).r-texture2D(noise,w*.09-time*.17).r;still=normalize(vec3(a,-a,1./.16)*vec3(rain,rain,1.));}n=normalize(mix(n,still,pool));rough=mix(rough,.045,pool);metal*=1.-pool;}
+  if(pool>.01){vec3 still=vec3(0.,0.,1.);if(rain>.02&&dist<40.){vec2 w=ground01*3.;float a=texture2D(noise,w*.09+time*.21).r-texture2D(noise,w*.09-time*.17).r;still=normalize(vec3(a,-a,1./.16)*vec3(rain,rain,1.));}n=normalize(mix(n,still,pool));rough=mix(rough,.045,pool);metal*=1.-pool;}
   float nl=max(dot(n,lightDir),0.),facing=dot(N,lightDir),cloud01=cloudShade(world.xy),sun=facing>-.05&&nl>0.?sunlight(world,N)*cloud01*smoothstep(-.05,.10,facing):0.,nv=max(dot(n,-view),.02);
   vec3 lightning=flash*vec3(1.4,1.6,2.)*(.45+.55*max(n.z,0.)),fill=gi.rgb*occ*(1.75+.55*n.z)*(1.+.9*gloom),near=lamps(world,n,.18);
   // Diffusion sous la surface : la neige arrondit l'ombre et la bleuit ; feuillage, toile et chair laissent passer un peu de contre-jour.
@@ -151,7 +151,7 @@ vec4 planarAt(vec3 p,vec2 bend){return vec4(0.);}
   if(rich>.5&&k==${Matter.M.leaf}&&gloom>.2)c+=al*vec3(1.15,1.05,.5)*thin*${f(Q.under.lamp)}*lamps(world,-n,0.);
   // Neige de nuit : le ciel et la lune n'y laissent qu'un bleu sourd, les lampes l'éclairent pleinement ; quelques cristaux renvoient leur éclat.
   if(snow>.01){vec3 own=c-diffuse*near;float e01=dot(own+shadeC,vec3(.3,.5,.2))*exposure;vec3 dim=mix(vec3(1.),vec3(.76,.93,1.32)*min(.075/(e01+.028),2.4),snow*gloom);c=own*dim+diffuse*near;shadeC*=dim;float sharp=1.-smoothstep(.006,.022,px);
-   if(sharp>.01){vec2 i=floor(world.xy*62.);float h=cell(i),w=cell(i.yx+vec2(41.,17.)),facet=pow(max(0.,1.-abs(fract(h*13.+dot(view,vec3(3.1,2.3,4.7)))-.5)*5.),2.),r=length(fract(world.xy*62.)-.5);c+=snow*sharp*step(.80,w)*facet*smoothstep(.45,.1,r)*(near*2.2+direct*sun*nl*.9);}}
+   if(sharp>.01){vec2 i=floor(ground01*62.);float h=cell(i),w=cell(i.yx+vec2(41.,17.)),facet=pow(max(0.,1.-abs(fract(h*13.+dot(view,vec3(3.1,2.3,4.7)))-.5)*5.),2.),r=length(fract(ground01*62.)-.5);c+=snow*sharp*step(.80,w)*facet*smoothstep(.45,.1,r)*(near*2.2+direct*sun*nl*.9);}}
   // Reflets : lobe GGX du soleil, lampes, puis ciel et décor selon Fresnel et rugosité.
   vec3 f0=mix(vec3(mix(.04,.07,glassy)),al*1.4+.03,metal),rf=reflect(view,n);float a2=max(rough*rough,.0016);a2*=a2;vec3 hv=normalize(lightDir-view);float nh=max(dot(n,hv),0.),q=nh*nh*(a2-1.)+1.,kk=rough*rough*.5,fh=pow(1.-max(dot(hv,-view),0.),5.);
   if(nl>0.)c+=min(direct*sun*nl*(f0+(1.-f0)*fh)*a2/(q*q)*.25/((nl*(1.-kk)+kk)*(nv*(1.-kk)+kk)),vec3(60.));
@@ -182,24 +182,24 @@ vec4 planarAt(vec3 p,vec2 bend){return vec4(0.);}
  // Eau du relief : mêmes vagues que les vues de dessus, reflets cherchés dans le champ de hauteur puis dans le dôme du ciel.
  const WATER_VS='attribute vec3 position;attribute vec3 color;uniform vec3 eye,tones[4];uniform vec2 angles;uniform float aspect;varying vec3 world;varying float water;'+
   'void main(){float hit=0.;for(int i=0;i<4;i++){vec3 q=abs(color-tones[i]);if(max(q.x,max(q.y,q.z))<.0005)hit=1.;}water=hit;float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.,v=position-eye;float z=dot(v,forward);world=position;gl_Position=hit>.5?vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.000005-.200001-.002,z):vec4(0.,0.,2.,1.);}';
- const WATER='#extension GL_OES_standard_derivatives : enable\n'+HEAD+CODE+DOME+FIELD+SHADE+TONE+Water.CORE+PLANAR+`varying vec3 world;varying float water;uniform vec3 eye;uniform sampler2D shore;uniform vec3 shoreSize;uniform float fog,exposure,flash;
+ const WATER='#extension GL_OES_standard_derivatives : enable\n'+HEAD+CODE+DOME+FIELD+SHADE+TONE+Water.CORE+PLANAR+`varying vec3 world;varying float water;uniform vec3 eye;uniform vec2 shift;uniform sampler2D shore;uniform vec3 shoreSize;uniform float fog,exposure,flash;
  vec4 shoreAt(vec2 p,float side){vec2 u=clamp(p/shoreSize.x,.5/shoreSize.x,1.-.5/shoreSize.x);return texture2D(shore,vec2((u.x+side)*.5,u.y));}
  void main(){vec3 e=world-eye;float dist=length(e);vec3 view=e/max(dist,.001);vec2 p=world.xy;vec4 a=shoreAt(p,0.),b=shoreAt(p,1.);
   float d=max(0.,(a.r-.5)*2.*shoreSize.y),depth=max(.04,b.r*b.r*${f(Water.rules.maxDepth)}),turbid=b.g,swell=b.b;if(a.r>.97)d=max(d,(a.g-.5)*2.*shoreSize.z);vec2 flow=(a.ba-.5)*2.*${f(Water.FLOW)};if(length(flow)<.03)flow=vec2(0.);
   // Au loin les rides passent sous le pixel : leur pente s'efface et devient de la rugosité.
-  float px=length(fwidth(p)),far=smoothstep(.02,.5,px);vec4 s=swells(p,flow,swell);vec2 slope=(s.xy*.5+drops(p)*.55*(1.-far))*mix(1.,.32,far);vec3 n=normalize(vec3(-slope,1.));if(dot(n,view)>-.02)n=normalize(n-view*(dot(n,view)+.02));
+  float px=length(fwidth(p)),far=smoothstep(.02,.5,px);vec4 s=swells(p+shift,flow,swell);vec2 slope=(s.xy*.5+drops(p+shift)*.55*(1.-far))*mix(1.,.32,far);vec3 n=normalize(vec3(-slope,1.));if(dot(n,view)>-.02)n=normalize(n-view*(dot(n,view)+.02));
   float cosv=clamp(dot(n,-view),0.,1.),fr=.02+.98*pow(1.-cosv,5.);fr=mix(fr,min(fr,.62),far);vec3 rf=reflect(view,n);rf.z=max(rf.z,.015);rf=normalize(rf);
   vec3 fv=world-farCentre;vec2 fu=vec2(dot(fv,axisX),dot(fv,axisY))/${f(F.farShadow)};float sun=max(abs(fu.x),abs(fu.y))>=.98?1.:soft(farMap,fu*.5+.5,.5-dot(fv,axisZ)/(2.*${f(F.shadowDepth)})-.0009,shadowSize.y);vec4 gi=irradiance(world+vec3(0.,0.,1.1));vec3 sky=gi.rgb*2.1*mix(.6,1.,clamp(gi.a,0.,1.)),light=direct*max(lightDir.z,0.)*sun+sky+flash*vec3(1.4,1.6,2.);
   // Fond réfracté, atténué le long du trajet réel, avec les caustiques du soleil.
-  vec3 rr=refract(view,n,.75);float down=max(-rr.z,.25),path=min(depth/down,30.);vec2 under=p+rr.xy/down*depth;vec3 k=absorb(turbid);
+  vec3 rr=refract(view,n,.75);float down=max(-rr.z,.25),path=min(depth/down,30.);vec2 under=p+shift+rr.xy/down*depth;vec3 k=absorb(turbid);
   vec3 c=bottom(under,turbid,swell)*(light+direct*sun*caustic(under,depth)*1.6*(1.-far))*exp(-k*(path+depth*.8))+scatter(turbid,swell)*light*.72*(1.-exp(-k*path*1.4))*(1.+.5*s.z*swell);
   // Reflet : décor proche par pas croissants, sinon le ciel ; plus flou quand l'eau est agitée ou lointaine.
   vec3 mirror=domeRaw(rf,mix(.6,3.6,clamp(swell*.5+far*.7+wind*.2,0.,1.))).rgb;float t=${f(Water.rules.fps.start)};vec3 last=world;
   for(int i=0;i<${Water.rules.fps.steps};i++){vec3 q=world+rf*t;vec2 u=fieldUV(q.xy);if(inField(u)<.5)break;float h=height(u);if(q.z<h-.25-zBox.y/255.){vec3 mid=(q+last)*.5;vec2 v=fieldUV(mid.xy);vec2 w=mid.z<height(v)?v:u;vec3 seen=dec(texture2D(surface,w).rgb,12.);mirror=mix(seen,mirror,smoothstep(30.,58.,t));break;}last=q;t*=${f(Water.rules.fps.growth)};}
   vec4 seen=planarAt(world,n.xy*mix(.09,.03,clamp(dist/40.,0.,1.)));mirror=mix(mirror,seen.rgb,seen.a*(1.-far*.6)*(1.-smoothstep(.5,1.,swell)*.5));c=mix(c,mirror,fr*(1.-ice*.7));
   float gloss=mix(700.,60.,clamp(far+swell*.35,0.,1.));c+=direct*sun*pow(max(dot(rf,lightDir),0.),gloss)*mix(7.,1.1,far)*(1.-ice*.6);
-  float w=foam(p,d,flow,swell,s)*(1.-.6*far);c=mix(c,vec3(.62,.67,.67)*light,w*.92);
-  if(ice>.01){float solid;vec3 q=iceLook(p,solid);c=mix(c,q*light*.8,solid*.8);}
+  float w=foam(p+shift,d,flow,swell,s)*(1.-.6*far);c=mix(c,vec3(.62,.67,.67)*light,w*.92);
+  if(ice>.01){float solid;vec3 q=iceLook(p+shift,solid);c=mix(c,q*light*.8,solid*.8);}
   float low=exp(-max(world.z-zBox.x,0.)*.02),h=1.-exp(-dist*fog*(.55+.45*low));vec3 air=domeRaw(vec3(view.xy,.09),4.5).rgb+flash*vec3(.5,.55,.7);air/=1.+max(dot(air,vec3(.3,.5,.2))*exposure-.55,0.)*1.2;// Au bord de la carte la nappe se perd dans l'air au lieu de s'arrêter net.
   vec2 rim=min(p,shoreSize.x-p);c=mix(c,air,clamp(max(h,1.-smoothstep(0.,16.,min(rim.x,rim.y))),0.,1.));
   gl_FragColor=vec4(tone(c*exposure),0.);}`;
@@ -450,7 +450,10 @@ precision mediump float;
    let nearCentre=farCentre;if(t.near){near=cascade(near,t.near);const reach=F.nearShadow*.7,ahead=[eye[0]+Math.cos(scene.yaw)*reach,eye[1]+Math.sin(scene.yaw)*reach,eye[2]-2];nearCentre=snap(ahead,farState.ax,F.nearShadow,t.near);shadowPass(near,farState.ax,nearCentre,F.nearShadow,dynamicCount);}
    const w=scene.width,h=scene.height,aspect=w/h,ex=exposureOf(a)*(1-(R.snow.fps.nightGlare+(R.snow.fps.glare-R.snow.fps.nightGlare)*a.day)*a.white);passes=0;
    const sees=c=>Math.hypot(c.x-view.x,c.y-view.y)-c.radius<(relief?.range||F.terrainRange)&&inView(c,view,scene.yaw,scene.pitch,aspect);
-   const shades=p=>{p.f3('axisX',farState.ax.x);p.f3('axisY',farState.ax.y);p.f3('axisZ',farState.ax.z);p.f3('nearCentre',nearCentre);p.f3('farCentre',farState.centre);p.f3('shadowSize',[t.near?1/t.near:0,1/t.far,0]);p.f1('penumbra',t.penumbra);};
+   const shift=g.region219?.shift||[0,0];
+   // L'ombre des nuages reste au sol quand la fenêtre d'une région bouge.
+   const shades=p=>{p.f2('drift',a.drift[0]-shift[0],a.drift[1]-shift[1]);p.f3('axisX',farState.ax.x);p.f3('axisY',farState.ax.y);p.f3('axisZ',farState.ax.z);p.f3('nearCentre',nearCentre);p.f3('farCentre',farState.centre);p.f3('shadowSize',[t.near?1/t.near:0,1/t.far,0]);p.f1('penumbra',t.penumbra);};
+   // Région sans bord : la fenêtre de volumes suit le joueur ; les matières restent à leur place dans le monde.
    const camera=p=>{p.f3('eye',eye);p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);p.f1('fog',a.fog);p.f1('exposure',ex);};
    // Reflet plan : la nappe d'eau visible la plus proche, sinon le sol mouillé sous le regard. Rien à refléter : aucun tracé.
    let plane=-1e6;mirrored=0;const pools=relief&&P.water?relief.chunks.filter(c=>c.water&&sees(c)&&Math.hypot(c.x-view.x,c.y-view.y)-c.radius<Q.mirror.reach):[],down=scene.pitch<.35;
@@ -466,13 +469,13 @@ precision mediump float;
     if(relief){bind(p,terrainBuffer,true);dressed(p,terrainSkin,relief.own&&terrainOwn);terrainRanges(sees);}if(staticCount){bind(p,staticBuffer,true);dressed(p,staticSkin);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){bind(p,dynamicBuffer,true);dressed(p,dynamicSkin);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}crowdDraw(p,true,true);
     gl.colorMask(true,true,true,true);}
    {const p=P.scene;p.use();p.f1('linear',linear);domeFor(p,0);fieldForScene(p,a);p.tex('noise',noise,5);p.tex('farMap',far.t,6);p.tex('nearMap',(t.near?near:far).t,7);p.tex('matter',reliefMap,8);if(rich){p.tex('surface',surface.t,9);planar(p,10);}shades(p);
-    lampsFor(p,lamps);camera(p);p.f1('rich',rich&&t.mirror?1:0);p.f1('wet',a.wet);p.f1('rain',a.rain);p.f1('flash',a.flash);p.f1('time',time);p.f1('white',a.white);p.f1('gloom',1-a.day);p.f1('baked',1);
+    lampsFor(p,lamps);camera(p);p.f1('rich',rich&&t.mirror?1:0);p.f1('wet',a.wet);p.f1('rain',a.rain);p.f1('flash',a.flash);p.f1('time',time);p.f1('white',a.white);p.f1('gloom',1-a.day);p.f2('shift',...shift);p.f1('baked',1);
     if(relief){bind(p,terrainBuffer,true);dressed(p,terrainSkin,relief.own&&terrainOwn);drawnChunks=terrainRanges(sees);}
     if(staticCount){bind(p,staticBuffer,true);dressed(p,staticSkin,staticOwn);gl.drawArrays(gl.TRIANGLES,0,staticCount);}
     if(dynamicCount){p.f1('baked',0);bind(p,dynamicBuffer,true);dressed(p,dynamicSkin,dynamicOwn);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}if(crowded){p.f1('baked',0);crowdDraw(p,true,true);}}
    // Herbe : les seuls carrés dans le champ, à la portée du palier.
    tufts=0;if(instanced&&t.grass&&P.grass!==null)try{
-    const key=origin.join()+'|'+t.grass;if(meadowOf!==key||!Inst.unmoved(meadow.info,fieldInfo)){meadow={...Inst.meadow(fieldInfo,{x:origin[0]+F.window/2,y:origin[1]+F.window/2},t.grass,t.density),info:fieldInfo};meadowOf=key;gl.bindBuffer(gl.ARRAY_BUFFER,buffer('sod'));gl.bufferData(gl.ARRAY_BUFFER,meadow.data,gl.STATIC_DRAW);}
+    const key=origin.join()+'|'+t.grass+'|'+shift.join();if(meadowOf!==key||!Inst.unmoved(meadow.info,fieldInfo)){meadow={...Inst.meadow(fieldInfo,{x:origin[0]+F.window/2,y:origin[1]+F.window/2},t.grass,t.density,shift),info:fieldInfo};meadowOf=key;gl.bindBuffer(gl.ARRAY_BUFFER,buffer('sod'));gl.bufferData(gl.ARRAY_BUFFER,meadow.data,gl.STATIC_DRAW);}
     if(meadow.count){P.grass||=program(Inst.GRASS_VS,Inst.GRASS(CHUNKS));const p=P.grass,blade=buffer('tuft',Inst.tuft()),n=Q.instanced.grass.blades*9;p.use();p.f1('linear',linear);domeFor(p,0);fieldForScene(p,a);p.tex('farMap',far.t,6);p.tex('nearMap',(t.near?near:far).t,7);shades(p);p.f1('penumbra',Math.min(1,t.penumbra));lampsFor(p,lamps);camera(p);
      p.f1('reach',t.grass);p.f1('time',time);p.f1('white',a.white);p.f1('wet',a.wet);p.f1('flash',a.flash);p.f1('gloom',1-a.day);const blow=clamp(a.wind/90,-1,1);p.f2('gust',blow*.96,blow*.28);
      const lay=p.attr('lay'),root0=p.attr('position');for(const plot of meadow.plots){if(!inView(plot,view,scene.yaw,scene.pitch,aspect)||Math.hypot(plot.x-view.x,plot.y-view.y)-plot.radius>t.grass)continue;
@@ -481,7 +484,7 @@ precision mediump float;
    if(P.water&&scene.terrain&&relief?.chunks.some(c=>c.water)){
     if(shoreOf!==scene.terrain){const s=Water.cityTexture(scene.terrain);if(shore)gl.deleteTexture(shore);shore=texture(s.width,s.height,{data:s.data});shoreData=s.data;shoreOf=scene.terrain;shoreSize=[scene.terrain.tiles,s.fine,s.coarse];}
     waves||=texture(Water.rules.spectrum.size,Water.rules.spectrum.size,{data:Water.waves(),wrap:gl.REPEAT,mips:true});
-    const p=P.water;p.use();p.f1('linear',linear);if(rich)planar(p,8);domeFor(p,0);p.tex('field',field,2);p.tex('volume',volume.t,3);p.tex('surface',surface.t,4);p.tex('waves',waves,5);p.tex('farMap',far.t,6);p.tex('shore',shore,7);
+    const p=P.water;p.use();p.f2('shift',...shift);p.f1('linear',linear);if(rich)planar(p,8);domeFor(p,0);p.tex('field',field,2);p.tex('volume',volume.t,3);p.tex('surface',surface.t,4);p.tex('waves',waves,5);p.tex('farMap',far.t,6);p.tex('shore',shore,7);
     p.f4('fieldBox',fieldInfo.origin[0],fieldInfo.origin[1],0,0);p.f2('zBox',fieldInfo.min,fieldInfo.span);p.f3('lightDir',a.light);p.f3('direct',a.direct);p.f3('axisX',farState.ax.x);p.f3('axisY',farState.ax.y);p.f3('axisZ',farState.ax.z);p.f3('farCentre',farState.centre);p.f3('shadowSize',[0,1/t.far,0]);p.f3('shoreSize',shoreSize);
     TONES.forEach((c,i)=>p.f3('tones['+i+']',c));p.f3('eye',eye);p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);p.f1('fog',a.fog);p.f1('exposure',ex);p.f1('flash',a.flash);Water.feed(p,Water.motion(a,g.elapsed,{reducedMotion:still,frozen:Water.frozenNow(g)}));
     bind(p,terrainBuffer,true);waterChunks=terrainRanges(c=>c.water&&sees(c));
