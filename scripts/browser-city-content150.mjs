@@ -221,7 +221,7 @@ async function clearPlacementWorkers150(page, touch, type, site, diagnostic) {
 
 async function exposePlannedSite150(page, context, touch, type, site) {
   const controls = { zoom: [], movements: [], observations: [], workerCommands: [] };
-  let workerAttempts = 0, noticeWaits = 0;
+  let workerAttempts = 0, noticeWaits = 0, hostileWaits = 0;
   if (touch) {
     if (!await page.locator('#touchCommandDrawer').evaluate(n => n.open)) await activate(page, '#touchCommandDrawer > summary', true);
     for (let i = 0; i < 5 && await page.evaluate(() => DEADWALL.camera.zoom > .53); i++) {
@@ -237,6 +237,11 @@ async function exposePlannedSite150(page, context, touch, type, site) {
       if (!error.message.includes('No valid visible unoccupied placement')) throw error;
       const diagnostic = error.deadwallPlacement150; controls.observations.push(diagnostic);
       assert.ok(diagnostic?.placement.valid, 'Prepared footprint must remain legally buildable: ' + JSON.stringify(diagnostic));
+      // A roaming infected may cross the site: ordinary play goes on until it has left or fallen.
+      // The wait is bounded, and one that never clears still fails on the check below.
+      if (hostileWaits < 60 && diagnostic.actors.some(actor => actor.kind === 'infected')) {
+        hostileWaits++; attempt--; await page.waitForTimeout(500); continue;
+      }
       if (diagnostic.actors.some(actor => actor.kind !== 'player')) {
         assert.ok(workerAttempts++ < 2, 'Workers still occupy the protected placement margin after two real order attempts: ' + JSON.stringify(controls));
         try { controls.workerCommands.push(await clearPlacementWorkers150(page, touch, type, site, diagnostic)); }
