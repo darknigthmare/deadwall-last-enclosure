@@ -7,8 +7,8 @@
   "sources": [
     {
       "path": "index.html",
-      "bytes": 41633,
-      "sha256": "01d6477503485ee87296a0addb66e0df25db67a1989c272a92d313648bff18e5"
+      "bytes": 41683,
+      "sha256": "e55f2e1250707d5682a9c07d2f2b8cd5f96c69c8f36db59c3b296c4616704c88"
     },
     {
       "path": "scripts/audit-campaign-sites205.cjs",
@@ -542,8 +542,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 485144,
-      "sha256": "e9fdf555aec4e1295224adce05ef55f8845ef6042fc47d9299959f1687874e7f"
+      "bytes": 486753,
+      "sha256": "48a1a526ac56628a1a0ed9104034b5b62575094737cf65a64e9d54e98676b133"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -966,6 +966,11 @@
       "sha256": "174172d6c9282f14d4e98651de2401cecab8f767afdbd5586340b8a46c9677e5"
     },
     {
+      "path": "src/instanced-fps219.js",
+      "bytes": 19027,
+      "sha256": "b01cf16c422b1f9a30944f07461f5b5c98d278805dcf7f05c72cd3fa6e98b4eb"
+    },
+    {
       "path": "src/interior-art153.js",
       "bytes": 18932,
       "sha256": "161a85a0def5d025fd644c4a84d5fab597454a0464f1cd45777c8fb06d293460"
@@ -1027,8 +1032,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 71390,
-      "sha256": "2eca71e0bbcf140a1dc535b2564d7fb3a80f0d31043de31bc2876eb3b5d1a214"
+      "bytes": 77775,
+      "sha256": "0286a55ee9923955b52423ddebaf34a61b1044f60d7a5bae3191adfa8d34a320"
     },
     {
       "path": "src/map-recovery216.js",
@@ -1037,8 +1042,8 @@
     },
     {
       "path": "src/matter-fps219.js",
-      "bytes": 42215,
-      "sha256": "43815e537695521adbadf3d82e1bd0c289bcc014ce4a20127f603dbaf9ff858d"
+      "bytes": 42260,
+      "sha256": "68db96ea9b3371921e1787806fb33714c7e6a4f7252a5e4e1862a3a56e22a499"
     },
     {
       "path": "src/matter219.js",
@@ -1417,8 +1422,8 @@
     },
     {
       "path": "src/vertical-citadel175-render.js",
-      "bytes": 40109,
-      "sha256": "6b0b889abf6b0019c859799d76c8566deda178ebb0fa46f4080527c0fb0a6620"
+      "bytes": 41016,
+      "sha256": "ff2fa2a9318c040eb72ca88550e2f0c79ebbb9cc1de8862af226483b2465e00e"
     },
     {
       "path": "src/vertical-citadel175-state.js",
@@ -1619,8 +1624,8 @@
   "sourcesAfter": [
     {
       "path": "index.html",
-      "bytes": 41633,
-      "sha256": "01d6477503485ee87296a0addb66e0df25db67a1989c272a92d313648bff18e5"
+      "bytes": 41683,
+      "sha256": "e55f2e1250707d5682a9c07d2f2b8cd5f96c69c8f36db59c3b296c4616704c88"
     },
     {
       "path": "scripts/audit-campaign-sites205.cjs",
@@ -2154,8 +2159,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 485144,
-      "sha256": "e9fdf555aec4e1295224adce05ef55f8845ef6042fc47d9299959f1687874e7f"
+      "bytes": 486753,
+      "sha256": "48a1a526ac56628a1a0ed9104034b5b62575094737cf65a64e9d54e98676b133"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -2578,6 +2583,11 @@
       "sha256": "174172d6c9282f14d4e98651de2401cecab8f767afdbd5586340b8a46c9677e5"
     },
     {
+      "path": "src/instanced-fps219.js",
+      "bytes": 19027,
+      "sha256": "b01cf16c422b1f9a30944f07461f5b5c98d278805dcf7f05c72cd3fa6e98b4eb"
+    },
+    {
       "path": "src/interior-art153.js",
       "bytes": 18932,
       "sha256": "161a85a0def5d025fd644c4a84d5fab597454a0464f1cd45777c8fb06d293460"
@@ -2639,8 +2649,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 71390,
-      "sha256": "2eca71e0bbcf140a1dc535b2564d7fb3a80f0d31043de31bc2876eb3b5d1a214"
+      "bytes": 77775,
+      "sha256": "0286a55ee9923955b52423ddebaf34a61b1044f60d7a5bae3191adfa8d34a320"
     },
     {
       "path": "src/map-recovery216.js",
@@ -2649,8 +2659,8 @@
     },
     {
       "path": "src/matter-fps219.js",
-      "bytes": 42215,
-      "sha256": "43815e537695521adbadf3d82e1bd0c289bcc014ce4a20127f603dbaf9ff858d"
+      "bytes": 42260,
+      "sha256": "68db96ea9b3371921e1787806fb33714c7e6a4f7252a5e4e1862a3a56e22a499"
     },
     {
       "path": "src/matter219.js",
@@ -3029,8 +3039,8 @@
     },
     {
       "path": "src/vertical-citadel175-render.js",
-      "bytes": 40109,
-      "sha256": "6b0b889abf6b0019c859799d76c8566deda178ebb0fa46f4080527c0fb0a6620"
+      "bytes": 41016,
+      "sha256": "ff2fa2a9318c040eb72ca88550e2f0c79ebbb9cc1de8862af226483b2465e00e"
     },
     {
       "path": "src/vertical-citadel175-state.js",

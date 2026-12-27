@@ -4664,10 +4664,10 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
    detail:{near:34,far:95,actor:48},
    // Paliers. `hdr` : tampon de lumière, halo des sources et lissage des contours ; `ao` et `shafts` : lectures de l'occlusion de
    // contact et pas des rayons dans la brume ; `penumbra` : prises de la pénombre ; `mirror` : échelle du reflet plan ; `bodies` :
-   // portée (m) des corps complets. Le palier 0 garde l'éclairage direct, sans aucune de ces passes.
-   tiers:[{scale:.7,near:0,far:1024,strips:1,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:0},{scale:1,near:1024,far:1024,strips:2,hdr:1,ao:8,shafts:8,penumbra:1,mirror:0,bodies:16},{scale:1.5,near:2048,far:2048,strips:2,hdr:1,ao:12,shafts:16,penumbra:2,mirror:.4,bodies:26}],
+   // portée (m) des corps complets ; `grass`, `density` : portée (m) et touffes au mètre carré ; `grains` : gerbes au plus. Le palier 0 garde l'éclairage direct, sans aucune de ces passes.
+   tiers:[{scale:.7,near:0,far:1024,strips:1,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:0,grass:0,density:0,grains:0},{scale:1,near:1024,far:1024,strips:2,hdr:1,ao:8,shafts:8,penumbra:1,mirror:0,bodies:16,grass:20,density:3,grains:360},{scale:1.5,near:2048,far:2048,strips:2,hdr:1,ao:12,shafts:16,penumbra:2,mirror:.4,bodies:26,grass:32,density:5,grains:900}],
    // Première étape de repli d'« Automatique » : palier 1 sans occlusion, rayons ni halo.
-   lean:{scale:1,near:1024,far:1024,strips:2,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:16}
+   lean:{scale:1,near:1024,far:1024,strips:2,hdr:0,ao:0,shafts:0,penumbra:0,mirror:0,bodies:16,grass:0,density:0,grains:160}
   }
  });
  // Matières, corps et passes de lumière de la vue FPS (src/matter-fps219.js, src/post-fps219.js). Présentation seule, en mètres.
@@ -4693,7 +4693,23 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Occlusion de contact : rayon (m) et force. Rayons : portée, part ajoutée à la brume, plafond d'exposition (la horde reste lisible).
   ao:{radius:.95,strength:1.15},shafts:{reach:85,night:42,sun:.34,mist:.0016,lamp:2.6,core:5,cap:.17},
   // Halo : seuil et genou en lumière exposée, parts de l'étage fin et de l'étage large ; lampes peintes au plus.
-  bloom:{threshold:1.35,knee:.6,fine:.10,wide:.07},lamps:{max:24,core:.11,halo:.34,power:5},muzzle:{size:.24,power:9},exposure:1.75
+  bloom:{threshold:1.35,knee:.6,fine:.10,wide:.07},lamps:{max:24,core:.11,halo:.34,power:5},muzzle:{size:.24,power:9},exposure:1.75,
+  // Diffusion sous la peau : étalement de la lumière par couleur (le rouge va le plus loin), part de la normale lissée par couleur,
+  // épaisseur traversée (m). `lamp` : part d'une lampe vue à travers une feuille.
+  under:{wrap:[.42,.17,.09],smooth:[.75,.40,.22],depth:.12,lamp:.8},
+  // Tracés instanciés (src/instanced-fps219.js), en mètres et secondes.
+  instanced:{
+   // Une touffe : brins, rayon, demi-largeur d'un brin, hauteurs, lumière traversante.
+   grass:{blades:14,spread:.46,width:.0065,height:[.13,.40],through:.95},
+   // Gerbes : `back`/`lift`/`spread` orientent les éclats, `sparks` parmi eux brillent, `puff` est le nuage fin.
+   spray:{reach:75,bursts:48,longest:1.1,spark:[1,.62,.24],
+    earth:{count:20,life:.9,speed:[1.8,6.2],back:.35,lift:1.7,spread:.7,drag:1.5,size:.034,tint:[.105,.090,.072],puff:.62,haze:.62,sparks:0},
+    wall:{count:13,life:.6,speed:[2,7],back:.95,lift:.35,spread:.85,drag:2.4,size:.020,tint:[.24,.23,.21],puff:.50,haze:.55,sparks:5},
+    flesh:{count:12,life:.55,speed:[1,3.8],back:.55,lift:.45,spread:.8,drag:2.6,size:.020,tint:[.060,.007,.006],puff:.20,haze:.42,sparks:0},
+    rain:{count:700,life:.26,near:1.5,far:17,up:1.25,side:.8,size:.011,tint:[.72,.78,.80]},
+    surf:{swell:.3,floor:.22,gale:110,cells:70,period:2.6,life:1.5,drops:16,up:9,push:2.6,carry:2.4,tint:[.78,.83,.84]},
+    ember:{glow:.35,count:4,tint:[1,.42,.10]}}
+  }
   });
  // Matières calculées des vues de dessus (src/matter219.js, docs/MATTER_219.md). Présentation seule ; la qualité « Économie » n'en utilise aucune.
  root.DeadwallCore.Matter219Rules=freeze({

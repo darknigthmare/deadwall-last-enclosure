@@ -111,6 +111,7 @@
    for(let n=0;n<6;n++)for(let v=0;v<6;v++){if(bay&&n>1){const c=EDGE[n][v],k=n<4?1:0,j=i/4*3;own[j]=(k?c[0]:c[1])*bay[k];own[j+1]=c[2]*floors;own[j+2]=(k?box.w:box.h)/bay[k];}const normal=NORMAL[slab?1:n];out[i++]=normal[0]*127;out[i++]=normal[1]*127;out[i++]=normal[2]*127;out[i++]=m;}}
   if(extra)out.set(extra,i);return{data:out,own,vertices:total};
  }
+ const soilOf=(r,g,b)=>g>r*1.02?M.grass:r-b<.075?M.asphalt:r>.38&&g>.36?M.grass:M.earth;
  // Relief : normale de chaque quadrilatère, matière d'après sa pente et sa teinte. L'eau garde son propre nuanceur.
  function terrainSkin(data){
   const n=data.length/6,out=new Int8Array(n*4);
@@ -118,7 +119,7 @@
    const a=[0,1,2].map(k=>data[q+12+k]-data[q+k]),b=[0,1,2].map(k=>data[q+30+k]-data[q+6+k]);let x=a[1]*b[2]-a[2]*b[1],y=a[2]*b[0]-a[0]*b[2],z=a[0]*b[1]-a[1]*b[0];const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l;
    let m;if(Math.abs(z)<.5){m=data[q+3]*1.0>data[q+5]*1.36?M.earth:M.rock;
     // Paroi : la teinte dit son orientation (voir `FACING` du relief), la géométrie dit son axe.
-   }else{if(z<0){x=-x;y=-y;z=-z;}const r=data[q+3],g=data[q+4],bl=data[q+5];m=g>r*1.02?M.grass:r-bl<.075?M.asphalt:r>.38&&g>.36?M.grass:M.earth;}
+   }else{if(z<0){x=-x;y=-y;z=-z;}const r=data[q+3],g=data[q+4],bl=data[q+5];m=soilOf(r,g,bl);}
    for(let v=0;v<6;v++)out.set([x*127,y*127,z*127,m*STEP],(q/6+v)*4);
   }
   return out;
@@ -338,5 +339,5 @@
   limb(out,skin,o,[w*.3,0,H*.72],[w*(big?1.9:1.6),0,H*.76],w*.10,w*.07,dark,M.steel,1,.02);limb(out,skin,o,[w*.36,0,H*.42],[w*.44,0,H*.98],w*.72,w*.62,steel,M.steel,.08);
  }
 
- return Object.freeze({M,STEP,GLSL,mark,guess,hex,detail,staticSkin,terrainSkin,Skin,dress,body,weapon,turret,limb,rules:R});
+ return Object.freeze({soilOf,M,STEP,GLSL,mark,guess,hex,detail,staticSkin,terrainSkin,Skin,dress,body,weapon,turret,limb,rules:R});
 });

@@ -39,7 +39,16 @@ l'ombre qui passe sur la cité vue de dessus. Une couverture de 40 % couvre bien
 - **bâtiments, corps, armes** : socle, montants, couronnement, porte ; membres fuselés et silhouettes par sorte d'infecté ;
   fusils de la garnison, tourelles, arme de l'affût et traits des tirs réels. Emprises, hauteurs, collisions et tir sont
   ceux de la simulation ;
-- **feuillage, toile, chair, neige** : une part de la lumière les traverse à contre-jour ;
+- **feuillage, toile, chair, neige** : une part de la lumière les traverse à contre-jour ; de nuit, une lampe se voit à travers les feuilles ;
+- **peau** : diffusion sous la surface. La lumière s'étale par couleur, le rouge le plus loin : il adoucit le relief et déborde
+  dans l'ombre (`MatterFps219Rules.under`). C'est une approximation par sommet éclairé, sans flou d'écran ;
+- **tracés instanciés** (`src/instanced-fps219.js`, `ANGLE_instanced_arrays`) : infectés lointains et marée d'horizon sont un cube
+  tracé autant de fois que de volumes. Pour 600 infectés, la préparation passe de 0,67 à 0,02 ms et l'envoi de 1,7 Mo à 43 Ko ;
+- **herbe** : touffes de quatorze brins sur le seul sol herbeux visible, de la teinte du sol, couchées par le vent réel, enfouies par la
+  neige. Leur hauteur reste sous 0,6 m : un rampant dépasse toujours. Chaque touffe disparaît à sa propre distance ;
+- **gerbes** : terre, éclats et étincelles, ou sang sombre selon ce que touche un tir réel ; rejaillissement de la pluie ; embruns des
+  rives assez formées par grand vent ; braises des vrais feux. Chaque grain est une fonction pure du lieu et du temps de la
+  partie : en pause, rien ne bouge. Un tir n'éclate qu'une fois ;
 - **reflets** : Fresnel et rugosité sur vitre, tôle et sol mouillé ; au palier élevé, le décor retourné se reflète dans
   la nappe d'eau visible la plus proche, sinon dans les flaques ;
 - **passes de lumière** (`src/post-fps219.js`) : tampon à virgule flottante, occlusion de contact et rayons du soleil et des
@@ -69,8 +78,25 @@ l'ombre qui passe sur la cité vue de dessus. Une couverture de 40 % couvre bien
 | Automatique | palier 1 : passes de lumière, sans reflet plan ; si la cadence baisse, coupe d'abord occlusion, rayons et halo (palier 1 allégé), puis descend au palier 0 (matières seules, tracé direct), et ne rend la main qu'ensuite à la vue d'origine au-delà de 45 ms par image |
 | Élevée | palier 2 : dôme de 1 024, ombres de 2 048, pénombre variable, reflet plan |
 
+Herbe et gerbes suivent le palier : 32 m et 900 grains au palier élevé, 20 m et 360 grains au palier 1, 160 grains sans herbe au palier 1
+allégé, rien au palier 0. Les animations réduites coupent les gerbes et le vent dans l'herbe.
+
+### Techniques demandées, et où elles sont
+
+| Technique | État |
+|---|---|
+| Albédo | la couleur des matières est séparée de la lumière : l'ombre peinte est retirée, la teinte linéarisée, puis éclairée |
+| Instanciation matérielle | ajoutée : foule, herbe, gerbes. Sans objet en Canvas 2D (vues de dessus), qui n'a pas de tracé par exemplaires |
+| Cartes d'ombre | présentes : deux cascades et pénombre |
+| Diffusion atmosphérique | présente : Rayleigh et Mie, perspective aérienne |
+| Diffusion sous la surface | complétée : peau, lampe à travers les feuilles |
+| Particules | complétées : impacts, pluie, embruns, braises ; fumée et poussière existaient |
+| Rayons du soleil | présents : marche dans les cascades, soleil et projecteurs |
+| Courbe filmique | présente : ACES ajustée en FPS, approchée dans les vues de dessus |
+
 La vue d'origine reste complète. Elle est reprise sans interruption si une extension manque, si un nuanceur est refusé, si un
 tracé échoue ou si la machine n'a pas de carte graphique. Sans tampon flottant, seules les passes de lumière manquent.
+Sans tracé par exemplaires, la foule repasse par le maillage ordinaire ; herbe et gerbes manquent seules.
 
 ## Cité et région, vues de dessus
 
@@ -94,12 +120,13 @@ La région se charge déjà par carrés de 256 m avec prélecture vers l'avant (
   sur un champ de hauteur : il ne connaît pas le dessous d'une passerelle et adoucit les détails de moins de deux mètres.
 - Un seul plan de reflet existe par image : deux nappes à des hauteurs différentes ne reflètent pas toutes deux le décor.
 - Les rayons s'arrêtent à 85 m et sont plafonnés, pour que la horde reste lisible à contre-jour.
+- L'herbe ne porte pas d'ombre et ne se couche pas sous les pas. Les gerbes n'éclairent rien autour d'elles.
 - Les modèles 3D restent des volumes simples. Des personnages et bâtiments détaillés demandent de vrais modèles.
 - La météo ne change toujours ni la visibilité, ni le déplacement au-delà des règles de [WEATHER193.md](WEATHER193.md).
 
 ## Réglages et vérification
 
 Toutes les valeurs sont dans `Atmosphere219Rules` et `MatterFps219Rules` (`src/core.js`). Tests :
-`tests/matter-fps219.test.cjs`, `tests/atmosphere219.test.cjs` et
+`tests/instanced-fps219.test.cjs`, `tests/matter-fps219.test.cjs`, `tests/atmosphere219.test.cjs` et
 `tests/terrain-fps217.test.cjs`, qui vérifie que la vue d'origine garde la même suite d'appels WebGL. Captures :
-`scripts/capture-atmosphere219.mjs`.
+`scripts/capture-atmosphere219.mjs` et `scripts/capture-instanced219.mjs`.
