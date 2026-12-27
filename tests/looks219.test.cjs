@@ -50,7 +50,7 @@ test('looks219 : clé coopérative facultative, bornée, relue sans confiance',(
  const guest=S.createGuest({name:'Lise',role:'district'});g.coopHost217.receive({type:'relay',protocol:217,peer:1,message:guest.hello(CODE)});
  const view=g.coopHost217.view(1);assert.deepEqual(view.looks,f.looks);assert.ok(Buffer.byteLength(JSON.stringify(view))<=C.CoopPlay217Rules.relay.hostChars);
  const d=UI.decode(JSON.parse(JSON.stringify(view)));assert.deepEqual(d.looks,{outfit:'nightwatch',arm:id,weapon:'convoy',mates:'nightwatch',car:'convoyCar'});
- assert.equal(UI.decode({v:2,self:{x:0,y:0}}).looks,null,'hôte sans la clé');assert.equal(L.readFrame({outfit:'roofCar',arm:'constructor',weapon:{},car:'<b>',mates:7}),null);assert.equal(C.CoopSuite219Rules.revision,222);
+ assert.equal(UI.decode({v:2,self:{x:0,y:0}}).looks,null,'hôte sans la clé');assert.equal(L.readFrame({outfit:'roofCar',arm:'constructor',weapon:{},car:'<b>',mates:7}),null);assert.equal(C.CoopSuite219Rules.revision,223);
  const VW=require('../src/coop-views218.js'),scene=VW.createScene().read({cur:d,prev:null,t:1,self:{x:0,y:0,a:0},aim:0});assert.equal(scene.host.look219.outfit,'nightwatch');assert.equal(scene.host.visualEquipmentId,id);g.coopHost217.close?.();
 });
 test('looks219 : page de l’armurerie, choix, condition affichée, focus gardé',()=>{
