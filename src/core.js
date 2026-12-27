@@ -4712,7 +4712,8 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Carte des nuages, en mètres : une seule carte périodique pour le ciel 3D, l'ombre au sol et la vue de dessus.
   map:{size:256,metres:2048,soft:.16},layer:{base:620,top:1250},driftScale:.11,windWindow:256,
   // Soleil et lune : hauteur maximale (sinus) et inclinaison vers le sud de la carte.
-  sun:{rise:.86,south:.5,intensity:20,fade:.09},moon:{intensity:.42},
+  // `tilt` : inclinaison de la Terre ; `lowest` : hauteur minimale à midi sur un lieu réel, pour que l'hiver polaire reste jouable (degrés).
+  sun:{rise:.86,south:.5,intensity:20,fade:.09,tilt:23.4,lowest:14},moon:{intensity:.42},
   fog:{clear:.0011,rain:.0062,mist:.0042,mistStart:.2,mistEnd:.36},
   wet:{from:.04,full:.5,drySeconds:150},
   // Neige : en hiver, ce qui tombe est de la neige. `from`, `full` : chute à partir de laquelle le sol blanchit, puis est tout blanc ;

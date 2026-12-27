@@ -64,3 +64,16 @@ test('rail à la première personne : ballast et rails dans les volumes de la r�
  const chunk=k=>FPS.chunk({cantonsIn:()=>[k]},k,Math.floor((c.bounds.x+592)/R.view.chunk),Math.floor((c.bounds.y+300)/R.view.chunk)),v=chunk(c);
  assert.ok(v.n>chunk(bare).n+R.view.chunk/R.rails.pitch*.8);assert.ok(v.data.every(Number.isFinite));
 });
+test('219 soleil du lieu : hauteur de midi selon la latitude et la saison, au nord dans l’hémisphère sud ; affichage seul',()=>{
+ const A=require('../src/atmosphere219.js'),deg=v=>Math.asin(v)*180/Math.PI,high=(lat,turn)=>deg(A.noon(lat,turn)[1]);
+ for(const [lat,turn,want] of [[48.85,0,41.15],[48.85,1,64.55],[48.85,3,17.75],[0,0,90],[1.3,1,67.9],[-33.9,1,79.5],[-33.9,3,32.7],[69.6,1,43.8]])assert.ok(Math.abs(high(lat,turn)-want)<.01,lat+' '+turn+' : '+high(lat,turn));
+ assert.equal(Math.round(high(69.6,3)),C.Atmosphere219Rules.sun.lowest,'nuit polaire : soleil rasant, jamais absent');
+ assert.ok(A.noon(48.85,1)[0]>0&&A.noon(-33.9,1)[0]<0,'midi au sud à Paris, au nord au Cap');assert.ok(A.noon(1.3,1)[0]<0,'été équatorial : soleil au nord');
+ const at=(lat,turn,dayClock)=>A.sample({seed:7,elapsed:20,fronts:true,dayClock,...(lat===null?{}:{noon:A.noon(lat,turn)})});
+ for(let lat=-80;lat<=80;lat+=8)for(let turn=0;turn<4;turn++)for(let i=0;i<48;i++){const a=at(lat,turn,i/48),b=at(null,0,i/48);
+  assert.ok(Math.abs(Math.hypot(...a.sun)-1)<1e-9);assert.ok(a.light[2]>=-1e-9);if(Math.abs(b.sun[2])>1e-9)assert.equal(a.isSun,b.isSun,'lever et coucher aux heures de la partie');}
+ for(let lat=-80;lat<=80;lat+=8)for(let turn=0;turn<4;turn++)assert.ok(at(lat,turn,.5).day>.99,'midi clair partout');
+ // Le rang vient du calendrier, pas du nom de la saison ; hors vraie Terre, le ciel est inchangé.
+ const g={world:{seed:7},elapsed:20,dayClock:.5,weather:0,settings:{},weather193:{active:()=>true},seasons219:{current:()=>null,turn:()=>3}};
+ assert.deepEqual(A.read(g).sun,at(null,0,.5).sun);assert.deepEqual(A.read({...g,earth219:{place:()=>null}}).sun,at(null,0,.5).sun);assert.deepEqual(A.read({...g,earth219:{place:()=>({lat:48.85})}}).sun,at(48.85,3,.5).sun);
+});
