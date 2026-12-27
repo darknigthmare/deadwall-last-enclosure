@@ -252,8 +252,8 @@
     },
     {
       "path": "src/campaign-water214.js",
-      "bytes": 16638,
-      "sha256": "16a3447f35356ce66ad0796eb634a472e5fc26efd03eb7954d0758af62a4af6a"
+      "bytes": 16786,
+      "sha256": "637d64d0fc9e2ba6a0248ded72bb8b68cd34b3fc1cd51dde377ddc182ebb72b4"
     },
     {
       "path": "src/chronicles131-data.js",
@@ -267,8 +267,8 @@
     },
     {
       "path": "src/chronicles131.js",
-      "bytes": 22337,
-      "sha256": "c51c75a69dba02286bfcec61feefc331f61c222cf5308d4ffdeab3b8fc2c008d"
+      "bytes": 22947,
+      "sha256": "d136d5e69f7121ae59da19a4316519f6cbea11b87b873ee1f23aa498a25e46f7"
     },
     {
       "path": "src/citizens218.js",
@@ -527,13 +527,13 @@
     },
     {
       "path": "src/context-operations160.js",
-      "bytes": 12495,
-      "sha256": "ff54877ef83e2c9b31475689b1d73afc8b8e7c8bdf7070b74e1b2c685cc2e653"
+      "bytes": 12618,
+      "sha256": "bc6d3ae44db6ff57a96b56962a74d628428a08aaeb60e0804a2e1a9ef79afa55"
     },
     {
       "path": "src/coop-host217.js",
-      "bytes": 47991,
-      "sha256": "a1d4357d37b540fddf30b633c076676dbe31bce040d1d91217e441681339893a"
+      "bytes": 49102,
+      "sha256": "174f3540fd1ec5e0bcfaa673215da6457f752330524a4c2fb838c35ae96f2231"
     },
     {
       "path": "src/coop-session217.js",
@@ -547,13 +547,13 @@
     },
     {
       "path": "src/coop-ui217.js",
-      "bytes": 47784,
-      "sha256": "7265c9b2c9f50ccf1b9091ac1759ac2bca4b61cf3ed6b79b1c1d96ab05ff64cc"
+      "bytes": 49101,
+      "sha256": "4346d46a9ad858e351d986f20d758ad5bec7bc32bde68fbddc10357623156676"
     },
     {
       "path": "src/coop-views218.js",
-      "bytes": 38822,
-      "sha256": "e8b1382758aed2decd6c969832f4755230b2b68d1620382261d8bdd2ab4ddf78"
+      "bytes": 39453,
+      "sha256": "f7701b87bfbe2a0fc652dbdfaaba280b333c051a6c160c413bfead4c667ef9da"
     },
     {
       "path": "src/coop.js",
@@ -572,8 +572,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 493580,
-      "sha256": "3a431eee17b4305d97e9f6b02024d2a3260ead7805001038b709e77ac3ad7430"
+      "bytes": 494087,
+      "sha256": "e24e869e89da7fde496ab3634b6f313259f3e704f7f8dde4f5a23ae28f3df424"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -632,8 +632,8 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 13264,
-      "sha256": "940e68e13f6116110a61972229d0f9b4b8d09aca054a493b5d9a0bae7d45f1ac"
+      "bytes": 13309,
+      "sha256": "379762431738ae6dd285028031921d0bdcc3954fc68305956ac8e8eb5413be4b"
     },
     {
       "path": "src/earth-city219.js",
@@ -652,8 +652,8 @@
     },
     {
       "path": "src/earth-region219.js",
-      "bytes": 19560,
-      "sha256": "404d6a99c37b0bb7015f886e09b2ca0ad39d37fe40e51be9cf4766de03dad002"
+      "bytes": 19694,
+      "sha256": "655af5a8c5dfeb895b645a9b938e7df4013b37132055e8b0e9061980bdb79bd6"
     },
     {
       "path": "src/earth-source219.js",
@@ -662,8 +662,8 @@
     },
     {
       "path": "src/earth219.js",
-      "bytes": 16183,
-      "sha256": "3547a4b2db57ad2a4995a699640c33e1581278fc51bd35041155dae811efbfda"
+      "bytes": 18145,
+      "sha256": "bf46f003dd4da72c28b7a17744a5afc8bae890836f59443a8350636ff85e6041"
     },
     {
       "path": "src/earthworks217.js",
@@ -702,8 +702,8 @@
     },
     {
       "path": "src/essential-state.js",
-      "bytes": 7264,
-      "sha256": "eabc45847fb6dccd4f9f635ec0109a3a3f6ec1c0138c1edcd68c6de8e94f9a80"
+      "bytes": 7284,
+      "sha256": "f4dd795e7473db3dbe39a8758bf1664cf5affde48b82385675a497c39e880778"
     },
     {
       "path": "src/essential-ui.js",
@@ -757,8 +757,8 @@
     },
     {
       "path": "src/exploration-pack131.js",
-      "bytes": 16578,
-      "sha256": "8f57fa70c55a8683a011e36e95bf1b9e197604fe5da26e3c308341fc370ee35a"
+      "bytes": 16605,
+      "sha256": "8aab10bfa00524f0d100d9b628e861c7a8bb1c8bf08ed90ce3f1d09dd12daeca"
     },
     {
       "path": "src/exploration-scales.js",
@@ -812,13 +812,13 @@
     },
     {
       "path": "src/factions217.js",
-      "bytes": 54425,
-      "sha256": "4f5ec91b4c115bcf0c4a636b5dc4380a02c6ba6c0f4aa0e7432bdbf91285e614"
+      "bytes": 55665,
+      "sha256": "960eda6e162687615c55695d10608a954116ffcb43afb6ac3114a28ea51faa47"
     },
     {
       "path": "src/factions219.js",
-      "bytes": 27301,
-      "sha256": "bc270d107b279dd65eb758e98ad47911d72ace0046a5603a02d890229f49a32b"
+      "bytes": 27330,
+      "sha256": "9c0db8666a9511ba7284e55ed67f260783057e1c706e3ea8a7e55be1c38ec401"
     },
     {
       "path": "src/fallback-order.js",
@@ -832,18 +832,18 @@
     },
     {
       "path": "src/field-atlas-state.js",
-      "bytes": 6077,
-      "sha256": "1343fbea09b8c77da45f935ce4f0280f4a0f969f372c0940dee2c39b1515f8ce"
+      "bytes": 6790,
+      "sha256": "ceaf2288e838a4a68ece45e4141eecf3cad2e9ce02b06d621e8c1f10e06e6184"
     },
     {
       "path": "src/field-atlas-ui.js",
-      "bytes": 13580,
-      "sha256": "d092c8d887304239b4072fa47937cff7cd0208d9449928032219bcd3fab61d8c"
+      "bytes": 13664,
+      "sha256": "c1b01e989dbad6cc9dfbbe92acc5cc8aadb29b52e3dbcef69c2fa22076be2a21"
     },
     {
       "path": "src/field-atlas.js",
-      "bytes": 13574,
-      "sha256": "92e3c92f95862f9900475f8109191f90d7edd14df6e85deafbaac8435918cb5b"
+      "bytes": 15169,
+      "sha256": "457e164de4cdb2af70914e1f17c426b1207c0cadacd35ced9e23073de7d84ade"
     },
     {
       "path": "src/field-content193-ui.js",
@@ -867,8 +867,8 @@
     },
     {
       "path": "src/forage193.js",
-      "bytes": 14510,
-      "sha256": "59a647c61d391d80073c273e9a15ada08fe0f2bda78b320f13e7220f310951b2"
+      "bytes": 14532,
+      "sha256": "61f7e503ce2593bec017cb473bfada93620a793a183cec3794de8c0d5233125c"
     },
     {
       "path": "src/fortification-pack.js",
@@ -902,8 +902,8 @@
     },
     {
       "path": "src/frontier-logistics.js",
-      "bytes": 3564,
-      "sha256": "28df300e478d5bc472a54828f866c4e5d86f30e67aa596ae9315d655d1c5332d"
+      "bytes": 3616,
+      "sha256": "df26980c57544ea69893ef584d856e2d1fb2c0723bece31d20b515f66d4e9756"
     },
     {
       "path": "src/frontier-places.js",
@@ -942,8 +942,8 @@
     },
     {
       "path": "src/frontier.js",
-      "bytes": 57815,
-      "sha256": "2d0d50bdef2190b388ed5488152b6a24d8983045800de5c047fb5c3aafcc4d5a"
+      "bytes": 57827,
+      "sha256": "96d8266ac071b032f74bb4d2b091a33cd2c4362b79104fa9ec0727b57d72011a"
     },
     {
       "path": "src/game.js",
@@ -1017,8 +1017,8 @@
     },
     {
       "path": "src/husbandry191.js",
-      "bytes": 48623,
-      "sha256": "65a80b6609893279c9f22b376ffb280d80890b2637278c3ac704db4f93651142"
+      "bytes": 48686,
+      "sha256": "7971569a02876bc1b11b28b0ceb66d5c6ad632f635015e2839bc756441dbac5d"
     },
     {
       "path": "src/hydrology-codex165.js",
@@ -1032,8 +1032,8 @@
     },
     {
       "path": "src/instanced-fps219.js",
-      "bytes": 19030,
-      "sha256": "f14b93892171f074dc26b68fb8443c785197e125cc0000dfbc392a2583dafcb7"
+      "bytes": 19092,
+      "sha256": "4f0b3b83041ad7886c5f06a3e6f3db2c061386adc2c88f3b5d0748ece46607c8"
     },
     {
       "path": "src/interior-art153.js",
@@ -1047,8 +1047,8 @@
     },
     {
       "path": "src/interventions134.js",
-      "bytes": 22066,
-      "sha256": "58d0bb279088b4ab27cab9cc21e86eb0238ac8aee23ba0699e661fc8893ea083"
+      "bytes": 22113,
+      "sha256": "ed4bd1ae5c0f2b5a84db34f547fddee6c123b36bfc5730d4a8e0c2b2b42bbe60"
     },
     {
       "path": "src/intro-studio218.js",
@@ -1097,8 +1097,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 78518,
-      "sha256": "687750f6d577b605d92b0e90ed7be305fd6f9efaf68385109ad58054232cc208"
+      "bytes": 79056,
+      "sha256": "85abb60987e24a5276068f8fabe78fa413a5233d7ef6c383e147d2e448fab4d6"
     },
     {
       "path": "src/map-recovery216.js",
@@ -1137,8 +1137,8 @@
     },
     {
       "path": "src/night-gear.js",
-      "bytes": 31793,
-      "sha256": "c85971244f491525888bee70bb13125d12cccbc38194dc93bdc3307b4dd43ff6"
+      "bytes": 31813,
+      "sha256": "11694b96c70f97dc5a4417726203e829c555acd877125e72a10af7f787b00125"
     },
     {
       "path": "src/nightwatch.js",
@@ -1157,23 +1157,23 @@
     },
     {
       "path": "src/openlife217.js",
-      "bytes": 18760,
-      "sha256": "698bc90f460232a483bdfa84eb0edd2308c5f8f0229b5fd9c4fc8ec813067972"
+      "bytes": 18808,
+      "sha256": "4b7fe598a41ed800a7ffc1867c75a3b6b0d077a97bad374a2d79d238169a0049"
     },
     {
       "path": "src/openlife218.js",
-      "bytes": 17883,
-      "sha256": "c3516f8b077d5af38473a25814c91197a316fd77ffc414f9d13edc55cfabf32d"
+      "bytes": 17936,
+      "sha256": "cd10ed893b6b6b17fe370523d346877dd29aa7ea37b8cc56d4d12e28f6881424"
     },
     {
       "path": "src/openworld217-atlas.js",
-      "bytes": 27437,
-      "sha256": "473fa3980c04023f5660142af6d85a29c7fdf6af2fb93c2ca4c63176b81d82b5"
+      "bytes": 28375,
+      "sha256": "52b369350d9f202f200441bd77d2845340c4096026737f9b92e5fe184a8ca7b6"
     },
     {
       "path": "src/openworld217.js",
-      "bytes": 28493,
-      "sha256": "17808b82c7a61f45fb4a025153b5d46d7c3285fe11c89a47af1bab31d875e1e9"
+      "bytes": 29207,
+      "sha256": "69324715c5591c03e6380cfe124209f39c2e070ea1069807ca56c1cd01413eab"
     },
     {
       "path": "src/operations-art.js",
@@ -1282,8 +1282,8 @@
     },
     {
       "path": "src/region-view219.js",
-      "bytes": 21386,
-      "sha256": "a3c1fde8f0249946da5798d94646d3aaac657d1c0dac28085f817360b1496230"
+      "bytes": 21634,
+      "sha256": "ba0c7487388462508512c3545bed7dc6f892b28c625579d63adb1300eefbc55e"
     },
     {
       "path": "src/remarkable217.js",
@@ -1427,13 +1427,13 @@
     },
     {
       "path": "src/succession133.js",
-      "bytes": 30808,
-      "sha256": "c9cacad994704791c9e892fef0b9d535b0f675dba6cf6a215000d833719fda34"
+      "bytes": 30828,
+      "sha256": "78883d5a0287351a5516a300f2d1c2465822ddad264cf98a30531ab15e487ec4"
     },
     {
       "path": "src/survival-pack.js",
-      "bytes": 28045,
-      "sha256": "2abc9a16d167a2a0164b077d1453b4a9f4820a3e7c2cf58edb0ea9d40374519e"
+      "bytes": 28065,
+      "sha256": "70eb2d812c5ee304b18d4680264e521649895272f8cca5c4bf5475f23885e135"
     },
     {
       "path": "src/tactics.js",
@@ -1567,8 +1567,8 @@
     },
     {
       "path": "src/wildlife-harvest190.js",
-      "bytes": 15526,
-      "sha256": "a531ebd36dc49d193af92a194660974fd252c413c8d40e7fb654f5e15a86f3eb"
+      "bytes": 15574,
+      "sha256": "a4db733f61977f25c8b01bc14fe0e8cca1727f3d07a4ecb2f84f9ebc008c53ed"
     },
     {
       "path": "src/wildlife189.js",
@@ -1577,8 +1577,8 @@
     },
     {
       "path": "src/world-canton-gen217.js",
-      "bytes": 44826,
-      "sha256": "ff29fff3201231e192f72a14b8353b8e6d7220e872db5cd0a22dcc4d2cdd54e7"
+      "bytes": 45065,
+      "sha256": "26d55092a4fff3c09cde5f4ab9e9862f4218edd9c72dcd0adb60f6c5c59db13e"
     },
     {
       "path": "src/world-cantons217.js",
@@ -1647,8 +1647,8 @@
     },
     {
       "path": "src/world-evolution.js",
-      "bytes": 29060,
-      "sha256": "59920bca33fdeb688d3eb3dfad44a30e519e5e865f1bad64c5595d51ff48f0bf"
+      "bytes": 29189,
+      "sha256": "a5d84ce68d954bc4ee7e6e338505efd535864d78c9550b71a833d0a2af753915"
     },
     {
       "path": "src/world-local217.js",
@@ -1677,8 +1677,8 @@
     },
     {
       "path": "src/world-sites217.js",
-      "bytes": 42181,
-      "sha256": "8b901ab7da0b1dd3bc341fda6154a92ff4429f3d2e1b49d2dcd2fe096a73317b"
+      "bytes": 42878,
+      "sha256": "f19014e790554fd3d4c94c560926e0b1a27fc5d034c1e3ed94de9880d9d7f816"
     },
     {
       "path": "src/world-spawns131.js",
@@ -1999,8 +1999,8 @@
     },
     {
       "path": "src/campaign-water214.js",
-      "bytes": 16638,
-      "sha256": "16a3447f35356ce66ad0796eb634a472e5fc26efd03eb7954d0758af62a4af6a"
+      "bytes": 16786,
+      "sha256": "637d64d0fc9e2ba6a0248ded72bb8b68cd34b3fc1cd51dde377ddc182ebb72b4"
     },
     {
       "path": "src/chronicles131-data.js",
@@ -2014,8 +2014,8 @@
     },
     {
       "path": "src/chronicles131.js",
-      "bytes": 22337,
-      "sha256": "c51c75a69dba02286bfcec61feefc331f61c222cf5308d4ffdeab3b8fc2c008d"
+      "bytes": 22947,
+      "sha256": "d136d5e69f7121ae59da19a4316519f6cbea11b87b873ee1f23aa498a25e46f7"
     },
     {
       "path": "src/citizens218.js",
@@ -2274,13 +2274,13 @@
     },
     {
       "path": "src/context-operations160.js",
-      "bytes": 12495,
-      "sha256": "ff54877ef83e2c9b31475689b1d73afc8b8e7c8bdf7070b74e1b2c685cc2e653"
+      "bytes": 12618,
+      "sha256": "bc6d3ae44db6ff57a96b56962a74d628428a08aaeb60e0804a2e1a9ef79afa55"
     },
     {
       "path": "src/coop-host217.js",
-      "bytes": 47991,
-      "sha256": "a1d4357d37b540fddf30b633c076676dbe31bce040d1d91217e441681339893a"
+      "bytes": 49102,
+      "sha256": "174f3540fd1ec5e0bcfaa673215da6457f752330524a4c2fb838c35ae96f2231"
     },
     {
       "path": "src/coop-session217.js",
@@ -2294,13 +2294,13 @@
     },
     {
       "path": "src/coop-ui217.js",
-      "bytes": 47784,
-      "sha256": "7265c9b2c9f50ccf1b9091ac1759ac2bca4b61cf3ed6b79b1c1d96ab05ff64cc"
+      "bytes": 49101,
+      "sha256": "4346d46a9ad858e351d986f20d758ad5bec7bc32bde68fbddc10357623156676"
     },
     {
       "path": "src/coop-views218.js",
-      "bytes": 38822,
-      "sha256": "e8b1382758aed2decd6c969832f4755230b2b68d1620382261d8bdd2ab4ddf78"
+      "bytes": 39453,
+      "sha256": "f7701b87bfbe2a0fc652dbdfaaba280b333c051a6c160c413bfead4c667ef9da"
     },
     {
       "path": "src/coop.js",
@@ -2319,8 +2319,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 493580,
-      "sha256": "3a431eee17b4305d97e9f6b02024d2a3260ead7805001038b709e77ac3ad7430"
+      "bytes": 494087,
+      "sha256": "e24e869e89da7fde496ab3634b6f313259f3e704f7f8dde4f5a23ae28f3df424"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -2379,8 +2379,8 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 13264,
-      "sha256": "940e68e13f6116110a61972229d0f9b4b8d09aca054a493b5d9a0bae7d45f1ac"
+      "bytes": 13309,
+      "sha256": "379762431738ae6dd285028031921d0bdcc3954fc68305956ac8e8eb5413be4b"
     },
     {
       "path": "src/earth-city219.js",
@@ -2399,8 +2399,8 @@
     },
     {
       "path": "src/earth-region219.js",
-      "bytes": 19560,
-      "sha256": "404d6a99c37b0bb7015f886e09b2ca0ad39d37fe40e51be9cf4766de03dad002"
+      "bytes": 19694,
+      "sha256": "655af5a8c5dfeb895b645a9b938e7df4013b37132055e8b0e9061980bdb79bd6"
     },
     {
       "path": "src/earth-source219.js",
@@ -2409,8 +2409,8 @@
     },
     {
       "path": "src/earth219.js",
-      "bytes": 16183,
-      "sha256": "3547a4b2db57ad2a4995a699640c33e1581278fc51bd35041155dae811efbfda"
+      "bytes": 18145,
+      "sha256": "bf46f003dd4da72c28b7a17744a5afc8bae890836f59443a8350636ff85e6041"
     },
     {
       "path": "src/earthworks217.js",
@@ -2449,8 +2449,8 @@
     },
     {
       "path": "src/essential-state.js",
-      "bytes": 7264,
-      "sha256": "eabc45847fb6dccd4f9f635ec0109a3a3f6ec1c0138c1edcd68c6de8e94f9a80"
+      "bytes": 7284,
+      "sha256": "f4dd795e7473db3dbe39a8758bf1664cf5affde48b82385675a497c39e880778"
     },
     {
       "path": "src/essential-ui.js",
@@ -2504,8 +2504,8 @@
     },
     {
       "path": "src/exploration-pack131.js",
-      "bytes": 16578,
-      "sha256": "8f57fa70c55a8683a011e36e95bf1b9e197604fe5da26e3c308341fc370ee35a"
+      "bytes": 16605,
+      "sha256": "8aab10bfa00524f0d100d9b628e861c7a8bb1c8bf08ed90ce3f1d09dd12daeca"
     },
     {
       "path": "src/exploration-scales.js",
@@ -2559,13 +2559,13 @@
     },
     {
       "path": "src/factions217.js",
-      "bytes": 54425,
-      "sha256": "4f5ec91b4c115bcf0c4a636b5dc4380a02c6ba6c0f4aa0e7432bdbf91285e614"
+      "bytes": 55665,
+      "sha256": "960eda6e162687615c55695d10608a954116ffcb43afb6ac3114a28ea51faa47"
     },
     {
       "path": "src/factions219.js",
-      "bytes": 27301,
-      "sha256": "bc270d107b279dd65eb758e98ad47911d72ace0046a5603a02d890229f49a32b"
+      "bytes": 27330,
+      "sha256": "9c0db8666a9511ba7284e55ed67f260783057e1c706e3ea8a7e55be1c38ec401"
     },
     {
       "path": "src/fallback-order.js",
@@ -2579,18 +2579,18 @@
     },
     {
       "path": "src/field-atlas-state.js",
-      "bytes": 6077,
-      "sha256": "1343fbea09b8c77da45f935ce4f0280f4a0f969f372c0940dee2c39b1515f8ce"
+      "bytes": 6790,
+      "sha256": "ceaf2288e838a4a68ece45e4141eecf3cad2e9ce02b06d621e8c1f10e06e6184"
     },
     {
       "path": "src/field-atlas-ui.js",
-      "bytes": 13580,
-      "sha256": "d092c8d887304239b4072fa47937cff7cd0208d9449928032219bcd3fab61d8c"
+      "bytes": 13664,
+      "sha256": "c1b01e989dbad6cc9dfbbe92acc5cc8aadb29b52e3dbcef69c2fa22076be2a21"
     },
     {
       "path": "src/field-atlas.js",
-      "bytes": 13574,
-      "sha256": "92e3c92f95862f9900475f8109191f90d7edd14df6e85deafbaac8435918cb5b"
+      "bytes": 15169,
+      "sha256": "457e164de4cdb2af70914e1f17c426b1207c0cadacd35ced9e23073de7d84ade"
     },
     {
       "path": "src/field-content193-ui.js",
@@ -2614,8 +2614,8 @@
     },
     {
       "path": "src/forage193.js",
-      "bytes": 14510,
-      "sha256": "59a647c61d391d80073c273e9a15ada08fe0f2bda78b320f13e7220f310951b2"
+      "bytes": 14532,
+      "sha256": "61f7e503ce2593bec017cb473bfada93620a793a183cec3794de8c0d5233125c"
     },
     {
       "path": "src/fortification-pack.js",
@@ -2649,8 +2649,8 @@
     },
     {
       "path": "src/frontier-logistics.js",
-      "bytes": 3564,
-      "sha256": "28df300e478d5bc472a54828f866c4e5d86f30e67aa596ae9315d655d1c5332d"
+      "bytes": 3616,
+      "sha256": "df26980c57544ea69893ef584d856e2d1fb2c0723bece31d20b515f66d4e9756"
     },
     {
       "path": "src/frontier-places.js",
@@ -2689,8 +2689,8 @@
     },
     {
       "path": "src/frontier.js",
-      "bytes": 57815,
-      "sha256": "2d0d50bdef2190b388ed5488152b6a24d8983045800de5c047fb5c3aafcc4d5a"
+      "bytes": 57827,
+      "sha256": "96d8266ac071b032f74bb4d2b091a33cd2c4362b79104fa9ec0727b57d72011a"
     },
     {
       "path": "src/game.js",
@@ -2764,8 +2764,8 @@
     },
     {
       "path": "src/husbandry191.js",
-      "bytes": 48623,
-      "sha256": "65a80b6609893279c9f22b376ffb280d80890b2637278c3ac704db4f93651142"
+      "bytes": 48686,
+      "sha256": "7971569a02876bc1b11b28b0ceb66d5c6ad632f635015e2839bc756441dbac5d"
     },
     {
       "path": "src/hydrology-codex165.js",
@@ -2779,8 +2779,8 @@
     },
     {
       "path": "src/instanced-fps219.js",
-      "bytes": 19030,
-      "sha256": "f14b93892171f074dc26b68fb8443c785197e125cc0000dfbc392a2583dafcb7"
+      "bytes": 19092,
+      "sha256": "4f0b3b83041ad7886c5f06a3e6f3db2c061386adc2c88f3b5d0748ece46607c8"
     },
     {
       "path": "src/interior-art153.js",
@@ -2794,8 +2794,8 @@
     },
     {
       "path": "src/interventions134.js",
-      "bytes": 22066,
-      "sha256": "58d0bb279088b4ab27cab9cc21e86eb0238ac8aee23ba0699e661fc8893ea083"
+      "bytes": 22113,
+      "sha256": "ed4bd1ae5c0f2b5a84db34f547fddee6c123b36bfc5730d4a8e0c2b2b42bbe60"
     },
     {
       "path": "src/intro-studio218.js",
@@ -2844,8 +2844,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 78518,
-      "sha256": "687750f6d577b605d92b0e90ed7be305fd6f9efaf68385109ad58054232cc208"
+      "bytes": 79056,
+      "sha256": "85abb60987e24a5276068f8fabe78fa413a5233d7ef6c383e147d2e448fab4d6"
     },
     {
       "path": "src/map-recovery216.js",
@@ -2884,8 +2884,8 @@
     },
     {
       "path": "src/night-gear.js",
-      "bytes": 31793,
-      "sha256": "c85971244f491525888bee70bb13125d12cccbc38194dc93bdc3307b4dd43ff6"
+      "bytes": 31813,
+      "sha256": "11694b96c70f97dc5a4417726203e829c555acd877125e72a10af7f787b00125"
     },
     {
       "path": "src/nightwatch.js",
@@ -2904,23 +2904,23 @@
     },
     {
       "path": "src/openlife217.js",
-      "bytes": 18760,
-      "sha256": "698bc90f460232a483bdfa84eb0edd2308c5f8f0229b5fd9c4fc8ec813067972"
+      "bytes": 18808,
+      "sha256": "4b7fe598a41ed800a7ffc1867c75a3b6b0d077a97bad374a2d79d238169a0049"
     },
     {
       "path": "src/openlife218.js",
-      "bytes": 17883,
-      "sha256": "c3516f8b077d5af38473a25814c91197a316fd77ffc414f9d13edc55cfabf32d"
+      "bytes": 17936,
+      "sha256": "cd10ed893b6b6b17fe370523d346877dd29aa7ea37b8cc56d4d12e28f6881424"
     },
     {
       "path": "src/openworld217-atlas.js",
-      "bytes": 27437,
-      "sha256": "473fa3980c04023f5660142af6d85a29c7fdf6af2fb93c2ca4c63176b81d82b5"
+      "bytes": 28375,
+      "sha256": "52b369350d9f202f200441bd77d2845340c4096026737f9b92e5fe184a8ca7b6"
     },
     {
       "path": "src/openworld217.js",
-      "bytes": 28493,
-      "sha256": "17808b82c7a61f45fb4a025153b5d46d7c3285fe11c89a47af1bab31d875e1e9"
+      "bytes": 29207,
+      "sha256": "69324715c5591c03e6380cfe124209f39c2e070ea1069807ca56c1cd01413eab"
     },
     {
       "path": "src/operations-art.js",
@@ -3029,8 +3029,8 @@
     },
     {
       "path": "src/region-view219.js",
-      "bytes": 21386,
-      "sha256": "a3c1fde8f0249946da5798d94646d3aaac657d1c0dac28085f817360b1496230"
+      "bytes": 21634,
+      "sha256": "ba0c7487388462508512c3545bed7dc6f892b28c625579d63adb1300eefbc55e"
     },
     {
       "path": "src/remarkable217.js",
@@ -3174,13 +3174,13 @@
     },
     {
       "path": "src/succession133.js",
-      "bytes": 30808,
-      "sha256": "c9cacad994704791c9e892fef0b9d535b0f675dba6cf6a215000d833719fda34"
+      "bytes": 30828,
+      "sha256": "78883d5a0287351a5516a300f2d1c2465822ddad264cf98a30531ab15e487ec4"
     },
     {
       "path": "src/survival-pack.js",
-      "bytes": 28045,
-      "sha256": "2abc9a16d167a2a0164b077d1453b4a9f4820a3e7c2cf58edb0ea9d40374519e"
+      "bytes": 28065,
+      "sha256": "70eb2d812c5ee304b18d4680264e521649895272f8cca5c4bf5475f23885e135"
     },
     {
       "path": "src/tactics.js",
@@ -3314,8 +3314,8 @@
     },
     {
       "path": "src/wildlife-harvest190.js",
-      "bytes": 15526,
-      "sha256": "a531ebd36dc49d193af92a194660974fd252c413c8d40e7fb654f5e15a86f3eb"
+      "bytes": 15574,
+      "sha256": "a4db733f61977f25c8b01bc14fe0e8cca1727f3d07a4ecb2f84f9ebc008c53ed"
     },
     {
       "path": "src/wildlife189.js",
@@ -3324,8 +3324,8 @@
     },
     {
       "path": "src/world-canton-gen217.js",
-      "bytes": 44826,
-      "sha256": "ff29fff3201231e192f72a14b8353b8e6d7220e872db5cd0a22dcc4d2cdd54e7"
+      "bytes": 45065,
+      "sha256": "26d55092a4fff3c09cde5f4ab9e9862f4218edd9c72dcd0adb60f6c5c59db13e"
     },
     {
       "path": "src/world-cantons217.js",
@@ -3394,8 +3394,8 @@
     },
     {
       "path": "src/world-evolution.js",
-      "bytes": 29060,
-      "sha256": "59920bca33fdeb688d3eb3dfad44a30e519e5e865f1bad64c5595d51ff48f0bf"
+      "bytes": 29189,
+      "sha256": "a5d84ce68d954bc4ee7e6e338505efd535864d78c9550b71a833d0a2af753915"
     },
     {
       "path": "src/world-local217.js",
@@ -3424,8 +3424,8 @@
     },
     {
       "path": "src/world-sites217.js",
-      "bytes": 42181,
-      "sha256": "8b901ab7da0b1dd3bc341fda6154a92ff4429f3d2e1b49d2dcd2fe096a73317b"
+      "bytes": 42878,
+      "sha256": "f19014e790554fd3d4c94c560926e0b1a27fc5d034c1e3ed94de9880d9d7f816"
     },
     {
       "path": "src/world-spawns131.js",
