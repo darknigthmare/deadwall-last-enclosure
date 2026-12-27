@@ -193,11 +193,11 @@ test('sauvegarde G12 : module chargé par le jeu depuis O9, lu par frontier-stat
 });
 
 test('sauvegarde G12 : validateurs convertis à `siteIndex` / `sitesByDistance`, identiques en région finie',()=>{
- const files={'frontier-state.js':['by=siteIndex217(w)'],'field-atlas-state.js':['by=siteIndex217(w)'],'world-pack131.js':['by=w?siteIndex217(w):null'],'campaign-water214.js':['bySite=siteIndex217(w),descriptors=new Map();','bySite=siteIndex217(w),descriptors=new Map(),sources'],'campaign-pack.js':['pois=siteIndex217(w)'],'context-operations160.js':['by=siteIndex217(world)'],'world-evolution-state.js':['ids=siteIndex217(world)'],'essential-state.js':['pool=sitesByDistance217(w,anchor.x,anchor.y,']};
+ const files={'frontier-state.js':['by=siteIndex217(w)'],'field-atlas-state.js':['by=siteIndex217(w)'],'world-pack131.js':['by=w?siteIndex217(w):null'],'campaign-water214.js':['bySite=siteIndex217(w),descriptors=new Map();','bySite=siteIndex217(w),descriptors=new Map(),sources'],'campaign-pack.js':['pois=siteIndex217(w)'],'context-operations160.js':['by=siteIndex217(world)'],'world-evolution-state.js':['ids=siteIndex217(world)'],'essential-state.js':['pool=w.surveyed?known.filter(keep):sitesByDistance217(w,anchor.x,anchor.y,keep)']};
  const helper='const siteIndex217=w=>w.siteIndex?w.siteIndex():new Map(w.pois.map(p=>[p.id,p]));';
  for(const[file,needles]of Object.entries(files)){const text=read('src/'+file);for(const n of needles)assert.ok(text.includes(n),file+' : '+n);
   if(file!=='essential-state.js')assert.ok(text.includes(helper),file);assert.ok(!/new (Map|Set)\((?!next\.)\w+\.pois\.map\(p=>(\[p\.id,p\]|p\.id)\)\)/.test(text.replace(helper,'')),file+' : plus d’index de toute la liste');}
- const byDistance=Function('return '+read('src/essential-state.js').match(/const sitesByDistance217=(.*?);\nfunction targets/s)[1])(),index=Function('return '+helper.slice('const siteIndex217='.length,-1))();
+ const byDistance=Function('return '+read('src/essential-state.js').match(/const sitesByDistance217=(.*?);\n/)[1])(),index=Function('return '+helper.slice('const siteIndex217='.length,-1))();
  for(const[seed,g]of [[17117,4],[17117,8],[42,11]]){
   const w=Wd.create(seed,g),fake={pois:w.pois},anchor={x:w.home?.x??4096,y:w.home?.y??4096};
   for(const v of [w,fake]){const m=index(v),old=new Map(w.pois.map(p=>[p.id,p]));assert.deepEqual([...m.entries()].map(([k,p])=>[k,p===old.get(k)]),[...old.keys()].map(k=>[k,true]));}

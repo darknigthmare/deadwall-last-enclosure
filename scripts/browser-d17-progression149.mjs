@@ -15,10 +15,12 @@ async function planRoute(page, request) {
         .sort((a, b) => Math.hypot(a.x - actor.x, a.y - actor.y) - Math.hypot(b.x - actor.x, b.y - actor.y))[0]
       : game.world.buildings.get(request.id);
     if (!target) throw Error('No live route target: ' + JSON.stringify(request));
-    const range = request.range, desired = Math.min(36, range * .65), spacing = 16;
+    // Un chantier ne s'achève pas tant que quelqu'un se tient dans son emprise : on s'arrête assez loin pour qu'une image longue ne fasse pas entrer.
+    const site = target.completed === false, gap = site ? 36 : 5;
+    const range = request.range, desired = site ? range - 8 : Math.min(36, range * .65), spacing = 16;
     const start = { x: actor.x, y: actor.y }, targetBox = target.def && {
-      left: target.left - actor.radius - 5, right: target.right + actor.radius + 5,
-      top: target.top - actor.radius - 5, bottom: target.bottom + actor.radius + 5
+      left: target.left - actor.radius - gap, right: target.right + actor.radius + gap,
+      top: target.top - actor.radius - gap, bottom: target.bottom + actor.radius + gap
     };
     const goal = point => {
       const probe = { ...actor, ...point };
