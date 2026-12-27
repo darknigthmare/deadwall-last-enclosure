@@ -48,7 +48,8 @@ La région réutilise le monde sans bord (génération 12). La vue à la premiè
 - Seuls les lieux à fouiller ont un intérieur.
 - Le grain des matières peut sauter quand la fenêtre de rendu se recentre.
 - Repaires des Rouleurs et des Relais absents en monde ouvert, donc ici aussi.
-- Coopération non éprouvée dans ce mode ; aucune mesure sur carte graphique réelle ; aucune partie longue jouée à la main.
+- Coopération : l’invité rejoint, mais voit un sol plat sans les bâtiments relevés (l’interface l’annonce) ; à relier dans un prochain lot.
+- Aucune mesure sur carte graphique réelle ; aucune partie longue jouée à la main.
 - Sans connexion, on reprend et on joue la cité, mais aucun nouveau canton ne s'ouvre.
 
 ## Vérifier
