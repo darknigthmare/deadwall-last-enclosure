@@ -31,7 +31,8 @@ test('endurance technique : deux cartes, 30 minutes simulées, sauvegardes et pl
       }
       gate = add(game, 'gate', 70, 64, 1);
     } else target = add(game, 'woodWall', 71, 64);
-    add(game, 'warehouse', 59, 59); add(game, 'farm', 59, 66);
+    // The farm leaves row 66 open: against the core it sealed a west pocket where the random start could trap the whole crew.
+    add(game, 'warehouse', 59, 59); add(game, 'farm', 59, 67);
     add(game, 'house', 66, 66); add(game, 'generator', 66, 60);
     game.refreshMetrics(true);
     game.fieldcraft.setup(); // Normalise explicitly arranged scene before measuring its invariant.

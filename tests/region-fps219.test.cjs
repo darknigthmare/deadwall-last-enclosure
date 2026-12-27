@@ -38,6 +38,49 @@ test('horizon : relief au bon endroit, eau, ville et neige, sans trou jusqu’à
  const a=F.open(w,700,512,h),half=V.window/2+V.rings.reduce((n,r)=>n+r[1],0);let reach=0;for(let k=0;k<a.mesh.data.length;k+=6)reach=Math.max(reach,Math.abs(a.mesh.data[k]-V.window/2));assert.equal(reach,half);assert.ok(half>20000);assert.ok(half<=R.reach-R.hold/2+512);
  let hole=V.window;for(const[k,[s,grow]]of V.rings.entries()){assert.equal(hole%s,0,'trou de la couronne '+k);assert.equal(grow%s,0);hole+=2*grow;}
 });
+test('façades : manière de bâtir du lieu, bornes sûres, volumes superposés sans façade disputée',()=>{
+ const City=globalThis.DeadwallEarthCity219,Art=globalThis.DeadwallEarthArt219,R=C.EarthRules219.manners,BAY=C.MatterFps219Rules.bay,id=(lat,lon)=>City.manner(lat,lon).id;
+ assert.deepEqual([id(48.85,2.34),id(40.74,-73.99),id(51.51,-.13),id(31.63,-7.99),id(35.69,139.7),id(-34.6,-58.4),id(55.75,37.6),id(-33.9,151.2)],[1,2,2,3,5,1,0,0]);
+ for(let lat=-85;lat<=85;lat+=5)for(let lon=-180;lon<=180;lon+=5)assert.ok(City.manner(lat,lon));
+ // Repère des baies : la largeur reste lisible sous la manière de bâtir.
+ const a=F.open(w,700,512).mesh,M=C.MatterFps219Rules.matters.facade.id,seen=new Set();for(let i=0;i<a.kind.length;i++)if(a.kind[i]===M){const z=a.own[i*18+2],way=Math.floor(z/BAY)-1,wide=z-(way+1)*BAY;seen.add(way);assert.ok(wide>0&&wide<BAY);}
+ assert.deepEqual([...seen],[id(44.7236,4.165)]);assert.equal(Art.mannerOf(1),null,'autre graine : manière inconnue');
+ const box=(x,y,s,h,key)=>Art.solid([[x,y,x+s,y,x+s,y+s,x,y+s]],h,key,R.list[0]),low=box(2,2,10,6,1),tall=box(0,0,20,30,2),part=box(0,0,8,60,3),alone=box(100,0,10,9,4),list=F.nested([low,tall,part,alone]);
+ assert.deepEqual(list.map(s=>s.key),[2,3,4],'le volume caché disparaît');assert.ok(part.proud>(tall.proud||0));assert.equal(alone.proud,undefined);
+ const trio=[box(5,0,10,30,9),box(0,0,10,10,7),box(2,-3,10,20,8)];F.nested(trio);assert.equal(new Set(trio.map(s=>s.proud||0)).size,3,'trois volumes, trois plans');
+ const twin=F.nested([box(0,0,10,9,5),box(0,0,10,9,6)]);assert.equal(twin.length,1,'un doublon exact ne se dessine qu’une fois');
+});
+test('lumière d’une rue en biais : le champ suit la vraie forme des murs, l’herbe reste au sol, l’œil s’adapte à l’ombre',()=>{
+ const L=globalThis.DeadwallLumenFPS219,M=C.MatterFps219Rules.matters,data=[],kind=[],quad=(a,b,c,d,t,m)=>{for(const p of [a,b,c,a,c,d])data.push(...p,...t);kind.push(m);},green=[.25,.3,.16];
+ quad([0,0,0],[128,0,0],[128,128,0],[0,128,0],green,M.grass.id);
+ // Deux immeubles de 20 m le long d'une rue à 45° : le mur traverse la diagonale, le toit reste d'un côté.
+ quad([20,0,0],[128,108,0],[128,108,20],[20,0,20],[.5,.5,.5],M.facade.id);quad([20,0,20],[128,108,20],[128,0,20],[20,0,20],green,M.slate.id);
+ quad([0,20,0],[108,128,0],[108,128,20],[0,20,20],[.5,.5,.5],M.facade.id);quad([0,20,20],[108,128,20],[0,128,20],[0,20,20],green,M.slate.id);
+ const relief={data:Float32Array.from(data),kind:Uint8Array.from(kind),length:data.length},f=L.buildField([],relief,[0,0]),at=(x,y)=>f.top[y*128+x];
+ for(const k of [30,64,100])assert.equal(at(k,k),0,'la rue reste ouverte');assert.equal(at(100,20),20);assert.equal(at(20,100),20);
+ assert.equal(f.soil[64*128+64],f.soil[70*128+70]);assert.notEqual(f.soil[64*128+64],f.soil[20*128+100],'pas d’herbe sur un toit vert');
+ const street=L.openAt(f,64,64,1.7),plain=L.openAt(L.buildField([],{data:relief.data.slice(0,36),kind:relief.kind.slice(0,1),length:36},[0,0]),64,64,1.7);assert.equal(plain,1);assert.ok(street<.6&&street>.1,String(street));
+ const A=C.Atmosphere219Rules.fps.adapt;assert.equal(L.adaptOf(plain,1),1);assert.ok(L.adaptOf(street,1)>1&&L.adaptOf(0,1)===A.gain);assert.equal(L.adaptOf(0,0),1,'la nuit ne change pas');
+});
+test('sommets : nommés avec leur vraie altitude, au plus haut de chaque massif, jamais à travers un relief ou une façade',()=>{
+ const R=C.EarthRules219.horizon,box=Region.boxOf(0,0),peak=(x,y,name,ele,cls='peak')=>({type:1,tags:{class:cls,name,...(ele?{ele}:{})},parts:[Float64Array.of(x+box.x,y+box.y)]});
+ // Plateau de 1 500 m au nord, un autre de 900 m à l’est, plaine ailleurs ; les sommets sont au bord.
+ const alt=(x,y)=>y<box.y-4000&&y>box.y-7000?1500:y<=box.y-9000?1600:x>box.x+6000?900:60;
+ const at=list=>Region.horizon({altitude:alt,layers:{mountain_peak:list}},0,0,45);
+ const h=at([peak(6250,512,'mont de l’Est',900),peak(6500,512,'voisin',850),peak(512,-12000,'caché',1600),peak(512,-4250,'crête',1500,'volcano'),peak(8000,3000,'col',700,'saddle'),peak(8000,-2000,'sans altitude'),peak(90000,0,'hors carte',5000)]);
+ assert.deepEqual(h.peaks.map(p=>[p[2],p[3]]),[['Caché',1600],['Crête',1500],['Mont de l’Est',900]]);assert.equal(at([]).peaks.length,0);
+ const blank={cantonsIn:()=>[]},eye={x:512,y:512,z:62},seen=F.summits(blank,h,eye);assert.deepEqual(seen.map(p=>p.name),['Crête','Mont de l’Est'],'le plus dressé d’abord, le second rang caché');assert.ok(Math.abs(seen[0].d-4762)<1);assert.deepEqual(F.summits(blank,null,eye),[]);
+ // Contre une façade, tout ce qui est derrière disparaît ; en hauteur, non.
+ const c=w.cantonsIn(512,512,513,513)[0],b=c.fabric.buildings.find(q=>q.own&&!q.site),q=b.parts[0],X=Math.min(...q.filter((_,i)=>!(i%2)))+c.bounds.x,Y=(Math.min(...q.filter((_,i)=>i%2))+Math.max(...q.filter((_,i)=>i%2)))/2+c.bounds.y,ground=F.heightAt(w,X-3,Y),names=z=>F.summits(w,h,{x:X-3,y:Y,z}).map(p=>p.name);
+ assert.ok(!names(ground+1.7).includes('Mont de l’Est'));assert.ok(names(ground+80).includes('Mont de l’Est'));
+});
+test('noms relevés : lieux-dits, eaux et sommets du seul canton, français d’abord, sans doublon',()=>{
+ const pt=(cls,tags,x,y)=>({type:1,tags:{class:cls,...tags},parts:[Float64Array.of(x-512,y-512)]}),line=(tags,...p)=>({type:2,tags,parts:[Float64Array.from(p,v=>v-512)]});
+ const names=Region.survey({altitude:()=>100,layers:{place:[pt('hamlet',{name:'les Prés'},100,100),pt('city',{name:'Genf','name:fr':'Genève'},300,300),pt('state',{name:'Région'},310,310),pt('hamlet',{name:'Dehors'},1100,10)],water_name:[pt('lake',{name:'Lac Noir'},500,500)],waterway:[line({class:'river',name:'L’Arve'},0,700,400,700,900,700),line({class:'river',name:'L’Arve'},0,710,400,710),line({class:'river',name:'Souterraine',brunnel:'tunnel'},0,720,400,720)],mountain_peak:[pt('peak',{name:'mont Test',ele:1234},600,600),pt('cliff',{name:'Paroi'},610,610)]}},0,0).marks;
+ assert.deepEqual(names,[[2,6000,6000,'Mont Test',1234],[0,3000,3000,'Genève'],[0,1000,1000,'Les Prés'],[1,5000,5000,'Lac Noir'],[1,4000,7000,'L’Arve']]);
+ // Un relevé gardé d'avant les noms reste lisible.
+ const p=Region.survey({altitude:()=>100,layers:{}},0,0),old={...p};delete old.marks;assert.deepEqual([...Region.canton(old,5).fabric.marks],[]);assert.equal(Region.canton(old,5).digest,Region.canton(p,5).digest);
+});
 test('eau relevée : elle arrête, se mesure depuis la berge et porte son nom ; un lac est plan',()=>{
  const S=1024,W=Region.WET,wet=new Set();let c=null;for(let y=-1;y<=1&&!c;y++)for(let x=-1;x<=1&&!c;x++){const q=w.cantonsIn(x*S+500,y*S+500,x*S+501,y*S+501)[0];if(q?.fabric.raster.some(v=>v&W))c=q;}assert.ok(c,'la ville d’essai a une rivière');
  const f=c.fabric,i=f.raster.findIndex(v=>v&W),x=c.bounds.x+(i%f.size+.5)*f.cell,y=c.bounds.y+(Math.floor(i/f.size)+.5)*f.cell,q=Region.waterAt(c,x,y);assert.equal(q.water,true);assert.equal(q.distance,0);assert.ok(q.shore>0);assert.ok(['river','lake','sea'].includes(q.kind));assert.equal(w.waterBlocked(x,y,0),true);

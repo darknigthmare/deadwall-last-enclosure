@@ -4,7 +4,7 @@ La suite existante, ses six partitions natives, ses navigateurs et Windows reste
 
 ## Commande native réellement exécutée
 
-Le job distinct, limité à 90 minutes, installe Node 24 et les dépendances avec `npm ci`, puis exécute littéralement :
+Le job distinct, limité à 240 minutes (la suite prend 1 h 30 à plus de 2 h 30 selon la machine GitHub), installe Node 24 et les dépendances avec `npm ci`, puis exécute littéralement :
 
 ```sh
 DEADWALL_SOAK=1 npm run check

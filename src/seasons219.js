@@ -38,6 +38,8 @@
    // Vraie Terre : le climat du lieu remplace certaines saisons, à la même place et de même durée.
    local=index=>g.earth219?.climate?.()?.seasons[index%LIST.length]||LIST[index%LIST.length],now=()=>{const q=at(year(g.wave));return{...q,season:local(q.index),next:local(q.index+1)};},current=()=>active()?now().season:null;
   const factor=name=>factorOf(current(),name);
+  // Rang de la saison dans l'année (0 à 3), quel que soit le climat : le soleil d'un lieu réel le lit.
+  const turn=()=>active()?now().index%LIST.length:null;
   const nightsLeft=()=>active()?now().left:null;
   const dayAssault=()=>active()&&state.dayWave===g.wave;
   // Le brouillard raccourcit l'alerte ; en plein jour, la horde se voit venir.
@@ -85,7 +87,7 @@
     {label:'Assauts de jour',value:'Dès l’âge Forteresse, une fois par saison, jamais deux de suite. La cité est au travail, mais la migration est moins nombreuse et se voit de loin.'}
    ]};
   }
-  const api=Object.freeze({active,season,current,nightsLeft,factor,warningFactor,riverFrozen,ground,yieldFactor,dayAssault,wavePlan,overview,actions:()=>[],snapshot:()=>validate(state)});g.seasons219=api;
+  const api=Object.freeze({active,season,current,turn,nightsLeft,factor,warningFactor,riverFrozen,ground,yieldFactor,dayAssault,wavePlan,overview,actions:()=>[],snapshot:()=>validate(state)});g.seasons219=api;
   g.expansions.register({id:'seasons219',title:'Saisons',overview,actions:api.actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);},reset:()=>{state={...initial(),active:true};}});
   return api;
  }

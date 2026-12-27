@@ -138,8 +138,8 @@
     },
     {
       "path": "src/atmosphere219.js",
-      "bytes": 8927,
-      "sha256": "32835ef5abaaa36bf3cb70e6ca1921a02d53dbc8045ad74d500051559d5cc2c1"
+      "bytes": 9567,
+      "sha256": "bce5618bb1d2219b275c768f38b6364c4670c87e169a8f4f99169597a39025ab"
     },
     {
       "path": "src/balance217.js",
@@ -573,8 +573,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 498116,
-      "sha256": "a6a2d183914d84ce7dfb66ecab7f479fea0079d89e395a5877a46dad37251ee9"
+      "bytes": 500065,
+      "sha256": "7a53bc6f2fd70ce791cbb86df256221cfc68f34d8bd611bc0ddc283f24122d9f"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -633,13 +633,13 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 15205,
-      "sha256": "bcf5e2f0aa6ad807244cc1f294960adc0c656e1d8dfa44fe7a3fc10217a25b63"
+      "bytes": 17340,
+      "sha256": "8f2263c2f01a565311fa5cc041730631dceee49a61a3ee5d9ca0e8997a50e548"
     },
     {
       "path": "src/earth-city219.js",
-      "bytes": 15922,
-      "sha256": "078787ba553357f685775a60effa3c10f6da6ec855b16b9cbbc0bafa31d487df"
+      "bytes": 16139,
+      "sha256": "e6362d33008ab762c08f8246c6fbc633873dc2e5a5a877d3b8da72ce374f711c"
     },
     {
       "path": "src/earth-data219.js",
@@ -653,8 +653,8 @@
     },
     {
       "path": "src/earth-region219.js",
-      "bytes": 20168,
-      "sha256": "2db427ed55368337840e5cd85c1f00550c12757bcc2ea910060f7a1295f54192"
+      "bytes": 21926,
+      "sha256": "c35a7d64665fdcf76990460b4776f3877c541eb7dda8f2fc64226d4a203a2940"
     },
     {
       "path": "src/earth-source219.js",
@@ -663,8 +663,8 @@
     },
     {
       "path": "src/earth219.js",
-      "bytes": 19057,
-      "sha256": "3b654bd15848a2cb26f20a21912b1c494bb0c320a8abb94b2a69304ac7a21443"
+      "bytes": 19067,
+      "sha256": "0fd95312af3f4fb602a72265c537411505496db5cd3c860320bb3928ae8a5e8b"
     },
     {
       "path": "src/earthworks217.js",
@@ -1098,8 +1098,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 79056,
-      "sha256": "85abb60987e24a5276068f8fabe78fa413a5233d7ef6c383e147d2e448fab4d6"
+      "bytes": 81400,
+      "sha256": "2ea89b83bcaae748449671b9a87c73191c263bd81721e94e66e0913721d30484"
     },
     {
       "path": "src/map-recovery216.js",
@@ -1108,8 +1108,8 @@
     },
     {
       "path": "src/matter-fps219.js",
-      "bytes": 42396,
-      "sha256": "c9317e7b661f87cbb2ed5979cf16b4dd1906992a6585fd5472812144d71f05de"
+      "bytes": 44407,
+      "sha256": "4a0297200d7fa76cd2ac63c7f38d5eea7bbfb59c35397b151a2bbeeabfa1a238"
     },
     {
       "path": "src/matter219.js",
@@ -1168,8 +1168,8 @@
     },
     {
       "path": "src/openworld217-atlas.js",
-      "bytes": 28375,
-      "sha256": "52b369350d9f202f200441bd77d2845340c4096026737f9b92e5fe184a8ca7b6"
+      "bytes": 28700,
+      "sha256": "f6fe2e78d928380fdf88df63bbc42884d18e754879b91e77d52c7ea7cbc4ea6a"
     },
     {
       "path": "src/openworld217.js",
@@ -1268,8 +1268,8 @@
     },
     {
       "path": "src/region-fps219.js",
-      "bytes": 19063,
-      "sha256": "ac27c1a6acbf439eaaf220700396e74bc87b2dc05b08280b4421aa4670f94581"
+      "bytes": 22028,
+      "sha256": "f59dd65f79c7d50e0215de5a99448e963f6c1bf0d9db8dbb824e746989d48c18"
     },
     {
       "path": "src/region-roadkit.js",
@@ -1283,8 +1283,8 @@
     },
     {
       "path": "src/region-view219.js",
-      "bytes": 21634,
-      "sha256": "ba0c7487388462508512c3545bed7dc6f892b28c625579d63adb1300eefbc55e"
+      "bytes": 22685,
+      "sha256": "ae0211078c901c6bf71290556a55f92193f353f403d0310130f08efb4d42e5ef"
     },
     {
       "path": "src/remarkable217.js",
@@ -1343,8 +1343,8 @@
     },
     {
       "path": "src/seasons219.js",
-      "bytes": 8059,
-      "sha256": "fd5ed4d21ff19f779b77c8b44fec73e7a9dc6b7a7ee3765a43cc79f10f29888f"
+      "bytes": 8227,
+      "sha256": "2a4b55534cc064ef8413b077bd0cd1fe82c60544b6161485ad7ee6f1a035401d"
     },
     {
       "path": "src/sectors219.js",
@@ -1885,8 +1885,8 @@
     },
     {
       "path": "src/atmosphere219.js",
-      "bytes": 8927,
-      "sha256": "32835ef5abaaa36bf3cb70e6ca1921a02d53dbc8045ad74d500051559d5cc2c1"
+      "bytes": 9567,
+      "sha256": "bce5618bb1d2219b275c768f38b6364c4670c87e169a8f4f99169597a39025ab"
     },
     {
       "path": "src/balance217.js",
@@ -2320,8 +2320,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 498116,
-      "sha256": "a6a2d183914d84ce7dfb66ecab7f479fea0079d89e395a5877a46dad37251ee9"
+      "bytes": 500065,
+      "sha256": "7a53bc6f2fd70ce791cbb86df256221cfc68f34d8bd611bc0ddc283f24122d9f"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -2380,13 +2380,13 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 15205,
-      "sha256": "bcf5e2f0aa6ad807244cc1f294960adc0c656e1d8dfa44fe7a3fc10217a25b63"
+      "bytes": 17340,
+      "sha256": "8f2263c2f01a565311fa5cc041730631dceee49a61a3ee5d9ca0e8997a50e548"
     },
     {
       "path": "src/earth-city219.js",
-      "bytes": 15922,
-      "sha256": "078787ba553357f685775a60effa3c10f6da6ec855b16b9cbbc0bafa31d487df"
+      "bytes": 16139,
+      "sha256": "e6362d33008ab762c08f8246c6fbc633873dc2e5a5a877d3b8da72ce374f711c"
     },
     {
       "path": "src/earth-data219.js",
@@ -2400,8 +2400,8 @@
     },
     {
       "path": "src/earth-region219.js",
-      "bytes": 20168,
-      "sha256": "2db427ed55368337840e5cd85c1f00550c12757bcc2ea910060f7a1295f54192"
+      "bytes": 21926,
+      "sha256": "c35a7d64665fdcf76990460b4776f3877c541eb7dda8f2fc64226d4a203a2940"
     },
     {
       "path": "src/earth-source219.js",
@@ -2410,8 +2410,8 @@
     },
     {
       "path": "src/earth219.js",
-      "bytes": 19057,
-      "sha256": "3b654bd15848a2cb26f20a21912b1c494bb0c320a8abb94b2a69304ac7a21443"
+      "bytes": 19067,
+      "sha256": "0fd95312af3f4fb602a72265c537411505496db5cd3c860320bb3928ae8a5e8b"
     },
     {
       "path": "src/earthworks217.js",
@@ -2845,8 +2845,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 79056,
-      "sha256": "85abb60987e24a5276068f8fabe78fa413a5233d7ef6c383e147d2e448fab4d6"
+      "bytes": 81400,
+      "sha256": "2ea89b83bcaae748449671b9a87c73191c263bd81721e94e66e0913721d30484"
     },
     {
       "path": "src/map-recovery216.js",
@@ -2855,8 +2855,8 @@
     },
     {
       "path": "src/matter-fps219.js",
-      "bytes": 42396,
-      "sha256": "c9317e7b661f87cbb2ed5979cf16b4dd1906992a6585fd5472812144d71f05de"
+      "bytes": 44407,
+      "sha256": "4a0297200d7fa76cd2ac63c7f38d5eea7bbfb59c35397b151a2bbeeabfa1a238"
     },
     {
       "path": "src/matter219.js",
@@ -2915,8 +2915,8 @@
     },
     {
       "path": "src/openworld217-atlas.js",
-      "bytes": 28375,
-      "sha256": "52b369350d9f202f200441bd77d2845340c4096026737f9b92e5fe184a8ca7b6"
+      "bytes": 28700,
+      "sha256": "f6fe2e78d928380fdf88df63bbc42884d18e754879b91e77d52c7ea7cbc4ea6a"
     },
     {
       "path": "src/openworld217.js",
@@ -3015,8 +3015,8 @@
     },
     {
       "path": "src/region-fps219.js",
-      "bytes": 19063,
-      "sha256": "ac27c1a6acbf439eaaf220700396e74bc87b2dc05b08280b4421aa4670f94581"
+      "bytes": 22028,
+      "sha256": "f59dd65f79c7d50e0215de5a99448e963f6c1bf0d9db8dbb824e746989d48c18"
     },
     {
       "path": "src/region-roadkit.js",
@@ -3030,8 +3030,8 @@
     },
     {
       "path": "src/region-view219.js",
-      "bytes": 21634,
-      "sha256": "ba0c7487388462508512c3545bed7dc6f892b28c625579d63adb1300eefbc55e"
+      "bytes": 22685,
+      "sha256": "ae0211078c901c6bf71290556a55f92193f353f403d0310130f08efb4d42e5ef"
     },
     {
       "path": "src/remarkable217.js",
@@ -3090,8 +3090,8 @@
     },
     {
       "path": "src/seasons219.js",
-      "bytes": 8059,
-      "sha256": "fd5ed4d21ff19f779b77c8b44fec73e7a9dc6b7a7ee3765a43cc79f10f29888f"
+      "bytes": 8227,
+      "sha256": "2a4b55534cc064ef8413b077bd0cd1fe82c60544b6161485ad7ee6f1a035401d"
     },
     {
       "path": "src/sectors219.js",
@@ -3632,8 +3632,8 @@
     },
     {
       "path": "src/atmosphere219.js",
-      "bytes": 8927,
-      "sha256": "32835ef5abaaa36bf3cb70e6ca1921a02d53dbc8045ad74d500051559d5cc2c1"
+      "bytes": 9567,
+      "sha256": "bce5618bb1d2219b275c768f38b6364c4670c87e169a8f4f99169597a39025ab"
     },
     {
       "path": "src/balance217.js",
@@ -4067,8 +4067,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 498116,
-      "sha256": "a6a2d183914d84ce7dfb66ecab7f479fea0079d89e395a5877a46dad37251ee9"
+      "bytes": 500065,
+      "sha256": "7a53bc6f2fd70ce791cbb86df256221cfc68f34d8bd611bc0ddc283f24122d9f"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -4127,13 +4127,13 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 15205,
-      "sha256": "bcf5e2f0aa6ad807244cc1f294960adc0c656e1d8dfa44fe7a3fc10217a25b63"
+      "bytes": 17340,
+      "sha256": "8f2263c2f01a565311fa5cc041730631dceee49a61a3ee5d9ca0e8997a50e548"
     },
     {
       "path": "src/earth-city219.js",
-      "bytes": 15922,
-      "sha256": "078787ba553357f685775a60effa3c10f6da6ec855b16b9cbbc0bafa31d487df"
+      "bytes": 16139,
+      "sha256": "e6362d33008ab762c08f8246c6fbc633873dc2e5a5a877d3b8da72ce374f711c"
     },
     {
       "path": "src/earth-data219.js",
@@ -4147,8 +4147,8 @@
     },
     {
       "path": "src/earth-region219.js",
-      "bytes": 20168,
-      "sha256": "2db427ed55368337840e5cd85c1f00550c12757bcc2ea910060f7a1295f54192"
+      "bytes": 21926,
+      "sha256": "c35a7d64665fdcf76990460b4776f3877c541eb7dda8f2fc64226d4a203a2940"
     },
     {
       "path": "src/earth-source219.js",
@@ -4157,8 +4157,8 @@
     },
     {
       "path": "src/earth219.js",
-      "bytes": 19057,
-      "sha256": "3b654bd15848a2cb26f20a21912b1c494bb0c320a8abb94b2a69304ac7a21443"
+      "bytes": 19067,
+      "sha256": "0fd95312af3f4fb602a72265c537411505496db5cd3c860320bb3928ae8a5e8b"
     },
     {
       "path": "src/earthworks217.js",
@@ -4592,8 +4592,8 @@
     },
     {
       "path": "src/lumen-fps219.js",
-      "bytes": 79056,
-      "sha256": "85abb60987e24a5276068f8fabe78fa413a5233d7ef6c383e147d2e448fab4d6"
+      "bytes": 81400,
+      "sha256": "2ea89b83bcaae748449671b9a87c73191c263bd81721e94e66e0913721d30484"
     },
     {
       "path": "src/map-recovery216.js",
@@ -4602,8 +4602,8 @@
     },
     {
       "path": "src/matter-fps219.js",
-      "bytes": 42396,
-      "sha256": "c9317e7b661f87cbb2ed5979cf16b4dd1906992a6585fd5472812144d71f05de"
+      "bytes": 44407,
+      "sha256": "4a0297200d7fa76cd2ac63c7f38d5eea7bbfb59c35397b151a2bbeeabfa1a238"
     },
     {
       "path": "src/matter219.js",
@@ -4662,8 +4662,8 @@
     },
     {
       "path": "src/openworld217-atlas.js",
-      "bytes": 28375,
-      "sha256": "52b369350d9f202f200441bd77d2845340c4096026737f9b92e5fe184a8ca7b6"
+      "bytes": 28700,
+      "sha256": "f6fe2e78d928380fdf88df63bbc42884d18e754879b91e77d52c7ea7cbc4ea6a"
     },
     {
       "path": "src/openworld217.js",
@@ -4762,8 +4762,8 @@
     },
     {
       "path": "src/region-fps219.js",
-      "bytes": 19063,
-      "sha256": "ac27c1a6acbf439eaaf220700396e74bc87b2dc05b08280b4421aa4670f94581"
+      "bytes": 22028,
+      "sha256": "f59dd65f79c7d50e0215de5a99448e963f6c1bf0d9db8dbb824e746989d48c18"
     },
     {
       "path": "src/region-roadkit.js",
@@ -4777,8 +4777,8 @@
     },
     {
       "path": "src/region-view219.js",
-      "bytes": 21634,
-      "sha256": "ba0c7487388462508512c3545bed7dc6f892b28c625579d63adb1300eefbc55e"
+      "bytes": 22685,
+      "sha256": "ae0211078c901c6bf71290556a55f92193f353f403d0310130f08efb4d42e5ef"
     },
     {
       "path": "src/remarkable217.js",
@@ -4837,8 +4837,8 @@
     },
     {
       "path": "src/seasons219.js",
-      "bytes": 8059,
-      "sha256": "fd5ed4d21ff19f779b77c8b44fec73e7a9dc6b7a7ee3765a43cc79f10f29888f"
+      "bytes": 8227,
+      "sha256": "2a4b55534cc064ef8413b077bd0cd1fe82c60544b6161485ad7ee6f1a035401d"
     },
     {
       "path": "src/sectors219.js",
@@ -5616,6 +5616,6 @@
     "Four actual V01 source models supply the support rectangles. Activity clocks are explicitly prepared render inputs, not executed service transactions.",
     "No human campaign, physical phone frame rate or complete200model visual qualification is claimed. Transaction and world access proofs are separate."
   ],
-  "startedUtc": "2026-12-27T15:48:27.295Z",
-  "completedUtc": "2026-12-27T15:48:29.574Z"
+  "startedUtc": "2026-12-27T19:38:11.152Z",
+  "completedUtc": "2026-12-27T19:38:12.771Z"
 }

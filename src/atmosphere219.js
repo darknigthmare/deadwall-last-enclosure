@@ -57,8 +57,14 @@
   const sums=windMemo.sums;while(sums.length<=index-from){const i=sums.length-1;sums.push(sums[i]+X.front(seed,from+i).wind*W.frontSeconds);}
   return sums[index-from]+X.front(seed,index).wind*seconds;
  }
+ // Soleil de midi sur un lieu réel : [vers le sud, hauteur]. `turn` : rang de la saison dans l'année locale (0 printemps, 1 été, 2 automne, 3 hiver).
+ // Les heures de lever et de coucher restent celles de la partie : elles suivent les phases, pas la latitude.
+ function noon(lat,turn){
+  const D=Math.PI/180,decline=(lat<0?-1:1)*R.sun.tilt*([0,1,0,-1][turn]||0),height=Math.max(R.sun.lowest,90-Math.abs(lat-decline))*D;
+  return[(lat>=decline?1:-1)*Math.cos(height),Math.sin(height)];
+ }
  function sample(input){
-  const {seed=0,elapsed=0,dayClock=.5,rain=0,fronts=false,blackout=false,reducedMotion=false,season=null,clear=1}=input,s=seed>>>0,time=clamp(Number(elapsed)||0,0,1e12),wetNow=clamp(Number(rain)||0,0,1);
+  const {seed=0,elapsed=0,dayClock=.5,rain=0,fronts=false,blackout=false,reducedMotion=false,season=null,clear=1,noon:top=null}=input,s=seed>>>0,time=clamp(Number(elapsed)||0,0,1e12),wetNow=clamp(Number(rain)||0,0,1);
   const winter=season===R.snow.season,pack=rain=>smooth(R.snow.from,R.snow.full,rain);
   let cover=R.historicCover+(hash(Math.floor(time/600),17,s)-.5)*.2,wind=W.fronts.dry.wind,travel=time*wind,recent=0,front=null,white=winter?pack(wetNow):0;
   if(fronts&&Weather()){
@@ -72,7 +78,7 @@
   // Il ne pleut jamais d'un ciel clair, quelle que soit l'origine de la pluie.
   if(wetNow>.02)cover=Math.max(cover,mix(.5,.97,smooth(.02,.8,wetNow)));
   const a=(dayClock-.25)*Math.PI*2,norm=(x,y,z)=>{const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l];};
-  const sun=norm(Math.cos(a),Math.sin(a)*R.sun.south,Math.sin(a)*R.sun.rise),moon=[-sun[0],-sun[1],-sun[2]],day=smooth(-.12,.22,sun[2]);
+  const sun=norm(Math.cos(a),Math.sin(a)*(top?top[0]:R.sun.south),Math.sin(a)*(top?top[1]:R.sun.rise)),moon=[-sun[0],-sun[1],-sun[2]],day=smooth(-.12,.22,sun[2]);
   const isSun=sun[2]>=0,light=isSun?sun:moon,rise=smooth(0,R.sun.fade,light[2]);
   // Rougissement du soleil bas : même extinction que le nuanceur du ciel.
   const air=1/(Math.max(light[2],0)+.055),tint=[.0464,.108,.265].map(b=>Math.exp(-(b+.022)*air*.95));
@@ -92,11 +98,12 @@
    fog:R.fog.clear*clear+R.fog.rain*wetNow+R.fog.mist*dawn,stars:blackout?0:(1-day)};
  }
  function read(g){
+  const place=g.earth219?.place?.()||null;
   let blackout=false;try{blackout=!!g.nightwatch?.isBlackout?.();}catch{blackout=false;}
-  return sample({seed:g.world?.seed,elapsed:g.elapsed,dayClock:g.dayClock,rain:g.weather,fronts:!!g.weather193?.active?.(),blackout,reducedMotion:!!g.settings?.reducedMotion,season:g.seasons219?.current?.()?.id,clear:g.region219?.air??1});
+  return sample({seed:g.world?.seed,elapsed:g.elapsed,dayClock:g.dayClock,rain:g.weather,fronts:!!g.weather193?.active?.(),blackout,reducedMotion:!!g.settings?.reducedMotion,season:g.seasons219?.current?.()?.id,clear:g.region219?.air??1,noon:place?noon(place.lat,g.seasons219?.turn?.()??0):null});
  }
  // Point de la carte des nuages qui fait ombre sur un point du sol (mètres) : le long du rayon de lumière.
  function shadowPoint(a,x,y){const reach=R.layer.base/Math.max(.22,a.light[2]);return[x-a.drift[0]+a.light[0]*reach,y-a.drift[1]+a.light[1]*reach];}
  function shadowAt(a,x,y){const p=shadowPoint(a,x,y);return opacity(mapAt(cloudMap(a.seed),p[0],p[1]),a.cover);}
- return Object.freeze({UNIT,hash,cloudMap,mapAt,opacity,sample,read,shadowPoint,shadowAt,windTravel,rules:R});
+ return Object.freeze({UNIT,hash,cloudMap,mapAt,opacity,sample,noon,read,shadowPoint,shadowAt,windTravel,rules:R});
 });

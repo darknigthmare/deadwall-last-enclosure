@@ -3672,7 +3672,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // region : maille (m) du calque d'obstacles et du relief d'un canton ; lieux à fouiller au plus par canton, écart (m) entre deux, côtés (m)
   // admis d'un bâtiment à fouiller ; maisons ordinaires ouvertes en plus des commerces ; anonymous : cabinets, dont l'enseigne est souvent le nom d'une personne, jamais repris ; marge (m) au bord du canton.
   // Horizon : relief, lacs, mers, bois, glaciers et villes au loin, lus à petite échelle autour du joueur. `hold` : écart (m) avant un nouveau relevé.
-  horizon:f({zoom:10,reach:26000,step:256,hold:3072}),
+  // `peaks` : sommets gardés, `apart` : écart entre deux (m), `shown` : noms à l'écran, `front` : hauteur prêtée aux façades proches qui les cachent (m).
+  horizon:f({zoom:10,reach:26000,step:256,hold:3072,peaks:90,apart:700,shown:4,front:9}),
+  // Noms relevés (lieux-dits, eaux, sommets), par canton ; `most` : au plus.
+  names:f({places:f(['city','town','village','suburb','quarter','neighbourhood','hamlet','isolated_dwelling','island','islet','square']),peaks:f(['peak','volcano','saddle']),most:40}),
   region:f({ahead:2,kept:80,cell:2,relief:16,sites:40,spacing:14,least:8,most:60,homes:14,seam:3,anonymous:f(['clinic','dental','veterinary']),classes:f(['','regional','secondary','local'])}),
   // Vue à la première personne de la région (src/region-fps219.js, src/region-view219.js), présentation seule, en mètres. window : côté de la
   // fenêtre de volumes, chunk : carreau, hold : carré que le joueur parcourt avant que la fenêtre le suive ; cell, wet, road : pas du sol, du sol au
@@ -3681,7 +3684,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   view:f({window:512,chunk:64,hold:192,cell:4,wet:2,road:8,range:26000,air:.16,
    // Couronnes de relief lointain : pas et largeur (m). Le trou de chacune est un multiple du pas suivant.
    rings:f([f([16,128]),f([64,1024]),f([128,2176]),f([256,4096]),f([512,7168]),f([1024,8192])]),near:64,peak:f({rock:900,steep:.75,snow:f([.80,.83,.88]),stone:f([.36,.35,.33]),town:f([.40,.37,.33])}),tall:30,towers:1200,bed:1.4,calm:56,surface:.35,soil:.66,
-   dirt:3,marked:7,bay:2.6,gable:f({high:13,square:.86,wide:16,pitch:.42,over:.35}),mud:f([.22,.20,.15]),asphalt:f([.20,.198,.19]),pavement:f([.33,.32,.295]),track:f([.36,.31,.23]),paint:f([.62,.60,.54]),
+   dirt:3,marked:7,bay:2.6,proud:.12,gable:f({high:13,square:.86,wide:16,pitch:.42,over:.35}),mud:f([.22,.20,.15]),asphalt:f([.20,.198,.19]),pavement:f([.33,.32,.295]),track:f([.36,.31,.23]),paint:f([.62,.60,.54]),
    bare:f(['sandyPine','limestone','rockyHills']),apron:2.5,lots:130,inner:48,trees:170,crown:1.7,treeHeight:2.1,storey:3,wall:2.75,
    eye:f({stand:1.68,crouch:1.08,prone:.42,drive:1.42}),pitch:1.35,plain:1.9,indoor:26,glow:14,wheel:1.7,turn:.0024,drag:.005,range2:160,
    heights:f({shelf:1.9,hoseRack:1.8,wardrobe:1.95,fridge:1.8,machine:1.5,bed:.55,sofa:.8,desk:.76,table:.76,workbench:.9,counter:1,bench:.48,sink:.9,washer:.9,oven:1,medical:1.1,crate:.7,fuel:.9,plantTray:.8,kennel:.9})}),
@@ -3693,6 +3696,15 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Climats, estimés par la latitude et l'altitude (un degré de latitude tous les `lapse` m), figés au départ de la campagne. `to` : borne haute ;
   // `land` : milieux du jeu remplacés ; `seasons` : place des quatre saisons (`null` : saison ordinaire de C.Seasons219Rules). L'`id` d'une saison
   // garde son sens à l'écran : 'winter' porte la neige et le gel, 'summer' la sécheresse.
+  // Manière de bâtir, estimée par région du monde (affichage seul). `id` : dessin des baies du nuanceur ; `wall`, `roof` : teintes
+  // mêlées à celles du bâtiment (`mix`) ; `zones` : [sud, ouest, nord, est], la première qui contient le lieu l'emporte.
+  manners:(()=>{const m=(id,name,wall,roof,mix,zones=[])=>f({id,name,wall:f(wall),roof:f(roof),mix,zones:f(zones.map(f))});return f({
+   tower:f({high:45,share:.6}),glass:m(4,'Tour vitrée',[74,88,96],[70,74,76],.75),plain:m(0,'Béton et enduit',[0,0,0],[0,0,0],0),
+   list:f([
+    m(3,'Terre et chaux',[178,132,92],[168,140,108],.6,[[12,-18,36,63],[20,63,33,75]]),
+    m(2,'Brique',[134,78,58],[84,82,80],.55,[[24,-130,62,-52],[49.8,-11,61,1.8],[50.7,3.3,57.8,12.6]]),
+    m(1,'Pierre et balcons',[186,172,144],[92,100,108],.55,[[36,-10,55,24],[-56,-74,-22,-52]]),
+    m(5,'Galeries et loggias',[176,170,158],[112,104,96],.4,[[-12,68,46,154],[-24,-92,24,-34]])])});})(),
   climates:(()=>{const s=(id,name,before,effect,prepare,factors)=>f({id,name,before,effect,prepare,factors:f(factors)});
    const rains=s('spring','Saison des pluies','la saison des pluies','averses et sols détrempés : les citernes se remplissent vite, mais les corps se décomposent et les véhicules peinent hors des routes.','Curez les fossés, reliez les postes par la voirie et brûlez les corps.',{rain:1.5,rot:1.5,mud:1.5,offroad:.7,road:.9,moat:.25});
    const dry=s('summer','Saison sèche','la saison sèche','peu de pluie et puits bas : soins et cultures boivent davantage, les foyers gagnent plus vite.','Remplissez les citernes et prévoyez une équipe de secours contre les incendies.',{rain:.5,wells:.6,need:1.5,fire:1.5,rot:1.5,mud:.75,moat:1.5});
@@ -4712,7 +4724,8 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Carte des nuages, en mètres : une seule carte périodique pour le ciel 3D, l'ombre au sol et la vue de dessus.
   map:{size:256,metres:2048,soft:.16},layer:{base:620,top:1250},driftScale:.11,windWindow:256,
   // Soleil et lune : hauteur maximale (sinus) et inclinaison vers le sud de la carte.
-  sun:{rise:.86,south:.5,intensity:20,fade:.09},moon:{intensity:.42},
+  // `tilt` : inclinaison de la Terre ; `lowest` : hauteur minimale à midi sur un lieu réel, pour que l'hiver polaire reste jouable (degrés).
+  sun:{rise:.86,south:.5,intensity:20,fade:.09,tilt:23.4,lowest:14},moon:{intensity:.42},
   fog:{clear:.0011,rain:.0062,mist:.0042,mistStart:.2,mistEnd:.36},
   wet:{from:.04,full:.5,drySeconds:150},
   // Neige : en hiver, ce qui tombe est de la neige. `from`, `full` : chute à partir de laquelle le sol blanchit, puis est tout blanc ;
@@ -4728,6 +4741,8 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   fps:{
    window:128,volume:64,slices:8,directions:12,traceSteps:7,surfaceEvery:4,blend:.34,lights:6,
    dome:512,domeHigh:1024,domeStrips:32,cloudSteps:72,farShadow:112,nearShadow:26,shadowDepth:170,shadowTurn:.006,
+   // Région : l'œil s'adapte à une rue encaissée. `gain` : exposition au plus ; `open`, `shut` : part de ciel vue ; `pace` : part comblée par seconde ; `sunny` : retenue au soleil.
+   adapt:{gain:4,open:.6,shut:.18,sunny:.9,reach:60,pace:1.6},
    terrainChunk:32,terrainBudget:90000,terrainRange:210,giveUp:45,giantShadow:6,
    detail:{near:34,far:95,actor:48},
    // Paliers. `hdr` : tampon de lumière, halo des sources et lissage des contours ; `ao` et `shafts` : lectures de l'occlusion de
@@ -4741,6 +4756,8 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
  // Matières, corps et passes de lumière de la vue FPS (src/matter-fps219.js, src/post-fps219.js). Présentation seule, en mètres.
  // `matters` : numéro porté par chaque sommet (1 à 25), rugosité, part de métal, force du relief, part de lumière traversante.
  root.DeadwallCore.MatterFps219Rules=freeze({
+  // Largeur d'une travée, au plus (m) ; au-delà, le nuanceur y lit la manière de bâtir (`EarthRules219.manners`).
+  bay:8,
   version:1,
   matters:{
    plain:{id:1,rough:.7,metal:0,bump:.35,thin:0},brick:{id:2,rough:.88,metal:0,bump:1,thin:0},plaster:{id:3,rough:.92,metal:0,bump:.55,thin:0},

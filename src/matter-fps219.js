@@ -87,10 +87,20 @@
   else if(k==${M.cloth}){float t=1.-smoothstep(.002,.012,px);mAlb*=(.70+.55*b.b)*(1.-.18*t*texture2D(matter,uv*vec2(9.,9.)).a);mSlope=(a.rg-.5)*.7+(b.rg-.5)*1.1;mCave=.78+.35*b.b;}
   else if(k==${M.skin}){float sore=smoothstep(.58,.72,b.b),pale=smoothstep(.45,.75,c.b);mAlb*=.74+.46*c.b;mAlb=mix(mAlb,mAlb*vec3(.80,.86,.80)+vec3(.02,.022,.016),pale*.5);mAlb=mix(mAlb,vec3(.075,.022,.016),sore*.55);mRough=mix(mRough,.42,sore);}
   else if(k==${M.bark}){vec4 g=texture2D(matter,vec2(uv.x*2.4,uv.y*.34));mAlb*=.42+1.15*g.b;mSlope=vec2((g.r-.5)*2.6,(g.g-.5)*.5);mCave=.5+.7*g.b;}
-  else if(k==${M.facade}){vec2 s=vec2(max(own.z,.5),3.),q=own.xy,e=px/s,z=(fract(q)-vec2(.5,.52))*s;float d=max(abs(z.x)-min(.62,s.x*.30),abs(z.y)-.70),in01=clamp(-d/max(px,.002)+.5,0.,1.),frame=clamp((.10-abs(d-.02))/max(px,.002)+.5,0.,1.)*(1.-in01),far=smoothstep(.3,1.,e.x);float bar=clamp((.03-abs(z.x))/max(px,.002)+.5,0.,1.);
-   vec3 wall=mAlb*(.80+.40*stain)*mix(1.,.72,smoothstep(.55,.82,drip));wall*=1.-.30*joint(q.y,.012,e.y);wall*=1.-.45*smoothstep(.30,.0,abs(z.x)-.62)*smoothstep(.62,.0,-z.y-.70)*step(z.y,-.70);
+  else if(k==${M.facade}){
+   // Manière de bâtir (vraie Terre) : -1 aucune, 0 enduit, 1 pierre et balcons, 2 brique, 3 terre et chaux, 4 tour vitrée, 5 galeries.
+   float way=floor(own.z/${R.bay}.)-1.;vec2 s=vec2(max(own.z-(way+1.)*${R.bay}.,.5),3.),q=own.xy,e=px/s,z=(fract(q)-vec2(.5,.52))*s;vec2 half01=vec2(min(.62,s.x*.30),.70);float bays=1.,door=0.,street=way>-.5&&q.y<1.?1.:0.,luck=cell(vec2(floor(q.x),91.));
+   if(way>.5){if(way<1.5){half01=vec2(min(.50,s.x*.24),1.02);z.y+=.10;}else if(way<2.5){half01=vec2(min(.50,s.x*.24),.82);if(px<.2)bricks(uv,px,b);}else if(way<3.5){half01=vec2(min(.36,s.x*.17),.48);z.y-=.15;bays=step(.45,cell(floor(q)+57.));}else if(way<4.5)half01=vec2(s.x*.5-.05,1.30);else half01=vec2(s.x*.5-.22,.82);}
+   if(street>.5&&way<3.5){if(luck<.24){door=1.;bays=1.;half01=vec2(min(.52,s.x*.30),1.14);z.y=fract(q.y)*3.-1.08;}else if(luck>.74&&way!=3.){bays=1.;half01=vec2(s.x*.5-.16,.98);z.y=fract(q.y)*3.-1.45;}}
+   float d=max(abs(z.x)-half01.x,abs(z.y)-half01.y)+(1.-bays)*9.,in01=clamp(-d/max(px,.002)+.5,0.,1.),frame=clamp((.10-abs(d-.02))/max(px,.002)+.5,0.,1.)*(1.-in01),far=smoothstep(.3,1.,e.x);float bar=clamp((.03-abs(z.x))/max(px,.002)+.5,0.,1.);
+   vec3 wall=mAlb*(.80+.40*stain)*mix(1.,.72,smoothstep(.55,.82,drip));wall*=1.-.30*joint(q.y,.012,e.y);vec3 wall0=wall;wall*=1.-.45*smoothstep(.30,.0,abs(z.x)-.62)*smoothstep(.62,.0,-z.y-.70)*step(z.y,-.70)*bays*(1.-door);
    float dark=cell(floor(q)+13.);vec3 pane=mix(vec3(.010,.013,.014),vec3(.040,.036,.028),step(.62,dark)*smoothstep(-.1,.3,z.y+dark-.6));float glass=in01*(1.-bar)*(1.-far);
-   mAlb=mix(wall,vec3(.17,.17,.155),frame);mAlb=mix(mAlb,mix(pane,vec3(.12,.12,.11),bar),in01);mAlb=mix(mAlb,wall*.82,far*in01);mRough=mix(mRough,.07,glass);mSlope*=1.-in01;mCave=1.-.35*in01*smoothstep(.45,.70,z.y);mThin=-glass;}
+   mAlb=mix(wall,vec3(.17,.17,.155),frame);mAlb=mix(mAlb,mix(pane,vec3(.12,.12,.11),bar),in01);mAlb=mix(mAlb,wall*.82,far*in01);mRough=mix(mRough,.07,glass);mSlope*=1.-in01;mCave=1.-.35*in01*smoothstep(.45,.70,z.y);mThin=-glass;
+   // Porte pleine ou à carreau ; garde-corps des balcons ; allège claire des galeries ; bandeau d'enseigne au rez-de-chaussée.
+   if(door>.5&&in01>.01){vec3 leaf=mix(vec3(.10,.055,.03),mix(vec3(.05,.07,.065),vec3(.09,.03,.025),step(.12,luck)),step(.06,luck))*(.7+.5*b.b);float light01=step(abs(z.x),half01.x-.16)*step(.35,z.y)*step(z.y,.85);leaf*=1.-.5*joint(z.y/.62,.02,px/.62);mAlb=mix(mAlb,mix(leaf,pane,light01),in01*(1.-far));mRough=mix(mRough,.6,in01*(1.-light01));mThin*=light01;}
+   else if(way>.5&&way<1.5&&q.y>=1.){float rail=step(z.y,-.10)*step(-1.05,z.y)*step(abs(z.x),half01.x+.12);float iron=max(max(joint(z.x/.12,.09,px/.12),joint((z.y+.10)/.95,.03,px/.95)),0.)*rail*(1.-far);mAlb=mix(mAlb,vec3(.016),iron);mThin*=1.-iron;}
+   else if(way>4.5&&q.y>=1.){float slab01=step(z.y,-.32)*(1.-far);mAlb=mix(mAlb,wall0*1.12,slab01);mThin*=1.-slab01;mRough=mix(mRough,.85,slab01);}
+   if(street>.5&&way<3.5&&luck>.74&&way!=3.&&door<.5){float sign01=step(.99,z.y)*step(z.y,1.42)*step(abs(z.x),half01.x+.04)*(1.-far);mAlb=mix(mAlb,mix(vec3(.05,.09,.075),vec3(.13,.05,.035),step(.87,luck))*(.7+.5*stain),sign01);}}
   else{mAlb*=.80+.40*stain;mSlope*=.5;}
   if(up<.6&&k!=${M.leaf}&&k!=${M.skin}&&k!=${M.cloth}&&k!=${M.glass}){float foot=smoothstep(.95,.0,ground+(b.b-.5)*.9);mAlb=mix(mAlb,mAlb*vec3(.50,.46,.38)+vec3(.006,.005,.003),foot*.75);mRough=mix(mRough,.95,foot*.6);}
   mSlope*=bumpOf(k)*(rich?1.:.6);

@@ -57,6 +57,18 @@
   return p;
  }
 
+ // Un immeuble et ses parties sont relevés l'un sur l'autre. Entièrement caché dans plus haut que lui, un volume n'est pas dessiné ;
+ // sinon le plus haut des deux avance de quelques centimètres : deux façades ne se disputent jamais le même plan.
+ function nested(list){
+  // Part des angles d'un contour, ramenés un peu vers son centre, qui tombent dans un autre.
+  const share=(a,b)=>{const p=a.parts[0],x=(a.l+a.r)/2,y=(a.t+a.b)/2;let n=0;for(let i=0;i<p.length;i+=2)if(Region.contains(b.parts[0],p[i]+(x-p[i])*.03,p[i+1]+(y-p[i+1])*.03))n++;return n/(p.length/2);};
+  const order=[...list].sort((a,b)=>a.l-b.l||a.key-b.key),hidden=new Set(),pairs=[];
+  order.forEach((a,i)=>{for(let j=i+1;j<order.length&&order[j].l<a.r;j++){const b=order[j];if(b.t>=a.b||b.b<=a.t||hidden.has(a)||hidden.has(b))continue;
+   const[low,high]=a.h<b.h||a.h===b.h&&share(a,b)>=share(b,a)?[a,b]:[b,a],part=share(low,high);if(part===1&&high.parts.length===1)hidden.add(low);else if(part>0||share(high,low)>0)pairs.push([low,high]);}});
+  // Du plus bas au plus haut : le décalage de chacun est définitif avant de servir au suivant.
+  const rank=new Map([...list].sort((a,b)=>a.h-b.h||a.key-b.key).map((s,i)=>[s,i]));for(const[a,b]of pairs.map(q=>rank.get(q[0])<rank.get(q[1])?q:[q[1],q[0]]).sort((a,b)=>rank.get(a[1])-rank.get(b[1])))if(!hidden.has(a)&&!hidden.has(b))b.proud=Math.max(b.proud||0,(a.proud||0)+V.proud);
+  return list.filter(s=>!hidden.has(s));
+ }
  // --- Répartition d'un canton par carreaux, une fois ---
  const INDEX=new WeakMap();
  function index(c){
@@ -69,16 +81,19 @@
   }
   const X=c.bounds.x,Y=c.bounds.y;for(const p of c.fabric.rails)for(let i=0;i+3<p.length;i+=2){const ax=X+p[i]/10,ay=Y+p[i+1]/10,dx=(p[i+2]-p[i])/10,dy=(p[i+3]-p[i+1])/10,l=Math.hypot(dx,dy);if(l<.05)continue;const k=Math.ceil(l/L.cut);
    for(let s=0;s<k;s++){const mx=ax+dx*(s+.5)/k,my=ay+dy*(s+.5)/k;if(mx>=X&&my>=Y&&mx<X+c.bounds.w&&my<Y+c.bounds.h)put(v.rails,mx,my,{x:ax+dx*s/k,y:ay+dy*s/k,u:dx/l,v:dy/l,d:l/k});}}
-  c.fabric.buildings.forEach((b,i)=>{if(!b.own||b.site)return;const parts=b.parts.map(p=>Array.from(p,(q,k)=>q+(k%2?c.bounds.y:c.bounds.x))),s=Art.solid(parts,b.h,i*911+c.cx*37+c.cy*101+c.seed%9973);put(v.solids,(s.l+s.r)/2,(s.t+s.b)/2,s);});
+  const manner=Art.mannerOf(c.seed),all=[];c.fabric.buildings.forEach((b,i)=>{if(b.own&&!b.site)all.push(Art.solid(b.parts.map(p=>Array.from(p,(q,k)=>q+(k%2?c.bounds.y:c.bounds.x))),b.h,i*911+c.cx*37+c.cy*101+c.seed%9973,manner));});
+  for(const s of nested(all))put(v.solids,(s.l+s.r)/2,(s.t+s.b)/2,s);
   return v;
  }
  // Un bâtiment : façades d'un seul tenant avec leurs fenêtres, socle qui rattrape la pente, toit exact ; deux pans sur les petites maisons.
+ // Repère des baies : travée (décalée par bâtiment), étage, largeur ; la manière de bâtir s'ajoute à la largeur, par pas de `BAY`.
+ const BAY=C.MatterFps219Rules.bay,bays=(s,n,floors,w,low=0)=>{const o=s.manner===null?0:s.key%53,z=Math.min(w,BAY-1)+(s.manner===null?0:(s.manner+1)*BAY);return[[o,low,z],[o+n,low,z],[o+n,floors,z],[o,floors,z]];};
  function building(q,s,at){
   let low=Infinity;for(const e of s.edges)low=Math.min(low,at(e.ax,e.ay));const z=at((s.l+s.r)/2,(s.t+s.b)/2),wall=unit(s.wall),roof=unit(s.roof),shed=s.h<3.6,m=shed?M.brick:M.facade;
   const o=s.parts.length===1&&s.h<=V.gable.high?Region.oriented(s.parts[0]):null;let area=0;const p=s.parts[0];for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)area+=p[j]*p[i+1]-p[i]*p[j+1];
   const pitched=o&&Math.abs(area)/2>o.w*o.h*V.gable.square&&Math.min(o.w,o.h)>3&&Math.min(o.w,o.h)<V.gable.wide,rise=pitched?Math.min(Math.min(o.w,o.h)*V.gable.pitch,s.h*.4):0,top=z+s.h-rise,floors=Math.max(1,Math.round((s.h-rise)/3));
   for(const e of s.edges){const n=Math.max(1,Math.round(e.d/V.bay)),w=e.d/n,k=.9+.1*e.nx,t=scale(wall,k);
-   q.add([e.ax,e.ay,z],[e.bx,e.by,z],[e.bx,e.by,top],[e.ax,e.ay,top],t,m,[[0,0,w],[n,0,w],[n,floors,w],[0,floors,w]]);
+   const ox=e.nx*(s.proud||0),oy=e.ny*(s.proud||0);q.add([e.ax+ox,e.ay+oy,z],[e.bx+ox,e.by+oy,z],[e.bx+ox,e.by+oy,top],[e.ax+ox,e.ay+oy,top],t,m,bays(s,n,floors,w));
    if(low<z-.05)q.add([e.ax,e.ay,low-.6],[e.bx,e.by,low-.6],[e.bx,e.by,z],[e.ax,e.ay,z],scale(wall,.7),M.concrete);}
   if(!pitched){trapezoids(s.parts,(a,b,c,d,y0,y1)=>q.add([a,y0,top],[b,y0,top],[c,y1,top],[d,y1,top],roof,s.h>12?M.asphalt:M.slate));
    // Acrotère : le toit plat se lit de la rue.
@@ -115,6 +130,19 @@
   const steep=Math.hypot(z(x+s/2,y)-z(x-s/2,y),z(x,y+s/2)-z(x,y-s/2))/s;if(code===F.ice||top>h.snow&&steep<P.steep*1.6)return[P.snow,M.plain];if(top>h.snow-P.rock||steep>P.steep)return[P.stone,M.earth];if(code===F.town)return[P.town,M.earth];
   return[scale(palette.get(G.BIOMES[code-1])||[.4,.46,.32],V.soil),M.grass];
  }
+ // Sommets nommés vus d'un point (`eye` : mètres du monde, altitude réelle), du plus dressé au plus effacé : ni le relief
+ // relevé ni les façades proches ne les cachent.
+ function summits(world,h,eye){
+  const Z=C.EarthRules219.horizon,out=[];
+  // Un lieu à fouiller a ses propres murs, absents du calque : on lit son contour.
+  const wall=(c,X,Y)=>Region.hit(c,X,Y,.5,Region.WALL)||c.fabric.buildings.some(b=>b.site&&Region.contains(b.parts[0],X-c.bounds.x,Y-c.bounds.y));
+  for(const[x,y,name,ele]of h?.peaks||[]){
+   const dx=x-eye.x,dy=y-eye.y,d=Math.hypot(dx,dy);if(d<300)continue;const top=skyline(h,x,y),rise=(top-eye.z)/d;let clear=true;
+   for(let s=h.step;clear&&s<d-h.step*1.5;s+=h.step/2)if(skyline(h,eye.x+dx*s/d,eye.y+dy*s/d)>eye.z+rise*s+4)clear=false;
+   for(let s=1;clear&&s<220;s+=s<60?2:4){const X=eye.x+dx*s/d,Y=eye.y+dy*s/d,c=cantonAt(world,X,Y);if(c&&heightIn(c,X,Y)+Z.front>eye.z+rise*s&&wall(c,X,Y))clear=false;}
+   if(clear)out.push({name,ele,x,y,z:top,d,rise});}
+  return out.sort((a,b)=>b.rise-a.rise||a.d-b.d);
+ }
  // Au-delà de la fenêtre : relief seul, de plus en plus large, et la silhouette des plus hauts bâtiments.
  function distance(world,q,ox,oy,sky){
   const put=(x,y,s,hole)=>{
@@ -124,7 +152,7 @@
    if(hole&&skirt)for(const[a,b,on,u,v]of [[A,B,y===hole.b,0,-1],[B,C2,x+s===hole.l,1,0],[C2,D,y+s===hole.t,0,1],[D,A,x===hole.r,-1,0]])if(on)q.add([a[0]+u*s,a[1]+v*s,a[2]-skirt],[b[0]+u*s,b[1]+v*s,b[2]-skirt],b,a,t,m);};
   let l=ox,t=oy,r=ox+SIDE,b=oy+SIDE;for(const[s,grow]of V.rings){const L=l-grow,U=t-grow,R=r+grow,B=b+grow;for(let y=U;y<B;y+=s)for(let x=L;x<R;x+=s)if(x+s<=l||x>=r||y+s<=t||y>=b)put(x,y,s,{l,t,r,b});l=L;t=U;r=R;b=B;}
   const mx=ox+SIDE/2,my=oy+SIDE/2,tall=[];for(const c of world.cantonsIn(l,t,r,b)){if(!c.fabric||c.fabric.unknown||!c.fabric.heights.length)continue;const memo=index(c);memo.tall||=[...memo.solids.values()].flat().filter(s=>s.h>=V.tall);for(const s of memo.tall){const x=(s.l+s.r)/2,y=(s.t+s.b)/2;if(x>=ox&&x<ox+SIDE&&y>=oy&&y<oy+SIDE||x<l||x>=r||y<t||y>=b)continue;tall.push([s,Math.hypot(x-mx,y-my)/s.h,c,x,y]);}}
-  tall.sort((a,b)=>a[1]-b[1]);for(const[s,,c,x,y]of tall.slice(0,V.towers)){const z=heightIn(c,x,y),top=z+s.h,wall=unit(s.wall),floors=Math.round(s.h/3);for(const e of s.edges)if(e.d>2){const n=Math.max(1,Math.round(e.d/V.bay)),w=e.d/n;q.add([e.ax,e.ay,z-3],[e.bx,e.by,z-3],[e.bx,e.by,top],[e.ax,e.ay,top],wall,M.facade,[[0,-1,w],[n,-1,w],[n,floors,w],[0,floors,w]]);}q.add([s.l,s.t,top-.1],[s.r,s.t,top-.1],[s.r,s.b,top-.1],[s.l,s.b,top-.1],unit(s.roof),M.asphalt);}
+  tall.sort((a,b)=>a[1]-b[1]);for(const[s,,c,x,y]of tall.slice(0,V.towers)){const z=heightIn(c,x,y),top=z+s.h,wall=unit(s.wall),floors=Math.round(s.h/3);for(const e of s.edges)if(e.d>2){const n=Math.max(1,Math.round(e.d/V.bay)),w=e.d/n;q.add([e.ax,e.ay,z-3],[e.bx,e.by,z-3],[e.bx,e.by,top],[e.ax,e.ay,top],wall,M.facade,bays(s,n,floors,w,-1));}q.add([s.l,s.t,top-.1],[s.r,s.t,top-.1],[s.r,s.b,top-.1],[s.l,s.b,top-.1],unit(s.roof),M.asphalt);}
  }
 
  // --- Fenêtre ---
@@ -141,5 +169,5 @@
   const terrain=Object.freeze({tiles:SIDE,seed:world.seed,levels:zero,water:wet?water:zero,roads:zero,kinds:zero,passes:zero,gentle:true}),mesh=Object.freeze({tiles:SIDE,min:0,max:0,heights:null,at:height,range:V.range,ramps:[],data,kind,own,length:data.length,vertices:data.length/6,blocks:0,slopes:0,walls:0});
   T.adopt(terrain,mesh);return Object.freeze({world,x:ox,y:oy,base,terrain,mesh,height,missing,wet,sky});
  }
- return Object.freeze({open,near,chunk,trapezoids,clip,heightAt:(world,x,y)=>{const c=cantonAt(world,x,y);return c?heightIn(c,x,y):null;}});
+ return Object.freeze({open,near,chunk,nested,summits,trapezoids,clip,heightAt:(world,x,y)=>{const c=cantonAt(world,x,y);return c?heightIn(c,x,y):null;}});
 });

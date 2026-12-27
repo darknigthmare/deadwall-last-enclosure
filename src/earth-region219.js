@@ -18,6 +18,17 @@
  // `area` couvre le canton ; ses coordonnées sont en mètres du refuge, posé au centre de K0_0.
  const boxOf=(cx,cy)=>({x:cx*SIZE-HALF,y:cy*SIZE-HALF,size:SIZE});
  const clipLine=(ax,ay,bx,by)=>{let a=0,b=1;for(const[p,q]of [[ax-bx,ax],[bx-ax,SIZE-ax],[ay-by,ay],[by-ay,SIZE-ay]]){if(!p){if(q<0)return null;continue;}const t=q/p;if(p<0){if(t>a)a=t;}else if(t<b)b=t;if(a>b)return null;}return[ax+(bx-ax)*a,ay+(by-ay)*a,ax+(bx-ax)*b,ay+(by-ay)*b,a>0,b<1];};
+ // Nom affiché : français s'il existe, sinon celui du pays.
+ const title=t=>{const n=String(t['name:fr']||t.name||'').trim().slice(0,60);return n.charAt(0).toUpperCase()+n.slice(1);},metres=t=>Math.round(Number(t.ele))||0;
+ // Noms relevés : [nature (0 lieu-dit, 1 eau, 2 sommet), x, y, nom, altitude]. Un point, ou le milieu d'un cours d'eau.
+ function marks(take){
+  const Z=R.names,out=[],seen=new Set(),add=(kind,f,p,k)=>{const n=title(f.tags),x=p[k],y=p[k+1];if(!n||out.length>=Z.most||!(x>=0&&y>=0&&x<SIZE&&y<SIZE)||seen.has(kind+n))return;seen.add(kind+n);out.push([kind,dm(x),dm(y),n,...(kind===2&&metres(f.tags)?[metres(f.tags)]:[])]);};
+  const ranked=take('place').filter(f=>f.type===1&&Z.places.includes(f.tags.class)).sort((a,b)=>Z.places.indexOf(a.tags.class)-Z.places.indexOf(b.tags.class));
+  for(const f of take('mountain_peak'))if(f.type===1&&Z.peaks.includes(f.tags.class))add(2,f,f.parts[0],0);
+  for(const f of ranked)add(0,f,f.parts[0],0);
+  for(const name of ['water_name','waterway'])for(const f of take(name))if(f.type===1||f.type===2&&City.drawn(f.tags))for(const p of f.parts)add(1,f,p,Math.floor(p.length/4)*2);
+  return out;
+ }
  function survey(area,cx,cy,climate=null){
   const box=boxOf(cx,cy),grid={x:0,y:0,n:M},L=area.layers,local=p=>{const q=new Float64Array(p.length);for(let i=0;i<p.length;i+=2){q[i]=p[i]-box.x;q[i+1]=p[i+1]-box.y;}return q;},touches=p=>{let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1]);}return r>0&&b>0&&l<SIZE&&t<SIZE;};
   const take=name=>(L[name]||[]).map(f=>({type:f.type,tags:f.tags,parts:f.parts.map(local)})).filter(f=>f.parts.some(touches));
@@ -54,7 +65,7 @@
   const names=[];for(const f of take('transportation_name'))if(f.type===2&&f.tags.name&&names.length<200){const p=f.parts[0],k=Math.floor(p.length/4)*2;if(p[k]>=0&&p[k+1]>=0&&p[k]<SIZE&&p[k+1]<SIZE&&!names.some(o=>o[2]===f.tags.name))names.push([dm(p[k]),dm(p[k+1]),String(f.tags.name).slice(0,60)]);}
   const flat=p=>Array.from(p,dm);
   const pack0={version:R.version,cx,cy,raster:pack(raster),biomes:pack(biomes),heights,names,
-   roads:roads.map(r=>[r.code,r.width,flat(r.points)]),buildings:buildings.map(b=>[b.own?1:0,Math.round(b.h),b.parts.map(flat)]),water:water.map(f=>f.parts.map(flat)),streams:streams.map(f=>[R.water.widths[f.tags.class],f.parts.map(flat)]),sites:[],...(rails.length?{rails:rails.flatMap(f=>f.parts.filter(touches).map(flat))}:{})};
+   roads:roads.map(r=>[r.code,r.width,flat(r.points)]),buildings:buildings.map(b=>[b.own?1:0,Math.round(b.h),b.parts.map(flat)]),water:water.map(f=>f.parts.map(flat)),streams:streams.map(f=>[R.water.widths[f.tags.class],f.parts.map(flat)]),sites:[],marks:marks(take),...(rails.length?{rails:rails.flatMap(f=>f.parts.filter(touches).map(flat))}:{})};
   pack0.sites=places(take('poi'),buildings,roads);return pack0;
  }
 
@@ -103,7 +114,7 @@
   // Un bâtiment ouvert à la fouille a ses propres murs : son volume plein sort du calque.
   for(const b of polygons)if(b.site)D.fill({x:0,y:0,n:M},b.parts.map(q=>q.map(v=>v/Q.cell)),i=>raster[i]&=~WALL);
   const sites=list.map((s,n)=>{if(!s)return Object.freeze({id:K.entityId(cx,cy,'site',n),...at(0,0),level:1,biome:null,road:null,town:null,real:Object.freeze({type:null})});const[type,name,x,y,a,w,h,road]=s;return Object.freeze({id:K.entityId(cx,cy,'site',n),...at(x,y),level:1,biome:biomeAt(x,y),road:map[road],town:null,real:Object.freeze({type,name,a,w:w/10,h:h/10})});});
-  const fabric=Object.freeze({cell:Q.cell,size:M,raster,buildings:Object.freeze(polygons),water:p.water,streams:p.streams,rails:p.rails||[],heights:p.heights,relief:Q.relief,names:p.names});
+  const fabric=Object.freeze({cell:Q.cell,size:M,raster,buildings:Object.freeze(polygons),water:p.water,streams:p.streams,rails:p.rails||[],marks:p.marks||[],heights:p.heights,relief:Q.relief,names:p.names});
   const home=!cx&&!cy,foundation=home?Object.freeze({id:K.entityId(0,0,'d17',0),x:HALF,y:HALF,size:64,level:1,biome:biomeAt(HALF*10,HALF*10),interest:null,road:null,roadClass:null,plateau:Object.freeze({cells:N*N,cliffs:0,passes:0,open:0,shore:0,closed:false,enclosure:0}),cliff:null,water:null,cols:Object.freeze([])}):null;
   const c={version:G.RULES.version,generation:K.RULES.reservedGeneration,seed,cx,cy,id,bounds:box,cell:CELL,cells:N,levels,altitudes,east:new Int8Array(N*N),south:new Int8Array(N*N),passes:zero(),biomes,water:zero(),
    drain:Object.freeze({to:null,sink:null,flow:0,low:1}),crossings:Object.freeze(crossings),rivers:Object.freeze([]),lakes:Object.freeze([]),roads:Object.freeze(roads),hub:null,ramps:Object.freeze([]),bridges:Object.freeze([]),cols:Object.freeze([]),towns:Object.freeze([]),sites:Object.freeze(sites),foundation,fabric,
@@ -144,8 +155,11 @@
   const fill=(list,code)=>{for(const f of list||[]){if(f.type!==3)continue;const v=typeof code==='function'?code(f.tags):code;if(v)D.fill({x:0,y:0,n},f.parts.map(p=>{const q=new Float64Array(p.length);for(let i=0;i<p.length;i+=2){q[i]=(p[i]-o.x-x0)/step;q[i+1]=(p[i+1]-o.y-y0)/step;}return q;}),i=>soil[i]=v);}};
   const named=(t,map)=>{const b=map[t.subclass]||map[t.class];return b?City.biome(b)+1:0;};
   fill(L.landuse,t=>/^(residential|suburb|neighbourhood|industrial|commercial|retail)$/.test(t.class)?FAR.town:named(t,R.landuse));fill(L.landcover,t=>t.class==='ice'?FAR.ice:named(t,R.landcover));fill(L.water,FAR.water);
+  // Sommets nommés, du plus haut au plus bas ; deux voisins ne gardent que le plus haut.
+  const peaks=[];for(const q of (L.mountain_peak||[]).filter(f=>f.type===1&&/^(peak|volcano)$/.test(f.tags.class)&&title(f.tags)&&metres(f.tags)>0).map(f=>[f.parts[0][0]-o.x,f.parts[0][1]-o.y,title(f.tags),metres(f.tags)]).sort((a,b)=>b[3]-a[3]||a[0]-b[0]||a[1]-b[1]))
+   if(peaks.length<Z.peaks&&q[0]>x0&&q[1]>y0&&q[0]<x0+n*step&&q[1]<y0+n*step&&!peaks.some(p=>far(p[0]-q[0],p[1]-q[1])<Z.apart))peaks.push([Math.round(q[0]),Math.round(q[1]),q[2],q[3]]);
   // Limite des neiges persistantes, d'après la latitude.
-  return{version:1,x,y,x0,y0,step,n,heights,soil,snow:Math.max(300,5200-52*Math.abs(lat))};
+  return{version:1,x,y,x0,y0,step,n,heights,soil,peaks,snow:Math.max(300,5200-52*Math.abs(lat))};
  }
- return Object.freeze({FAR,horizon,waterAt,SEA,RIVER,WALL,WET,CLIFF,WALK:WALL|WET|CLIFF,SIGHT:WALL|CLIFF,boxOf,survey,canton,unknown,hit,pack,unpack,oriented});
+ return Object.freeze({FAR,horizon,waterAt,SEA,RIVER,WALL,WET,CLIFF,WALK:WALL|WET|CLIFF,SIGHT:WALL|CLIFF,boxOf,survey,canton,unknown,hit,contains,pack,unpack,oriented});
 });
