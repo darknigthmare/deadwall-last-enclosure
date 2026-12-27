@@ -26,7 +26,7 @@ function validate(raw,full){
  const LS217=C.campaignLocal217?.(full)?.size??C.WORLD_SIZE;
  for(const r of raw.remains){
   obj(r,['id','profile','point','bag','magazine','weapons','gear','kits','body','time']);if(ids.has(r.id)||!Object.hasOwn(R.profiles,r.profile))bad();ids.add(r.id);n(r.id,1,out.serial-1,true);
-  obj(r.point,['domain','x','y','z','inside','angle']);const p=r.point;if(!['local','region'].includes(p.domain)||p.inside!==null&&!/^P\d{4}$/.test(p.inside)||p.domain==='local'&&(p.z!==0||p.inside!==null)||p.z!==0&&p.inside===null)bad();
+  obj(r.point,['domain','x','y','z','inside','angle']);const p=r.point;if(!['local','region'].includes(p.domain)||p.inside!==null&&!C.PlaceId219.is(p.inside)||p.domain==='local'&&(p.z!==0||p.inside!==null)||p.z!==0&&p.inside===null)bad();
   n(p.x,p.domain==='local'?0:L217.axisMin(),p.domain==='local'?LS217:L217.axisMax());n(p.y,p.domain==='local'?0:L217.axisMin(),p.domain==='local'?LS217:L217.axisMax());n(p.z,-1,2,true);n(p.angle,-Math.PI*2,Math.PI*2);
   obj(r.magazine,weapons);const magazine=Object.fromEntries(weapons.map(k=>[k,n(r.magazine[k],0,C.WEAPONS[k].magazine,true)]));
   obj(r.kits,kitKeys);const kits=Object.fromEntries(kitKeys.map(k=>[k,n(r.kits[k],0,C.Essentials.RULES.beltMax,true)]));if(Object.values(kits).reduce((a,b)=>a+b,0)>C.Essentials.RULES.beltMax)bad();

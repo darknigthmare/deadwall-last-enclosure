@@ -7,7 +7,7 @@
  if(node)module.exports=api;else root.DeadwallEarthRegion219=api;
 })(globalThis,function(C,K,G,D,City){
  'use strict';
- const R=C.EarthRules219,Q=R.region,SIZE=K.SIZE,CELL=G.CELL,N=G.CELLS,M=SIZE/Q.cell,HALF=SIZE/2,WALL=1,WET=2,CLIFF=4;
+ const R=C.EarthRules219,Q=R.region,SIZE=K.SIZE,CELL=G.CELL,N=G.CELLS,M=SIZE/Q.cell,HALF=SIZE/2,WALL=1,WET=2,CLIFF=4,SEA=8,RIVER=16;
  const dm=v=>Math.round(v*10),far=(x,y)=>Math.sqrt(x*x+y*y);
  // --- Suites d'octets : plages (valeur, longueur) en base64, lisibles sans connexion ---
  const B64=typeof btoa==='function'?btoa:null,A64=typeof atob==='function'?atob:null;
@@ -22,10 +22,8 @@
   const box=boxOf(cx,cy),grid={x:0,y:0,n:M},L=area.layers,local=p=>{const q=new Float64Array(p.length);for(let i=0;i<p.length;i+=2){q[i]=p[i]-box.x;q[i+1]=p[i+1]-box.y;}return q;},touches=p=>{let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1]);}return r>0&&b>0&&l<SIZE&&t<SIZE;};
   const take=name=>(L[name]||[]).map(f=>({type:f.type,tags:f.tags,parts:f.parts.map(local)})).filter(f=>f.parts.some(touches));
   const half=parts=>parts.map(p=>p.map(v=>v/Q.cell)),raster=new Uint8Array(M*M),biomes=new Uint8Array(N*N).fill(City.biome('meadow'));
-  // Milieux par maille de 32 m : celui du centre de la maille.
-  City.cover({x:0,y:0,n:N},{landuse:take('landuse').map(f=>({...f,parts:f.parts.map(p=>p.map(v=>v/CELL))})),landcover:take('landcover').map(f=>({...f,parts:f.parts.map(p=>p.map(v=>v/CELL))}))},(i,b)=>biomes[i]=b);
   const water=take('water').filter(f=>f.type===3&&City.drawn(f.tags)),streams=take('waterway').filter(f=>f.type===2&&City.drawn(f.tags)&&(R.water.widths[f.tags.class]||2)>=6);
-  for(const f of water)D.fill(grid,half(f.parts),i=>raster[i]|=WET);for(const f of streams)D.stroke(grid,half(f.parts),R.water.widths[f.tags.class]/Q.cell,i=>raster[i]|=WET);
+  for(const f of water){const code=WET|(f.tags.class==='ocean'?SEA:f.tags.class==='river'?RIVER:0);D.fill(grid,half(f.parts),i=>raster[i]|=code);}for(const f of streams)D.stroke(grid,half(f.parts),R.water.widths[f.tags.class]/Q.cell,i=>raster[i]|=WET|RIVER);
   // Bâtiments : contour, hauteur ; `own` évite de peindre deux fois celui qui déborde sur le canton voisin.
   const buildings=[];
   for(const f of take('building').flatMap(D.split)){if(!touches(f.parts[0]))continue;if(f.type!==3||f.tags.render_min_height>2)continue;let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(const p of f.parts)for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1]);}
@@ -33,6 +31,9 @@
    // Autour du refuge, le terrain est déblayé : même règle que dans la cité (src/earth-city219.js).
    if(!cx&&!cy&&Math.abs(x-HALF)<200&&Math.abs(y-HALF)<200){let close=false;D.fill({x:HALF-R.site.clear,y:HALF-R.site.clear,n:2*R.site.clear},f.parts,(i,u,v)=>{if(far(u+.5-R.site.clear,v+.5-R.site.clear)<R.site.clear)close=true;});if(close)continue;}
    buildings.push({own:x>=0&&y>=0&&x<SIZE&&y<SIZE,h:Math.max(R.buildings.low,Math.min(R.buildings.high,Number(f.tags.render_height)||R.buildings.usual)),parts:f.parts});D.fill(grid,half(f.parts),i=>raster[i]|=WALL);}
+  // Milieux par maille de 32 m : celui du centre de la maille ; le cœur bâti est minéral.
+  const part=City.density(raster.map(v=>v&WALL),M,Math.round(R.urban.reach/Q.cell));
+  City.cover({x:0,y:0,n:N},{landuse:take('landuse').map(f=>({...f,parts:f.parts.map(p=>p.map(v=>v/CELL))})),landcover:take('landcover').map(f=>({...f,parts:f.parts.map(p=>p.map(v=>v/CELL))}))},(i,b)=>biomes[i]=b,(x,y)=>part((x+.5)*CELL/Q.cell|0,(y+.5)*CELL/Q.cell|0)>=R.urban.share);
   // Routes : coupées au bord du canton ; un bout sur la couture porte un nom partagé avec le canton d'en face.
   const roads=[],bridges=[];
   for(const f of take('transportation')){const code=R.roads.codes[f.tags.class];if(f.type!==2||!code||!City.drawn(f.tags))continue;const width=R.roads.metres[f.tags.class];
@@ -115,5 +116,31 @@
  // --- Lecture du calque : coordonnées du monde (refuge au centre de K0_0) ---------
  // `mask` : ce qui arrête (WALL|WET|CLIFF pour marcher, WALL|CLIFF pour voir et tirer).
  function hit(c,x,y,r,mask){const f=c.fabric;if(!f)return false;const X=(x-c.bounds.x)/f.cell,Y=(y-c.bounds.y)/f.cell,q=r/f.cell,x0=Math.max(0,Math.floor(X-q)),x1=Math.min(f.size-1,Math.floor(X+q)),y0=Math.max(0,Math.floor(Y-q)),y1=Math.min(f.size-1,Math.floor(Y+q));for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if(f.raster[j*f.size+i]&mask){const dx=Math.max(i-X,0,X-i-1),dy=Math.max(j-Y,0,Y-j-1);if(dx*dx+dy*dy<q*q||!q)return true;}return false;}
- return Object.freeze({WALL,WET,CLIFF,WALK:WALL|WET|CLIFF,SIGHT:WALL|CLIFF,boxOf,survey,canton,unknown,hit,pack,unpack});
+ // --- Eau relevée, pour la faune et les berges -------------------------------------
+ // Par case : distance à l'eau (hors de l'eau) ou au rivage (dedans), en cases, et nature de l'eau la plus proche. Calcul unique par canton.
+ const SHORES=new WeakMap();
+ function shores(c){
+  let v=SHORES.get(c);if(v)return v;const r=c.fabric.raster,n=c.fabric.size,far=250,out=new Uint8Array(n*n).fill(far),into=new Uint8Array(n*n).fill(far),kind=new Uint8Array(n*n);let any=false;
+  for(let i=0;i<n*n;i++)if(r[i]&WET){out[i]=0;kind[i]=r[i];any=true;}else into[i]=0;
+  if(any)for(const s of [1,-1])for(let k=0;k<n*n;k++){const i=s>0?k:n*n-1-k,x=i%n,y=(i-x)/n;for(const[ok,j]of [[s>0?x>0:x<n-1,i-s],[s>0?y>0:y<n-1,i-s*n]]){if(!ok)continue;if(out[j]+1<out[i]){out[i]=out[j]+1;kind[i]=kind[j];}if(into[j]+1<into[i])into[i]=into[j]+1;}}
+  SHORES.set(c,v={any,out,into,kind});return v;
+ }
+ // Eau en un point : `null` si le canton n'en a pas.
+ function waterAt(c,x,y){
+  const s=shores(c),f=c.fabric;if(!s.any)return null;const i=Math.min(f.size-1,Math.max(0,Math.floor((y-c.bounds.y)/f.cell)))*f.size+Math.min(f.size-1,Math.max(0,Math.floor((x-c.bounds.x)/f.cell))),k=s.kind[i];
+  return{water:s.out[i]===0,distance:Math.max(0,s.out[i]-.5)*f.cell*(s.out[i]?1:0),shore:s.into[i]*f.cell,kind:k&SEA?'sea':k&RIVER?'river':'lake',salt:!!(k&SEA)};
+ }
+ // --- Horizon : altitudes (m) et nature du sol à grands pas, pour la seule vue lointaine ---
+ const FAR=Object.freeze({water:255,ice:254,town:253});
+ // `x`,`y` : centre en coordonnées du monde ; les cartes, elles, comptent en mètres du refuge.
+ function horizon(area,x,y,lat){
+  const Z=R.horizon,step=Z.step,n=Math.round(2*Z.reach/step),x0=x-Z.reach,y0=y-Z.reach,o=boxOf(0,0),heights=new Int16Array((n+1)*(n+1)),soil=new Uint8Array(n*n),L=area.layers;
+  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)heights[j*(n+1)+i]=Math.round(area.altitude(x0+i*step+o.x,y0+j*step+o.y));
+  const fill=(list,code)=>{for(const f of list||[]){if(f.type!==3)continue;const v=typeof code==='function'?code(f.tags):code;if(v)D.fill({x:0,y:0,n},f.parts.map(p=>{const q=new Float64Array(p.length);for(let i=0;i<p.length;i+=2){q[i]=(p[i]-o.x-x0)/step;q[i+1]=(p[i+1]-o.y-y0)/step;}return q;}),i=>soil[i]=v);}};
+  const named=(t,map)=>{const b=map[t.subclass]||map[t.class];return b?City.biome(b)+1:0;};
+  fill(L.landuse,t=>/^(residential|suburb|neighbourhood|industrial|commercial|retail)$/.test(t.class)?FAR.town:named(t,R.landuse));fill(L.landcover,t=>t.class==='ice'?FAR.ice:named(t,R.landcover));fill(L.water,FAR.water);
+  // Limite des neiges persistantes, d'après la latitude.
+  return{version:1,x,y,x0,y0,step,n,heights,soil,snow:Math.max(300,5200-52*Math.abs(lat))};
+ }
+ return Object.freeze({FAR,horizon,waterAt,SEA,RIVER,WALL,WET,CLIFF,WALK:WALL|WET|CLIFF,SIGHT:WALL|CLIFF,boxOf,survey,canton,unknown,hit,pack,unpack,oriented});
 });

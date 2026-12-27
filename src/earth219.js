@@ -46,7 +46,7 @@
  function bind(state){
   const seed=seedOf(state.place.lat,state.place.lon),mark=JSON.stringify(state.city);
   if(record&&record.seed===seed&&record.mark===mark){record.kept=state.sites;return record;}
-  const survey=decode(state.city),r={seed,mark,state,survey,frame:D.frame(state.place.lat,state.place.lon),packs:new Map(),made:new Map(),asked:new Map(),kept:state.sites,at:{cx:0,cy:0},local:null};
+  const survey=decode(state.city),r={seed,mark,state,survey,frame:D.frame(state.place.lat,state.place.lon),horizon:null,packs:new Map(),made:new Map(),asked:new Map(),kept:state.sites,at:{cx:0,cy:0},local:null};
   r.local=City.local(survey,seed,state.place.name||'Lieu réel');
   r.give=(cx,cy)=>{const key=cx+','+cy;let c=r.made.get(key);if(c)return c;const p=r.packs.get(key);if(p){const kept={},id=K.id(cx,cy)+':site:';for(const[k,s]of Object.entries(r.kept))if(k.startsWith(id))kept[Number(k.slice(id.length))]=s;c=Region.canton(p,seed,kept);}else c=Region.unknown(cx,cy,seed);r.made.set(key,c);return c;};
   hold(r);return r;
@@ -92,6 +92,12 @@
     if(fresh)cache.put(id,p);accept(r,p);if(record===r){arrived++;trouble='';}return true;})();
    r.asked.set(key,job);jobs.add(job);job.catch(()=>{}).finally(()=>{jobs.delete(job);r.asked.delete(key);});return job;
   }
+  // Horizon : relief et eaux à petite échelle autour du joueur. Rien n'en dépend que la vue lointaine.
+  function look(r,c){
+   const Z=R.horizon,o=Region.boxOf(0,0),snap=v=>Math.round((v+.5)*K.SIZE/Z.hold)*Z.hold,x=snap(c.cx),y=snap(c.cy);if(r.horizon?.x===x&&r.horizon.y===y||r.asked.has('h'))return;
+   const job=(async()=>{const id=r.seed+'/'+R.version+'/h'+x+','+y;let h=await cache.get(id);if(h?.version!==1){const area=await maps().area(r.frame,{x:x-Z.reach+o.x,y:y-Z.reach+o.y,size:2*Z.reach},{zoom:Z.zoom});await pause();h=Region.horizon(area,x,y,r.frame.lat);cache.put(id,h);}r.horizon=h;})();
+   r.asked.set('h',job);jobs.add(job);job.catch(()=>{trouble=Date.now()+30000;}).finally(()=>{jobs.delete(job);r.asked.delete('h');});
+  }
   const seenSites=r=>{const out={};for(const id of g.frontier?.discoveries?.()||[]){const e=K.parseEntity(id);if(!e||e.kind!=='site')continue;const s=r.kept[id]||r.packs.get(e.cx+','+e.cy)?.sites[e.index];if(s)out[id]=s;}return out;};
   // Au fil de la partie : les cantons autour du joueur, puis le monde régional rebâti une fois le groupe arrivé.
   function tick(){
@@ -99,6 +105,7 @@
    const list=ring(c.cx,c.cy,on?.car?2:Q.ahead),missing=list.filter(([x,y])=>!r.packs.has(x+','+y));
    if(arrived&&(!jobs.size||missing.every(([x,y])=>Math.max(Math.abs(x-c.cx),Math.abs(y-c.cy))>1))){arrived=0;r.kept=seenSites(r);g.frontier?.refreshRegion219?.();}
    if(trouble&&Date.now()<trouble)return;
+   if(on&&missing.every(([x,y])=>Math.max(Math.abs(x-c.cx),Math.abs(y-c.cy))>1))look(r,c);
    for(const[x,y]of missing.slice(0,3-Math.min(3,jobs.size)))load(r,x,y).catch(()=>{if(!trouble)g.notify?.('Cartes du monde injoignables : les cantons nouveaux restent fermés jusqu’au retour de la connexion.','danger');trouble=Date.now()+30000;});
   }
   function overview(){

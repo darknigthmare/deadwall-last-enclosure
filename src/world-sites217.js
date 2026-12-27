@@ -137,8 +137,8 @@
   }
   // Calque d'obstacles relevé (bâtiments, eau, parois) d'un canton réel ; aucun effet ailleurs.
   const Real=()=>root.DeadwallEarthRegion219;
-  function fabricHit(x,y,r,optical){
-   for(let ky=Math.floor((y-r)/SIZE);ky<=Math.floor((y+r)/SIZE);ky++)for(let kx=Math.floor((x-r)/SIZE);kx<=Math.floor((x+r)/SIZE);kx++){const c=info(kx,ky).canton;if(!c.fabric)continue;const E=Real();if(E.hit(c,x,y,r,optical?E.SIGHT:E.WALK))return true;}
+  function fabricHit(x,y,r,optical,only=0){
+   for(let ky=Math.floor((y-r)/SIZE);ky<=Math.floor((y+r)/SIZE);ky++)for(let kx=Math.floor((x-r)/SIZE);kx<=Math.floor((x+r)/SIZE);kx++){const c=info(kx,ky).canton;if(!c.fabric)continue;const E=Real();if(E.hit(c,x,y,r,only||(optical?E.SIGHT:E.WALK)))return true;}
    return false;
   }
   const fabricLine=(a,b,r,optical)=>{const d=far(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d));for(let k=0;k<=n;k++)if(fabricHit(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n,r,optical))return true;return false;};
@@ -222,6 +222,10 @@
    for(const s of cantonsIn(x-radius,y-radius,x+radius,y+radius))for(const p of s.places){if(!(far(p.x-x,p.y-y)>radius)){out.push(p);continue;}const l=F.local(p,x,y),dx=Math.max(-l.x,0,l.x-p.w),dy=Math.max(-l.y,0,l.y-p.h);if(!(dx*dx+dy*dy>rr))out.push(p);}
    return out;
   }
+  // Lieux complets eux aussi : une recherche par type ou par étage lit `type`, `levels` et l'emprise.
+  const byId=Object.freeze({get:id=>site(id),has:id=>site(id)!==undefined});
+  function sitesByDistance(x,y,filter,maxRadius=O.RULES.nearMaxRadius){const d=p=>far(p.x-x,p.y-y);return sitesNear(x,y,maxRadius).filter(p=>!(d(p)>maxRadius)&&filter(p)).sort((p,q)=>d(p)-d(q)||p.id.localeCompare(q.id));}
+  const nearestSite=(x,y,filter,maxRadius)=>sitesByDistance(x,y,filter,maxRadius)[0]||null;
   // Lieux dont le lot touche le carré de côté 2r autour du point (phase large des collisions).
   function nearPOI(x,y,r=80){if(!inside(x,y))return[];const box={l:x-r,r:x+r,t:y-r,b:y+r},out=[];for(const s of cantonsIn(box.l,box.t,box.r,box.b))for(const p of s.places)if(F.overlap(box,p.reserve))out.push(p);return out;}
   const threatCount=p=>['allied','empty'].includes(p.occupation)?0:1+F.hash(seed,p.id,'threat')%4+(p.gradient219?.threat||0);
@@ -309,6 +313,7 @@
   const at=(x,y)=>{const c=cellInfo(Math.floor(x/CELL),Math.floor(y/CELL));return c&&{s:c.info,i:c.i};};
   function onBridge(x,y){const c=at(x,y);if(!c)return false;for(const r of c.s.roadCells[c.i]||[])if(pointSegment(x,y,r.a.x,r.a.y,r.b.x,r.b.y)<=r.width/2)return true;return false;}
   function waterBlocked(x,y,r=0){
+   if(surveyed)return fabricHit(x,y,r,false,Real().WET);
    if(onBridge(x,y))return false;
    for(let gy=Math.floor((y-r)/CELL);gy<=Math.floor((y+r)/CELL);gy++)for(let gx=Math.floor((x-r)/CELL);gx<=Math.floor((x+r)/CELL);gx++){
     const w=waterCell(gx,gy);if(w!==W.sea&&w!==W.lake)continue;const dx=Math.max(gx*CELL-x,0,x-(gx+1)*CELL),dy=Math.max(gy*CELL-y,0,y-(gy+1)*CELL);if(far(dx,dy)<=r)return true;}
@@ -389,7 +394,7 @@
   return Object.freeze({
    ...world,sitesVersion:R.version,
    // O10 : lieux vus complets (par `site`), et non les candidats du monde d'O1 (le carnet lit `name`, `levels`).
-   site,seenSites:ids=>{const out=[],done=new Set();for(const id of ids instanceof Set?ids:Array.from(ids||[])){if(done.has(id))continue;done.add(id);const p=site(id);if(p)out.push(p);}return out;},candidate:world.site,sitesNear,nearPOI,threatCount,occupants,plan,detailAt,
+   site,seenSites:ids=>{const out=[],done=new Set();for(const id of ids instanceof Set?ids:Array.from(ids||[])){if(done.has(id))continue;done.add(id);const p=site(id);if(p)out.push(p);}return out;},candidate:world.site,sitesNear,sitesByDistance,nearestSite,siteIndex:()=>byId,surveyed,nearPOI,threatCount,occupants,plan,detailAt,
    drive:p=>p?.drive||null,driveFor:p=>p?.surface||null,connectionFor:p=>p?.connection||p?.drive||null,
    chunk,around,blocked,line,vehicleClear,containers,
    opticalBlocked:(x,y,r=.05,z=0,insideId=null,ignore=null)=>blocked(x,y,r,z,insideId,ignore,true),

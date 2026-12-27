@@ -232,6 +232,7 @@
  }
  // Espèce peinte : même choix pur que `art.js` (graine, place dans la région, identifiant). Sans région : chêne ou pin.
  function speciesOf(g,n){
+  if(n.species219)return n.species219;
   const fallback=n.type==='stone'?'limestone':Math.abs(n.variant||0)%4===1?'pine':'oak';
   try{
    const pose=g.frontier?.position?.(),P=root.DeadwallAtlasProjection;if(!(pose?.generation>=7)||!P)return fallback;
@@ -240,7 +241,7 @@
   }catch{return fallback;}
  }
  function tree(p,n,species,size){
-  const h=k=>roll(n.id,k),leaf=k=>shade(mix(ink(TREES[species]||TREES.oak),ink('#375030'),.45),.8+h(k)*.28),bark=ink(species==='birch'?'#b9b3a1':'#594530'),r=size*.46,H=4.1*(.88+h(1)*.35);
+  const h=k=>roll(n.id,k),leaf=k=>shade(mix(ink(TREES[species]||TREES.oak),ink('#375030'),.45),.8+h(k)*.28),bark=ink(species==='birch'?'#b9b3a1':'#594530'),r=size*.46,H=4.1*(.88+h(1)*.35)*(n.tall219||1);
   if(species==='pine'||species==='fir'){
    const start=species==='fir'?.7:1.5;p.box(0,0,0,.26,.26,p.lod>1?start+.1:H*.8,bark);
    const cone=(v,z)=>[v[0],v[1],r*.45+(v[2]-z)*.12];if(p.lod>1){p.drum(0,0,start,r,0,H*1.15-start,leaf(2),5,{round:v=>cone(v,start)});return;}

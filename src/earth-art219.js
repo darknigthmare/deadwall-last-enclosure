@@ -47,6 +47,7 @@
  // Première personne : murs à leur vraie orientation, toits par bandes, sur le relief de la cité.
  const FPS=new WeakMap();
  function fpsBoxes(g,T){
+  if(g.region219)return g.region219.boxes;
   const list=city(g);if(!list||!T?.elevation)return[];let out=FPS.get(list);if(out)return out;out=[];const M=root.DeadwallMatterFPS219,mark=(t,m)=>M?.mark&&M.M?M.mark(t,M.M[m]??M.M.concrete):t;
   list.forEach(s=>{const mid=[Math.max(1,Math.min(S-1,(s.l+s.r)/2)),Math.max(1,Math.min(S-1,(s.t+s.b)/2))],z=T.elevation(g.world,mid[0]*TILE,mid[1]*TILE),wall=mark(s.wall.map(v=>v/255*.8),'concrete'),dark=mark([.07,.09,.09],'concrete'),roof=mark(s.roof.map(v=>v/255*.8),'concrete');
    for(const e of s.edges){const x=(e.ax+e.bx)/2,y=(e.ay+e.by)/2,pose={x,y,yaw:Math.atan2(e.by-e.ay,e.bx-e.ax)};out.push({box:{x:x-e.d/2,y:y-.15,z:z-3,w:e.d,h:.3,d:s.h+3},tint:wall,pose});

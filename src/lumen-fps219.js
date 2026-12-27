@@ -40,7 +40,7 @@
  const LAMPS=LAMP_LIST+` vec3 lamps(vec3 p,vec3 n,float wrap){vec3 sum=vec3(0.);for(int i=0;i<NL;i++){vec4 l=lampPos[i];if(l.w<=0.)continue;vec3 d=l.xyz-p;float r=length(d);if(r>=l.w)continue;vec3 e=d/max(r,.01);float fall=1.-r/l.w;float cone=smoothstep(lampCone[i].z-.08,lampCone[i].z+.04,dot(normalize(-d.xy+vec2(1e-4)),lampCone[i].xy))*mix(1.,smoothstep(.5,3.,length(d.xy)),step(-1.,lampCone[i].z));
   float open=1.;for(int k=1;k<5;k++){vec3 q=p+d*(float(k)/5.)+n*.25;vec2 u=fieldUV(q.xy);if(inField(u)>.5&&q.z<height(u)-.35)open=0.;}
   sum+=lampColor[i].rgb*fall*fall*cone*open*clamp(dot(n,e)*(1.-wrap)+wrap,0.,1.);}return sum;}\n`;
- const QUAD='attribute vec2 corner;varying vec2 uv;void main(){uv=corner*.5+.5;gl_Position=vec4(corner,.99999,1.);}';
+ const QUAD='attribute vec2 corner;varying vec2 uv;void main(){uv=corner*.5+.5;gl_Position=vec4(corner,1.,1.);}';
  const NOISE=`uniform sampler2D noise;
  float n3(vec3 p){vec3 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);vec2 u=(i.xy+vec2(37.,17.)*i.z+q.xy+.5)/256.;vec2 g=texture2D(noise,u,-100.).rg;return mix(g.x,g.y,q.z);}\n`;
  // Ciel : diffusion de Rayleigh et de Mie, puis nuages en marche de rayon. Rendu dans un dôme indépendant du regard.
@@ -57,6 +57,7 @@
   float veil=smoothstep(.55,.97,cover)*.86;c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.94,1.,1.05)*.8,veil);c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),.28*exp(-d.z*6.)*up);
   return c+vec3(.022,.033,.062)*night*(1.+.8*exp(-d.z*5.));}
  float density(vec3 p,float fine){float h=(p.z-BASE)/(TOP-BASE);if(h<0.||h>1.)return 0.;vec2 q=(p.xy-drift)/MAPM;float m=texture2D(cloud,q).r;
+  m-=h*h*.20*(1.-smoothstep(.75,1.,cover));// le contour se resserre en montant : un dôme, jamais un rideau
   float c=smoothstep(1.-cover-SOFT*.5,1.-cover+SOFT*1.6,m),core=smoothstep(0.,.42,m-1.+cover+.04);if(c<=0.)return 0.;
   // Profil : base plate, sommet d'autant plus haut que l'on est au cœur du nuage (les franges restent minces) ; ciel couvert = nappe continue.
   float tall=mix(.10+.90*core,.6,smoothstep(.75,1.,cover)),shape=smoothstep(0.,.05,h)*(1.-smoothstep(tall*.5,tall,h));
@@ -92,7 +93,7 @@
  const PACK='vec4 pack(float d){vec4 e=fract(d*vec4(1.,255.,65025.,16581375.));return e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);}\n';
  const SHADOW_FS='precision highp float;varying float depth;\n'+PACK+'void main(){gl_FragColor=pack(clamp(depth,0.,.99999));}';
  const CAMERA='float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.;';
- const SCENE_VS='invariant gl_Position;attribute vec3 position;attribute vec3 color;attribute vec4 skin;attribute vec3 own;attribute vec3 place,scale,dye;uniform vec3 eye;uniform vec2 angles;uniform float aspect;varying vec3 tint,world,local;varying vec4 trait;void main(){'+CAMERA+'vec3 at=position*scale+place,v=at-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);tint=color*dye;world=at;local=own*scale;trait=skin;}';
+ const SCENE_VS='invariant gl_Position;attribute vec3 position;attribute vec3 color;attribute vec4 skin;attribute vec3 own;attribute vec3 place,scale,dye;uniform vec3 eye;uniform vec2 angles;uniform float aspect;varying vec3 tint,world,local;varying vec4 trait;void main(){'+CAMERA+'vec3 at=position*scale+place,v=at-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.000005-.200001,z);tint=color*dye;world=at;local=own*scale;trait=skin;}';
  const TONE=Post.TONE;
  // Ombres du soleil. La pénombre s'élargit avec la distance à l'obstacle : les occulteurs sont cherchés d'abord, puis la carte est lue
  // sur un disque de cette largeur. Le disque tourne d'un pixel à l'autre selon un motif fixe à l'écran : rien ne bouge d'une image à l'autre.
@@ -110,7 +111,7 @@
   vec3 v=p+n*.22-farCentre;vec2 u=vec2(dot(v,axisX),dot(v,axisY))/${f(F.farShadow)};vec2 a=abs(u);float away=max(a.x,a.y)>=.98?1.:soft(farMap,u*.5+.5,.5-dot(v,axisZ)/(2.*z)-.0009,shadowSize.y);return mix(away,close,edge);}\n`;
  // Reflet plan : le décor retourné sous la nappe, vu par le même œil, donc lu à la même place de l'écran.
  const PLANAR=`#ifdef RICH
-uniform sampler2D planar;uniform vec2 screen;uniform float planeZ;vec4 planarAt(vec3 p,vec2 bend){if(abs(p.z-planeZ)>${f(Q.mirror.slack)})return vec4(0.);vec4 m=texture2D(planar,clamp(gl_FragCoord.xy/screen+bend,.002,.998));return vec4(dec(m.rgb,12.),m.a);}\n#else
+uniform sampler2D planar;uniform vec2 screen;uniform float planeZ;vec4 planarAt(vec3 p,vec2 bend){if(abs(p.z-planeZ)>${f(Q.mirror.slack)})return vec4(0.);vec4 m=texture2D(planar,clamp(gl_FragCoord.xy/screen+bend,.002,.998));return vec4(dec(m.rgb,12.),m.a*(1.-smoothstep(${f(Q.mirror.slack*.5)},${f(Q.mirror.slack)},abs(p.z-planeZ))));}\n#else
 vec4 planarAt(vec3 p,vec2 bend){return vec4(0.);}
 #endif\n`;
  // Reflet approché du décor sur une surface lisse : quelques pas dans le champ de hauteur, couleur lue dans le cache de surface.
@@ -173,14 +174,14 @@ vec4 planarAt(vec3 p,vec2 bend){return vec4(0.);}
  const FIRST_VS=SCENE_VS.replace('attribute vec3 own;','').replace('local=own*scale;','').replace(',world,local',',world').replace('trait=skin;}','trait=skin;if(floor(abs(skin.w)/'+f(Matter.STEP)+'+.5)=='+f(Matter.M.leaf)+'||color.r>.58&&color.r>color.b*2.2)gl_Position=vec4(2.,2.,2.,1.);}');
  const FIRST='precision mediump float;void main(){gl_FragColor=vec4(0.);}';
  // Décor retourné sous le plan `planeZ` : couleur, soleil de la cascade lointaine et lumière indirecte, sans matière.
- const MIRROR_VS='attribute vec3 position,color,place,scale,dye;uniform vec3 eye;uniform vec2 angles;uniform float aspect,planeZ;varying vec3 tint,world;void main(){'+CAMERA+'vec3 at=position*scale+place,v=vec3(at.xy,2.*planeZ-at.z)-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);tint=color*dye;world=at;}';
+ const MIRROR_VS='attribute vec3 position,color,place,scale,dye;uniform vec3 eye;uniform vec2 angles;uniform float aspect,planeZ;varying vec3 tint,world;void main(){'+CAMERA+'vec3 at=position*scale+place,v=vec3(at.xy,2.*planeZ-at.z)-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.000005-.200001,z);tint=color*dye;world=at;}';
  const MIRROR='#extension GL_OES_standard_derivatives : enable\n#define GLOW '+f(C.SiegeView219Rules.fps.glow)+'\n'+HEAD+CODE+DOME+FIELD+LAMPS+SHADE+`varying vec3 tint,world;uniform vec3 eye;uniform float baked,planeZ,fog,exposure;
  void main(){if(world.z<planeZ+.04)discard;vec3 e=world-vec3(eye.xy,2.*planeZ-eye.z),n=normalize(cross(dFdx(world),dFdy(world)));float dist=length(e);vec3 view=e/max(dist,.001);if(dot(n,view)>0.)n=-n;float side=abs(n.z)>.6?(n.z>0.?1.:.5):abs(n.y)>abs(n.x)?(n.y>0.?.83:.68):(n.x>0.?.75:.6);vec3 hot=tint/mix(.78,side,baked),al=pow(clamp(hot,0.,1.),vec3(2.2));
   vec3 v=world+n*.22-farCentre;vec2 u=vec2(dot(v,axisX),dot(v,axisY))/${f(F.farShadow)};float sun=max(abs(u.x),abs(u.y))>=.98?1.:pcf(farMap,u*.5+.5,.5-dot(v,axisZ)/(2.*${f(F.shadowDepth)})-.0009,shadowSize.y);vec4 gi=irradiance(world+n*1.15);
   vec3 c=al*(direct*max(dot(n,lightDir),0.)*sun+gi.rgb*1.7+lamps(world,n,.18));c=mix(c,domeRaw(vec3(view.xy,.09),4.5).rgb,clamp(1.-exp(-dist*fog),0.,.94));c=mix(c,pow(max(hot,0.),vec3(2.2))*GLOW/max(exposure,.05),smoothstep(1.,1.5,hot.r));gl_FragColor=enc(c,12.,1.);}`;
  // Eau du relief : mêmes vagues que les vues de dessus, reflets cherchés dans le champ de hauteur puis dans le dôme du ciel.
  const WATER_VS='attribute vec3 position;attribute vec3 color;uniform vec3 eye,tones[4];uniform vec2 angles;uniform float aspect;varying vec3 world;varying float water;'+
-  'void main(){float hit=0.;for(int i=0;i<4;i++){vec3 q=abs(color-tones[i]);if(max(q.x,max(q.y,q.z))<.0005)hit=1.;}water=hit;float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.,v=position-eye;float z=dot(v,forward);world=position;gl_Position=hit>.5?vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005-.002,z):vec4(0.,0.,2.,1.);}';
+  'void main(){float hit=0.;for(int i=0;i<4;i++){vec3 q=abs(color-tones[i]);if(max(q.x,max(q.y,q.z))<.0005)hit=1.;}water=hit;float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.,v=position-eye;float z=dot(v,forward);world=position;gl_Position=hit>.5?vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.000005-.200001-.002,z):vec4(0.,0.,2.,1.);}';
  const WATER='#extension GL_OES_standard_derivatives : enable\n'+HEAD+CODE+DOME+FIELD+SHADE+TONE+Water.CORE+PLANAR+`varying vec3 world;varying float water;uniform vec3 eye;uniform sampler2D shore;uniform vec3 shoreSize;uniform float fog,exposure,flash;
  vec4 shoreAt(vec2 p,float side){vec2 u=clamp(p/shoreSize.x,.5/shoreSize.x,1.-.5/shoreSize.x);return texture2D(shore,vec2((u.x+side)*.5,u.y));}
  void main(){vec3 e=world-eye;float dist=length(e);vec3 view=e/max(dist,.001);vec2 p=world.xy;vec4 a=shoreAt(p,0.),b=shoreAt(p,1.);
@@ -272,9 +273,9 @@ precision mediump float;
  function chunkRelief(relief,eye){
   const size=F.terrainChunk,groups=new Map(),d=relief.data,quad=36;
   for(let i=0;i+quad<=relief.length;i+=quad){const cx=Math.floor((d[i]+d[i+12])/2/size),cy=Math.floor((d[i+1]+d[i+13])/2/size),key=cx+','+cy;let list=groups.get(key);if(!list)groups.set(key,list={x:(cx+.5)*size,y:(cy+.5)*size,quads:[]});list.quads.push(i);}
-  const chunks=[...groups.values()].sort((a,b)=>Math.hypot(a.x-eye.x,a.y-eye.y)-Math.hypot(b.x-eye.x,b.y-eye.y)||a.x-b.x||a.y-b.y),data=new Float32Array(relief.length-relief.length%quad);
-  let at=0;for(const c of chunks){c.first=at/6;c.water=false;let z0=1e9,z1=-1e9;for(const i of c.quads){if(isWater(d,i+3)){c.water=true;c.level=d[i+2];}data.set(d.subarray(i,i+quad),at);at+=quad;for(let k=2;k<quad;k+=6){z0=Math.min(z0,d[i+k]);z1=Math.max(z1,d[i+k]);}}c.count=c.quads.length*6;c.z=(z0+z1)/2;c.radius=Math.hypot(size*.75,size*.75,(z1-z0)/2);delete c.quads;}
-  return{data,chunks,vertices:at/6,skin:Matter.terrainSkin(data)};
+  const chunks=[...groups.values()].sort((a,b)=>Math.hypot(a.x-eye.x,a.y-eye.y)-Math.hypot(b.x-eye.x,b.y-eye.y)||a.x-b.x||a.y-b.y),data=new Float32Array(relief.length-relief.length%quad),kinds=relief.kind?new Uint8Array(data.length/quad):null,own=relief.own?new Float32Array(data.length/2):null;
+  let at=0;for(const c of chunks){c.first=at/6;c.water=false;let z0=1e9,z1=-1e9,flat=size*.75;for(const i of c.quads){if(isWater(d,i+3)){c.water=true;c.level=d[i+2];}data.set(d.subarray(i,i+quad),at);if(kinds)kinds[at/quad]=relief.kind[i/quad];if(own)own.set(relief.own.subarray(i/2,i/2+18),at/2);at+=quad;for(let k=2;k<quad;k+=6){z0=Math.min(z0,d[i+k]);z1=Math.max(z1,d[i+k]);flat=Math.max(flat,Math.abs(d[i+k-2]-c.x),Math.abs(d[i+k-1]-c.y));}}c.count=c.quads.length*6;c.z=(z0+z1)/2;c.radius=Math.hypot(flat,flat,(z1-z0)/2);delete c.quads;}
+  return{data,chunks,own,range:relief.range||F.terrainRange,vertices:at/6,skin:Matter.terrainSkin(data,kinds)};
  }
  function inView(c,eye,yaw,pitch,aspect){
   const dx=c.x-eye.x,dy=c.y-eye.y,dz=c.z-eye.z,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -300,8 +301,8 @@ precision mediump float;
   let list=[];try{list=g.nightwatch?.sources?.(false)||[];}catch{list=[];}
   const night=1-A.read(g).day;
   return list.filter(l=>l.id!=='ambient-player'&&Number.isFinite(l.x)&&Number.isFinite(l.y)&&l.r>0).map(l=>({l,d:Math.hypot(l.x/TILE-view.x,l.y/TILE-view.y)})).sort((a,b)=>a.d-b.d||String(a.l.id).localeCompare(String(b.l.id))).slice(0,max).map(({l})=>{
-   const c=/^#[0-9a-f]{6}$/i.test(l.color||'')?[1,3,5].map(i=>(parseInt(l.color.slice(i,i+2),16)/255)**2.2):l.fire?[1,.42,.12]:[1,.72,.40],power=(l.fire?3.2:l.z?30:2.6)*(.25+.75*night),x=l.x/TILE,y=l.y/TILE;
-   return{pos:[x,y,floorAt(l.x,l.y)+(l.z||(l.fire?1.2:3.4)),(l.z?Math.hypot(l.r/TILE,l.z):l.r/TILE)*1.25],color:c.map(v=>v*power),fire:Boolean(l.fire),cone:l.half<Math.PI?[Math.cos(l.angle),Math.sin(l.angle),Math.cos(l.half)]:[1,0,-2]};
+   const c=/^#[0-9a-f]{6}$/i.test(l.color||'')?[1,3,5].map(i=>(parseInt(l.color.slice(i,i+2),16)/255)**2.2):l.fire?[1,.42,.12]:[1,.72,.40],power=l.power219??(l.fire?3.2:l.z?30:2.6)*(.25+.75*night),x=l.x/TILE,y=l.y/TILE;
+   return{pos:[x,y,floorAt(l.x,l.y)+(l.height219??(l.z||(l.fire?1.2:3.4))),(l.z?Math.hypot(l.r/TILE,l.z):l.r/TILE)*1.25],color:c.map(v=>v*power),fire:Boolean(l.fire),cone:l.half<Math.PI?[Math.cos(l.angle),Math.sin(l.angle),Math.cos(l.half)]:[1,0,-2]};
   });
  }
  // Soleil au cœur d'un volume : même marche que `fieldSun`, dans le champ de hauteur gardé en mémoire, puis ombre des nuages.
@@ -353,7 +354,7 @@ precision mediump float;
    gl.viewport(0,0,w,h);gl.clearColor(options.clear??0,options.clear??0,options.clear??0,options.clear??0);gl.clear(gl.COLOR_BUFFER_BIT);return{t,fb,w,h,depth,extra};
   }
   // Neuf textures pour l'image, onze avec le reflet plan et celui du décor proche (palier élevé).
-  const ceiling=settings.quality==='high'?2:1,rich=ceiling===2&&(gl.getParameter?.(gl.MAX_TEXTURE_IMAGE_UNITS)||8)>=12;let void0,staticSkin,staticOwn,dynamicSkin,dynamicOwn,terrainSkin,lampBuffer;
+  const ceiling=settings.quality==='high'?2:1,rich=ceiling===2&&(gl.getParameter?.(gl.MAX_TEXTURE_IMAGE_UNITS)||8)>=12;let void0,staticSkin,staticOwn,dynamicSkin,dynamicOwn,terrainSkin,lampBuffer,terrainOwn;
   const extend=source=>rich?source.replace(': enable\n',': enable\n#define RICH\n'):source;
   let P,post=null,reliefMap=null,quad,noise,field,surface,volume,domes,cloud,staticBuffer,dynamicBuffer,terrainBuffer,near=null,far=null;
   try{
@@ -369,7 +370,7 @@ precision mediump float;
    const n=new Uint8Array(65536*4);for(let i=0;i<65536;i++)n[i*4]=Math.floor(A.hash(i&255,i>>8,2190)*256);for(let i=0;i<65536;i++){n[i*4+1]=n[((((i>>8)+17)&255)*256+((i+37)&255))*4];n[i*4+3]=255;}
    noise=texture(256,256,{data:n,wrap:gl.REPEAT,mips:true});reliefMap=texture(Q.detail.size,Q.detail.size,{data:Matter.detail(),wrap:gl.REPEAT,mips:true});
    const sharp=gl.getExtension('EXT_texture_filter_anisotropic');if(sharp)gl.texParameteri(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,4);
-   void0=texture(1,1,{data:new Uint8Array(4)});[staticSkin,staticOwn,dynamicSkin,dynamicOwn,terrainSkin,lampBuffer]=[0,0,0,0,0,0].map(()=>keep('Buffer',gl.createBuffer()));
+   void0=texture(1,1,{data:new Uint8Array(4)});[staticSkin,staticOwn,dynamicSkin,dynamicOwn,terrainSkin,lampBuffer,terrainOwn]=[0,0,0,0,0,0,0].map(()=>keep('Buffer',gl.createBuffer()));
    field=texture(F.window,F.window,{filter:gl.NEAREST});
    surface=target(F.window,F.window);volume=target(F.volume*F.slices,F.volume);domes=[0,1,2].map(()=>target(dome,dome,{mips:true}));
   }catch(error){dispose();if(settings.strict)throw error;return null;}
@@ -426,7 +427,7 @@ precision mediump float;
    dynamicCapacity=send(dynamicBuffer,scene.dynamic,dynamicCapacity);const dynamicCount=scene.dynamic.length/6,kit=scene.kit&&scene.kit.count===dynamicCount?scene.kit:plainKit(scene.dynamic);put('dynamicSkin',dynamicSkin,kit.data,dynamicCount*4);put('dynamicOwn',dynamicOwn,kit.own,dynamicCount*3);
    crowded=instanced&&scene.crowd?.count||0;if(crowded){unit();put('crowd',buffer('crowd'),scene.crowd.data,crowded*Inst.BOX);}
    // Diffusion du relief par carrés, du plus proche au plus lointain, avec un plafond de sommets par image.
-   if(scene.relief&&relief?.source!==scene.relief){relief={source:scene.relief,...chunkRelief(scene.relief,view)};uploaded=0;gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);gl.bufferData(gl.ARRAY_BUFFER,relief.data.byteLength,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,terrainSkin);gl.bufferData(gl.ARRAY_BUFFER,relief.skin,gl.STATIC_DRAW);}else if(!scene.relief)relief=null;
+   if(scene.relief&&relief?.source!==scene.relief){relief={source:scene.relief,...chunkRelief(scene.relief,view)};uploaded=0;gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);gl.bufferData(gl.ARRAY_BUFFER,relief.data.byteLength,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,terrainSkin);gl.bufferData(gl.ARRAY_BUFFER,relief.skin,gl.STATIC_DRAW);if(relief.own){gl.bindBuffer(gl.ARRAY_BUFFER,terrainOwn);gl.bufferData(gl.ARRAY_BUFFER,relief.own,gl.STATIC_DRAW);}}else if(!scene.relief)relief=null;
    let streamed=false;if(relief&&uploaded<relief.vertices){gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);let budget=F.terrainBudget;for(const c of relief.chunks){if(c.first<uploaded)continue;if(budget<F.terrainBudget&&c.count>budget)break;gl.bufferSubData(gl.ARRAY_BUFFER,c.first*24,relief.data.subarray(c.first*6,(c.first+c.count)*6));uploaded=c.first+c.count;budget-=c.count;streamed=true;if(budget<=0)break;}}
    const origin=[Math.round(view.x/8)*8-F.window/2,Math.round(view.y/8)*8-F.window/2],key=origin.join();
    const moved=fieldAt!==key||fieldKey!==scene.relief;if(moved||scene.staticsChanged||!fieldInfo){fieldInfo=buildField(scene.decor?scene.boxes.concat(scene.decor):scene.boxes,scene.relief,origin);fieldAt=key;fieldKey=scene.relief;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,field);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,F.window,F.window,0,gl.RGBA,gl.UNSIGNED_BYTE,fieldInfo.data);}
@@ -448,7 +449,7 @@ precision mediump float;
    if(tall&&frame%F.giantShadow===0||turned||streamed||scene.staticsChanged||moved||farState.map!==far){shadowPass(far,ax,farCentre,F.farShadow,giants,scene.giants?.first);titans=giants>0;farState={light:a.light,ax,centre:farCentre,map:far};}
    let nearCentre=farCentre;if(t.near){near=cascade(near,t.near);const reach=F.nearShadow*.7,ahead=[eye[0]+Math.cos(scene.yaw)*reach,eye[1]+Math.sin(scene.yaw)*reach,eye[2]-2];nearCentre=snap(ahead,farState.ax,F.nearShadow,t.near);shadowPass(near,farState.ax,nearCentre,F.nearShadow,dynamicCount);}
    const w=scene.width,h=scene.height,aspect=w/h,ex=exposureOf(a)*(1-(R.snow.fps.nightGlare+(R.snow.fps.glare-R.snow.fps.nightGlare)*a.day)*a.white);passes=0;
-   const sees=c=>Math.hypot(c.x-view.x,c.y-view.y)-c.radius<F.terrainRange&&inView(c,view,scene.yaw,scene.pitch,aspect);
+   const sees=c=>Math.hypot(c.x-view.x,c.y-view.y)-c.radius<(relief?.range||F.terrainRange)&&inView(c,view,scene.yaw,scene.pitch,aspect);
    const shades=p=>{p.f3('axisX',farState.ax.x);p.f3('axisY',farState.ax.y);p.f3('axisZ',farState.ax.z);p.f3('nearCentre',nearCentre);p.f3('farCentre',farState.centre);p.f3('shadowSize',[t.near?1/t.near:0,1/t.far,0]);p.f1('penumbra',t.penumbra);};
    const camera=p=>{p.f3('eye',eye);p.f2('angles',scene.yaw,scene.pitch);p.f1('aspect',aspect);p.f1('fog',a.fog);p.f1('exposure',ex);};
    // Reflet plan : la nappe d'eau visible la plus proche, sinon le sol mouillé sous le regard. Rien à refléter : aucun tracé.
@@ -462,11 +463,11 @@ precision mediump float;
    const deep=post&&t.hdr?post.begin(w,h,t):false;linear=deep?1:0;if(!deep)gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    gl.depthFunc(gl.LEQUAL);
    if(P.first){const p=P.first;p.use();camera(p);gl.colorMask(false,false,false,false);
-    if(relief){bind(p,terrainBuffer,true);dressed(p,terrainSkin);terrainRanges(sees);}if(staticCount){bind(p,staticBuffer,true);dressed(p,staticSkin);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){bind(p,dynamicBuffer,true);dressed(p,dynamicSkin);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}crowdDraw(p,true,true);
+    if(relief){bind(p,terrainBuffer,true);dressed(p,terrainSkin,relief.own&&terrainOwn);terrainRanges(sees);}if(staticCount){bind(p,staticBuffer,true);dressed(p,staticSkin);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){bind(p,dynamicBuffer,true);dressed(p,dynamicSkin);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}crowdDraw(p,true,true);
     gl.colorMask(true,true,true,true);}
    {const p=P.scene;p.use();p.f1('linear',linear);domeFor(p,0);fieldForScene(p,a);p.tex('noise',noise,5);p.tex('farMap',far.t,6);p.tex('nearMap',(t.near?near:far).t,7);p.tex('matter',reliefMap,8);if(rich){p.tex('surface',surface.t,9);planar(p,10);}shades(p);
     lampsFor(p,lamps);camera(p);p.f1('rich',rich&&t.mirror?1:0);p.f1('wet',a.wet);p.f1('rain',a.rain);p.f1('flash',a.flash);p.f1('time',time);p.f1('white',a.white);p.f1('gloom',1-a.day);p.f1('baked',1);
-    if(relief){bind(p,terrainBuffer,true);dressed(p,terrainSkin);drawnChunks=terrainRanges(sees);}
+    if(relief){bind(p,terrainBuffer,true);dressed(p,terrainSkin,relief.own&&terrainOwn);drawnChunks=terrainRanges(sees);}
     if(staticCount){bind(p,staticBuffer,true);dressed(p,staticSkin,staticOwn);gl.drawArrays(gl.TRIANGLES,0,staticCount);}
     if(dynamicCount){p.f1('baked',0);bind(p,dynamicBuffer,true);dressed(p,dynamicSkin,dynamicOwn);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}if(crowded){p.f1('baked',0);crowdDraw(p,true,true);}}
    // Herbe : les seuls carrés dans le champ, à la portée du palier.

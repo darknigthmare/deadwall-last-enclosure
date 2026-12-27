@@ -1,0 +1,138 @@
+// Vraie Terre 219 : la région en volumes, pour la vue à la première personne (docs/REAL_EARTH_219.md). Lecture seule des cantons
+// relevés : ni stock, ni dégât, ni tirage de partie, ni horloge. Relief, rues, eau et bâtiments réels sont découpés en carreaux de
+// 64 m gardés avec leur canton ; une fenêtre carrée autour du joueur les assemble en un seul maillage, au format du relief de la cité.
+(function(root,factory){
+ const node=typeof module==='object'&&module.exports,get=(name,file)=>root[name]||(node?require(file):null);
+ const api=factory(root,get('DeadwallCore','./core.js'),get('DeadwallWorldCantonGen217','./world-canton-gen217.js'),get('DeadwallTerrainFPS217','./terrain-fps217.js'),node?require('./earth-region219.js'):root.DeadwallEarthRegion219,node?require('./earth-art219.js'):root.DeadwallEarthArt219);
+ if(node)module.exports=api;else root.DeadwallRegionFPS219=api;
+})(globalThis,function(root,C,G,T,Region,Art){
+ 'use strict';
+ const V=C.EarthRules219.view,M=Object.fromEntries(Object.entries(C.MatterFps219Rules.matters).map(([k,v])=>[k,v.id])),TILE=C.TILE,SIDE=V.window,SPAN=V.chunk,WATER=T.WATER_RGB;
+ const clamp=(v,a,b)=>v<a?a:v>b?b:v,scale=(c,k)=>[c[0]*k,c[1]*k,c[2]*k],unit=c=>c.map(v=>v/255*.8);
+
+ // --- Relief ---
+ // Hauteur (m) d'un point du monde, lue dans son canton ; `null` hors des cantons relevés.
+ const cantonAt=(world,x,y)=>{const c=world.cantonsIn(x,y,x+.01,y+.01)[0];return c?.fabric&&!c.fabric.unknown&&c.fabric.heights.length?c:null;};
+ function heightIn(c,x,y){const f=c.fabric,n=c.bounds.w/f.relief+1,u=clamp((x-c.bounds.x)/f.relief,0,n-1.0001),v=clamp((y-c.bounds.y)/f.relief,0,n-1.0001),a=Math.floor(u),b=Math.floor(v),p=u-a,q=v-b,i=b*n+a,h=f.heights;return((h[i]*(1-p)+h[i+1]*p)*(1-q)+(h[i+n]*(1-p)+h[i+n+1]*p)*q)/10;}
+ // Sol d'un lieu à fouiller : de niveau sur toute son emprise, à la hauteur de son centre.
+ function ground(c,x,y){for(const l of index(c).lots){const dx=x-l.x,dy=y-l.y;if(Math.abs(dx*l.c+dy*l.s)<l.w&&Math.abs(dy*l.c-dx*l.s)<l.h)return l.z;}return heightIn(c,x,y);}
+ const wetIn=(c,x,y)=>{const f=c.fabric,i=clamp(Math.floor((x-c.bounds.x)/f.cell),0,f.size-1),j=clamp(Math.floor((y-c.bounds.y)/f.cell),0,f.size-1);return(f.raster[j*f.size+i]&Region.WET)>0;};
+ // Une eau dormante (lac, étang, mer) est plane : une seule hauteur par nappe d'un seul tenant, dans son canton.
+ const POOLS=new WeakMap();
+ function pools(c){
+  let v=POOLS.get(c);if(v)return v;const f=c.fabric,n=f.size,r=f.raster,id=new Uint16Array(n*n),z=[0],still=i=>(r[i]&Region.WET)&&!(r[i]&Region.RIVER),stack=[];
+  for(let s=0;s<n*n;s++){if(id[s]||!still(s)||z.length>65000)continue;let sum=0,k=0;const me=z.length;id[s]=me;stack.push(s);while(stack.length){const i=stack.pop(),x=i%n;if(!(k++%7))sum+=heightIn(c,c.bounds.x+(x+.5)*f.cell,c.bounds.y+((i-x)/n+.5)*f.cell);for(const[ok,j]of [[x>0,i-1],[x<n-1,i+1],[i>=n,i-n],[i<n*n-n,i+n]])if(ok&&!id[j]&&still(j)){id[j]=me;stack.push(j);}}z.push(sum/Math.ceil(k/7));}
+  POOLS.set(c,v={id,z});return v;
+ }
+ // Niveau d'une rivière : moyenne du relief mouillé alentour, pour qu'elle descende sans bosse.
+ const LEVEL=[...Array(12).keys()].map(i=>{const r=i%2?V.calm:V.calm/2,a=i*Math.PI/6;return[Math.cos(a)*r,Math.sin(a)*r];});
+ const NEAR=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+ function level(c,x,y){const f=c.fabric,P=pools(c),I=clamp(Math.floor((x-c.bounds.x)/f.cell),0,f.size-1),J=clamp(Math.floor((y-c.bounds.y)/f.cell),0,f.size-1);
+  for(const[a,b]of NEAR){const k=P.id[clamp(J+b,0,f.size-1)*f.size+clamp(I+a,0,f.size-1)];if(k)return P.z[k]-V.surface;}
+  let sum=0,n=0;const add=(u,v)=>{if(wetIn(c,u,v)){sum+=heightIn(c,u,v);n++;}};add(x,y);for(const[a,b]of LEVEL)add(x+a,y+b);return(n?sum/n:heightIn(c,x,y))-V.surface;}
+ const palette=new Map([...C.BiomeRules135.defs,...C.EcologyRules164.defs].filter(d=>/^#[0-9a-f]{6}$/i.test(d.palette?.base||'')).map(d=>[d.id,[1,3,5].map(i=>parseInt(d.palette.base.slice(i,i+2),16)/255)]));
+ const BARE=new Set(V.bare);
+ function soil(c,x,y){const s=c.cells,b=G.BIOMES[c.biomes[clamp(Math.floor((y-c.bounds.y)/c.cell),0,s-1)*s+clamp(Math.floor((x-c.bounds.x)/c.cell),0,s-1)]],p=palette.get(b)||[.4,.46,.32];if(b==='brownfield')return[V.pavement,M.asphalt];return[scale(p,V.soil),BARE.has(b)?M.earth:M.grass];}
+
+ // --- Maillage : des quadrilatères (deux triangles), une matière chacun, et le repère des fenêtres d'une façade ---
+ class Quads{
+  constructor(){this.data=new Float32Array(36*256);this.kind=new Uint8Array(256);this.own=new Float32Array(18*256);this.n=0;}
+  add(a,b,c,d,t,m,own=null){
+   if(this.n===this.kind.length){for(const k of ['data','kind','own']){const v=new this[k].constructor(this[k].length*2);v.set(this[k]);this[k]=v;}}
+   let i=this.n*36;const D=this.data;for(const p of [a,b,c,a,c,d]){D[i++]=p[0];D[i++]=p[1];D[i++]=p[2];D[i++]=t[0];D[i++]=t[1];D[i++]=t[2];}
+   if(own){let j=this.n*18;for(const p of [own[0],own[1],own[2],own[0],own[2],own[3]]){this.own[j++]=p[0];this.own[j++]=p[1];this.own[j++]=p[2];}}
+   this.kind[this.n++]=m;
+  }
+  end(){return{data:this.data.slice(0,this.n*36),kind:this.kind.slice(0,this.n),own:this.own.slice(0,this.n*18),n:this.n};}
+ }
+ // Surface d'un contour (trous compris) en trapèzes : entre deux sommets successifs, chaque paire d'arêtes borne un morceau exact.
+ function trapezoids(parts,emit){
+  const edges=[],ys=[];for(const p of parts)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){ys.push(p[i+1]);if(Math.abs(p[i+1]-p[j+1])<1e-6)continue;edges.push(p[i+1]<p[j+1]?[p[i],p[i+1],p[j],p[j+1]]:[p[j],p[j+1],p[i],p[i+1]]);}
+  ys.sort((a,b)=>a-b);const at=(e,y)=>e[0]+(e[2]-e[0])*(y-e[1])/(e[3]-e[1]);
+  for(let k=1,y0=ys[0];k<ys.length;k++){const y1=ys[k];if(y1-y0<.02)continue;const mid=(y0+y1)/2,on=edges.filter(e=>e[1]<=mid&&e[3]>mid).sort((a,b)=>at(a,mid)-at(b,mid));for(let i=0;i+1<on.length;i+=2)emit(at(on[i],y0),at(on[i+1],y0),at(on[i+1],y1),at(on[i],y1),y0,y1);y0=y1;}
+ }
+ // Contour coupé par un carré (demi-plans successifs).
+ function clip(p,x0,y0,x1,y1){
+  for(const[k,s,v]of [[0,1,x0],[0,-1,-x1],[1,1,y0],[1,-1,-y1]]){const out=[];for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const a=p[j+k]*s-v,b=p[i+k]*s-v;if((a>=0)!==(b>=0)){const t=a/(a-b);out.push(p[j]+(p[i]-p[j])*t,p[j+1]+(p[i+1]-p[j+1])*t);}if(b>=0)out.push(p[i],p[i+1]);}p=out;if(p.length<6)return null;}
+  return p;
+ }
+
+ // --- Répartition d'un canton par carreaux, une fois ---
+ const INDEX=new WeakMap();
+ function index(c){
+  let v=INDEX.get(c);if(v)return v;v={roads:new Map(),solids:new Map(),chunks:new Map(),lots:c.sites.filter(s=>s.real?.type).map(s=>({x:s.x,y:s.y,c:Math.cos(s.real.a),s:Math.sin(s.real.a),w:s.real.w/2+V.apron,h:s.real.h/2+V.apron,z:heightIn(c,s.x,s.y)}))};INDEX.set(c,v);
+  const put=(map,x,y,o)=>{const k=Math.floor(x/SPAN)+','+Math.floor(y/SPAN);(map.get(k)||map.set(k,[]).get(k)).push(o);};
+  for(const r of c.roads){
+   // Bords de la chaussée : même normale des deux côtés d'un coude, pour que les tronçons se touchent.
+   const p=r.points,n=p.length,half=r.width/2,side=p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)],one=(s,e)=>{const l=Math.hypot(e.x-s.x,e.y-s.y)||1;return[-(e.y-s.y)/l,(e.x-s.x)/l];},u=i?one(a,q):one(q,b),w=i<n-1?one(q,b):u;let x=u[0]+w[0],y=u[1]+w[1];const l=Math.hypot(x,y);if(l<.2)return u;x/=l;y/=l;const k=1/Math.max(.55,x*u[0]+y*u[1]);return[x*k,y*k];});
+   let run=0;for(let i=0;i+1<n;i++){const a=p[i],b=p[i+1],l=Math.hypot(b.x-a.x,b.y-a.y),k=Math.max(1,Math.ceil(l/V.road));for(let s=0;s<k;s++){const f=t=>[a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,side[i][0]+(side[i+1][0]-side[i][0])*t,side[i][1]+(side[i+1][1]-side[i][1])*t],A=f(s/k),B=f((s+1)/k);put(v.roads,(A[0]+B[0])/2,(A[1]+B[1])/2,{A,B,half,width:r.width,dash:Math.floor(run)%2===0});run+=l/k/V.road;}}
+  }
+  c.fabric.buildings.forEach((b,i)=>{if(!b.own||b.site)return;const parts=b.parts.map(p=>Array.from(p,(q,k)=>q+(k%2?c.bounds.y:c.bounds.x))),s=Art.solid(parts,b.h,i*911+c.cx*37+c.cy*101+c.seed%9973);put(v.solids,(s.l+s.r)/2,(s.t+s.b)/2,s);});
+  return v;
+ }
+ // Un bâtiment : façades d'un seul tenant avec leurs fenêtres, socle qui rattrape la pente, toit exact ; deux pans sur les petites maisons.
+ function building(q,s,at){
+  let low=Infinity;for(const e of s.edges)low=Math.min(low,at(e.ax,e.ay));const z=at((s.l+s.r)/2,(s.t+s.b)/2),wall=unit(s.wall),roof=unit(s.roof),shed=s.h<3.6,m=shed?M.brick:M.facade;
+  const o=s.parts.length===1&&s.h<=V.gable.high?Region.oriented(s.parts[0]):null;let area=0;const p=s.parts[0];for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)area+=p[j]*p[i+1]-p[i]*p[j+1];
+  const pitched=o&&Math.abs(area)/2>o.w*o.h*V.gable.square&&Math.min(o.w,o.h)>3&&Math.min(o.w,o.h)<V.gable.wide,rise=pitched?Math.min(Math.min(o.w,o.h)*V.gable.pitch,s.h*.4):0,top=z+s.h-rise,floors=Math.max(1,Math.round((s.h-rise)/3));
+  for(const e of s.edges){const n=Math.max(1,Math.round(e.d/V.bay)),w=e.d/n,k=.9+.1*e.nx,t=scale(wall,k);
+   q.add([e.ax,e.ay,z],[e.bx,e.by,z],[e.bx,e.by,top],[e.ax,e.ay,top],t,m,[[0,0,w],[n,0,w],[n,floors,w],[0,floors,w]]);
+   if(low<z-.05)q.add([e.ax,e.ay,low-.6],[e.bx,e.by,low-.6],[e.bx,e.by,z],[e.ax,e.ay,z],scale(wall,.7),M.concrete);}
+  if(!pitched){trapezoids(s.parts,(a,b,c,d,y0,y1)=>q.add([a,y0,top],[b,y0,top],[c,y1,top],[d,y1,top],roof,s.h>12?M.asphalt:M.slate));
+   // Acrotère : le toit plat se lit de la rue.
+   if(s.h>6)for(const e of s.edges)q.add([e.ax+e.nx*.12,e.ay+e.ny*.12,top-.35],[e.bx+e.nx*.12,e.by+e.ny*.12,top-.35],[e.bx+e.nx*.12,e.by+e.ny*.12,top+.45],[e.ax+e.nx*.12,e.ay+e.ny*.12,top+.45],scale(wall,.82),M.concrete);return;}
+  let{x,y,w,h,u,v}=o;if(h>w){[w,h]=[h,w];[u,v]=[-v,u];}const at2=(a,b,c)=>[x+u*a-v*b,y+v*a+u*b,c],a=w/2,b=h/2,over=V.gable.over,drop=rise/b*over,ridge=top+rise;
+  for(const k of [-1,1]){q.add(at2(-a-over,k*(b+over),top-drop),at2(a+over,k*(b+over),top-drop),at2(a+over,0,ridge),at2(-a-over,0,ridge),roof,s.key%3?M.tile:M.slate);
+   const g=at2(k*a,0,ridge);q.add(at2(k*a,-b,top),at2(k*a,b,top),g,g,wall,M.plaster);}
+ }
+ function chunk(world,c,cx,cy){
+  const memo=index(c),key=cx+','+cy;let v=memo.chunks.get(key);if(v)return v;const q=new Quads(),x0=cx*SPAN,y0=cy*SPAN,x1=x0+SPAN,y1=y0+SPAN,at=(x,y)=>ground(c,x,y),f=c.fabric;
+  let wet=false;for(let y=y0+1;y<y1&&!wet;y+=2)for(let x=x0+1;x<x1;x+=2)if(wetIn(c,x,y)){wet=true;break;}
+  // Sol : pas de 4 m, 2 m près de l'eau dont le lit est creusé.
+  const lots=memo.lots.some(l=>Math.abs(l.x-x0-SPAN/2)<SPAN/2+40&&Math.abs(l.y-y0-SPAN/2)<SPAN/2+40),step=wet||lots?V.wet:V.cell,n=SPAN/step,H=new Float32Array((n+1)*(n+1)),bed=new Uint8Array((n+1)*(n+1));for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=x0+i*step,y=y0+j*step,w=wet&&wetIn(c,x,y);bed[j*(n+1)+i]=w?1:0;H[j*(n+1)+i]=w?level(c,x,y)-V.bed:at(x,y);}
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*(n+1)+i,x=x0+i*step,y=y0+j*step,mud=bed[k]+bed[k+1]+bed[k+n+1]+bed[k+n+2],[t,m]=mud?[V.mud,M.earth]:soil(c,x+step/2,y+step/2);q.add([x,y,H[k]],[x+step,y,H[k+1]],[x+step,y+step,H[k+n+2]],[x,y+step,H[k+n+1]],t,m);}
+  if(wet)for(const w of f.water)for(const p of w.length?[w.map(r=>r.map((d,i)=>d/10+(i%2?c.bounds.y:c.bounds.x)))]:[])for(let y=y0;y<y1;y+=16)for(let x=x0;x<x1;x+=16){const parts=p.map(r=>clip(r,x,y,x+16,y+16)).filter(Boolean);if(parts.length)trapezoids(parts,(a,b,d,e,t,u)=>{const z=(X,Y)=>level(c,X,Y);q.add([a,t,z(a,t)],[b,t,z(b,t)],[d,u,z(d,u)],[e,u,z(e,u)],WATER[2],M.plain);});}
+  for(const[width,parts]of f.streams)for(const r of parts)for(let i=0;i+3<r.length;i+=2){const ax=c.bounds.x+r[i]/10,ay=c.bounds.y+r[i+1]/10,bx=c.bounds.x+r[i+2]/10,by=c.bounds.y+r[i+3]/10,l=Math.hypot(bx-ax,by-ay);if(!l||Math.max(ax,bx)<x0-width||Math.min(ax,bx)>x1+width||Math.max(ay,by)<y0-width||Math.min(ay,by)>y1+width)continue;const nx=-(by-ay)/l*width/2,ny=(bx-ax)/l*width/2,k=Math.max(1,Math.ceil(l/8));
+   for(let s=0;s<k;s++){const X=ax+(bx-ax)*(s+.5)/k,Y=ay+(by-ay)*(s+.5)/k;if(X<x0||X>=x1||Y<y0||Y>=y1)continue;const e=t=>[ax+(bx-ax)*t,ay+(by-ay)*t],A=e(s/k),B=e((s+1)/k),za=level(c,...A),zb=level(c,...B);q.add([A[0]-nx,A[1]-ny,za],[B[0]-nx,B[1]-ny,zb],[B[0]+nx,B[1]+ny,zb],[A[0]+nx,A[1]+ny,za],WATER[3],M.plain);}}
+  // Rues : chaussée posée sur le relief, chemins de terre, trait d'axe des voies assez larges.
+  for(const{A,B,half,width,dash}of memo.roads.get(key)||[]){const dirt=width<=V.dirt,lift=.05+width*.004,e=(P,s)=>{const x=P[0]+P[2]*half*s,y=P[1]+P[3]*half*s;return[x,y,Math.max(at(x,y),at(P[0],P[1]))+lift];};q.add(e(A,-1),e(B,-1),e(B,1),e(A,1),dirt?V.track:V.asphalt,dirt?M.earth:M.asphalt);
+   if(width>=V.marked&&dash){const k=.07/half,s=(P,d)=>{const r=e(P,d*k);return[r[0],r[1],r[2]+.025];};q.add(s(A,-1),s(B,-1),s(B,1),s(A,1),V.paint,M.plain);}}
+  for(const s of memo.solids.get(key)||[])building(q,s,at);
+  v=q.end();memo.chunks.set(key,v);return v;
+ }
+ // Horizon relevé à petite échelle (`Region.horizon`) : altitude au point, et couleur selon bois, ville, roche ou neige.
+ const inside=(h,x,y)=>x>=h.x0&&y>=h.y0&&x<=h.x0+h.n*h.step&&y<=h.y0+h.n*h.step;
+ function skyline(h,x,y){const u=clamp((x-h.x0)/h.step,0,h.n-1e-4),v=clamp((y-h.y0)/h.step,0,h.n-1e-4),a=Math.floor(u),b=Math.floor(v),p=u-a,q=v-b,i=b*(h.n+1)+a,H=h.heights;return(H[i]*(1-p)+H[i+1]*p)*(1-q)+(H[i+h.n+1]*(1-p)+H[i+h.n+2]*p)*q;}
+ function farSoil(h,x,y,s,z){
+  const code=h.soil[clamp(Math.floor((y-h.y0)/h.step),0,h.n-1)*h.n+clamp(Math.floor((x-h.x0)/h.step),0,h.n-1)],top=z(x,y),F=Region.FAR,P=V.peak;if(code===F.water)return[WATER[1],M.plain];
+  const steep=Math.hypot(z(x+s/2,y)-z(x-s/2,y),z(x,y+s/2)-z(x,y-s/2))/s;if(code===F.ice||top>h.snow&&steep<P.steep*1.6)return[P.snow,M.plain];if(top>h.snow-P.rock||steep>P.steep)return[P.stone,M.earth];if(code===F.town)return[P.town,M.earth];
+  return[scale(palette.get(G.BIOMES[code-1])||[.4,.46,.32],V.soil),M.grass];
+ }
+ // Au-delà de la fenêtre : relief seul, de plus en plus large, et la silhouette des plus hauts bâtiments.
+ function distance(world,q,ox,oy,sky){
+  const put=(x,y,s,hole)=>{
+   const c=s<=V.near||!sky?cantonAt(world,x+s/2,y+s/2):null;let t,m,z,skirt=s*.25;if(c){[t,m]=soil(c,x+s/2,y+s/2);z=(X,Y)=>heightIn(c,X,Y);}else if(sky&&inside(sky,x,y)&&inside(sky,x+s,y+s)){z=(X,Y)=>skyline(sky,X,Y);[t,m]=farSoil(sky,x+s/2,y+s/2,s,z);if(t===WATER[1]){const l=Math.max(0,Math.min(z(x,y),z(x+s,y),z(x+s,y+s),z(x,y+s)))-V.surface;z=()=>l;skirt=0;}}else return;
+   const A=[x,y,z(x,y)],B=[x+s,y,z(x+s,y)],C2=[x+s,y+s,z(x+s,y+s)],D=[x,y+s,z(x,y+s)];q.add(A,B,C2,D,t,m);
+   // Jupe inclinée sous le bord du trou : deux pas différents ne laissent pas voir le ciel entre eux.
+   if(hole&&skirt)for(const[a,b,on,u,v]of [[A,B,y===hole.b,0,-1],[B,C2,x+s===hole.l,1,0],[C2,D,y+s===hole.t,0,1],[D,A,x===hole.r,-1,0]])if(on)q.add([a[0]+u*s,a[1]+v*s,a[2]-skirt],[b[0]+u*s,b[1]+v*s,b[2]-skirt],b,a,t,m);};
+  let l=ox,t=oy,r=ox+SIDE,b=oy+SIDE;for(const[s,grow]of V.rings){const L=l-grow,U=t-grow,R=r+grow,B=b+grow;for(let y=U;y<B;y+=s)for(let x=L;x<R;x+=s)if(x+s<=l||x>=r||y+s<=t||y>=b)put(x,y,s,{l,t,r,b});l=L;t=U;r=R;b=B;}
+  const mx=ox+SIDE/2,my=oy+SIDE/2,tall=[];for(const c of world.cantonsIn(l,t,r,b)){if(!c.fabric||c.fabric.unknown||!c.fabric.heights.length)continue;const memo=index(c);memo.tall||=[...memo.solids.values()].flat().filter(s=>s.h>=V.tall);for(const s of memo.tall){const x=(s.l+s.r)/2,y=(s.t+s.b)/2;if(x>=ox&&x<ox+SIDE&&y>=oy&&y<oy+SIDE||x<l||x>=r||y<t||y>=b)continue;tall.push([s,Math.hypot(x-mx,y-my)/s.h,c,x,y]);}}
+  tall.sort((a,b)=>a[1]-b[1]);for(const[s,,c,x,y]of tall.slice(0,V.towers)){const z=heightIn(c,x,y),top=z+s.h,wall=unit(s.wall),floors=Math.round(s.h/3);for(const e of s.edges)if(e.d>2){const n=Math.max(1,Math.round(e.d/V.bay)),w=e.d/n;q.add([e.ax,e.ay,z-3],[e.bx,e.by,z-3],[e.bx,e.by,top],[e.ax,e.ay,top],wall,M.facade,[[0,-1,w],[n,-1,w],[n,floors,w],[0,floors,w]]);}q.add([s.l,s.t,top-.1],[s.r,s.t,top-.1],[s.r,s.b,top-.1],[s.l,s.b,top-.1],unit(s.roof),M.asphalt);}
+ }
+
+ // --- Fenêtre ---
+ // `{x,y}` : coin nord-ouest dans le monde. Repère local en mètres ; les hauteurs partent du sol du refuge.
+ const HOLD=(SIDE-V.hold)/2;
+ const near=(w,x,y)=>w&&x-w.x>=HOLD&&y-w.y>=HOLD&&x-w.x<=SIDE-HOLD&&y-w.y<=SIDE-HOLD;
+ function open(world,x,y,sky=null){
+  const ox=Math.round((x-SIDE/2)/SPAN)*SPAN,oy=Math.round((y-SIDE/2)/SPAN)*SPAN,home=cantonAt(world,world.home.x,world.home.y),base=home?heightIn(home,world.home.x,world.home.y):0,parts=[],far=new Quads(),water=new Uint8Array(SIDE*SIDE),flow=new Uint8Array(SIDE*SIDE);let wet=false,missing=0;
+  for(let j=0;j<SIDE/SPAN;j++)for(let i=0;i<SIDE/SPAN;i++){const X=ox+i*SPAN,Y=oy+j*SPAN,c=cantonAt(world,X+SPAN/2,Y+SPAN/2);if(!c){missing++;continue;}parts.push(chunk(world,c,X/SPAN,Y/SPAN));
+   const f=c.fabric;for(let b=0;b<SPAN;b++)for(let a=0;a<SPAN;a++)if(f.raster[Math.floor((Y+b-c.bounds.y)/f.cell)*f.size+Math.floor((X+a-c.bounds.x)/f.cell)]&Region.WET){water[(Y+b-oy)*SIDE+X+a-ox]=2;wet=true;}}
+  distance(world,far,ox,oy,sky);parts.push(far.end());let n=0;for(const p of parts)n+=p.n;const data=new Float32Array(n*36),kind=new Uint8Array(n),own=new Float32Array(n*18);let at=0;
+  for(const p of parts){data.set(p.data,at*36);kind.set(p.kind,at);own.set(p.own,at*18);at+=p.n;}for(let i=0;i<data.length;i+=6){data[i]-=ox;data[i+1]-=oy;data[i+2]-=base;}
+  const size=SIDE*SIDE,zero=new Uint8Array(size),height=(u,v)=>{const c=cantonAt(world,u+ox,v+oy);return c?ground(c,u+ox,v+oy)-base:0;};
+  const terrain=Object.freeze({tiles:SIDE,seed:world.seed,levels:zero,water:wet?water:zero,roads:zero,kinds:zero,passes:zero,gentle:true}),mesh=Object.freeze({tiles:SIDE,min:0,max:0,heights:null,at:height,range:V.range,ramps:[],data,kind,own,length:data.length,vertices:data.length/6,blocks:0,slopes:0,walls:0});
+  T.adopt(terrain,mesh);return Object.freeze({world,x:ox,y:oy,base,terrain,mesh,height,missing,wet,sky});
+ }
+ return Object.freeze({open,near,chunk,trapezoids,clip,heightAt:(world,x,y)=>{const c=cantonAt(world,x,y);return c?heightIn(c,x,y):null;}});
+});

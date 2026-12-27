@@ -28,7 +28,7 @@ function normalize(raw,full){
  const expectedSites=expectedKeys.filter(k=>!isDefense(k));
  if(!raw.usedSites||Array.isArray(raw.usedSites)||Object.keys(raw.usedSites).length!==expectedSites.length||Object.keys(raw.usedSites).some(k=>!expectedSites.includes(k)))invalid();
  for(const k of expectedSites){
-  const a=raw.usedSites[k];if(!Array.isArray(a)||a.length>R.maxUsed||a.some(id=>typeof id!=='string'||!/^P\d{4}$/.test(id))||new Set(a).size!==a.length)invalid();s.usedSites[k]=[...a];
+  const a=raw.usedSites[k];if(!Array.isArray(a)||a.length>R.maxUsed||a.some(id=>!root.DeadwallCore.PlaceId219.is(id))||new Set(a).size!==a.length)invalid();s.usedSites[k]=[...a];
  }
  if(raw.active!==null){
   const a=raw.active;if(!a||!own(D,a.kind)||Object.keys(a).some(k=>!['kind','wave','sites','index','stage','integrity','baselineWaves','minimumCore'].includes(k))||!integer(a.wave,1,R.maxCount)||a.wave!==s.lastStarted[a.kind]||full&&a.wave>full.wave||!Array.isArray(a.sites)||a.sites.length!==D[a.kind].sites||new Set(a.sites).size!==a.sites.length||a.sites.some(id=>!s.usedSites[a.kind]?.includes(id))||!integer(a.index,0,a.sites.length)||!Number.isFinite(a.integrity)||a.integrity<=0||a.integrity>100||!integer(a.baselineWaves,0,R.maxCount)||!Number.isFinite(a.minimumCore)||a.minimumCore<0||a.minimumCore>1)invalid();

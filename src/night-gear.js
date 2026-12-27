@@ -34,7 +34,7 @@ function normalize(raw,data){
   if(d.location==='placed'){
    placed++;if(!['local','region'].includes(d.domain))bad();
    Object.assign(item,{domain:d.domain,x:number(d.x,d.domain==='local'?0:L217.axisMin(),d.domain==='local'?LS217:L217.axisMax()),y:number(d.y,d.domain==='local'?0:L217.axisMin(),d.domain==='local'?LS217:L217.axisMax()),z:number(d.z,-1,2,true),inside:d.inside??null,angle:number(d.angle,-Math.PI*2,Math.PI*2)});
-   if(item.inside!==null&&!/^P\d{4}$/.test(item.inside)||item.domain==='local'&&(item.z!==0||item.inside!==null))bad();
+   if(item.inside!==null&&!root.DeadwallCore.PlaceId219.is(item.inside)||item.domain==='local'&&(item.z!==0||item.inside!==null))bad();
    if(data&&item.domain==='region'&&(item.z!==0||item.inside!==null)){
     const W=root.DeadwallFrontierWorld||(typeof require==='function'?require('./frontier-world.js'):null),G=root.DeadwallFrontierGeometry||(typeof require==='function'?require('./frontier-geometry.js'):null),w=regionalWorld||(regionalWorld=validationWorld(W,data.worldSeed,data.frontier.generation,data.frontier)),p=siteOf217(w,item.inside);
     if(!p||!p.levels.includes(item.z))bad();const q=G.local(p,item.x,item.y);if(q.x<0||q.y<0||q.x>p.w||q.y>p.h)bad();

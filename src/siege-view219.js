@@ -366,7 +366,7 @@
  const SMOKE_STRIDE=17,CORNER=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
  function smokeMesh(puffs){const d=new Float32Array(puffs.length*6*SMOKE_STRIDE);let i=0;for(const p of puffs)for(const c of CORNER){d.set([p.x,p.y,p.z,c[0],c[1],p.r,p.tint[0],p.tint[1],p.tint[2],p.a,p.glow,p.seed,p.floor,p.sun??1,...(p.lamp||NO_LAMP)],i);i+=SMOKE_STRIDE;}return d;}
  const SMOKE_VS=`attribute vec3 centre;attribute vec3 disc;attribute vec3 color;attribute vec4 trait,lit;uniform vec3 eye;uniform vec2 angles;uniform float aspect;varying vec3 middle,world,tint,right,up,forward;varying vec2 q;varying float radius;varying vec4 matter,received;
- void main(){received=lit;float y=angles.x,p=angles.y;right=vec3(-sin(y),cos(y),0.);forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p));up=cross(right,forward)*-1.;middle=centre;q=disc.xy;radius=disc.z;tint=color;matter=trait;world=centre+(right*q.x+up*q.y)*radius;vec3 v=world-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);}`;
+ void main(){received=lit;float y=angles.x,p=angles.y;right=vec3(-sin(y),cos(y),0.);forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p));up=cross(right,forward)*-1.;middle=centre;q=disc.xy;radius=disc.z;tint=color;matter=trait;world=centre+(right*q.x+up*q.y)*radius;vec3 v=world-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.000005-.200001,z);}`;
  // Tracé commun : profondeur lue mais jamais écrite, mélange par opacité, puis état rendu tel qu'il était.
  function drawSmoke(gl,program,buffer,data){
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);const used=[];let at=0;

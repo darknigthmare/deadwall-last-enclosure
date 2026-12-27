@@ -162,17 +162,19 @@
     const t = terrainOf(world); if (!t) return null;
     let m = MESH.get(t); if (!m) { m = build(t); MESH.set(t, m); } return m;
   }
+  // Maillage fourni par un autre lecteur du monde (src/region-fps219.js) : `at(x, y)` rend la hauteur en mètres d'un point en mètres.
+  const adopt = (t, m) => { MESH.set(t, m); return m; };
 
   // --- Lectures des hauteurs (mètres) ----------------------------------------------------------------
   // Surface sous un point de la carte (unités) : interpolation dans la case (plan incliné d'une rampe, eau abaissée).
   function elevation(world, x, y) {
-    const m = mesh(world); if (!m || !Number.isFinite(x) || !Number.isFinite(y)) return 0;
+    const m = mesh(world); if (!m || !Number.isFinite(x) || !Number.isFinite(y)) return 0; if (m.at) return m.at(x / TILE, y / TILE);
     const N = m.tiles, fx = clamp(x / TILE, 0, N - 1e-6), fy = clamp(y / TILE, 0, N - 1e-6), gx = Math.floor(fx), gy = Math.floor(fy), u = fx - gx, v = fy - gy, k = (gy * N + gx) * 4, H = m.heights;
     return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + 3] * (1 - u) + H[k + 2] * u) * v;
   }
   // Palier d'un bâtiment (son emprise tient sur un seul palier : `placement` du terrain) : sol plat de la case d'origine.
   function siteFloor(world, b) {
-    const t = terrainOf(world); if (!t || !b || !Number.isFinite(b.gx) || !Number.isFinite(b.gy)) return 0;
+    const t = terrainOf(world); if (!t || !b || !Number.isFinite(b.gx) || !Number.isFinite(b.gy)) return 0; const at = MESH.get(t)?.at; if (at) return at(b.gx + (b.w || 1) / 2, b.gy + (b.h || 1) / 2);
     const N = t.tiles, gx = clamp(b.gx | 0, 0, N - 1), gy = clamp(b.gy | 0, 0, N - 1);
     return t.levels[gy * N + gx] * R.stepMetres;
   }
@@ -217,5 +219,5 @@
     const m = mesh(world); if (!m) return null;
     return { tiles: m.tiles, min: m.min, max: m.max, stepMetres: R.stepMetres, vertices: m.vertices, blocks: m.blocks, slopes: m.slopes, walls: m.walls, ramps: m.ramps.map(r => ({ ...r })) };
   }
-  return Object.freeze({ mesh, elevation, siteFloor, actorFloor, boxFloor, linkFloors, sightClear, levelOf, eye, summary, WATER_RGB, rules: R });
+  return Object.freeze({ mesh, adopt, elevation, siteFloor, actorFloor, boxFloor, linkFloors, sightClear, levelOf, eye, summary, WATER_RGB, rules: R });
 });

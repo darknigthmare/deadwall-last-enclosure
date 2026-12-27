@@ -18,8 +18,8 @@
  vec3 film(vec3 c){c=max(c,0.)*${f(R.exposure)};c=vec3(dot(c,vec3(.59719,.35458,.04823)),dot(c,vec3(.07600,.90834,.01566)),dot(c,vec3(.02840,.13383,.83777)));c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);
   c=vec3(dot(c,vec3(1.60475,-.53108,-.07367)),dot(c,vec3(-.10208,1.10813,-.00605)),dot(c,vec3(-.00327,-.07276,1.07602)));return pow(clamp(c,0.,1.),vec3(1./2.2));}
  vec3 tone(vec3 c){return linear>.5?clamp(c,0.,48.):film(c)+grainy();}\n`;
- const RAY='uniform vec2 angles,size;uniform float aspect;uniform vec3 eye;uniform sampler2D depth;const float NEAR=.20005;vec3 ray(vec2 uv){vec2 q=uv*2.-1.;float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.;return forward+right*q.x*aspect/1.3+up*q.y/1.3;}\n'+
-  'float deep(vec2 uv){return NEAR/max(1.0005-(texture2D(depth,uv).r*2.-1.),.0005);}float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n';
+ const RAY='uniform vec2 angles,size;uniform float aspect;uniform vec3 eye;uniform sampler2D depth;const float NEAR=.200001;vec3 ray(vec2 uv){vec2 q=uv*2.-1.;float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.;return forward+right*q.x*aspect/1.3+up*q.y/1.3;}\n'+
+  'float deep(vec2 uv){return NEAR/max(1.000005-(texture2D(depth,uv).r*2.-1.),.000005);}float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n';
  // `L` : morceaux de nuanceur partagés par `lumen-fps219.js` (champ de hauteur, ombres).
  const AIR=(L,ao,steps)=>L.HEAD+L.FIELD+L.SHADE+L.LAMP_LIST+RAY+`varying vec2 uv;uniform float fog,exposure,time,sunny;uniform sampler2D noise;
  void main(){float z=deep(uv);vec3 d=ray(uv),P=d*z;float grain=ign(gl_FragCoord.xy),shade=1.;
@@ -52,7 +52,7 @@
    vec3 p=.5*(texture2D(image,uv-g*.1667).rgb+texture2D(image,uv+g*.1667).rgb),q=p*.5+.25*(texture2D(image,uv-g*.5).rgb+texture2D(image,uv+g*.5).rgb);float l=dot(q,vec3(.299,.587,.114));o=l<lo||l>hi?p:q;}
   gl_FragColor=vec4(o+grainy(),1.);}`;
  // Sources peintes : un cœur net et un halo court, seulement là où une lampe de la partie éclaire.
- const LAMP_VS='attribute vec3 position;attribute vec4 color;uniform vec3 eye;uniform vec2 angles;uniform float aspect,tall;varying vec4 light;void main(){float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.,v=position-eye;v-=normalize(v)*.35;float z=dot(v,forward);light=color;gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);gl_PointSize=z>.1?clamp(abs(color.a)*1.3*tall/z,2.,color.a<0.?320.:220.):0.;}';
+ const LAMP_VS='attribute vec3 position;attribute vec4 color;uniform vec3 eye;uniform vec2 angles;uniform float aspect,tall;varying vec4 light;void main(){float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.,v=position-eye;v-=normalize(v)*.35;float z=dot(v,forward);light=color;gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.000005-.200001,z);gl_PointSize=z>.1?clamp(abs(color.a)*1.3*tall/z,2.,color.a<0.?320.:220.):0.;}';
  const LAMP='precision highp float;\n'+TONE+`varying vec4 light;void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);if(r>1.)discard;
   // Flamme de bouche : langues inégales, propres à chaque tir, autour d'un cœur étroit.
   if(light.a<0.){float a=atan(q.y,q.x),s=light.g*6.2832,reach=.34+.20*sin(a*3.+s)+.17*sin(a*5.-s*3.)+.13*sin(a*9.+s*7.),flame=1.-smoothstep(.05,1.,r/max(reach,.10));gl_FragColor=vec4(tone(light.r*(vec3(1.,.50,.16)*flame*flame+vec3(1.,.82,.55)*(1.-smoothstep(.03,.17,r))+vec3(1.,.5,.2)*pow(1.-r,3.)*.05)),0.);return;}

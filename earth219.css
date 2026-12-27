@@ -34,3 +34,9 @@
 .earth219 footer a{color:#e3d3a0}
 @media(max-width:760px){.earth219[open]{grid-template:auto minmax(38dvh,1fr) auto auto/1fr}.earth219 header p{display:none}.earth219 header h2{flex:1}.earth219 aside{border-left:0;border-top:1px solid #4b5136;max-height:44dvh;padding:12px}.earth219-sheet canvas{max-width:200px}}
 .menu-actions #earthButton219{grid-column:1/-1;border-color:#d5b47c;color:#f0dfae;font-size:13px}
+/* Région à la première personne (src/region-view219.js) : sous l'interface de terrain. */
+#region219{position:fixed;inset:0;background:#141c17;overflow:hidden}#region219[hidden],#region219tags span[hidden],#region219toggle[hidden]{display:none!important}
+#region219canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+#region219tags{position:absolute;inset:0;pointer-events:none}
+#region219tags span{position:absolute;left:0;top:0;padding:3px 7px;background:rgba(16,28,21,.82);color:#f2dca1;font:600 12px system-ui,sans-serif;white-space:nowrap}
+.region219-look #fieldDock>.field-dock-actions,.region219-look #fieldDock details,.region219-look #hud135RegionTools{display:none!important}

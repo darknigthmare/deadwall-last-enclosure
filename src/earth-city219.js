@@ -25,9 +25,16 @@
  }
 
  // Milieux du jeu d'après l'occupation réelle du sol.
- function cover(grid,layers,put){
+ // `dense` : maille de cœur bâti, où le sol est de la friche minérale et non du pré ; parcs, bois et cultures relevés gardent leur milieu.
+ function cover(grid,layers,put,dense=null){
   for(const f of layers.landuse||[]){const b=R.landuse[f.tags.class];if(b)D.fill(grid,f.parts,i=>put(i,biome(b)));}
+  if(dense)for(let i=0;i<grid.n*grid.n;i++)if(dense(i%grid.n,Math.floor(i/grid.n)))put(i,biome('brownfield'));
   for(const f of layers.landcover||[]){const b=R.landcover[f.tags.subclass]||R.landcover[f.tags.class];if(b)D.fill(grid,f.parts,i=>put(i,biome(b)));}
+ }
+ // Part bâtie autour d'un point : `mask` carré de côté `n`, moyenne sur `reach` cases de chaque côté.
+ function density(mask,n,reach){
+  const W=n+1,sum=new Int32Array(W*W);for(let y=0;y<n;y++)for(let x=0;x<n;x++)sum[(y+1)*W+x+1]=(mask[y*n+x]?1:0)+sum[y*W+x+1]+sum[(y+1)*W+x]-sum[y*W+x];
+  return(x,y)=>{const l=Math.max(0,x-reach),r=Math.min(n,x+reach+1),t=Math.max(0,y-reach),b=Math.min(n,y+reach+1);return(sum[b*W+r]-sum[t*W+r]-sum[b*W+l]+sum[t*W+l])/((r-l)*(b-t));};
  }
  function waters(grid,layers,put){
   for(const f of layers.waterway||[])if(f.type===2&&drawn(f.tags))D.stroke(grid,f.parts,R.water.widths[f.tags.class]||2,i=>put(i,f.tags.class==='river'?3:4));
@@ -89,7 +96,8 @@
  // Relevé d'un lieu : tout ce qu'il faut figer dans la sauvegarde pour rebâtir la même cité sans connexion.
  function survey(area){
   const box={x:-S/2,y:-S/2,size:S},grid={x:box.x,y:box.y,n:S},size=S*S,H=relief(area.altitude,box),levels=new Uint8Array(size),biomes=new Uint8Array(size).fill(biome('meadow')),water=new Uint8Array(size),roads=new Uint8Array(size),passes=new Uint8Array(size);
-  cover(grid,area.layers,(i,b)=>biomes[i]=b);
+  const mask=new Uint8Array(size);for(const f of area.layers.building||[])if(f.type===3)D.fill(grid,f.parts,i=>mask[i]=1);const part=density(mask,S,R.urban.reach);
+  cover(grid,area.layers,(i,b)=>biomes[i]=b,(x,y)=>part(x,y)>=R.urban.share);
   waters(grid,area.layers,(i,w)=>{if(!water[i]||w<water[i])water[i]=w;});
   streets(grid,area.layers,(i,code)=>{if(water[i]!==1&&water[i]!==2&&(!roads[i]||code<roads[i]))roads[i]=code;});
   const mid=(S/2)*S+S/2,base=H.height(0,0),step=R.relief.step,q=new Int16Array(size);let low=Infinity;
@@ -116,5 +124,5 @@
   if(!check.ok)throw Error(check.enclosed?name+' : lieu coupé du monde par l’eau ou les parois. Aucun siège ni sortie possible, choisissez un point voisin.':'Relevé du lieu incohérent.');
   return out;
  }
- return Object.freeze({RULES:R,relief,cover,waters,streets,settle,survey,local,biome,drawn});
+ return Object.freeze({RULES:R,relief,cover,density,waters,streets,settle,survey,local,biome,drawn});
 });

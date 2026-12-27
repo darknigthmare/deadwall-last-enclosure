@@ -335,6 +335,8 @@ test('O8b : en G1–G11, la vue FPS fait la même séquence d’appels WebGL ave
   assert.equal(withModule.filter(c => c[0] === 'createBuffer').length, 2);
   // Avant la tranche : peintre de la base `8d7ea21` (si l'historique git est présent).
   let source = null; try { source = execFileSync('git', ['show', '8d7ea21:src/vertical-citadel175-render.js'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { source = null; }
+  // Seul changement voulu du programme de base : le plan lointain, porté de 400 m à 40 km pour l'horizon de la vraie Terre (219).
+  if (source) { assert.equal(source.split('z*1.0005-.20005').length, 2); source = source.replace('z*1.0005-.20005', 'z*1.000005-.200001'); }
   if (!source) { t.diagnostic('historique git absent : comparaison avec la base sautée'); }
   else {
     const keepRender = globalThis.DeadwallVertical175Render, mod = { exports: {} };

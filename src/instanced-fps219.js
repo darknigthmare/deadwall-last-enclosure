@@ -128,7 +128,7 @@
  }
 
  // --- Nuanceurs (les morceaux partagés viennent de `lumen-fps219.js`) ----------------------------------------------
- const f=v=>{const s=String(v);return/[.e]/.test(s)?s:s+'.';},PLACE='gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);';
+ const f=v=>{const s=String(v);return/[.e]/.test(s)?s:s+'.';},PLACE='gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.000005-.200001,z);';
  const CAMERA='float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.;';
  const AIR='float low=exp(-max(world.z-zBox.x,0.)*.02),h=1.-exp(-dist*fog*(.55+.45*low));vec3 far=domeRaw(vec3(view.xy,.09),4.5).rgb+flash*vec3(.5,.55,.7);far/=1.+max(dot(far,vec3(.3,.5,.2))*exposure-.55,0.)*1.2;';
  // Chaque touffe se couche au vent, et rentre dans le sol à sa propre distance : la prairie s'éclaircit sans qu'une lisière se voie.

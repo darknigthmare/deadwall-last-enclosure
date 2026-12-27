@@ -3658,13 +3658,28 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   water:f({widths:f({river:12,canal:8,stream:2,ditch:1.5,drain:1.5})}),
   roads:f({codes:f({motorway:1,trunk:1,primary:1,secondary:2,tertiary:2,minor:3,service:3,busway:3,raceway:3,track:3}),
    metres:f({motorway:14,trunk:11,primary:10,secondary:8,tertiary:7,minor:6,service:4,busway:6,raceway:8,track:3})}),
+  // Cœur bâti : part du sol (0 à 1) couverte de bâtiments à moins de `reach` m.
+  urban:f({reach:40,share:.2}),
   buildings:f({least:6,most:600,low:2.5,high:200,usual:5}),
   // Peinture : hauteur (m) dessinée au plus vue du dessus (la vraie reste à la première personne), travée d'une fenêtre, écart des courbes (m).
   art:f({drawn:7,bay:2.6,contour:10,walls:f([f([138,126,106]),f([124,112,96]),f([147,138,120]),f([112,106,96]),f([129,103,84]),f([116,118,112])]),roofs:f([f([92,74,62]),f([84,84,80]),f([104,82,66]),f([74,78,78]),f([98,92,80])])}),
   // ahead : couronne de cantons relevés d'avance ; kept : cantons gardés en mémoire.
   // region : maille (m) du calque d'obstacles et du relief d'un canton ; lieux à fouiller au plus par canton, écart (m) entre deux, côtés (m)
   // admis d'un bâtiment à fouiller ; maisons ordinaires ouvertes en plus des commerces ; anonymous : cabinets, dont l'enseigne est souvent le nom d'une personne, jamais repris ; marge (m) au bord du canton.
+  // Horizon : relief, lacs, mers, bois, glaciers et villes au loin, lus à petite échelle autour du joueur. `hold` : écart (m) avant un nouveau relevé.
+  horizon:f({zoom:10,reach:26000,step:256,hold:3072,least:4}),
   region:f({ahead:2,kept:80,cell:2,relief:16,sites:40,spacing:14,least:8,most:60,homes:14,seam:3,anonymous:f(['clinic','dental','veterinary']),classes:f(['','regional','secondary','local'])}),
+  // Vue à la première personne de la région (src/region-fps219.js, src/region-view219.js), présentation seule, en mètres. window : côté de la
+  // fenêtre de volumes, chunk : carreau, hold : carré que le joueur parcourt avant que la fenêtre le suive ; cell, wet, road : pas du sol, du sol au
+  // bord de l'eau et d'une chaussée ; rings : au-delà, relief seul (pas, largeur) ; tall, towers : silhouettes lointaines ; bed, surface : lit et
+  // niveau de l'eau sous le sol relevé ; lots, inner, trees : portée des lieux à fouiller, de leur mobilier et de la végétation.
+  view:f({window:512,chunk:64,hold:192,cell:4,wet:2,road:8,range:26000,air:.16,
+   // Couronnes de relief lointain : pas et largeur (m). Le trou de chacune est un multiple du pas suivant.
+   rings:f([f([16,128]),f([64,1024]),f([128,2176]),f([256,4096]),f([512,7168]),f([1024,8192])]),near:64,peak:f({rock:900,steep:.75,snow:f([.80,.83,.88]),stone:f([.36,.35,.33]),town:f([.40,.37,.33])}),tall:30,towers:1200,bed:1.4,calm:56,surface:.35,soil:.66,
+   dirt:3,marked:7,bay:2.6,gable:f({high:13,square:.86,wide:16,pitch:.42,over:.35}),mud:f([.22,.20,.15]),asphalt:f([.20,.198,.19]),pavement:f([.33,.32,.295]),track:f([.36,.31,.23]),paint:f([.62,.60,.54]),
+   bare:f(['sandyPine','limestone','rockyHills']),apron:2.5,lots:130,inner:48,trees:170,crown:1.7,treeHeight:2.1,storey:3,wall:2.75,
+   eye:f({stand:1.68,crouch:1.08,prone:.42,drive:1.42}),pitch:1.35,indoor:26,glow:14,wheel:1.7,turn:.0024,drag:.005,range2:160,
+   heights:f({shelf:1.9,hoseRack:1.8,wardrobe:1.95,fridge:1.8,machine:1.5,bed:.55,sofa:.8,desk:.76,table:.76,workbench:.9,counter:1,bench:.48,sink:.9,washer:.9,oven:1,medical:1.1,crate:.7,fuel:.9,plantTray:.8,kennel:.9})}),
   // Vrais lieux (classe ou sous-classe OpenMapTiles) vers les plans intérieurs du jeu. Les premiers servis sont les plus utiles à la survie.
   places:f({hospital:'medicalCentre',clinic:'clinic',doctors:'clinic',pharmacy:'pharmacy',dentist:'dental',veterinary:'veterinary',police:'bunker',fire_station:'firestation',fuel:'fuel',supermarket:'market',mall:'superstore',department_store:'superstore',
    convenience:'grocer',grocery:'grocer',greengrocer:'grocer',butcher:'grocer',hardware:'hardware',doityourself:'hardware',car_repair:'garage',car_parts:'garage',car:'garage',bicycle:'smallWorkshop',school:'school',kindergarten:'school',college:'school',university:'school',
@@ -4457,6 +4472,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    low:Object.freeze({defenders:2,ammo:40,food:15}),
    roam:Object.freeze({startAge:4,waves:1,distance:1100,slow:2}),death:Object.freeze({morale:25}),
    estimate:Object.freeze({hit:.5,fight:60,calm:60,waves:5})});
+  // Identifiant d'un lieu, région finie (`P0001`) ou canton (`K-1_0:site:3`), et de ce qu'il contient : `split` rend le lieu puis le reste.
+  C.PlaceId219=(()=>{const P='P\\d{4}|K(?:0|-?[1-9]\\d{0,6})_(?:0|-?[1-9]\\d{0,6}):site:(?:0|[1-9]\\d{0,4})',site=RegExp('^(?:'+P+')$'),item=RegExp('^('+P+')(?::(.+))?$');return Object.freeze({
+   is:id=>typeof id==='string'&&site.test(id),split:id=>{const m=item.exec(String(id));return m?[m[1],...(m[2]?m[2].split(':'):[])]:String(id).split(':');},
+   holds:(id,tail)=>{const m=typeof id==='string'?item.exec(id):null;return !!m?.[2]&&tail.test(m[2]);}});})();
   // Nouveautés ouvertes aux campagnes plus anciennes (src/campaign-renewal219.js, docs/CAMPAIGN_RENEWAL_219.md). Un module se place
   // après ceux dont il dépend. `closed` : jamais ouvert en cours de campagne ; `option` : absent aussi d'une campagne neuve ordinaire.
   C.CampaignRenewal219Rules=(()=>{const lot=(id,...modules)=>Object.freeze({id,modules:Object.freeze(modules)});return Object.freeze({version:1,
@@ -4467,7 +4486,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
     lot('region','weather193','seasons219','biome217','biomeNature219','singular219','outposts217','roads219','garage219'),
     lot('living','factions217','factions219','factionCombat219'),
     lot('works','greatWorks217','greatWorks219')]),
-   closed:Object.freeze([lot('sites','remarkable217','sitePrizes219'),lot('deposits','biomeNature219'),Object.freeze({...lot('openworld','openworld217','openlife217','openlife218','quarterDecor218'),option:true})])});})();
+   closed:Object.freeze([lot('sites','remarkable217','sitePrizes219'),lot('deposits','biomeNature219'),Object.freeze({...lot('openworld','openworld217','openlife217','openlife218','quarterDecor218','earth219'),option:true})])});})();
   // Masses agrégées (GAME_BIBLE §8.6, src/horde-mass219.js), nouvelles campagnes seulement. Non éprouvé en partie réelle.
   // Emprise : `area` m² par corps, `aspect` largeur sur profondeur, `width` m au plus. Marche à `speed` m/s, s'arrête à `standoff` m
   // d'un ouvrage et à `core` m du centre de la carte. `spill` : secondes entre deux infectés déversés. `push` : dégâts par seconde
@@ -4684,7 +4703,7 @@ siegeBrake193:Object.freeze({name:'Frein à chaîne de siège',seconds:32,cost:O
   // Vue FPS : lumière indirecte par traçage logiciel d'un champ de hauteur (cache de surface puis volume d'irradiance).
   fps:{
    window:128,volume:64,slices:8,directions:12,traceSteps:7,surfaceEvery:4,blend:.34,lights:6,
-   dome:512,domeHigh:1024,domeStrips:32,cloudSteps:44,farShadow:112,nearShadow:26,shadowDepth:170,shadowTurn:.006,
+   dome:512,domeHigh:1024,domeStrips:32,cloudSteps:72,farShadow:112,nearShadow:26,shadowDepth:170,shadowTurn:.006,
    terrainChunk:32,terrainBudget:90000,terrainRange:210,giveUp:45,giantShadow:6,
    detail:{near:34,far:95,actor:48},
    // Paliers. `hdr` : tampon de lumière, halo des sources et lissage des contours ; `ao` et `shafts` : lectures de l'occlusion de
