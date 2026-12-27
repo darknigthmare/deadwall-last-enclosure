@@ -15,6 +15,8 @@ Nouvelle campagne posée sur un point réel du globe, à l'échelle 1:1. Le joue
 | Donnée | Source | Usage |
 |---|---|---|
 | Bâtiments, rues, eaux, sols, commerces | OpenStreetMap par OpenFreeMap, tuiles z14 | cité et cantons |
+| Voies ferrées de surface | mêmes tuiles z14 | décor : cité, région, minicarte, atlas, carte du menu |
+| Climat | estimé par la latitude et l’altitude | saisons et végétation |
 | Même source, z10 | OpenFreeMap | horizon jusqu'à 26 km |
 | Altitudes | tuiles Terrarium | relief proche et lointain |
 | Recherche d'un nom | Nominatim | menu seulement |
@@ -38,6 +40,9 @@ La région réutilise le monde sans bord (génération 12). La vue à la premiè
 
 - **Sauvegarde** : le lieu, la cité relevée et les lieux découverts sont dans la sauvegarde ; la reprise ne demande aucune carte. Les cantons se redemandent ensuite. Un canton pas encore relu garde ses lieux connus (découverts, signalés, détruits) ; ce qui dépend de son terrain (bêtes, errants, cueillette, enclos, objets d'extérieur) y est contrôlé sur la forme seule. Quand des cartes arrivent ou repartent, `openworld217.refresh` renouvelle les mondes gardés par les contrôles.
 - **Chroniques, bureau et tournées** : pistes et signalements se choisissent autour de D-17, une fois ce voisinage relevé ; le bureau trie par direction. Le guidage suit les rues relevées, puis donne le cap.
+- **Climat** : `City.climate` ajoute un degré de latitude tous les 150 m d’altitude et rend une zone : tropical (moins de 20°), doux (39°), tempéré (57°), froid (66°), polaire. Elle est montrée avant de fonder, figée au départ (`climate` dans la sauvegarde) et lue par `src/seasons219.js` : une zone remplace certaines saisons à la même place et de même durée, dans les bornes de `C.Seasons219Rules`. Les bois relevés deviennent pinèdes, forêts humides ou conifères. C’est une estimation : ni mousson, ni désert, ni courant marin n’est lu.
+- **Rail** : seules les voies à l’air libre sont relevées (ni tunnel, ni métro profond). Décor seul : ni obstacle, ni train ; un pont ferré se passe à pied. Le relevé du refuge évite de poser le centre sur les voies.
+- **Campagnes d’avant les climats** : sans champ `climate`, elles gardent leurs saisons, leurs milieux et leurs cantons sans rail, à l’octet près.
 - **Eau** : rivières, lacs et mers relevés arrêtent la marche et servent à la faune, aux berges et à la pêche. Un lac ou une mer est plan ; une rivière suit sa vallée.
 - **Missions de services** : chaque mission prend le premier lieu découvert qui convient. Une découverte de plus ne la déplace jamais.
 - **Lieux de canton** : relais, verrous, barricades, lampes, équipe, dépouilles, contrats, avant-postes et missions acceptent `K…:site:…` (`C.PlaceId219`). Cela corrige aussi le monde ouvert ordinaire.
@@ -56,7 +61,7 @@ La région réutilise le monde sans bord (génération 12). La vue à la premiè
 ## Vérifier
 
 ```bash
-node --test tests/earth219.test.cjs tests/region-fps219.test.cjs tests/place-id219.test.cjs tests/earth-factions219.test.cjs tests/coop-earth219.test.cjs tests/earth-cold219.test.cjs tests/open-tour219.test.cjs
+node --test tests/earth219.test.cjs tests/region-fps219.test.cjs tests/place-id219.test.cjs tests/earth-factions219.test.cjs tests/coop-earth219.test.cjs tests/earth-cold219.test.cjs tests/open-tour219.test.cjs tests/earth-climate219.test.cjs
 ```
 
 Ces essais utilisent un bourg inventé (`tests/helpers/earth-town219.cjs`), sans réseau.

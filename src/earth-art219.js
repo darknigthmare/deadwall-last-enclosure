@@ -11,6 +11,11 @@
  const css=(c,k=1)=>'rgb('+c.map(v=>Math.max(0,Math.min(255,Math.round(v*k)))).join(',')+')';
  const ring=(c,p)=>{for(let i=0;i<p.length;i+=2)i?c.lineTo(p[i],p[i+1]):c.moveTo(p[i],p[i+1]);c.closePath();};
 
+ // Voies ferrées vues du dessus : ballast, traverses, puis les deux rails. `trace` pose le tracé, en mètres.
+ function rails(c,trace,fine=true){
+  const L=R.rails,line=(w,color,dash=[])=>{c.setLineDash?.(dash);c.lineWidth=w;c.strokeStyle=color;c.beginPath();trace(c);c.stroke();},wood=css(L.wood),stone=css(L.stone),dash=[.3,L.pitch-.3];
+  c.save();c.lineCap='butt';c.lineJoin='round';line(L.ballast,stone);if(fine)line(L.sleeper,wood,dash);line(L.gauge+L.head,css(L.steel));line(L.gauge-L.head,stone);if(fine)line(L.gauge-L.head,wood,dash);c.setLineDash?.([]);c.restore();
+ }
  // Volume prêt à peindre : murs tournés vers le bas de l'écran, toit, emprise. Une fois par bâtiment.
  function solid(parts,h,key){
   let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(let i=0;i<parts[0].length;i+=2){l=Math.min(l,parts[0][i]);r=Math.max(r,parts[0][i]);t=Math.min(t,parts[0][i+1]);b=Math.max(b,parts[0][i+1]);}
@@ -39,8 +44,11 @@
  // --- Cité ---
  const CITY=new WeakMap();
  function city(g){const r=g?.world?.earth219||g?.earth219?.record?.();if(!r||!g.world?.terrain217?.built)return null;let v=CITY.get(r);if(!v)CITY.set(r,v=r.survey.buildings.map(b=>solid(b.parts.map(p=>p.map(n=>n/10)),b.height,b.id*911+r.seed%9973)));return v;}
+ const cityRails=g=>(g.world.earth219||g.earth219?.record?.())?.survey.rails||[];
  function cityEntries(g,view){
-  const list=city(g)||[],out=[],px=g.player.x/TILE,py=g.player.y/TILE;for(const s of list){if(view&&typeof g.visible==='function'&&!g.visible((s.l+s.r)/2*TILE,(s.t+s.b-s.drawn)/2*TILE,(Math.hypot(s.r-s.l,s.b-s.t)/2+s.drawn)*TILE,view))continue;
+  const list=city(g)||[],out=[],px=g.player.x/TILE,py=g.player.y/TILE,lines=list.length||city(g)?cityRails(g):[];
+  if(lines.length)out.push({kind:1,id:218999999,depth:-1e9,draw:c=>{c.save();c.beginPath();c.rect(0,0,S*TILE,S*TILE);c.clip();c.scale(TILE,TILE);rails(c,k=>{for(const q of lines){k.moveTo(q[0]/10,q[1]/10);k.lineTo(q[2]/10,q[3]/10);}});c.restore();}});
+  for(const s of list){if(view&&typeof g.visible==='function'&&!g.visible((s.l+s.r)/2*TILE,(s.t+s.b-s.drawn)/2*TILE,(Math.hypot(s.r-s.l,s.b-s.t)/2+s.drawn)*TILE,view))continue;
    out.push({kind:1,id:219000000+s.key,depth:s.b*TILE,draw:c=>{c.save();c.beginPath();c.rect(0,0,S*TILE,S*TILE);c.clip();c.scale(TILE,TILE);paint(c,s,covers(s,px,py)?.4:1);c.restore();}});}
   return out;
  }
@@ -56,6 +64,9 @@
    const x0=Math.floor(s.l)-1,y0=Math.floor(s.t)-1,x1=Math.ceil(s.r)+1,y1=Math.ceil(s.b)+1,size=Math.max(x1-x0,y1-y0),in1=new Uint8Array(size*size);D.fill({x:x0,y:y0,n:size},s.parts,i=>in1[i]=1);let open=[];
    for(let y=y0;y<=y1;y++){const runs=[];if(y<y1)for(let x=x0;x<x1;x++)if(in1[(y-y0)*size+x-x0]){const a=x;while(x<x1&&in1[(y-y0)*size+x-x0])x++;runs.push([a,x]);}
     open=runs.map(([a,b])=>open.find(o=>o.a===a&&o.b===b)||{a,b,y}).map(o=>(o.end=y+1,o)).concat(open.filter(o=>o.end===y&&!runs.some(([a,b])=>a===o.a&&b===o.b)&&(out.push({box:{x:o.a,y:o.y,z:z+s.h-.3,w:o.b-o.a,h:o.end-o.y,d:.3},tint:roof}),false)));}});
+  // Voies : ballast et rails, tronçon par tronçon, sur le relief.
+  const L=R.rails,stone=mark(L.stone.map(v=>v/255*.8),'earth'),steel=mark(L.steel.map(v=>v/255*.8),'plain');
+  for(const q of cityRails(g)){const[ax,ay,bx,by]=q.map(v=>v/10),x=(ax+bx)/2,y=(ay+by)/2,d=Math.hypot(bx-ax,by-ay)+.1,z=T.elevation(g.world,x*TILE,y*TILE),pose={x,y,yaw:Math.atan2(by-ay,bx-ax)};out.push({box:{x:x-d/2,y:y-L.ballast/2,z:z-.2,w:d,h:L.ballast,d:.3},tint:stone,pose});for(const s of [-1,1])out.push({box:{x:x-d/2,y:y+s*L.gauge/2-L.head/2,z:z+.08,w:d,h:L.head,d:.14},tint:steel,pose});}
   FPS.set(list,out);return out;
  }
 
@@ -80,6 +91,7 @@
    if(f.unknown){ctx.fillStyle='#1b211c';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='rgba(226,214,176,.55)';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText?.('CANTON EN COURS DE RELEVÉ',b.x+b.w/2,b.y+b.h/2);continue;}
    ctx.save();ctx.beginPath();ctx.rect(b.x,b.y,b.w,b.h);ctx.clip();const k=relief(c);if(k){ctx.imageSmoothingEnabled=true;ctx.drawImage(k,b.x,b.y,b.w,b.h);}
    ctx.lineCap='round';ctx.lineJoin='round';for(const[color,grow]of [['rgba(88,78,54,.7)',3],['#2f4b4e',0]]){for(const[w,parts]of f.streams){ctx.beginPath();shape(c,ctx,parts);ctx.strokeStyle=color;ctx.lineWidth=w+grow;ctx.stroke();}for(const parts of f.water){ctx.beginPath();shape(c,ctx,parts);if(grow){ctx.strokeStyle=color;ctx.lineWidth=grow;ctx.stroke();}else{ctx.fillStyle=color;ctx.fill('evenodd');}}}
+   if(f.rails.length)rails(ctx,k=>shape(c,k,f.rails),!map);
    if(map){ctx.fillStyle='rgba(44,40,33,.9)';ctx.beginPath();for(const s of region(c).solids)if(s.r>view.l&&s.l<view.r&&s.b>view.t&&s.t<view.b)for(const p of s.parts)ring(ctx,p);ctx.fill('evenodd');}
    ctx.restore();}
   ctx.restore();return true;
@@ -96,13 +108,14 @@
   const x=k.getContext('2d');x.fillStyle=f.unknown?'#1b211c':'#4d5a3e';x.fillRect(0,0,n,n);
   if(!f.unknown){const defs=thumb.defs||=new Map([...C.BiomeRules135.defs,...C.EcologyRules164.defs].map(d=>[d.id,d.palette?.base]));const m=p.cells;for(let i=0;i<m*m;i++){x.fillStyle=defs.get(root.DeadwallWorldCantonGen217.BIOMES[p.biomes[i]])||'#5a654a';x.fillRect(i%m*8,Math.floor(i/m)*8,8,8);}
    x.save();x.scale(n/p.bounds.w,n/p.bounds.h);x.translate(-p.bounds.x,-p.bounds.y);const h=relief(p);if(h)x.drawImage(h,p.bounds.x,p.bounds.y,p.bounds.w,p.bounds.h);x.fillStyle='#2f4b4e';for(const w of f.water){x.beginPath();shape(p,x,w);x.fill('evenodd');}x.strokeStyle='#2f4b4e';for(const[w,q]of f.streams){x.lineWidth=Math.max(5,w);x.beginPath();shape(p,x,q);x.stroke();}
+   if(f.rails.length){x.strokeStyle='#14130f';x.lineWidth=5;x.beginPath();shape(p,x,f.rails);x.stroke();}
    x.fillStyle='#2b2821';x.beginPath();for(const s of v.solids)for(const q of s.parts)ring(x,q);x.fill('evenodd');x.restore();}
   return v.image={canvas:k,colors};
  }
  function install(g){
   if(g.earthArt219)return g.earthArt219;const wrap=(name,fn)=>{const old=g[name]?.bind(g);if(old)g[name]=(...a)=>fn(old,...a);},home=view=>!g.frontier?.active?.()||view?.homeProjection===true;
   wrap('depthEntries',(old,view,...rest)=>{const entries=old(view,...rest);if(!Array.isArray(entries)||!home(view)||!g.earth219?.active())return entries;for(const e of cityEntries(g,view))entries.push({...e,order:entries.length});entries.sort((a,b)=>a.depth-b.depth||a.kind-b.kind||a.id-b.id||(a.order||0)-(b.order||0));return entries;});
-  wrap('renderMinimap',(old,...a)=>{const r=old(...a),c=g.mctx,m=g.minimap,list=g.state==='playing'&&!g.frontier?.active?.()?city(g):null;if(!list||!c||!m)return r;c.save();c.beginPath();c.rect(0,0,m.width,m.height);c.clip();c.scale(m.width/S,m.height/S);c.fillStyle='rgba(26,24,20,.85)';c.beginPath();for(const s of list)for(const p of s.parts)ring(c,p);c.fill('evenodd');c.restore();return r;});
+  wrap('renderMinimap',(old,...a)=>{const r=old(...a),c=g.mctx,m=g.minimap,list=g.state==='playing'&&!g.frontier?.active?.()?city(g):null;if(!list||!c||!m)return r;c.save();c.beginPath();c.rect(0,0,m.width,m.height);c.clip();c.scale(m.width/S,m.height/S);const lines=cityRails(g);if(lines.length){c.strokeStyle='rgba(20,19,15,.9)';c.lineWidth=1.6;c.beginPath();for(const q of lines){c.moveTo(q[0]/10,q[1]/10);c.lineTo(q[2]/10,q[3]/10);}c.stroke();}c.fillStyle='rgba(26,24,20,.85)';c.beginPath();for(const s of list)for(const p of s.parts)ring(c,p);c.fill('evenodd');c.restore();return r;});
   return g.earthArt219=Object.freeze({city:()=>city(g)});
  }
  return Object.freeze({solid,paint,ground,regionEntries,thumb,fpsBoxes,cityEntries,install});

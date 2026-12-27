@@ -69,17 +69,26 @@ async function planRoute(page, request) {
 }
 
 async function navigate(page, context, touch, request) {
-  const route = await planRoute(page, request);
-  const keys = { up: 'w', down: 's', left: 'a', right: 'd' };
-  for (const segment of route.segments) {
-    const axis = ['left', 'right'].includes(segment.direction) ? 'x' : 'y';
-    const sign = ['left', 'up'].includes(segment.direction) ? -1 : 1;
-    await withHold(page, context, touch, keys[segment.direction], '#touchControls [data-dir="' + segment.direction + '"]', () =>
-      page.waitForFunction(({ axis, sign, target }) => sign * (DEADWALL.player[axis] - target[axis]) >= -2,
-        { axis, sign, target: segment.target }, { timeout: 15000 }));
+  const keys = { up: 'w', down: 's', left: 'a', right: 'd' }, segments = [];
+  // Une image longue dépasse le point visé : un mur voisin peut alors couper la ligne de travail. On refait un pas, comme un joueur.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const route = await planRoute(page, request);
+    for (const segment of route.segments) {
+      const axis = ['left', 'right'].includes(segment.direction) ? 'x' : 'y';
+      const sign = ['left', 'up'].includes(segment.direction) ? -1 : 1;
+      await withHold(page, context, touch, keys[segment.direction], '#touchControls [data-dir="' + segment.direction + '"]', () =>
+        page.waitForFunction(({ axis, sign, target }) => sign * (DEADWALL.player[axis] - target[axis]) >= -2,
+          { axis, sign, target: segment.target }, { timeout: 15000 }));
+    }
+    await page.waitForFunction(() => DEADWALL.input.keys.size === 0);
+    segments.push(...route.segments);
+    const reached = await page.evaluate(({ kind, id, range }) => {
+      const target = kind === 'node' ? DEADWALL.world.nodes.find(node => node.id === id) : DEADWALL.world.buildings.get(id);
+      return Boolean(target && DEADWALL.workerCanWorkAt(DEADWALL.player, target, range));
+    }, { kind: request.kind, id: route.target.id, range: request.range });
+    if (reached) return { ...route, segments };
   }
-  await page.waitForFunction(() => DEADWALL.input.keys.size === 0);
-  return route;
+  throw Error('No workable stop near ' + request.kind + ' ' + (request.id ?? request.type));
 }
 
 async function readEconomy(page) {

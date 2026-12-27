@@ -31,6 +31,10 @@
   if(dense)for(let i=0;i<grid.n*grid.n;i++)if(dense(i%grid.n,Math.floor(i/grid.n)))put(i,biome('brownfield'));
   for(const f of layers.landcover||[]){const b=R.landcover[f.tags.subclass]||R.landcover[f.tags.class];if(b)D.fill(grid,f.parts,i=>put(i,biome(b)));}
  }
+ // Climat d'un lieu : l'altitude refroidit comme la latitude.
+ const climate=(lat,altitude)=>R.climates.list.find(c=>Math.abs(lat)+Math.max(0,altitude)/R.climates.lapse<c.to);
+ // Végétation du climat, sur des milieux déjà relevés. Sans climat (campagne plus ancienne), rien ne change.
+ function acclimate(biomes,id){const land=R.climates.list.find(c=>c.id===id)?.land;if(land)for(const[a,b]of Object.entries(land)){const from=biome(a),to=biome(b);for(let i=0;i<biomes.length;i++)if(biomes[i]===from)biomes[i]=to;}return biomes;}
  // Part bâtie autour d'un point : `mask` carré de côté `n`, moyenne sur `reach` cases de chaque côté.
  function density(mask,n,reach){
   const W=n+1,sum=new Int32Array(W*W);for(let y=0;y<n;y++)for(let x=0;x<n;x++)sum[(y+1)*W+x+1]=(mask[y*n+x]?1:0)+sum[y*W+x+1]+sum[(y+1)*W+x]-sum[y*W+x];
@@ -42,11 +46,19 @@
  }
  function streets(grid,layers,put){for(const f of layers.transportation||[]){const code=roadCode(f.tags);if(f.type===2&&code&&drawn(f.tags))D.stroke(grid,f.parts,roadWidth(f.tags),i=>put(i,code,f.tags));}}
 
+ // Voies ferrées à l'air libre : ni métro souterrain, ni tunnel.
+ const tracks=layers=>(layers.transportation||[]).filter(f=>f.type===2&&R.rails.classes.includes(f.tags.class)&&drawn(f.tags));
+ // Tronçons de `cut` m au plus d'une cité, en décimètres ; le disque de fondation reste libre.
+ function sidings(layers){const out=[],L=R.rails;for(const f of tracks(layers))for(const p of f.parts)for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dy=p[i+3]-p[i+1],k=Math.max(1,Math.ceil(Math.hypot(dx,dy)/L.cut));
+   for(let n=0;n<k&&out.length<L.most;n++){const q=[p[i]+dx*n/k,p[i+1]+dy*n/k,p[i]+dx*(n+1)/k,p[i+1]+dy*(n+1)/k];if(q.every(v=>Math.abs(v)<S/2)&&Math.hypot((q[0]+q[2])/2,(q[1]+q[3])/2)>R.site.flat)out.push(q.map(v=>Math.round((v+S/2)*10)));}}return out;}
+
  // Place du refuge : le point demandé, ou le plus proche qui soit à sec, peu pentu et dégagé, à 400 m au plus.
  function settle(area){
   const step=8,reach=R.site.reach,n=2*reach/step,box={x:-reach,y:-reach,size:2*reach},grid={x:0,y:0,n},wet=new Uint8Array(n*n),built=new Uint8Array(n*n);
-  const scaled=Object.fromEntries(['water','building'].map(k=>[k,(area.layers[k]||[]).map(f=>({...f,parts:f.parts.map(p=>p.map(v=>(v+reach)/step))}))]));
+  const scaled=Object.fromEntries(['water','building','rail'].map(k=>[k,(k==='rail'?tracks(area.layers):area.layers[k]||[]).map(f=>({...f,parts:f.parts.map(p=>p.map(v=>(v+reach)/step))}))]));
   for(const f of scaled.water)if(f.type===3&&drawn(f.tags))D.fill(grid,f.parts,i=>wet[i]=1);for(const f of scaled.building)if(f.type===3)D.fill(grid,f.parts,i=>built[i]=1);
+  // Une voie ferrée encombre la place comme un mur.
+  for(const f of scaled.rail)D.stroke(grid,f.parts,1,i=>built[i]=1);
   const H=relief(area.altitude,box),k=Math.ceil(R.site.clear/step);let best=null;
   for(let j=k;j<n-k;j++)for(let i=k;i<n-k;i++){
    const x=box.x+(i+.5)*step,y=box.y+(j+.5)*step,far=Math.hypot(x,y);if(far>reach-R.site.clear)continue;
@@ -94,7 +106,7 @@
  }
 
  // Relevé d'un lieu : tout ce qu'il faut figer dans la sauvegarde pour rebâtir la même cité sans connexion.
- function survey(area){
+ function survey(area,lat=null){
   const box={x:-S/2,y:-S/2,size:S},grid={x:box.x,y:box.y,n:S},size=S*S,H=relief(area.altitude,box),levels=new Uint8Array(size),biomes=new Uint8Array(size).fill(biome('meadow')),water=new Uint8Array(size),roads=new Uint8Array(size),passes=new Uint8Array(size);
   const mask=new Uint8Array(size);for(const f of area.layers.building||[])if(f.type===3)D.fill(grid,f.parts,i=>mask[i]=1);const part=density(mask,S,R.urban.reach);
   cover(grid,area.layers,(i,b)=>biomes[i]=b,(x,y)=>part(x,y)>=R.urban.share);
@@ -110,7 +122,8 @@
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x;for(const[bit,j,ok]of [[1,i+1,x<S-1],[2,i+S,y<S-1]]){if(!ok)continue;const gap=Math.abs(levels[i]-levels[j]);if(!gap)continue;const road=roads[i]&&roads[j],wet=water[i]===1||water[j]===1;
    if(wet?gap===1:gap===1&&(road||H.slope(grid.x+x+.5,grid.y+y+.5)<R.relief.cliff)||road&&gap<3)passes[i]|=bit;}}
   const deep=i=>water[i]===1||water[i]===2||(water[i]===3&&!roads[i]),B=buildings(grid,area.layers,i=>deep(i)||roads[i]>0);
-  return{version:R.version,altitude:round(base),levels,biomes,water,roads,passes,built:Uint8Array.from(B.owner,v=>v?1:0),owner:B.owner,buildings:B.list};
+  const altitude=round(base);if(lat!==null)acclimate(biomes,climate(lat,altitude).id);
+  return{version:R.version,rails:lat===null?[]:sidings(area.layers),altitude,levels,biomes,water,roads,passes,built:Uint8Array.from(B.owner,v=>v?1:0),owner:B.owner,buildings:B.list};
  }
 
  // Carte locale jouable d'un relevé : mêmes champs, mêmes contrôles que la carte tirée.
@@ -124,5 +137,5 @@
   if(!check.ok)throw Error(check.enclosed?name+' : lieu coupé du monde par l’eau ou les parois. Aucun siège ni sortie possible, choisissez un point voisin.':'Relevé du lieu incohérent.');
   return out;
  }
- return Object.freeze({RULES:R,relief,cover,density,waters,streets,settle,survey,local,biome,drawn});
+ return Object.freeze({RULES:R,relief,cover,tracks,climate,acclimate,density,waters,streets,settle,survey,local,biome,drawn});
 });

@@ -3659,6 +3659,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   water:f({widths:f({river:12,canal:8,stream:2,ditch:1.5,drain:1.5})}),
   roads:f({codes:f({motorway:1,trunk:1,primary:1,secondary:2,tertiary:2,minor:3,service:3,busway:3,raceway:3,track:3}),
    metres:f({motorway:14,trunk:11,primary:10,secondary:8,tertiary:7,minor:6,service:4,busway:6,raceway:8,track:3})}),
+  // Voies ferrées de surface, décor seul : largeurs (m) du ballast et des traverses, écart et largeur des rails, pas des traverses, tronçon (m) posé
+  // sur le relief ; `sleepers` : au-delà de tant de mètres de voie par carreau de 64 m, la première personne ne détaille plus les traverses.
+  // `most` : tronçons gardés au plus dans une cité.
+  rails:f({classes:f(['rail','transit']),ballast:3.2,sleeper:2.5,gauge:1.5,head:.12,pitch:1,cut:4,sleepers:700,most:4000,stone:f([86,87,84]),wood:f([58,46,36]),steel:f([134,128,118])}),
   // Cœur bâti : part du sol (0 à 1) couverte de bâtiments à moins de `reach` m.
   urban:f({reach:40,share:.2}),
   buildings:f({least:6,most:600,low:2.5,high:200,usual:5}),
@@ -3686,6 +3690,23 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    convenience:'grocer',grocery:'grocer',greengrocer:'grocer',butcher:'grocer',hardware:'hardware',doityourself:'hardware',car_repair:'garage',car_parts:'garage',car:'garage',bicycle:'smallWorkshop',school:'school',kindergarten:'school',college:'school',university:'school',
    bakery:'bakery',restaurant:'diner',fast_food:'diner',food_court:'diner',cafe:'cafe',bar:'cafe',pub:'cafe',beer:'cafe',bank:'bank',post_office:'postoffice',post:'postoffice',town_hall:'townhall',townhall:'townhall',courthouse:'townhall',library:'library',community_centre:'library',
    place_of_worship:'chapel',hotel:'hotel',hostel:'inn',guest_house:'inn',motel:'motel',sports_centre:'gym',fitness_centre:'gym',laundry:'laundry',dry_cleaning:'laundry',garden_centre:'garden',outdoor:'hardware',clothes:'cornerShop',shoes:'cornerShop',books:'cornerShop',electronics:'cornerShop',furniture:'cornerShop',shop:'cornerShop'}),
+  // Climats, estimés par la latitude et l'altitude (un degré de latitude tous les `lapse` m), figés au départ de la campagne. `to` : borne haute ;
+  // `land` : milieux du jeu remplacés ; `seasons` : place des quatre saisons (`null` : saison ordinaire de C.Seasons219Rules). L'`id` d'une saison
+  // garde son sens à l'écran : 'winter' porte la neige et le gel, 'summer' la sécheresse.
+  climates:(()=>{const s=(id,name,before,effect,prepare,factors)=>f({id,name,before,effect,prepare,factors:f(factors)});
+   const rains=s('spring','Saison des pluies','la saison des pluies','averses et sols détrempés : les citernes se remplissent vite, mais les corps se décomposent et les véhicules peinent hors des routes.','Curez les fossés, reliez les postes par la voirie et brûlez les corps.',{rain:1.5,rot:1.5,mud:1.5,offroad:.7,road:.9,moat:.25});
+   const dry=s('summer','Saison sèche','la saison sèche','peu de pluie et puits bas : soins et cultures boivent davantage, les foyers gagnent plus vite.','Remplissez les citernes et prévoyez une équipe de secours contre les incendies.',{rain:.5,wells:.6,need:1.5,fire:1.5,rot:1.5,mud:.75,moat:1.5});
+   const mild=s('autumn','Hiver doux','l’hiver doux','nuits fraîches sans gel : les cultures de plein air tournent à demi, l’eau ne gèle pas.','Mettez quelques vivres de côté : les champs rendront moitié moins.',{open:.5,mud:1.25,offroad:.85,arrivals:1.1,calm:1.05});
+   const late=s('spring','Printemps tardif','le printemps tardif','fonte lente et sols détrempés : les cultures de plein air ne tournent qu’à demi.','Comptez sur les serres et les cuisines : les champs rendront moitié moins.',{open:.5,mud:1.5,offroad:.85,road:.9,moat:.25});
+   const early=s('autumn','Automne court','l’automne court','premiers gels, boue et brouillard : les champs ralentissent, l’alerte est plus courte.','Rentrez les récoltes et finissez la voirie : les champs rendront moitié moins.',{open:.5,mud:1.5,offroad:.7,warning:.7,arrivals:1.1});
+   const brief=s('spring','Été bref','l’été bref','seule saison sans gel : tous les champs produisent, mais le sol dégelé tourne à la boue.','Semez partout et bâtissez des serres : deux saisons de gel suivent.',{mud:1.5,offroad:.85});
+   const frost=s('winter','Hiver précoce','l’hiver précoce','le gel revient déjà : cultures de plein air à l’arrêt, serres à demi, eau gelée, corps conservés plus longtemps.','Mettez des vivres de côté pour deux saisons de gel et bâtissez des cuisines.',{rain:.4,wells:.5,open:0,sheltered:.5,rot:.5,mud:.5,moat:.5,arrivals:1.25,calm:1.15});
+   return f({lapse:150,list:f([
+    f({id:'tropical',name:'Tropical : pluies et saison sèche, jamais de gel',to:20,land:f({deciduous:'riparian',mixed:'riparian',heath:'meadow'}),seasons:f([rains,dry,rains,dry])}),
+    f({id:'mild',name:'Doux : étés secs, hivers sans gel',to:39,land:f({deciduous:'sandyPine',mixed:'sandyPine'}),seasons:f([null,null,null,mild])}),
+    f({id:'temperate',name:'Tempéré : quatre saisons marquées',to:57,land:f({}),seasons:f([null,null,null,null])}),
+    f({id:'cold',name:'Froid : champs à demi au printemps et à l’automne',to:66,land:f({deciduous:'conifer',mixed:'conifer',orchard:'meadow'}),seasons:f([late,null,early,null])}),
+    f({id:'polar',name:'Polaire : été bref, deux saisons de gel',to:Infinity,land:f({deciduous:'conifer',mixed:'conifer',orchard:'heath',meadow:'heath'}),seasons:f([late,brief,frost,null])})])});})(),
   landuse:f({residential:'meadow',suburb:'meadow',neighbourhood:'meadow',industrial:'brownfield',commercial:'brownfield',retail:'brownfield',railway:'brownfield',quarry:'limestone',military:'brownfield',cemetery:'meadow'}),
   landcover:f({wood:'deciduous',forest:'mixed',farmland:'agriculturalPlateau',orchard:'orchard',vineyard:'orchard',grass:'meadow',scrub:'heath',heath:'heath',wetland:'wetland',bog:'peatland',marsh:'wetland',sand:'sandyPine',beach:'sandyPine',rock:'rockyHighland',scree:'rockyHighland',bare_rock:'rockyHighland',ice:'rockyHighland',glacier:'rockyHighland'})});}
  // Lieux remarquables et nids (docs/GAME_BIBLE.md §7.13), nouvelles campagnes seulement.
