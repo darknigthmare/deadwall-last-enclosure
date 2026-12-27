@@ -19,6 +19,13 @@
   // repli sur la carte par défaut quand le monde manque ou qu'un test le simule.
   const local217 = map => map?.local || C.LOCAL_MAP217;
   const now = () => performance.now() / 1000;
+  // Gisement disparu, épuisé ou d'un autre type que le sac : la récolte est finie. Écriture et relecture d'une partie
+  // partagent cette règle ; sinon l'ouvrier change d'état au chargement quand un autre vient de vider le gisement.
+  function settledHarvest(u,nodes) {
+    if(u.state!=='gather')return null;
+    const node=nodes.find(item=>item.id===u.targetNode);
+    return !node||node.depleted||(u.carry>0&&u.carryType!==node.type)?{state:u.carry>0?'return':'idle',targetNode:-1}:null;
+  }
   const rotateSize = (def, rotation) => Math.abs(rotation) % 2 ? [def.size[1], def.size[0]] : def.size;
   const distanceToBuildingSquared = (p, b) => (p.x - clamp(p.x, b.left, b.right)) ** 2 + (p.y - clamp(p.y, b.top, b.bottom)) ** 2;
   const narrativeSurveyCaches = new WeakMap();
@@ -70,13 +77,6 @@
     }
   }
 
-  // Gisement disparu, épuisé ou d'un autre type que le sac : la récolte est finie. Écriture et relecture d'une partie
-  // partagent cette règle ; sinon l'ouvrier change d'état au chargement quand un autre vient de vider le gisement.
-  function settledHarvest(u,nodes) {
-    if(u.state!=='gather')return null;
-    const node=nodes.find(item=>item.id===u.targetNode);
-    return !node||node.depleted||(u.carry>0&&u.carryType!==node.type)?{state:u.carry>0?'return':'idle',targetNode:-1}:null;
-  }
   class Unit {
     constructor(id, kind, x, y) {
       const def=Object.prototype.hasOwnProperty.call(C.SURVIVORS,kind)?C.SURVIVORS[kind]:null;
