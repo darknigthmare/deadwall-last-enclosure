@@ -38,6 +38,30 @@ test('horizon : relief au bon endroit, eau, ville et neige, sans trou jusqu’à
  const a=F.open(w,700,512,h),half=V.window/2+V.rings.reduce((n,r)=>n+r[1],0);let reach=0;for(let k=0;k<a.mesh.data.length;k+=6)reach=Math.max(reach,Math.abs(a.mesh.data[k]-V.window/2));assert.equal(reach,half);assert.ok(half>20000);assert.ok(half<=R.reach-R.hold/2+512);
  let hole=V.window;for(const[k,[s,grow]]of V.rings.entries()){assert.equal(hole%s,0,'trou de la couronne '+k);assert.equal(grow%s,0);hole+=2*grow;}
 });
+test('façades : manière de bâtir du lieu, bornes sûres, volumes superposés sans façade disputée',()=>{
+ const City=globalThis.DeadwallEarthCity219,Art=globalThis.DeadwallEarthArt219,R=C.EarthRules219.manners,BAY=C.MatterFps219Rules.bay,id=(lat,lon)=>City.manner(lat,lon).id;
+ assert.deepEqual([id(48.85,2.34),id(40.74,-73.99),id(51.51,-.13),id(31.63,-7.99),id(35.69,139.7),id(-34.6,-58.4),id(55.75,37.6),id(-33.9,151.2)],[1,2,2,3,5,1,0,0]);
+ for(let lat=-85;lat<=85;lat+=5)for(let lon=-180;lon<=180;lon+=5)assert.ok(City.manner(lat,lon));
+ // Repère des baies : la largeur reste lisible sous la manière de bâtir.
+ const a=F.open(w,700,512).mesh,M=C.MatterFps219Rules.matters.facade.id,seen=new Set();for(let i=0;i<a.kind.length;i++)if(a.kind[i]===M){const z=a.own[i*18+2],way=Math.floor(z/BAY)-1,wide=z-(way+1)*BAY;seen.add(way);assert.ok(wide>0&&wide<BAY);}
+ assert.deepEqual([...seen],[id(44.7236,4.165)]);assert.equal(Art.mannerOf(1),null,'autre graine : manière inconnue');
+ const box=(x,y,s,h,key)=>Art.solid([[x,y,x+s,y,x+s,y+s,x,y+s]],h,key,R.list[0]),low=box(2,2,10,6,1),tall=box(0,0,20,30,2),part=box(0,0,8,60,3),alone=box(100,0,10,9,4),list=F.nested([low,tall,part,alone]);
+ assert.deepEqual(list.map(s=>s.key),[2,3,4],'le volume caché disparaît');assert.ok(part.proud>(tall.proud||0));assert.equal(alone.proud,undefined);
+ const trio=[box(5,0,10,30,9),box(0,0,10,10,7),box(2,-3,10,20,8)];F.nested(trio);assert.equal(new Set(trio.map(s=>s.proud||0)).size,3,'trois volumes, trois plans');
+ const twin=F.nested([box(0,0,10,9,5),box(0,0,10,9,6)]);assert.equal(twin.length,1,'un doublon exact ne se dessine qu’une fois');
+});
+test('lumière d’une rue en biais : le champ suit la vraie forme des murs, l’herbe reste au sol, l’œil s’adapte à l’ombre',()=>{
+ const L=globalThis.DeadwallLumenFPS219,M=C.MatterFps219Rules.matters,data=[],kind=[],quad=(a,b,c,d,t,m)=>{for(const p of [a,b,c,a,c,d])data.push(...p,...t);kind.push(m);},green=[.25,.3,.16];
+ quad([0,0,0],[128,0,0],[128,128,0],[0,128,0],green,M.grass.id);
+ // Deux immeubles de 20 m le long d'une rue à 45° : le mur traverse la diagonale, le toit reste d'un côté.
+ quad([20,0,0],[128,108,0],[128,108,20],[20,0,20],[.5,.5,.5],M.facade.id);quad([20,0,20],[128,108,20],[128,0,20],[20,0,20],green,M.slate.id);
+ quad([0,20,0],[108,128,0],[108,128,20],[0,20,20],[.5,.5,.5],M.facade.id);quad([0,20,20],[108,128,20],[0,128,20],[0,20,20],green,M.slate.id);
+ const relief={data:Float32Array.from(data),kind:Uint8Array.from(kind),length:data.length},f=L.buildField([],relief,[0,0]),at=(x,y)=>f.top[y*128+x];
+ for(const k of [30,64,100])assert.equal(at(k,k),0,'la rue reste ouverte');assert.equal(at(100,20),20);assert.equal(at(20,100),20);
+ assert.equal(f.soil[64*128+64],f.soil[70*128+70]);assert.notEqual(f.soil[64*128+64],f.soil[20*128+100],'pas d’herbe sur un toit vert');
+ const street=L.openAt(f,64,64,1.7),plain=L.openAt(L.buildField([],{data:relief.data.slice(0,36),kind:relief.kind.slice(0,1),length:36},[0,0]),64,64,1.7);assert.equal(plain,1);assert.ok(street<.6&&street>.1,String(street));
+ const A=C.Atmosphere219Rules.fps.adapt;assert.equal(L.adaptOf(plain,1),1);assert.ok(L.adaptOf(street,1)>1&&L.adaptOf(0,1)===A.gain);assert.equal(L.adaptOf(0,0),1,'la nuit ne change pas');
+});
 test('sommets : nommés avec leur vraie altitude, au plus haut de chaque massif, jamais à travers un relief ou une façade',()=>{
  const R=C.EarthRules219.horizon,box=Region.boxOf(0,0),peak=(x,y,name,ele,cls='peak')=>({type:1,tags:{class:cls,name,...(ele?{ele}:{})},parts:[Float64Array.of(x+box.x,y+box.y)]});
  // Plateau de 1 500 m au nord, un autre de 900 m à l’est, plaine ailleurs ; les sommets sont au bord.

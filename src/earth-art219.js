@@ -1,10 +1,10 @@
 // Vraie Terre 219 : peinture des lieux réels (docs/REAL_EARTH_219.md). Lecture seule du relevé : ni stock, ni dégât, ni tirage de
 // partie, ni horloge. Mêmes contours et mêmes hauteurs en 2,5D, sur la minicarte, sur l'atlas et à la première personne.
 (function(root,factory){
- const node=typeof module==='object'&&module.exports,api=factory(root,root.DeadwallCore||(node?require('./core.js'):null),node?require('./earth219.js'):root.DeadwallEarth219,node?require('./earth-data219.js'):root.DeadwallEarthData219);
+ const node=typeof module==='object'&&module.exports,api=factory(root,root.DeadwallCore||(node?require('./core.js'):null),node?require('./earth219.js'):root.DeadwallEarth219,node?require('./earth-data219.js'):root.DeadwallEarthData219,node?require('./earth-city219.js'):root.DeadwallEarthCity219);
  if(node)module.exports=api;root.DeadwallEarthArt219=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.earth219)api.install(root.DEADWALL);
-})(globalThis,function(root,C,E,D){
+})(globalThis,function(root,C,E,D,City){
  'use strict';
  const R=C.EarthRules219,A=R.art,TILE=C.TILE,S=C.LocalMap217Rules.generationTiles[12],RISE=(C.CityGeometry202?.presentation?.projectedHeightUnitsPerMetre||16)/TILE;
  const Matter=()=>{const M=root.DeadwallMatter219;return M?.enabled?.()?M:null;},hash=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return((n^n>>>16)>>>0)/4294967296;};
@@ -17,12 +17,15 @@
   c.save();c.lineCap='butt';c.lineJoin='round';line(L.ballast,stone);if(fine)line(L.sleeper,wood,dash);line(L.gauge+L.head,css(L.steel));line(L.gauge-L.head,stone);if(fine)line(L.gauge-L.head,wood,dash);c.setLineDash?.([]);c.restore();
  }
  // Volume prêt à peindre : murs tournés vers le bas de l'écran, toit, emprise. Une fois par bâtiment.
- function solid(parts,h,key){
+ // Manière de bâtir du lieu relevé de cette graine ; aucune chez l'invité, qui ne connaît pas le lieu.
+ const mannerOf=(seed,r=E.record())=>r?.seed===seed&&r.state?.place?City.manner(r.state.place.lat,r.state.place.lon):null;
+ const blend=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+ function solid(parts,h,key,manner=null){
   let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(let i=0;i<parts[0].length;i+=2){l=Math.min(l,parts[0][i]);r=Math.max(r,parts[0][i]);t=Math.min(t,parts[0][i+1]);b=Math.max(b,parts[0][i+1]);}
   const walls=[],edges=[];parts.forEach((p,n)=>{let area=0;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)area+=p[j]*p[i+1]-p[i]*p[j+1];const way=Math.sign(area)*(n?-1:1);
    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const dx=p[i]-p[j],dy=p[i+1]-p[j+1],d=Math.hypot(dx,dy);if(d<.05)continue;const nx=dy/d*way,ny=-dx/d*way,e={ax:p[j],ay:p[j+1],bx:p[i],by:p[i+1],d,nx,ny};edges.push(e);if(ny>.02)walls.push(e);}});
-  walls.sort((a,b)=>Math.min(a.ay,a.by)-Math.min(b.ay,b.by));const tone=hash(key),wall=A.walls[Math.floor(tone*A.walls.length)],roof=A.roofs[Math.floor(hash(key+77)*A.roofs.length)];
-  return{parts,h,key,l,t,r,b,walls,edges,wall,roof,drawn:Math.min(h,A.drawn)*RISE};
+  walls.sort((a,b)=>Math.min(a.ay,a.by)-Math.min(b.ay,b.by));const tone=hash(key),look=manner&&h>=R.manners.tower.high&&hash(key+31)<R.manners.tower.share?R.manners.glass:manner,mix=look?.mix||0,wall=blend(A.walls[Math.floor(tone*A.walls.length)],look?.wall||[0,0,0],mix),roof=blend(A.roofs[Math.floor(hash(key+77)*A.roofs.length)],look?.roof||[0,0,0],mix);
+  return{parts,h,key,l,t,r,b,walls,edges,wall,roof,manner:look?look.id:null,drawn:Math.min(h,A.drawn)*RISE};
  }
  function paint(c,s,alpha=1){
   const M=Matter(),H=s.drawn;c.save();c.globalAlpha=alpha;
@@ -43,7 +46,7 @@
 
  // --- Cité ---
  const CITY=new WeakMap();
- function city(g){const r=g?.world?.earth219||g?.earth219?.record?.();if(!r||!g.world?.terrain217?.built)return null;let v=CITY.get(r);if(!v)CITY.set(r,v=r.survey.buildings.map(b=>solid(b.parts.map(p=>p.map(n=>n/10)),b.height,b.id*911+r.seed%9973)));return v;}
+ function city(g){const r=g?.world?.earth219||g?.earth219?.record?.();if(!r||!g.world?.terrain217?.built)return null;let v=CITY.get(r);if(!v)CITY.set(r,v=r.survey.buildings.map(b=>solid(b.parts.map(p=>p.map(n=>n/10)),b.height,b.id*911+r.seed%9973,mannerOf(r.seed,r))));return v;}
  const cityRails=g=>(g.world.earth219||g.earth219?.record?.())?.survey.rails||[];
  function cityEntries(g,view){
   const list=city(g)||[],out=[],px=g.player.x/TILE,py=g.player.y/TILE,lines=list.length||city(g)?cityRails(g):[];
@@ -72,7 +75,7 @@
 
  // --- Région ---
  const LIST=new WeakMap();
- function region(c){let v=LIST.get(c);if(!v){const x=c.bounds.x,y=c.bounds.y;LIST.set(c,v={solids:c.fabric.buildings.filter(b=>!b.site).map((b,n)=>solid(b.parts.map(p=>Array.from(p,(q,i)=>q+(i%2?y:x))),b.h,n*911+c.cx*37+c.cy*101+c.seed%9973)),image:null,relief:null});}return v;}
+ function region(c){let v=LIST.get(c);if(!v){const x=c.bounds.x,y=c.bounds.y;LIST.set(c,v={solids:c.fabric.buildings.filter(b=>!b.site).map((b,n)=>solid(b.parts.map(p=>Array.from(p,(q,i)=>q+(i%2?y:x))),b.h,n*911+c.cx*37+c.cy*101+c.seed%9973,mannerOf(c.seed))),image:null,relief:null});}return v;}
  const canvas=(w,h)=>{try{const c=typeof root.OffscreenCanvas==='function'?new root.OffscreenCanvas(w,h):root.document?.createElement?.('canvas');if(!c)return null;c.width=w;c.height=h;return c.getContext?.('2d')?.createImageData?c:null;}catch{return null;}};
  // Ombrage du relief et courbes de niveau, une fois par canton (un pixel pour quatre mètres).
  function relief(c){
@@ -128,5 +131,5 @@
   wrap('renderMinimap',(old,...a)=>{const r=old(...a),c=g.mctx,m=g.minimap,list=g.state==='playing'&&!g.frontier?.active?.()?city(g):null;if(!list||!c||!m)return r;c.save();c.beginPath();c.rect(0,0,m.width,m.height);c.clip();c.scale(m.width/S,m.height/S);const lines=cityRails(g);if(lines.length){c.strokeStyle='rgba(20,19,15,.9)';c.lineWidth=1.6;c.beginPath();for(const q of lines){c.moveTo(q[0]/10,q[1]/10);c.lineTo(q[2]/10,q[3]/10);}c.stroke();}c.fillStyle='rgba(26,24,20,.85)';c.beginPath();for(const s of list)for(const p of s.parts)ring(c,p);c.fill('evenodd');c.restore();return r;});
   return g.earthArt219=Object.freeze({city:()=>city(g)});
  }
- return Object.freeze({solid,paint,ground,regionEntries,thumb,captions,fpsBoxes,cityEntries,install});
+ return Object.freeze({solid,mannerOf,paint,ground,regionEntries,thumb,captions,fpsBoxes,cityEntries,install});
 });

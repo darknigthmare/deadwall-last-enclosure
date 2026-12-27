@@ -258,8 +258,15 @@ precision mediump float;
    for(let y=ay;y<by;y++)for(let x=ax;x<bx;x++){const i=y*N+x;if(z<h[i])continue;h[i]=z;soil[i]=kind;rgb[i*3]=r;rgb[i*3+1]=g;rgb[i*3+2]=b;}};
   // Couleur rangée linéarisée puis en racine : le nuanceur la remet au carré.
   const code=v=>Math.round(Math.sqrt(Math.pow(clamp(v,0,1),2.2))*255);
+  // Relevé réel (matière connue de chaque face) : la vraie forme de la face, à sa vraie hauteur. Un mur en biais n'emplit pas la
+  // rue qu'il borde, et seul un sol d'herbe porte de l'herbe.
+  const slant=(d,i,x0,y0,x1,y1,kind)=>{
+   const ax=Math.max(0,Math.ceil(x0-origin[0]-.5)),ay=Math.max(0,Math.ceil(y0-origin[1]-.5)),bx=Math.min(N,Math.ceil(x1-origin[0]-.5)),by=Math.min(N,Math.ceil(y1-origin[1]-.5)),r=code(d[i+3]),g=code(d[i+4]),b=code(d[i+5]),own=isWater(d,i+3)?S.water:kind===M.grass?S.grass:0;
+   for(let k=i;k<i+36;k+=18){const X=d[k]-origin[0]-.5,Y=d[k+1]-origin[1]-.5,ux=d[k+6]-d[k],uy=d[k+7]-d[k+1],vx=d[k+12]-d[k],vy=d[k+13]-d[k+1],q=ux*vy-uy*vx;if(Math.abs(q)<1e-4)continue;
+    for(let y=ay;y<by;y++)for(let x=ax;x<bx;x++){const px=x-X,py=y-Y,u=(px*vy-py*vx)/q,v=(ux*py-uy*px)/q;if(u<-1e-6||v<-1e-6||u+v>1+1e-6)continue;const z=d[k+2]+u*(d[k+8]-d[k+2])+v*(d[k+14]-d[k+2]),j=y*N+x;if(z<h[j])continue;h[j]=z;soil[j]=own;rgb[j*3]=r;rgb[j*3+1]=g;rgb[j*3+2]=b;}}};
   if(relief){const d=relief.data;for(let i=0;i+36<=relief.length;i+=36){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z=0,low=1e9,high=-1e9;for(let k=0;k<6;k++){const x=d[i+k*6],y=d[i+k*6+1],t=d[i+k*6+2];if(t<low)low=t;if(t>high)high=t;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;z+=d[i+k*6+2]/6;}
-    if(x1<=x0||y1<=y0||x1<origin[0]||y1<origin[1]||x0>origin[0]+N||y0>origin[1]+N)continue;paint(x0,y0,x1,y1,z,code(d[i+3]),code(d[i+4]),code(d[i+5]),isWater(d,i+3)?S.water:high-low<.25&&Matter.soilOf(d[i+3],d[i+4],d[i+5])===M.grass?S.grass:0);}}
+    if(x1<=x0||y1<=y0||x1<origin[0]||y1<origin[1]||x0>origin[0]+N||y0>origin[1]+N)continue;
+    if(relief.kind){slant(d,i,x0,y0,x1,y1,relief.kind[i/36]);continue;}paint(x0,y0,x1,y1,z,code(d[i+3]),code(d[i+4]),code(d[i+5]),isWater(d,i+3)?S.water:high-low<.25&&Matter.soilOf(d[i+3],d[i+4],d[i+5])===M.grass?S.grass:0);}}
   for(const {box,tint}of boxes){if(box.w<.5||box.h<.5)continue;paint(box.x,box.y,box.x+box.w,box.y+box.h,box.z+box.d,code(tint[0]),code(tint[1]),code(tint[2]),box.d<.4&&box.w>20&&box.h>20&&Matter.guess(tint,box)===M.grass?S.grass:0);}
   let min=1e6,max=-1e6;for(const v of h)if(v>-1e5){if(v<min)min=v;if(v>max)max=v;}if(min>max){min=0;max=0;}
   const span=Math.max(12,max-min+4),data=new Uint8Array(N*N*4),dirt=[code(.27),code(.31),code(.23)];
@@ -312,6 +319,14 @@ precision mediump float;
   return 1-.86*A.shadowAt(a,p.x,p.y);
  }
  function lampAt(list,p){const sum=[0,0,0];for(const {pos,color,cone} of list){const dx=pos[0]-p.x,dy=pos[1]-p.y,r=Math.hypot(dx,dy,pos[2]-p.z);if(r>=pos[3])continue;const flat=Math.hypot(dx,dy)||1,c=clamp(((-dx*cone[0]-dy*cone[1])/flat-cone[2]+.08)/.12,0,1),k=(1-r/pos[3])**2*c*.7;for(let i=0;i<3;i++)sum[i]+=color[i]*k;}return sum;}
+ // Part de ciel vue d'un point (0 à 1), dans le champ de hauteur gardé en mémoire : douze directions, jusqu'à `adapt.reach` mètres.
+ function openAt(info,x,y,z){
+  const N=F.window;let sum=0;for(let k=0;k<12;k++){const c=Math.cos(k*Math.PI/6),s=Math.sin(k*Math.PI/6);let m=0;for(let t=1;t<F.adapt.reach;t+=1.5){const i=Math.floor(x+c*t-info.origin[0]),j=Math.floor(y+s*t-info.origin[1]);if(i<0||j<0||i>=N||j>=N)break;m=Math.max(m,(info.top[j*N+i]-z)/t);}sum+=1-m/Math.hypot(1,m);}
+  return sum/12;
+ }
+ // Soleil reçu alentour (0 à 1) : l'œil et quatre points à six mètres. En plein soleil, la pupille reste fermée.
+ const lit01=(info,eye,a)=>{if(!a.isSun||a.light[2]<=.02||a.direct[1]<=.02)return 0;let n=0;for(const[x,y]of [[0,0],[6,0],[-6,0],[0,6],[0,-6]])n+=sunAt(info,a,{x:eye[0]+x,y:eye[1]+y,z:eye[2],r:0});return n/5;};
+ const adaptOf=(open,day)=>{const t=clamp((F.adapt.open-open)/(F.adapt.open-F.adapt.shut),0,1);return 1+(F.adapt.gain-1)*t*t*(3-2*t)*day;};
  const exposureOf=a=>{const key=Math.max(0,a.light[2])*(a.direct[1])*(1-.7*Math.max(0,a.cover-.5)*2*.8)*.32+a.ambient[1]*.9;return clamp(.74*(.17+.83*a.day)/(key+.16),.12,1.05);};
 
  // Points lumineux `[x,y,z,r,v,b,rayon]` : lampes allumées (un faisceau ne brille que vers qui le regarde) et départs de tir réels.
@@ -375,7 +390,7 @@ precision mediump float;
    surface=target(F.window,F.window);volume=target(F.volume*F.slices,F.volume);domes=[0,1,2].map(()=>target(dome,dome,{mips:true}));
   }catch(error){dispose();if(settings.strict)throw error;return null;}
   const maker=root.DeadwallDisplayQuality153,governor=settings.quality==='high'||!maker?null:maker.create(2);
-  let tier=ceiling,linear=0,frame=0,strip=0,ready=0,generation=0,phase=0,cloudSeed=null,fieldKey=0,fieldAt=null,fieldInfo=null,relief=null,uploaded=0,staticCount=0,staticCapacity=0,dynamicCapacity=0,farState=null,lastMs=null,drawnChunks=0,slow=0,late=0,lean=false,leap=false,titans=false,puffs=0,smokeBuffer=null,shore=null,shoreOf=null,shoreData=null,edges=null,edgesOf=null,meadow=null,meadowOf='',tufts=0,grainsDrawn=0,crowded=0,shoreSize=null,waves=null,waterChunks=0,mirror=null,mirrored=0,passes=0,skinOf=null,capacities={};
+  let tier=ceiling,linear=0,frame=0,strip=0,ready=0,generation=0,phase=0,cloudSeed=null,fieldKey=0,fieldAt=null,fieldInfo=null,relief=null,uploaded=0,staticCount=0,staticCapacity=0,dynamicCapacity=0,farState=null,lastMs=null,drawnChunks=0,slow=0,late=0,lean=false,leap=false,titans=false,puffs=0,smokeBuffer=null,pupil=0,shore=null,shoreOf=null,shoreData=null,edges=null,edgesOf=null,meadow=null,meadowOf='',tufts=0,grainsDrawn=0,crowded=0,shoreSize=null,waves=null,waterChunks=0,mirror=null,mirrored=0,passes=0,skinOf=null,capacities={};
   const blend=(on)=>{on?gl.enable(gl.BLEND):gl.disable(gl.BLEND);};
   function fill(pr){gl.bindBuffer(gl.ARRAY_BUFFER,quad);const a=pr.attr('corner');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);}
   const ONCE=[['place',0],['scale',1],['dye',1]];
@@ -421,7 +436,7 @@ precision mediump float;
   // `scene` : { view, yaw, pitch, width, height, statics, staticsChanged, boxes, decor, dynamic, relief, floorAt, now }
   function render(g,scene){
    const a=A.read(g),t=lean&&tier?F.lean:F.tiers[tier],{view}=scene,eye=[view.x,view.y,view.z],still=!!g.settings?.reducedMotion,time=still?0:g.elapsed%600;
-   if(scene.now!=null){if(lastMs!==null)observe(scene.now-lastMs,!g.paused);lastMs=scene.now;}
+   let lapse=0;if(scene.now!=null){if(lastMs!==null)lapse=clamp((scene.now-lastMs)/1000,0,.5);if(lastMs!==null)observe(scene.now-lastMs,!g.paused);lastMs=scene.now;}
    gl.disable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);
    if(scene.staticsChanged||!staticCapacity){staticCapacity=send(staticBuffer,scene.statics,staticCapacity);staticCount=scene.statics.length/6;skinOf=Matter.staticSkin(skinOf,scene.boxes,scene.skin);if(skinOf.vertices!==staticCount)skinOf=Matter.staticSkin(null,scene.boxes,new Int8Array(Math.max(0,staticCount-scene.boxes.length*36)*4));put('staticSkin',staticSkin,skinOf.data,staticCount*4);put('staticOwn',staticOwn,skinOf.own,staticCount*3);}
    dynamicCapacity=send(dynamicBuffer,scene.dynamic,dynamicCapacity);const dynamicCount=scene.dynamic.length/6,kit=scene.kit&&scene.kit.count===dynamicCount?scene.kit:plainKit(scene.dynamic);put('dynamicSkin',dynamicSkin,kit.data,dynamicCount*4);put('dynamicOwn',dynamicOwn,kit.own,dynamicCount*3);
@@ -448,7 +463,9 @@ precision mediump float;
    const giants=scene.giants?.count||0,tall=giants>0||titans;
    if(tall&&frame%F.giantShadow===0||turned||streamed||scene.staticsChanged||moved||farState.map!==far){shadowPass(far,ax,farCentre,F.farShadow,giants,scene.giants?.first);titans=giants>0;farState={light:a.light,ax,centre:farCentre,map:far};}
    let nearCentre=farCentre;if(t.near){near=cascade(near,t.near);const reach=F.nearShadow*.7,ahead=[eye[0]+Math.cos(scene.yaw)*reach,eye[1]+Math.sin(scene.yaw)*reach,eye[2]-2];nearCentre=snap(ahead,farState.ax,F.nearShadow,t.near);shadowPass(near,farState.ax,nearCentre,F.nearShadow,dynamicCount);}
-   const w=scene.width,h=scene.height,aspect=w/h,ex=exposureOf(a)*(1-(R.snow.fps.nightGlare+(R.snow.fps.glare-R.snow.fps.nightGlare)*a.day)*a.white);passes=0;
+   const w=scene.width,h=scene.height,aspect=w/h;
+   if(g.region219){const goal=adaptOf(openAt(fieldInfo,...eye),a.day*(1-F.adapt.sunny*lit01(fieldInfo,eye,a)));pupil=pupil?pupil+(goal-pupil)*Math.min(1,lapse*F.adapt.pace):goal;}else pupil=1;
+   const ex=pupil*exposureOf(a)*(1-(R.snow.fps.nightGlare+(R.snow.fps.glare-R.snow.fps.nightGlare)*a.day)*a.white);passes=0;
    const sees=c=>Math.hypot(c.x-view.x,c.y-view.y)-c.radius<(relief?.range||F.terrainRange)&&inView(c,view,scene.yaw,scene.pitch,aspect);
    const shift=g.region219?.shift||[0,0];
    // L'ombre des nuages reste au sol quand la fenêtre d'une région bouge.
@@ -525,5 +542,5 @@ precision mediump float;
   return{render,dispose,nodeBoxes,get scale(){return F.tiers[tier].scale;},actorDetail:F.detail.actor,instanced:Boolean(instanced),get bodies(){return F.tiers[tier].bodies;},
    diagnostics:()=>({tier,lean,frame,terrainChunks:relief?.chunks.length||0,drawnChunks,terrainUploaded:uploaded,terrainVertices:relief?.vertices||0,waterChunks,puffs,window:F.window,hdr:linear===1,air:Boolean(linear&&post?.air),mirrored,passes,instanced:Boolean(instanced),crowd:crowded,tufts,grains:grainsDrawn})};
  }
- return Object.freeze({create,buildField,chunkRelief,inView,nodeBoxes,lampList,sunAt,lampAt,exposureOf,QUAD,FLAKES,fall,rules:F});
+ return Object.freeze({create,buildField,chunkRelief,inView,nodeBoxes,lampList,sunAt,lampAt,exposureOf,openAt,lit01,adaptOf,QUAD,FLAKES,fall,rules:F});
 });

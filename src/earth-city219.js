@@ -34,6 +34,8 @@
  // Climat d'un lieu : l'altitude refroidit comme la latitude.
  const climate=(lat,altitude)=>R.climates.list.find(c=>Math.abs(lat)+Math.max(0,altitude)/R.climates.lapse<c.to);
  // Végétation du climat, sur des milieux déjà relevés. Sans climat (campagne plus ancienne), rien ne change.
+ // Manière de bâtir d'un lieu ; une tour sur deux environ est vitrée, partout.
+ const manner=(lat,lon)=>R.manners.list.find(m=>m.zones.some(z=>lat>=z[0]&&lon>=z[1]&&lat<=z[2]&&lon<=z[3]))||R.manners.plain;
  function acclimate(biomes,id){const land=R.climates.list.find(c=>c.id===id)?.land;if(land)for(const[a,b]of Object.entries(land)){const from=biome(a),to=biome(b);for(let i=0;i<biomes.length;i++)if(biomes[i]===from)biomes[i]=to;}return biomes;}
  // Part bâtie autour d'un point : `mask` carré de côté `n`, moyenne sur `reach` cases de chaque côté.
  function density(mask,n,reach){
@@ -137,5 +139,5 @@
   if(!check.ok)throw Error(check.enclosed?name+' : lieu coupé du monde par l’eau ou les parois. Aucun siège ni sortie possible, choisissez un point voisin.':'Relevé du lieu incohérent.');
   return out;
  }
- return Object.freeze({RULES:R,relief,cover,tracks,climate,acclimate,density,waters,streets,settle,survey,local,biome,drawn});
+ return Object.freeze({RULES:R,relief,cover,tracks,climate,manner,acclimate,density,waters,streets,settle,survey,local,biome,drawn});
 });
