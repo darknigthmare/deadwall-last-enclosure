@@ -27,7 +27,7 @@ function normalize(raw,full){
  const ids=new Set();
  for(const record of raw.wrecks){
   if(!record||Object.keys(record).some(k=>!['id','recovered'].includes(k))||typeof record.id!=='string'||!/^P\d{4}:car:\d+$/.test(record.id)&&!(WRECK217.test(record.id)&&(!full||full.frontier?.generation===12))||ids.has(record.id)||!Number.isInteger(record.recovered)||!finite(record.recovered,1,R.wreckMinimum+R.wreckVariance-1))fail();
-  if(world){const v=resolveWreck(world,record.id);if(!v||record.recovered>wreckReserve(full.worldSeed,record.id)||(full.frontier.taken[record.id]||0)<v.amount-1e-7||!full.frontier.seen.includes(wreckSite217(record.id)))fail();}
+  if(world&&!world.blind?.(record.id)){const v=resolveWreck(world,record.id);if(!v||record.recovered>wreckReserve(full.worldSeed,record.id)||(full.frontier.taken[record.id]||0)<v.amount-1e-7||!full.frontier.seen.includes(wreckSite217(record.id)))fail();}
   ids.add(record.id);out.wrecks.push({id:record.id,recovered:record.recovered});
  }
  return out;

@@ -107,9 +107,10 @@
   c.digest=G.digest(c);return Object.freeze(c);
  }
  // Canton pas encore relevé : terrain nu que personne ne franchit, remplacé dès que ses cartes arrivent. Jamais un paysage inventé.
+ // Seuls les lieux déjà connus de la campagne (`kept`) y restent : une reprise les retrouve sans attendre les cartes.
  const BLANK=new Uint8Array(M*M).fill(WET);
- function unknown(cx,cy,seed){
-  const base=canton({version:R.version,cx,cy,raster:NO.raster,biomes:NO.biomes,heights:[],names:[],roads:[],buildings:[],water:[],streams:[],sites:[]},seed);
+ function unknown(cx,cy,seed,kept={}){
+  const base=canton({version:R.version,cx,cy,raster:NO.raster,biomes:NO.biomes,heights:[],names:[],roads:[],buildings:[],water:[],streams:[],sites:[]},seed,kept);
   return Object.freeze({...base,fabric:Object.freeze({...base.fabric,raster:BLANK,unknown:true})});
  }
  const NO={raster:pack(new Uint8Array(M*M)),biomes:pack(new Uint8Array(N*N))};

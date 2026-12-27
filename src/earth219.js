@@ -12,7 +12,7 @@
  const{C,K,Gen,Local,D,City,Region,Source}=parts;
  const R=C.EarthRules219,Q=R.region,S=C.LocalMap217Rules.generationTiles[12],SIZE=S*S,GRIDS=Object.freeze(['levels','biomes','water','roads','passes']);
  const {pack,unpack}=Region,bad=m=>{throw Error(m);},plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v),num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
- const round=v=>Math.round(v*1e6)/1e6;
+ const round=v=>Math.round(v*1e6)/1e6,Open=()=>root.DeadwallOpenWorld217||(typeof module==='object'?require('./openworld217.js'):null);
  // Même lieu, même monde : la graine vient des coordonnées (au mètre près).
  function seedOf(lat,lon){let h=2166136261;for(const c of 'terre:'+lat.toFixed(5)+':'+lon.toFixed(5))h=Math.imul(h^c.charCodeAt(0),16777619);h=Math.imul(h^h>>>15,2246822519);return(h^h>>>13)>>>0;}
 
@@ -48,18 +48,21 @@
  // --- Fournisseurs : la cité et les cantons du lieu en cours ---
  let record=null;
  const near=(r,cx,cy)=>Math.max(Math.abs(cx-r.at.cx),Math.abs(cy-r.at.cy));
+ const keptIn=(r,cx,cy)=>{const out={},id=K.id(cx,cy)+':site:';for(const[k,s]of Object.entries(r.kept))if(k.startsWith(id))out[Number(k.slice(id.length))]=s;return out;};
+ // Lieux connus de la campagne : ils ne comptent, pour le terrain, que là où les cartes manquent.
+ function keep(r,sites){const old=r.kept;r.kept=sites;let stale=false;for(const id of new Set([...Object.keys(old),...Object.keys(sites)])){const e=K.parseEntity(id),key=e.cx+','+e.cy;if(r.packs.has(key)||JSON.stringify(old[id])===JSON.stringify(sites[id]))continue;r.made.delete(key);stale=true;}if(stale)Gen.renew(r.seed);}
  function bind(state){
   const seed=seedOf(state.place.lat,state.place.lon),mark=JSON.stringify(state.city);
-  if(record&&record.seed===seed&&record.mark===mark){record.kept=state.sites;return record;}
+  if(record&&record.seed===seed&&record.mark===mark){keep(record,state.sites);return record;}
   const survey=decode(state.city),r={seed,mark,state,survey,frame:D.frame(state.place.lat,state.place.lon),horizon:null,packs:new Map(),made:new Map(),asked:new Map(),kept:state.sites,at:{cx:0,cy:0},local:null};
   r.local=City.local(survey,seed,state.place.name||'Lieu réel');
-  r.give=(cx,cy)=>{const key=cx+','+cy;let c=r.made.get(key);if(c)return c;const p=r.packs.get(key);if(p){const kept={},id=K.id(cx,cy)+':site:';for(const[k,s]of Object.entries(r.kept))if(k.startsWith(id))kept[Number(k.slice(id.length))]=s;c=Region.canton(p,seed,kept);}else c=Region.unknown(cx,cy,seed);r.made.set(key,c);return c;};
+  r.give=(cx,cy)=>{const key=cx+','+cy;let c=r.made.get(key);if(c)return c;const p=r.packs.get(key);if(p){c=Region.canton(p,seed,keptIn(r,cx,cy));}else c=Region.unknown(cx,cy,seed,keptIn(r,cx,cy));r.made.set(key,c);return c;};
   hold(r);return r;
  }
  // Remet en place un relevé déjà lu, ses cantons compris (`null` : plus aucun lieu).
  function hold(r){if(record===r)return;release();if(!r)return;Local.provide(r.seed,r.local);Gen.provide(r.seed,r.give);record=r;}
  function release(){if(!record)return;Local.provide(record.seed,null);Gen.provide(record.seed,null);record=null;}
- function accept(r,p){const key=p.cx+','+p.cy;r.packs.set(key,p);r.made.delete(key);
+ function accept(r,p){const key=p.cx+','+p.cy;r.packs.set(key,p);r.made.delete(key);Gen.renew(r.seed);
   // Mémoire bornée : les cantons les plus loin du joueur partent d'abord ; ils se relisent au retour. Ceux de D-17 restent : les
   // factions voisines y tiennent leurs lieux.
   while(r.packs.size>Q.kept){let far=null;for(const[k,q]of r.packs)if(Math.max(Math.abs(q.cx),Math.abs(q.cy))>Q.ahead){const d=near(r,q.cx,q.cy);if(!far||d>far.d)far={k,d};}r.packs.delete(far.k);r.made.delete(far.k);}}
@@ -95,7 +98,7 @@
   function load(r,cx,cy){
    const key=cx+','+cy;if(r.packs.has(key))return Promise.resolve(true);if(r.asked.has(key))return r.asked.get(key);
    const job=(async()=>{const id=r.seed+'/'+R.version+'/'+key;let p=await cache.get(id),fresh=false;if(!p||p.version!==R.version||p.cx!==cx||p.cy!==cy){p=await chart(maps(),r.frame,cx,cy);fresh=true;}
-    if(fresh)cache.put(id,p);accept(r,p);if(record===r){arrived++;trouble='';}return true;})();
+    if(fresh)cache.put(id,p);if(record===r&&state.active)keep(r,seenSites(r));accept(r,p);if(record===r){arrived++;trouble='';}return true;})();
    r.asked.set(key,job);jobs.add(job);job.catch(()=>{}).finally(()=>{jobs.delete(job);r.asked.delete(key);});return job;
   }
   // Horizon : relief et eaux à petite échelle autour du joueur. Rien n'en dépend que la vue lointaine.
@@ -104,12 +107,14 @@
    const job=(async()=>{const id=r.seed+'/'+R.version+'/h'+x+','+y;let h=await cache.get(id);if(h?.version!==1){const area=await maps().area(r.frame,{x:x-Z.reach+o.x,y:y-Z.reach+o.y,size:2*Z.reach},{zoom:Z.zoom});await pause();h=Region.horizon(area,x,y,r.frame.lat);cache.put(id,h);}r.horizon=h;})();
    r.asked.set('h',job);jobs.add(job);job.catch(()=>{trouble=Date.now()+30000;}).finally(()=>{jobs.delete(job);r.asked.delete('h');});
   }
-  const seenSites=r=>{const out={};for(const id of g.frontier?.discoveries?.()||[]){const e=K.parseEntity(id);if(!e||e.kind!=='site')continue;const s=r.kept[id]||r.packs.get(e.cx+','+e.cy)?.sites[e.index];if(s)out[id]=s;}return out;};
+  // Lieux que la sauvegarde cite : découverts, signalés au bureau, ou détruits par une horde.
+  const cited=()=>{const a=g.fieldAtlas?.snapshot?.();return new Set([...g.frontier?.discoveries?.()||[],...(a?.reports||[]).map(r=>r.id),...a?.job?.targets||[],...Object.keys(g.worldEvolution?.snapshot?.().structures||{})]);};
+  const seenSites=r=>{const out={};for(const id of cited()){const e=K.parseEntity(id);if(!e||e.kind!=='site')continue;const s=r.kept[id]||r.packs.get(e.cx+','+e.cy)?.sites[e.index];if(s)out[id]=s;}return out;};
   // Au fil de la partie : les cantons autour du joueur, puis le monde régional rebâti une fois le groupe arrivé.
   function tick(){
    const r=record;if(!state.active||!r||g.state!=='playing')return;const p=g.frontier?.position?.(),on=p?.active?p:null,c=on?K.at(on.x,on.y):{cx:0,cy:0};r.at=c;
    const list=ring(c.cx,c.cy,on?.car?2:Q.ahead),missing=list.filter(([x,y])=>!r.packs.has(x+','+y));
-   if(arrived&&(!jobs.size||missing.every(([x,y])=>Math.max(Math.abs(x-c.cx),Math.abs(y-c.cy))>1))){arrived=0;r.kept=seenSites(r);g.frontier?.refreshRegion219?.();}
+   if(arrived&&(!jobs.size||missing.every(([x,y])=>Math.max(Math.abs(x-c.cx),Math.abs(y-c.cy))>1))){arrived=0;keep(r,seenSites(r));g.frontier?.refreshRegion219?.();}
    if(trouble&&Date.now()<trouble)return;
    if(on&&missing.every(([x,y])=>Math.max(Math.abs(x-c.cx),Math.abs(y-c.cy))>1))look(r,c);
    const wanted=missing.length||!on?missing:ring(0,0,Q.ahead).filter(([x,y])=>!r.packs.has(x+','+y));
@@ -132,8 +137,8 @@
   g.expansions.register({id:'earth219',title:'Le monde d’avant',overview,actions:()=>[],validate,snapshot:api.snapshot,available:()=>state.active,
    restore:raw=>{state=raw?.active?raw:initial();if(state.active){bind(state);arrived=1;clock=0;}else release();},reset:()=>{state=chosen||initial();}});
   // Le contrôle d'une sauvegarde relit son monde : le lieu doit être posé avant. Une campagne ordinaire n'en a pas.
-  const save=root.DeadwallSave;if(save&&!save.__earth219){const old=save.validate.bind(save);save.validate=raw=>{let e=null;try{e=validate(raw?.expansions127?.modules?.earth219);}catch{e=null;}const before=record;if(e?.active)bind(e);try{return old(raw);}finally{hold(before);}};save.__earth219=true;}
-  const restore=g.restoreSave.bind(g);g.restoreSave=raw=>{const e=validate(raw?.expansions127?.modules?.earth219),before=record;if(e.active)bind(e);else release();try{const r=restore(raw);if(r===false)hold(before);return r;}catch(error){hold(before);throw error;}};
+  const save=root.DeadwallSave;if(save&&!save.__earth219){const old=save.validate.bind(save);save.validate=raw=>{let e=null;try{e=validate(raw?.expansions127?.modules?.earth219);}catch{e=null;}const before=record;if(e?.active)Open().refresh(bind(e).seed);try{return old(raw);}finally{hold(before);}};save.__earth219=true;}
+  const restore=g.restoreSave.bind(g);g.restoreSave=raw=>{const e=validate(raw?.expansions127?.modules?.earth219),before=record;if(e.active)Open().refresh(bind(e).seed);else release();try{const r=restore(raw);if(r===false)hold(before);return r;}catch(error){hold(before);throw error;}};
   // Rejouer la même carte garde le lieu ; tout autre départ rend les générateurs ordinaires.
   const start=g.startNew.bind(g);g.startNew=(...a)=>{const again=!chosen&&state.active&&a[5]?.generation===12&&String(a[1])===String(record?.seed);if(again)chosen={...state,sites:{}};const before=record;if(!chosen)release();
    try{const r=start(...a);if(r===false)hold(before);return r;}catch(error){hold(before);throw error;}finally{if(again)chosen=null;}};

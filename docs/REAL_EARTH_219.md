@@ -36,7 +36,8 @@ La région réutilise le monde sans bord (génération 12). La vue à la premiè
 
 ## Règles qui tiennent l'ensemble
 
-- **Sauvegarde** : le lieu, la cité relevée et les lieux découverts sont dans la sauvegarde ; la reprise ne demande aucune carte. Les cantons se redemandent ensuite.
+- **Sauvegarde** : le lieu, la cité relevée et les lieux découverts sont dans la sauvegarde ; la reprise ne demande aucune carte. Les cantons se redemandent ensuite. Un canton pas encore relu garde ses lieux connus (découverts, signalés, détruits) ; ce qui dépend de son terrain (bêtes, errants, cueillette, enclos, objets d'extérieur) y est contrôlé sur la forme seule. Quand des cartes arrivent ou repartent, `openworld217.refresh` renouvelle les mondes gardés par les contrôles.
+- **Chroniques, bureau et tournées** : pistes et signalements se choisissent autour de D-17, une fois ce voisinage relevé ; le bureau trie par direction. Le guidage suit les rues relevées, puis donne le cap.
 - **Eau** : rivières, lacs et mers relevés arrêtent la marche et servent à la faune, aux berges et à la pêche. Un lac ou une mer est plan ; une rivière suit sa vallée.
 - **Missions de services** : chaque mission prend le premier lieu découvert qui convient. Une découverte de plus ne la déplace jamais.
 - **Lieux de canton** : relais, verrous, barricades, lampes, équipe, dépouilles, contrats, avant-postes et missions acceptent `K…:site:…` (`C.PlaceId219`). Cela corrige aussi le monde ouvert ordinaire.
@@ -55,7 +56,7 @@ La région réutilise le monde sans bord (génération 12). La vue à la premiè
 ## Vérifier
 
 ```bash
-node --test tests/earth219.test.cjs tests/region-fps219.test.cjs tests/place-id219.test.cjs tests/earth-factions219.test.cjs tests/coop-earth219.test.cjs
+node --test tests/earth219.test.cjs tests/region-fps219.test.cjs tests/place-id219.test.cjs tests/earth-factions219.test.cjs tests/coop-earth219.test.cjs tests/earth-cold219.test.cjs tests/open-tour219.test.cjs
 ```
 
 Ces essais utilisent un bourg inventé (`tests/helpers/earth-town219.cjs`), sans réseau.

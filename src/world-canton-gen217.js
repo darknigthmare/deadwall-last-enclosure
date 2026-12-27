@@ -465,7 +465,9 @@
  // Lieux réels (docs/REAL_EARTH_219.md) : une graine liée à un point de la vraie Terre rend ses cantons relevés. `provider(cx, cy)`
  // rend un canton de même forme ; tout ce qui lit le générateur (région, atlas, contrôle de sauvegarde) les voit donc aussi.
  const providers=new Map();
- function provide(seed,provider){if(provider)providers.set(seed,provider);else providers.delete(seed);}
+ function provide(seed,provider){if(provider)providers.set(seed,provider);else providers.delete(seed);renew(seed);}
+ // Rang des cartes d'une graine réelle : il monte dès qu'un canton arrive ou repart (0 : graine ordinaire).
+ const turns=new Map(),turn=seed=>turns.get(seed)||0;function renew(seed){turns.set(seed,turn(seed)+1);}
  const real=(seed,x,y)=>{const p=providers.get(seed);if(!p)return null;const k=K.at(x,y),c=p(k.cx,k.cy);return{c,i:Math.floor((y-c.bounds.y)/CELL)*N+Math.floor((x-c.bounds.x)/CELL)};};
  // Empreinte stable d'un canton : toute différence de contenu la change.
  function digest(c){
@@ -484,5 +486,5 @@
  function foundation(seed){return generate(seed,0,0).foundation;}
  const forget=()=>{memo=null;};
 
- return Object.freeze({RULES:R,CELL,CELLS:N,BIOMES:BIOME_IDS,WATER,CLASSES,TOWNS,noise,altitude,levelAt:(seed,x,y)=>{const r=real(seed,x,y);return r?r.c.levels[r.i]:levelAt(seed,x,y);},biomeAt:(seed,x,y)=>{const r=real(seed,x,y);return r?BIOME_IDS[r.c.biomes[r.i]]:biomeAt(seed,x,y);},seam:(seed,cx,cy,side)=>providers.has(seed)?{edge:K.edge(cx,cy,side).id,water:null,road:null,blocked:null}:seam(seed,cx,cy,side),drainage,town,foundation:seed=>providers.get(seed)?.(0,0)?.foundation||foundation(seed),generate:(seed,cx,cy)=>providers.get(seed)?.(cx,cy)||generate(seed,cx,cy),provide,digest,forget});
+ return Object.freeze({RULES:R,CELL,CELLS:N,BIOMES:BIOME_IDS,WATER,CLASSES,TOWNS,noise,altitude,levelAt:(seed,x,y)=>{const r=real(seed,x,y);return r?r.c.levels[r.i]:levelAt(seed,x,y);},biomeAt:(seed,x,y)=>{const r=real(seed,x,y);return r?BIOME_IDS[r.c.biomes[r.i]]:biomeAt(seed,x,y);},seam:(seed,cx,cy,side)=>providers.has(seed)?{edge:K.edge(cx,cy,side).id,water:null,road:null,blocked:null}:seam(seed,cx,cy,side),drainage,town,foundation:seed=>providers.get(seed)?.(0,0)?.foundation||foundation(seed),generate:(seed,cx,cy)=>providers.get(seed)?.(cx,cy)||generate(seed,cx,cy),provide,renew,turn,digest,forget});
 });

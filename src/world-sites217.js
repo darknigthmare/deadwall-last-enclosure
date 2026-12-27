@@ -122,16 +122,17 @@
 
   // Lieu réel (docs/REAL_EARTH_219.md) : usage, nom, emprise et orientation relevés ; seuls les occupants sont tirés, comme ailleurs.
   function fitReal(self,s){
-   const c=self.canton,ent=K.parseEntity(s.id),def=BY[s.biome],legacy=F.BY[s.real?.type],road=c.roads.find(r=>r.id===s.road);if(!def||!legacy||!road||!ent)return null;
-   const q=s.real,p={id:s.id,type:q.type,x:s.x,y:s.y,a:q.a,w:q.w,h:q.h,levels:legacy.levels,codex:legacy.codex,road:road.id,generation:12},b=F.bounds(p),pad=1;
+   const c=self.canton,ent=K.parseEntity(s.id),def=BY[s.biome],legacy=F.BY[s.real?.type],road=c.roads.find(r=>r.id===s.road);const blank=c.fabric?.unknown===true;if(!def||!legacy||!road&&!blank||!ent)return null;
+   const q=s.real,p={id:s.id,type:q.type,x:s.x,y:s.y,a:q.a,w:q.w,h:q.h,levels:legacy.levels,codex:legacy.codex,road:road?.id||null,generation:12},b=F.bounds(p),pad=1;
    if(c.id===home.canton&&F.overlap(b,{l:city.minX,r:city.maxX,t:city.minY,b:city.maxY}))return refuse('fondation')||null;
    if(self.places.some(o=>F.obb(p,o)))return refuse('voisin')||null;
-   const near=nearestOn(road.points,F.global(p,p.w/2,0));if(!near)return null;
+   const near=blank?F.global(p,p.w/2,-R.setback):nearestOn(road.points,F.global(p,p.w/2,0));if(!near)return null;
    p.drive={a:{x:near.x,y:near.y},b:F.global(p,p.w/2,0),width:R.drive.width};p.reserve={l:b.l-pad,t:b.t-pad,r:b.r+pad,b:b.b+pad};
    const distance=far(s.x-home.x,s.y-home.y),band=graded?bandOf(distance):null,draw=name=>unit(seed,ent.cx,ent.cy,'gradient219-'+name+'-'+ent.index);let occupancy=S.roll({seed,id:p.id,biome:def.spawnBiome,distance});
    if(band&&(occupancy.kind==='allied'&&draw('relais')>=band.relay||occupancy.kind==='empty'&&distance>S.RULES.protectedRadius&&draw('foyer')<band.infest))occupancy={...occupancy,kind:'infected'};
    Object.assign(p,{name:q.name||legacy.name,real:true,canton:c.id,level:s.level,biome:def.id,biomeAliases:Object.freeze([def.id,...(def.aliases||[])]),town:null,townKind:null,occupation:occupancy.kind,distanceBand:occupancy.band,zone:'centre',sector:c.id,frontier131:{role:occupancy.kind==='allied'?'relay':occupancy.kind==='infected'?'contested':'waypoint'},anchor:Object.freeze({x:s.x,y:s.y}),
     ...(band?{gradient219:{band:band.id,threat:Math.floor(draw('menace')*(band.threat+1)),riches:band.riches}}:{}),parking:[],outdoor:[]});
+   if(blank)return deepFreeze(p);
    const join=Fr.resolve(p,self.segs.filter(r=>r.road===road.id));if(join.ok){p.connection=join.connection;p.surface=join.surface;}
    return deepFreeze(p);
   }
@@ -143,6 +144,9 @@
   }
   const fabricLine=(a,b,r,optical)=>{const d=far(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d));for(let k=0;k<=n;k++)if(fabricHit(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n,r,optical))return true;return false;};
   const surveyed=!!world.canton(0,0).fabric;
+  // Terrain pas encore relevé sous ce point, ou sous cet identifiant de canton, ou juste à côté : rien n'y prouve qu'une sauvegarde
+  // a tort. Les contrôles gardent alors la forme seule. Toujours faux hors de la vraie Terre.
+  function blind(q){if(!surveyed)return false;const m=typeof q==='string'?/^K(-?\d+)_(-?\d+)(?::|$)/.exec(q):null,c=m?{cx:+m[1],cy:+m[2]}:K.at(q.x,q.y);for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)if(Math.max(Math.abs(c.cx+x),Math.abs(c.cy+y))<=K.RULES.maxCoordinate&&world.canton(c.cx+x,c.cy+y).fabric.unknown)return true;return false;}
 
   // Un lieu candidat devient un lieu complet : genre, programme, emprise, accès, occupants.
   function fit(self,s){
@@ -394,7 +398,7 @@
   return Object.freeze({
    ...world,sitesVersion:R.version,
    // O10 : lieux vus complets (par `site`), et non les candidats du monde d'O1 (le carnet lit `name`, `levels`).
-   site,seenSites:ids=>{const out=[],done=new Set();for(const id of ids instanceof Set?ids:Array.from(ids||[])){if(done.has(id))continue;done.add(id);const p=site(id);if(p)out.push(p);}return out;},candidate:world.site,sitesNear,sitesByDistance,nearestSite,siteIndex:()=>byId,surveyed,nearPOI,threatCount,occupants,plan,detailAt,
+   site,seenSites:ids=>{const out=[],done=new Set();for(const id of ids instanceof Set?ids:Array.from(ids||[])){if(done.has(id))continue;done.add(id);const p=site(id);if(p)out.push(p);}return out;},candidate:world.site,sitesNear,sitesByDistance,nearestSite,siteIndex:()=>byId,surveyed,blind,nearPOI,threatCount,occupants,plan,detailAt,
    drive:p=>p?.drive||null,driveFor:p=>p?.surface||null,connectionFor:p=>p?.connection||p?.drive||null,
    chunk,around,blocked,line,vehicleClear,containers,
    opticalBlocked:(x,y,r=.05,z=0,insideId=null,ignore=null)=>blocked(x,y,r,z,insideId,ignore,true),

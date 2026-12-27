@@ -104,6 +104,13 @@
  // qu'avancer le moment où un canton est construit (T5.2 : au plus `prefetch.perFrame` canton par image).
  // `link` : liaison de révision (D-O4, `bind`) ; par défaut, celle de la campagne en cours pour cette graine.
  function region(seed,effects={},link=boundTo(seed)){
+  const f=build(seed,effects,link),turn=Gen().turn(seed);if(turn&&!effects.steady)kept217.push({ref:new WeakRef(f),seed,effects,link,turn});return f;
+ }
+ // Vraie Terre : un monde gardé par un contrôle de sauvegarde suit les cartes arrivées ou reparties depuis. Même objet, contenu relu.
+ // Le monde du terrain (`steady`) est exclu : `refreshRegion219` le rebâtit à son heure.
+ const kept217=[];
+ function refresh(seed){const now=Gen().turn(seed);for(let i=kept217.length-1;i>=0;i--){const q=kept217[i],f=q.ref.deref();if(!f){kept217.splice(i,1);continue;}if(q.seed===seed&&q.turn!==now){q.turn=now;Object.assign(f,build(seed,q.effects,q.link));}}}
+ function build(seed,effects,link){
   if(!available())throw Error('Monde sans bord indisponible dans cette version.');
   const k=K(),G=Gen(),frame=home(seed,link),CELL=G.CELL,N=G.CELLS;
   // D-O4 : un canton vu sous une révision passée est lu, mobilier compris, dans un monde de cette révision (un par moteur) ;
@@ -165,7 +172,7 @@
   const longSafe=fn=>(...a)=>{try{return fn(...a);}catch(error){if(/Segment régional trop long/.test(error?.message))return false;throw error;}};
   const facade={...w,line:longSafe(w.line),movementLine:longSafe(w.movementLine),lineOfSight:longSafe(w.lineOfSight),wildlifeWaterLine:longSafe((a,b,r)=>w.line(a,b,0,null,null,r,'movement')),nearestRoad,
    home:frame,foundationHome:w.home,landscape189:'classic',ecologyVersion:0,hydrologyVersion:0,hydrology:null,hydrologyAt:()=>null,
-   biomeAt,prefetch,roadsIn,cantonsIn,
+   biomeAt,prefetch,roadsIn,cantonsIn,reading219:{},
    wildlifeWaterClear:(x,y,r)=>!w.blocked(x,y,r,0,null,null,false,true),
    cacheSize:()=>w.streamStats().size,planCacheSize:()=>w.streamStats().planCache,binding217:link?link.key:null,
    prefetchStats:()=>({...stats,ready:ready.size})};
@@ -310,7 +317,7 @@
  // Cité courante d'une graine, sans la liaison de cette partie : l'invité d'une coopération y compare l'empreinte de l'hôte.
  const describe=seed=>L().describe(seed);
  const bindingKey=seed=>boundTo(seed)?.key??null;
- const api=Object.freeze({RULES:R,available,revision,sameRevision,home,city,describe,region,paint,initial,fresh,validate,advance,bind,install,engines:ENGINES,bindingKey,REVISED_TEXT,KEPT_TEXT});
+ const api=Object.freeze({RULES:R,available,revision,sameRevision,home,city,describe,region,refresh,paint,initial,fresh,validate,advance,bind,install,engines:ENGINES,bindingKey,REVISED_TEXT,KEPT_TEXT});
  root.DeadwallOpenWorld217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL);
 })(globalThis);

@@ -16,6 +16,11 @@ test('aucun choix tant que les environs ne sont pas entièrement relevés, puis 
  for(const q of Object.values(l).filter(Boolean)){const p=w.site(q.id),d=Math.hypot(p.x-w.home.x,p.y-w.home.y);assert.ok(d>=L.minDistance&&d<=L.maxDistance);assert.equal(w.threatCount(p),0);assert.ok(!places.includes(q.id),'jamais le lieu d’un voisin');}
  assert.notEqual(l.rouleurs?.id,l.relais?.id);
 });
+test('les pages des Chroniques trouvent une vraie porte près de D-17, toujours la même',()=>{
+ const L=g.chronicles131,w=world(),D=globalThis.DeadwallChronicles131Data.records.filter(r=>r.types),spots=D.map(r=>L.location(r.id)),found=spots.filter(Boolean);assert.ok(found.length>=D.length/2,found.length+' / '+D.length);
+ assert.equal(new Set(found.map(p=>p.poi)).size,found.length,'un lieu par page');for(const p of found){assert.ok(w.site(p.poi));assert.equal(w.blocked(p.x,p.y,C.Chronicles131Rules.markerRadius,0,null),false);}
+ assert.match(L.preview(D[0].id).reason,/précédente|Explorez/);assert.doesNotThrow(()=>L.depthEntries({...g.frontier.overview(),z:0,world:w},{l:0,t:0,r:1024,b:1024}));
+});
 test('un genre compte autant qu’une enseigne, pour un vrai lieu seulement',()=>{
  assert.equal(F.used({name:'Avia République',type:'fuel',real:true},/^station-service/i),true);assert.equal(F.used({name:'Avia République',type:'fuel'},/^station-service/i),false);
 });
@@ -32,4 +37,16 @@ test('loin de D-17, son voisinage reste relevé et les repaires ne changent pas 
  for(let k=0;k<60&&!(all()&&F.around(world()));k++){for(let i=0;i<11;i++)g.update(.05);await g.earth219.settled();}
  assert.equal(all(),true);assert.ok(r.packs.size<=C.EarthRules219.region.kept);
  assert.deepEqual(F.lairs(world()),first,'à six cantons de là');g.notify=old;
+});
+
+test('bureau et tournée : les environs réels se recoupent par direction, l’itinéraire suit les rues, la sauvegarde les garde',()=>{
+ const w=world(),A=C.FieldAtlas,v=g.fieldAtlas.overview();assert.deepEqual(v.districts.map(d=>d.id),['O_north','O_east','O_south','O_west']);assert.ok(v.districts.every(d=>d.available));
+ for(const p of F.around(w)){const id=A.district(p,w).id,x=p.x-w.home.x,y=p.y-w.home.y;assert.equal(id,Math.abs(x)>Math.abs(y)?x>0?'O_east':'O_west':y>0?'O_south':'O_north');}
+ const stops=F.around(w).filter((p,i)=>i%9===4).slice(0,3).map(p=>p.id);g.frontier.revealSites(stops);for(const id of stops)assert.equal(g.fieldAtlas.add(id),true);
+ const plan=g.fieldAtlas.planning();assert.equal(plan.failed,false);assert.equal(plan.legs.length,3);assert.ok(plan.loopMetres>300&&plan.legs.some(l=>l.roadMetres>0));
+ g.fieldAtlas.start();const d=g.serialize();assert.equal(g.restoreSave(JSON.parse(JSON.stringify(d))),true);assert.deepEqual(g.fieldAtlas.snapshot().tour,d.fieldAtlas.tour);
+});
+test('guidage lointain : les vraies rues d’abord, le cap ensuite, jamais une route inventée',()=>{
+ const w=world(),A=globalThis.DeadwallOpenWorld217Atlas,far={x:9000,y:-7000},q=A.guide(w,{x:608,y:512},{drive:{a:far,b:far}});assert.ok(q.roadMetres>500&&q.detailed);assert.deepEqual(q.path.at(-1),far);assert.ok(q.metres>=Math.hypot(9000-608,-7000-512)-1);
+ const out={x:20000,y:512},blind=A.guide(w,out,{drive:{a:{x:30000,y:512},b:{x:30000,y:512}}});assert.equal(blind.detailed,false);assert.equal(Math.round(blind.metres),10000);assert.match(blind.note,/pas encore/);
 });

@@ -42,7 +42,7 @@ home=g.world;state=next;takenCount=Object.keys(state.taken).length;pending=null;
 function position(){ensure();return{active:state.active,generation:state.generation,detailVersion:state.detailVersion,ecologyVersion:state.ecologyVersion,hydrologyVersion:state.hydrologyVersion,...(state.landscape189?{landscape189:state.landscape189}:{}),x:state.x,y:state.y,z:state.z,inside:state.inside,a:state.a,car:state.car?{...state.car}:null};}
 const world=()=>{ensure();if(!region){
  regionDetailVersion=state.detailVersion;regionEcologyVersion=state.ecologyVersion;regionHydrologyVersion=state.hydrologyVersion;regionLandscape189=state.landscape189||'classic';
- region=W.create(g.world.seed,state.generation,{detailVersion:state.detailVersion,ecologyVersion:state.ecologyVersion,hydrologyVersion:state.hydrologyVersion,...(state.landscape189?{landscape189:state.landscape189}:{}),structureDestroyed:id=>!!g.worldEvolution?.structureDestroyed(id),resourceTaken:id=>state.taken[id]||0,contextCompleted160:key=>g.contextOperations160?.isComplete(key)===true});
+ region=W.create(g.world.seed,state.generation,{detailVersion:state.detailVersion,ecologyVersion:state.ecologyVersion,hydrologyVersion:state.hydrologyVersion,...(state.landscape189?{landscape189:state.landscape189}:{}),steady:true,structureDestroyed:id=>!!g.worldEvolution?.structureDestroyed(id),resourceTaken:id=>state.taken[id]||0,contextCompleted160:key=>g.contextOperations160?.isComplete(key)===true});
  // Annex foundations already occupy physical space. Give all regional readers
  // the same live obstacles, without changing generated plans or saved records.
  const animalClear=region.wildlifeWaterClear,animalLine=region.wildlifeWaterLine;

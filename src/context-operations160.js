@@ -146,6 +146,7 @@ const siteIndex217=w=>w.siteIndex?w.siteIndex():new Map(w.pois.map(p=>[p.id,p]))
   function overview(){
    const f=pose(),sites=nearby();
    return{summary:contextWorld(f.generation)?'Ouvrages, accès et postes médicaux à utiliser sur place. Chaque travail paie le sac après achèvement ; les réserves du lieu restent finies.':
+    f.generation===12?'Ces chantiers appartiennent aux lieux de la région finie. Un monde sans bord n’en propose pas.':
     'Activez les 626 programmes territoriaux au dépôt de D-17, dans Monde & relais.',
     message,task:task?{kind:task.kind,name:task.name,progress:Math.min(1,task.elapsed/task.seconds)}:null,
     rows:sites.map(p=>({id:p.id,label:p.name,value:p.context160?.description||p.context160?.archetype||'Poste médical sur place · médicaments du sac requis.'})),

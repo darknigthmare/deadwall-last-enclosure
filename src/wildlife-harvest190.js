@@ -24,7 +24,7 @@ function validate(raw,full){
    // Campagne sans bord : l'animal existe dans son canton et son espèce donne au moins cette part.
    const f=full.frontier;if(f?.generation!==12)bad();
    if(!world){const O=root.DeadwallOpenWorld217||(typeof require==='function'?require('./openworld217.js'):null),key='open217:'+full.worldSeed;if(!worlds.has(key)){worlds.set(key,O.region(full.worldSeed));if(worlds.size>3)worlds.delete(worlds.keys().next().value);}world=worlds.get(key);}
-   const q=life217().candidate(world,id);if(!q||q.id!==id||n>(R.yields[q.species]||0)+1e-7)bad();
+   if(world.blind(id)){s.harvested[id]=n;continue;}const q=life217().candidate(world,id);if(!q||q.id!==id||n>(R.yields[q.species]||0)+1e-7)bad();
   }
   else if(full){
    const f=full.frontier;if(f?.hydrologyVersion!==1||f.wildlife165?.[id]?.hp!==0)bad();

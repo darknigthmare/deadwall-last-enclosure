@@ -61,7 +61,7 @@
 
  // --- Animaux ------------------------------------------------------------------------------------
  const memos=new WeakMap();
- function memo(w,id,build){let m=memos.get(w);if(!m){m=new Map();memos.set(w,m);}if(m.has(id)){const v=m.get(id);m.delete(id);m.set(id,v);return v;}const v=build();m.set(id,v);if(m.size>B().candidateCache)m.delete(m.keys().next().value);return v;}
+ function memo(w,id,build){const own=w.reading219||w;let m=memos.get(own);if(!m){m=new Map();memos.set(own,m);}if(m.has(id)){const v=m.get(id);m.delete(id);m.set(id,v);return v;}const v=build();m.set(id,v);if(m.size>B().candidateCache)m.delete(m.keys().next().value);return v;}
  function weighted(choices,u){let n=u*choices.reduce((s,r)=>s+r[1],0),out=choices.at(-1)[0];for(const[id,v]of choices){n-=v;if(n<0){out=id;break;}}return out;}
  // Groupe candidat (canton, morceau j, groupe) : un flux propre, toujours le même nombre de tirages (un rejet ne décale rien).
  function draws(seed,kx,ky,j,group){const d=K().stream(seed,kx,ky,R.kind+'-'+j+'-'+group);return Array.from({length:6+2*P().members},()=>d());}
@@ -154,7 +154,7 @@
   const w=f&&raw.revision===R.version&&total?worldOf(full.worldSeed):null;
   if(w&&f.reliefVersion===w.reliefVersion&&f.sitesVersion===w.sitesVersion){
    const here=k.at(f.x,f.y),list=Object.keys(out.kills).map(id=>({id,...k.parse(id)})).sort((p,q)=>Math.max(Math.abs(p.cx-here.cx),Math.abs(p.cy-here.cy))-Math.max(Math.abs(q.cx-here.cx),Math.abs(q.cy-here.cy))||p.cy-q.cy||p.cx-q.cx).slice(0,R.strictCantons);
-   for(const c of list)for(const[n,[x,y]]of Object.entries(out.kills[c.id])){const q=animal(w,c.cx,c.cy,Number(n));if(!q||far(x-q.x,y-q.y)>B().animalDrift+1e-6)bad('Animal abattu absent de cette graine.');}
+   for(const c of list)if(!w.blind(c.id))for(const[n,[x,y]]of Object.entries(out.kills[c.id])){const q=animal(w,c.cx,c.cy,Number(n));if(!q||far(x-q.x,y-q.y)>B().animalDrift+1e-6)bad('Animal abattu absent de cette graine.');}
   }
   return out;
  }
