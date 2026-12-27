@@ -17,7 +17,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis,function(root){
  'use strict';
- const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),A=root.DeadwallAtmosphere219||(typeof require==='function'?require('./atmosphere219.js'):null),Water=root.DeadwallWaterSurface219||(typeof require==='function'?require('./water-surface219.js'):null),Terrain=root.DeadwallTerrainFPS217||(typeof require==='function'?require('./terrain-fps217.js'):null),Matter=root.DeadwallMatterFPS219||(typeof require==='function'?require('./matter-fps219.js'):null),Post=root.DeadwallPostFPS219||(typeof require==='function'?require('./post-fps219.js'):null);
+ const C=root.DeadwallCore||(typeof require==='function'?require('./core.js'):null),A=root.DeadwallAtmosphere219||(typeof require==='function'?require('./atmosphere219.js'):null),Water=root.DeadwallWaterSurface219||(typeof require==='function'?require('./water-surface219.js'):null),Terrain=root.DeadwallTerrainFPS217||(typeof require==='function'?require('./terrain-fps217.js'):null),Matter=root.DeadwallMatterFPS219||(typeof require==='function'?require('./matter-fps219.js'):null),Post=root.DeadwallPostFPS219||(typeof require==='function'?require('./post-fps219.js'):null),Inst=root.DeadwallInstancedFPS219||(typeof require==='function'?require('./instanced-fps219.js'):null);
  const R=C.Atmosphere219Rules,F=R.fps,Q=C.MatterFps219Rules,TILE=C.VerticalCitadel175.tile,clamp=(v,a,b)=>v<a?a:v>b?b:v;
  const f=v=>{const s=String(v);return/[.e]/.test(s)?s:s+'.';};
 
@@ -87,11 +87,12 @@
    for(int j=0;j<${F.traceSteps};j++){vec3 q=o+d*t;vec2 u=fieldUV(q.xy);if(inField(u)<.5)break;if(q.z<height(u)){hit=dec(texture2D(surface,u).rgb,12.);break;}t*=1.72;}
    if(hit.x>=0.)sum+=hit;else if(d.z>-.02){sum+=domeRaw(d,5.).rgb;open+=1.;}else sum+=dec(texture2D(surface,clamp(fieldUV(o.xy+d.xy*6.),.01,.99)).rgb,12.);}
   gl_FragColor=enc(sum/${f(F.directions)},12.,open/${f(F.directions)}*1.7);}`;
- const SHADOW_VS='attribute vec3 position;uniform vec3 axisX,axisY,axisZ,centre;uniform vec2 extent;varying float depth;void main(){vec3 v=position-centre;depth=.5-dot(v,axisZ)/(2.*extent.y);gl_Position=vec4(dot(v,axisX)/extent.x,dot(v,axisY)/extent.x,depth*2.-1.,1.);}';
+ // `place`, `scale`, `dye` : exemplaire d'un volume instancié ; constants (0, 1, 1) pour un maillage ordinaire.
+ const SHADOW_VS='attribute vec3 position,place,scale;uniform vec3 axisX,axisY,axisZ,centre;uniform vec2 extent;varying float depth;void main(){vec3 v=position*scale+place-centre;depth=.5-dot(v,axisZ)/(2.*extent.y);gl_Position=vec4(dot(v,axisX)/extent.x,dot(v,axisY)/extent.x,depth*2.-1.,1.);}';
  const PACK='vec4 pack(float d){vec4 e=fract(d*vec4(1.,255.,65025.,16581375.));return e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);}\n';
  const SHADOW_FS='precision highp float;varying float depth;\n'+PACK+'void main(){gl_FragColor=pack(clamp(depth,0.,.99999));}';
  const CAMERA='float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.;';
- const SCENE_VS='invariant gl_Position;attribute vec3 position;attribute vec3 color;attribute vec4 skin;attribute vec3 own;uniform vec3 eye;uniform vec2 angles;uniform float aspect;varying vec3 tint,world,local;varying vec4 trait;void main(){'+CAMERA+'vec3 v=position-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);tint=color;world=position;local=own;trait=skin;}';
+ const SCENE_VS='invariant gl_Position;attribute vec3 position;attribute vec3 color;attribute vec4 skin;attribute vec3 own;attribute vec3 place,scale,dye;uniform vec3 eye;uniform vec2 angles;uniform float aspect;varying vec3 tint,world,local;varying vec4 trait;void main(){'+CAMERA+'vec3 at=position*scale+place,v=at-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);tint=color*dye;world=at;local=own*scale;trait=skin;}';
  const TONE=Post.TONE;
  // Ombres du soleil. La pénombre s'élargit avec la distance à l'obstacle : les occulteurs sont cherchés d'abord, puis la carte est lue
  // sur un disque de cette largeur. Le disque tourne d'un pixel à l'autre selon un motif fixe à l'écran : rien ne bouge d'une image à l'autre.
@@ -141,8 +142,12 @@ vec4 planarAt(vec3 p,vec2 bend){return vec4(0.);}
   float nl=max(dot(n,lightDir),0.),facing=dot(N,lightDir),cloud01=cloudShade(world.xy),sun=facing>-.05&&nl>0.?sunlight(world,N)*cloud01*smoothstep(-.05,.10,facing):0.,nv=max(dot(n,-view),.02);
   vec3 lightning=flash*vec3(1.4,1.6,2.)*(.45+.55*max(n.z,0.)),fill=gi.rgb*occ*(1.75+.55*n.z)*(1.+.9*gloom),near=lamps(world,n,.18);
   // Diffusion sous la surface : la neige arrondit l'ombre et la bleuit ; feuillage, toile et chair laissent passer un peu de contre-jour.
-  float wrap=mix(nl,clamp((dot(n,lightDir)+.35)/1.35,0.,1.),snow*.7);vec3 diffuse=al*(1.-metal*.75)*(1.-glassy*.4),c=diffuse*(direct*wrap*sun*mix(vec3(1.),vec3(.97,.99,1.04),snow)+near+lightning),shadeC=diffuse*fill;
+  float wrap=mix(nl,clamp((dot(n,lightDir)+.35)/1.35,0.,1.),snow*.7);vec3 lay=vec3(wrap*sun);
+  // Peau : la lumière entre, s'étale et ressort plus loin. Le rouge va le plus loin : il adoucit le relief et déborde dans l'ombre.
+  if(k==${Matter.M.skin}&&direct.g>.01){const vec3 reach=vec3(${Q.under.wrap.map(f).join()});vec3 nd=mix(vec3(dot(n,lightDir)),vec3(facing),vec3(${Q.under.smooth.map(f).join()}));float lit=facing>-.45?sunlight(world+lightDir*${f(Q.under.depth)},N)*cloud01:0.;lay=clamp((nd+reach)/(1.+reach),0.,1.)*mix(vec3(lit*lit,lit,lit),vec3(lit),step(0.,facing))*smoothstep(-.45,.05,facing);}
+  vec3 diffuse=al*(1.-metal*.75)*(1.-glassy*.4),c=diffuse*(direct*lay*mix(vec3(1.),vec3(.97,.99,1.04),snow)+near+lightning),shadeC=diffuse*fill;
   if(thin>.02&&direct.g>.01){float back=clamp(-facing*.7+.45,0.,1.)*.42+.9*pow(max(dot(view,lightDir),0.),5.);if(back>.01)c+=al*vec3(1.15,1.08,.55)*thin*back*direct*sunlight(world+lightDir*(k==${Matter.M.leaf}?1.3:.35),lightDir)*cloud01*(1.-snow)*mix(.7,1.2,mCave);}
+  if(rich>.5&&k==${Matter.M.leaf}&&gloom>.2)c+=al*vec3(1.15,1.05,.5)*thin*${f(Q.under.lamp)}*lamps(world,-n,0.);
   // Neige de nuit : le ciel et la lune n'y laissent qu'un bleu sourd, les lampes l'éclairent pleinement ; quelques cristaux renvoient leur éclat.
   if(snow>.01){vec3 own=c-diffuse*near;float e01=dot(own+shadeC,vec3(.3,.5,.2))*exposure;vec3 dim=mix(vec3(1.),vec3(.76,.93,1.32)*min(.075/(e01+.028),2.4),snow*gloom);c=own*dim+diffuse*near;shadeC*=dim;float sharp=1.-smoothstep(.006,.022,px);
    if(sharp>.01){vec2 i=floor(world.xy*62.);float h=cell(i),w=cell(i.yx+vec2(41.,17.)),facet=pow(max(0.,1.-abs(fract(h*13.+dot(view,vec3(3.1,2.3,4.7)))-.5)*5.),2.),r=length(fract(world.xy*62.)-.5);c+=snow*sharp*step(.80,w)*facet*smoothstep(.45,.1,r)*(near*2.2+direct*sun*nl*.9);}}
@@ -165,10 +170,10 @@ vec4 planarAt(vec3 p,vec2 bend){return vec4(0.);}
   if(burn>.5&&!curved){float lick=texture2D(matter,vec2(dot(world.xy,vec2(.8,.6))*.75,world.z*.42-time*.55)).b*.65+texture2D(matter,vec2(dot(world.xy,vec2(.6,-.8))*1.7,world.z*.9-time*1.1)).b*.35;if(lick<.40)discard;ember*=mix(.35,1.5,smoothstep(.40,.66,lick))*vec3(1.,mix(.72,1.12,smoothstep(.45,.7,lick)),1.);}
   c=mix(c,ember,burn);gl_FragColor=vec4(tone(c*exposure),share*(1.-h)*(1.-burn));}`;
  // Profondeur d'abord : le nuanceur de matière ne calcule ensuite que les pixels vus. Feuillage et flammes, troués, n'y sont pas.
- const FIRST_VS=SCENE_VS.replace('attribute vec3 own;','').replace('local=own;','').replace(',world,local',',world').replace('trait=skin;}','trait=skin;if(floor(abs(skin.w)/'+f(Matter.STEP)+'+.5)=='+f(Matter.M.leaf)+'||color.r>.58&&color.r>color.b*2.2)gl_Position=vec4(2.,2.,2.,1.);}');
+ const FIRST_VS=SCENE_VS.replace('attribute vec3 own;','').replace('local=own*scale;','').replace(',world,local',',world').replace('trait=skin;}','trait=skin;if(floor(abs(skin.w)/'+f(Matter.STEP)+'+.5)=='+f(Matter.M.leaf)+'||color.r>.58&&color.r>color.b*2.2)gl_Position=vec4(2.,2.,2.,1.);}');
  const FIRST='precision mediump float;void main(){gl_FragColor=vec4(0.);}';
  // Décor retourné sous le plan `planeZ` : couleur, soleil de la cascade lointaine et lumière indirecte, sans matière.
- const MIRROR_VS='attribute vec3 position;attribute vec3 color;uniform vec3 eye;uniform vec2 angles;uniform float aspect,planeZ;varying vec3 tint,world;void main(){'+CAMERA+'vec3 v=vec3(position.xy,2.*planeZ-position.z)-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);tint=color;world=position;}';
+ const MIRROR_VS='attribute vec3 position,color,place,scale,dye;uniform vec3 eye;uniform vec2 angles;uniform float aspect,planeZ;varying vec3 tint,world;void main(){'+CAMERA+'vec3 at=position*scale+place,v=vec3(at.xy,2.*planeZ-at.z)-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);tint=color*dye;world=at;}';
  const MIRROR='#extension GL_OES_standard_derivatives : enable\n#define GLOW '+f(C.SiegeView219Rules.fps.glow)+'\n'+HEAD+CODE+DOME+FIELD+LAMPS+SHADE+`varying vec3 tint,world;uniform vec3 eye;uniform float baked,planeZ,fog,exposure;
  void main(){if(world.z<planeZ+.04)discard;vec3 e=world-vec3(eye.xy,2.*planeZ-eye.z),n=normalize(cross(dFdx(world),dFdy(world)));float dist=length(e);vec3 view=e/max(dist,.001);if(dot(n,view)>0.)n=-n;float side=abs(n.z)>.6?(n.z>0.?1.:.5):abs(n.y)>abs(n.x)?(n.y>0.?.83:.68):(n.x>0.?.75:.6);vec3 hot=tint/mix(.78,side,baked),al=pow(clamp(hot,0.,1.),vec3(2.2));
   vec3 v=world+n*.22-farCentre;vec2 u=vec2(dot(v,axisX),dot(v,axisY))/${f(F.farShadow)};float sun=max(abs(u.x),abs(u.y))>=.98?1.:pcf(farMap,u*.5+.5,.5-dot(v,axisZ)/(2.*${f(F.shadowDepth)})-.0009,shadowSize.y);vec4 gi=irradiance(world+n*1.15);
@@ -241,21 +246,24 @@ precision mediump float;
   float low=exp(-max(world.z-zBox.x,0.)*.02),h=1.-exp(-dist*fog*(.55+.45*low));vec3 far=domeRaw(vec3(view.xy,.09),4.5).rgb+flash*vec3(.5,.55,.7);far/=1.+max(dot(far,vec3(.3,.5,.2))*exposure-.55,0.)*1.2;c=mix(c,far,clamp(h,0.,.94));
   gl_FragColor=vec4(tone(c*exposure),a);}`;
 
+ // Morceaux partagés avec les nuanceurs instanciés.
+ const CHUNKS={HEAD:HEAD+CODE,DOME,FIELD,LAMPS,SHADE,TONE};
+
  // --- Données pures, vérifiables sans carte graphique ------------------------------------------------
  // Champ de hauteur coloré (RVBA, hauteur dans A) d'une fenêtre carrée de `F.window` mètres.
  function buildField(boxes,relief,origin){
-  const N=F.window,h=new Float32Array(N*N).fill(-1e6),rgb=new Uint8Array(N*N*3);
-  const paint=(x0,y0,x1,y1,z,r,g,b)=>{const ax=Math.max(0,Math.ceil(x0-origin[0]-.5)),ay=Math.max(0,Math.ceil(y0-origin[1]-.5)),bx=Math.min(N,Math.ceil(x1-origin[0]-.5)),by=Math.min(N,Math.ceil(y1-origin[1]-.5));
-   for(let y=ay;y<by;y++)for(let x=ax;x<bx;x++){const i=y*N+x;if(z<h[i])continue;h[i]=z;rgb[i*3]=r;rgb[i*3+1]=g;rgb[i*3+2]=b;}};
+  const N=F.window,h=new Float32Array(N*N).fill(-1e6),rgb=new Uint8Array(N*N*3),soil=new Uint8Array(N*N),S=Inst.SOIL,M=Matter.M;
+  const paint=(x0,y0,x1,y1,z,r,g,b,kind)=>{const ax=Math.max(0,Math.ceil(x0-origin[0]-.5)),ay=Math.max(0,Math.ceil(y0-origin[1]-.5)),bx=Math.min(N,Math.ceil(x1-origin[0]-.5)),by=Math.min(N,Math.ceil(y1-origin[1]-.5));
+   for(let y=ay;y<by;y++)for(let x=ax;x<bx;x++){const i=y*N+x;if(z<h[i])continue;h[i]=z;soil[i]=kind;rgb[i*3]=r;rgb[i*3+1]=g;rgb[i*3+2]=b;}};
   // Couleur rangée linéarisée puis en racine : le nuanceur la remet au carré.
   const code=v=>Math.round(Math.sqrt(Math.pow(clamp(v,0,1),2.2))*255);
-  if(relief){const d=relief.data;for(let i=0;i+36<=relief.length;i+=36){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z=0;for(let k=0;k<6;k++){const x=d[i+k*6],y=d[i+k*6+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;z+=d[i+k*6+2]/6;}
-    if(x1<=x0||y1<=y0||x1<origin[0]||y1<origin[1]||x0>origin[0]+N||y0>origin[1]+N)continue;paint(x0,y0,x1,y1,z,code(d[i+3]),code(d[i+4]),code(d[i+5]));}}
-  for(const {box,tint}of boxes){if(box.w<.5||box.h<.5)continue;paint(box.x,box.y,box.x+box.w,box.y+box.h,box.z+box.d,code(tint[0]),code(tint[1]),code(tint[2]));}
+  if(relief){const d=relief.data;for(let i=0;i+36<=relief.length;i+=36){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z=0,low=1e9,high=-1e9;for(let k=0;k<6;k++){const x=d[i+k*6],y=d[i+k*6+1],t=d[i+k*6+2];if(t<low)low=t;if(t>high)high=t;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;z+=d[i+k*6+2]/6;}
+    if(x1<=x0||y1<=y0||x1<origin[0]||y1<origin[1]||x0>origin[0]+N||y0>origin[1]+N)continue;paint(x0,y0,x1,y1,z,code(d[i+3]),code(d[i+4]),code(d[i+5]),isWater(d,i+3)?S.water:high-low<.25&&Matter.soilOf(d[i+3],d[i+4],d[i+5])===M.grass?S.grass:0);}}
+  for(const {box,tint}of boxes){if(box.w<.5||box.h<.5)continue;paint(box.x,box.y,box.x+box.w,box.y+box.h,box.z+box.d,code(tint[0]),code(tint[1]),code(tint[2]),box.d<.4&&box.w>20&&box.h>20&&Matter.guess(tint,box)===M.grass?S.grass:0);}
   let min=1e6,max=-1e6;for(const v of h)if(v>-1e5){if(v<min)min=v;if(v>max)max=v;}if(min>max){min=0;max=0;}
   const span=Math.max(12,max-min+4),data=new Uint8Array(N*N*4),dirt=[code(.27),code(.31),code(.23)];
   for(let i=0;i<N*N;i++){const none=h[i]<-1e5;for(let k=0;k<3;k++)data[i*4+k]=none?dirt[k]:rgb[i*3+k];data[i*4+3]=none?0:Math.round((h[i]-min)/span*255);}
-  return{data,min,span,origin:origin.slice()};
+  return{data,min,span,origin:origin.slice(),soil,top:h};
  }
  // Une face d'eau se reconnaît à sa couleur, posée telle quelle par `terrain-fps217.js`.
  const TONES=Object.values(Terrain?.WATER_RGB||{});
@@ -329,7 +337,8 @@ precision mediump float;
    gl.linkProgram(p);const ok=gl.getProgramParameter(p,gl.LINK_STATUS),why=ok?'':parts.map(s=>gl.getShaderInfoLog(s)).join(' ')+gl.getProgramInfoLog(p);for(const s of parts)gl.deleteShader(s);
    if(!ok)throw Error('Nuanceur refusé : '+why);
    const memo=new Map(),at=name=>{if(!memo.has(name))memo.set(name,gl.getUniformLocation(p,name));return memo.get(name);};
-   return{p,at,attr:n=>gl.getAttribLocation(p,n),use(){gl.useProgram(p);},f1:(n,v)=>gl.uniform1f(at(n),v),f2:(n,a,b)=>gl.uniform2f(at(n),a,b),f3:(n,v)=>gl.uniform3f(at(n),v[0],v[1],v[2]),f4:(n,a,b,c,d)=>gl.uniform4f(at(n),a,b,c,d),
+   const slots=new Map(),attr=n=>{if(!slots.has(n))slots.set(n,gl.getAttribLocation(p,n));return slots.get(n);};
+   return{p,at,attr,use(){gl.useProgram(p);},f1:(n,v)=>gl.uniform1f(at(n),v),f2:(n,a,b)=>gl.uniform2f(at(n),a,b),f3:(n,v)=>gl.uniform3f(at(n),v[0],v[1],v[2]),f4:(n,a,b,c,d)=>gl.uniform4f(at(n),a,b,c,d),
     tex(n,t,unit){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(at(n),unit);}};
   }
   function texture(w,h,{data=null,format=gl.RGBA,type=gl.UNSIGNED_BYTE,filter=gl.LINEAR,wrap=gl.CLAMP_TO_EDGE,mips=false}={}){
@@ -365,10 +374,11 @@ precision mediump float;
    surface=target(F.window,F.window);volume=target(F.volume*F.slices,F.volume);domes=[0,1,2].map(()=>target(dome,dome,{mips:true}));
   }catch(error){dispose();if(settings.strict)throw error;return null;}
   const maker=root.DeadwallDisplayQuality153,governor=settings.quality==='high'||!maker?null:maker.create(2);
-  let tier=ceiling,linear=0,frame=0,strip=0,ready=0,generation=0,phase=0,cloudSeed=null,fieldKey=0,fieldAt=null,fieldInfo=null,relief=null,uploaded=0,staticCount=0,staticCapacity=0,dynamicCapacity=0,farState=null,lastMs=null,drawnChunks=0,slow=0,late=0,lean=false,leap=false,titans=false,puffs=0,smokeBuffer=null,shore=null,shoreOf=null,shoreSize=null,waves=null,waterChunks=0,mirror=null,mirrored=0,passes=0,skinOf=null,capacities={};
+  let tier=ceiling,linear=0,frame=0,strip=0,ready=0,generation=0,phase=0,cloudSeed=null,fieldKey=0,fieldAt=null,fieldInfo=null,relief=null,uploaded=0,staticCount=0,staticCapacity=0,dynamicCapacity=0,farState=null,lastMs=null,drawnChunks=0,slow=0,late=0,lean=false,leap=false,titans=false,puffs=0,smokeBuffer=null,shore=null,shoreOf=null,shoreData=null,edges=null,edgesOf=null,meadow=null,meadowOf='',tufts=0,grainsDrawn=0,crowded=0,shoreSize=null,waves=null,waterChunks=0,mirror=null,mirrored=0,passes=0,skinOf=null,capacities={};
   const blend=(on)=>{on?gl.enable(gl.BLEND):gl.disable(gl.BLEND);};
   function fill(pr){gl.bindBuffer(gl.ARRAY_BUFFER,quad);const a=pr.attr('corner');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);}
-  function bind(pr,buffer,withColor){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);const p=pr.attr('position');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);if(withColor){const c=pr.attr('color');gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);}}
+  const ONCE=[['place',0],['scale',1],['dye',1]];
+  function bind(pr,buffer,withColor){for(const [n,v]of ONCE){const i=pr.attr(n);if(i>=0){gl.disableVertexAttribArray(i);gl.vertexAttrib3f(i,v,v,v);}}gl.bindBuffer(gl.ARRAY_BUFFER,buffer);const p=pr.attr('position');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);if(withColor){const c=pr.attr('color');gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);}}
   // Matière et repère propre : tampons parallèles à celui des sommets ; absents, la valeur constante dit « sans marque ».
   function dressed(pr,skin,own){const a=pr.attr('skin'),b=pr.attr('own');if(a>=0){gl.bindBuffer(gl.ARRAY_BUFFER,skin);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.BYTE,false,4,0);}
    if(b>=0){if(own){gl.bindBuffer(gl.ARRAY_BUFFER,own);gl.enableVertexAttribArray(b);gl.vertexAttribPointer(b,3,gl.FLOAT,false,12,0);}else{gl.disableVertexAttribArray(b);gl.vertexAttrib3f(b,0,0,0);}}}
@@ -394,7 +404,13 @@ precision mediump float;
   function terrainRanges(test){let first=-1,count=0,n=0;for(const c of relief.chunks){if(c.first+c.count>uploaded)break;if(test(c)){if(first<0){first=c.first;count=0;}count+=c.count;n++;}else if(first>=0){gl.drawArrays(gl.TRIANGLES,first,count);first=-1;}}if(first>=0)gl.drawArrays(gl.TRIANGLES,first,count);return n;}
   function shadowPass(map,ax,centre,extent,dynamicCount,first=0){const p=P.shadow;gl.bindFramebuffer(gl.FRAMEBUFFER,map.fb);gl.viewport(0,0,map.w,map.h);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);blend(false);p.use();p.f3('axisX',ax.x);p.f3('axisY',ax.y);p.f3('axisZ',ax.z);p.f3('centre',centre);p.f2('extent',extent,F.shadowDepth);
    if(relief){bind(p,terrainBuffer);terrainRanges(c=>Math.hypot(c.x-centre[0],c.y-centre[1])<extent*1.6+c.radius);}
-   if(staticCount){bind(p,staticBuffer);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){bind(p,dynamicBuffer);gl.drawArrays(gl.TRIANGLES,first,dynamicCount);}}
+   if(staticCount){bind(p,staticBuffer);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){bind(p,dynamicBuffer);gl.drawArrays(gl.TRIANGLES,first,dynamicCount);if(!first&&extent===F.nearShadow)crowdDraw(p);}}
+  // Volumes instanciés : foule lointaine, herbe et gerbes (src/instanced-fps219.js). Tampons créés au premier usage.
+  const instanced=Inst.open(gl),FIELDS=Inst.FIELDS,grains=new Inst.Grains(),bursts=new Inst.Bursts(),stock={};
+  function buffer(key,data,use){let b=stock[key];if(!b){b=stock[key]=keep('Buffer',gl.createBuffer());gl.bindBuffer(gl.ARRAY_BUFFER,b);if(data)gl.bufferData(gl.ARRAY_BUFFER,data,use||gl.STATIC_DRAW);}return b;}
+  function unit(){if(stock.cube)return;const d=new Float32Array(216),own=new Float32Array(108),m=root.DeadwallVertical175Render||(typeof require==='function'?require('./vertical-citadel175-render.js'):null),mesh=new m.VertexBuffer();m.cube(mesh,{x:0,y:0,z:0,w:1,h:1,d:1},[1,1,1]);d.set(mesh.data.subarray(0,216));for(let v=0;v<36;v++)for(let k=0;k<3;k++)own[v*3+k]=d[v*6+k];
+   buffer('cube',d);buffer('cubeOwn',own);buffer('cubeSkin',Matter.staticSkin(null,[{box:{x:0,y:0,z:0,w:1,h:1,d:1},tint:Matter.mark([1,1,1],Matter.M.cloth)}],null).data.subarray(0,144));}
+  function crowdDraw(p,colour,skinned){if(!crowded)return;bind(p,stock.cube,colour);if(skinned)dressed(p,stock.cubeSkin,p.attr('own')>=0?stock.cubeOwn:null);instanced(p.attr,stock.crowd,FIELDS.box,36,0,crowded);}
   // La cadence observée descend par étapes : d'abord sans passes de lumière (occlusion, rayons, halo), puis palier 0 ; au plus bas, une cadence toujours trop lente rend la main à la vue d'origine.
   function observe(ms,active){if(!governor||!(ms>0)||ms>2000)return;const top=maker.LIMITS.longestSampleMilliseconds;governor.observe(Math.min(ms,top),{active});
    if(tier===0&&active){slow+=(ms-slow)*.05;if(slow>F.giveUp&&++late>90)throw Error('cadence trop lente sur cet appareil');if(slow<=F.giveUp)late=0;}const s=governor.snapshot();tier=Math.min(ceiling,s.dpr>=1.5?1:0);const was=lean;lean=s.dpr<2;if(lean&&!was)post?.free();}
@@ -408,6 +424,7 @@ precision mediump float;
    gl.disable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);
    if(scene.staticsChanged||!staticCapacity){staticCapacity=send(staticBuffer,scene.statics,staticCapacity);staticCount=scene.statics.length/6;skinOf=Matter.staticSkin(skinOf,scene.boxes,scene.skin);if(skinOf.vertices!==staticCount)skinOf=Matter.staticSkin(null,scene.boxes,new Int8Array(Math.max(0,staticCount-scene.boxes.length*36)*4));put('staticSkin',staticSkin,skinOf.data,staticCount*4);put('staticOwn',staticOwn,skinOf.own,staticCount*3);}
    dynamicCapacity=send(dynamicBuffer,scene.dynamic,dynamicCapacity);const dynamicCount=scene.dynamic.length/6,kit=scene.kit&&scene.kit.count===dynamicCount?scene.kit:plainKit(scene.dynamic);put('dynamicSkin',dynamicSkin,kit.data,dynamicCount*4);put('dynamicOwn',dynamicOwn,kit.own,dynamicCount*3);
+   crowded=instanced&&scene.crowd?.count||0;if(crowded){unit();put('crowd',buffer('crowd'),scene.crowd.data,crowded*Inst.BOX);}
    // Diffusion du relief par carrés, du plus proche au plus lointain, avec un plafond de sommets par image.
    if(scene.relief&&relief?.source!==scene.relief){relief={source:scene.relief,...chunkRelief(scene.relief,view)};uploaded=0;gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);gl.bufferData(gl.ARRAY_BUFFER,relief.data.byteLength,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,terrainSkin);gl.bufferData(gl.ARRAY_BUFFER,relief.skin,gl.STATIC_DRAW);}else if(!scene.relief)relief=null;
    let streamed=false;if(relief&&uploaded<relief.vertices){gl.bindBuffer(gl.ARRAY_BUFFER,terrainBuffer);let budget=F.terrainBudget;for(const c of relief.chunks){if(c.first<uploaded)continue;if(budget<F.terrainBudget&&c.count>budget)break;gl.bufferSubData(gl.ARRAY_BUFFER,c.first*24,relief.data.subarray(c.first*6,(c.first+c.count)*6));uploaded=c.first+c.count;budget-=c.count;streamed=true;if(budget<=0)break;}}
@@ -439,21 +456,29 @@ precision mediump float;
    if(rich&&P.mirror&&t.mirror){if(pools.length)plane=pools.reduce((m,c)=>Math.hypot(c.x-view.x,c.y-view.y)<Math.hypot(m.x-view.x,m.y-view.y)?c:m).level;else if(a.wet>Q.mirror.wet&&down)plane=scene.floorAt((view.x+Math.cos(scene.yaw)*9)*TILE,(view.y+Math.sin(scene.yaw)*9)*TILE);
     if(plane>-1e5&&view.z>plane+.3&&view.z<plane+Q.mirror.rise){const mw=Math.max(1,Math.round(w*t.mirror)),mh=Math.max(1,Math.round(h*t.mirror));if(mirror?.w!==mw||mirror?.h!==mh){if(mirror)release(mirror);mirror=target(mw,mh,{depth:true});}
      gl.bindFramebuffer(gl.FRAMEBUFFER,mirror.fb);gl.viewport(0,0,mw,mh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);blend(false);const p=P.mirror;p.use();domeFor(p,0);p.tex('field',field,2);p.tex('volume',volume.t,3);common(p,a);p.tex('farMap',far.t,4);shades(p);camera(p);lampsFor(p,lamps);p.f1('planeZ',plane);p.f1('baked',1);
-     if(relief){bind(p,terrainBuffer,true);terrainRanges(c=>Math.hypot(c.x-view.x,c.y-view.y)-c.radius<Q.mirror.reach);}if(staticCount){bind(p,staticBuffer,true);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){p.f1('baked',0);bind(p,dynamicBuffer,true);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}mirrored=1;passes++;}else plane=-1e6;}
+     if(relief){bind(p,terrainBuffer,true);terrainRanges(c=>Math.hypot(c.x-view.x,c.y-view.y)-c.radius<Q.mirror.reach);}if(staticCount){bind(p,staticBuffer,true);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){p.f1('baked',0);bind(p,dynamicBuffer,true);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}if(crowded){p.f1('baked',0);crowdDraw(p,true);}mirrored=1;passes++;}else plane=-1e6;}
    const planar=(p,unit)=>{p.tex('planar',mirrored?mirror.t:void0,unit);p.f2('screen',w,h);p.f1('planeZ',plane);};
    // Image, en lumière exposée si le tampon flottant existe à ce palier, sinon directement à l'écran.
    const deep=post&&t.hdr?post.begin(w,h,t):false;linear=deep?1:0;if(!deep)gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    gl.depthFunc(gl.LEQUAL);
    if(P.first){const p=P.first;p.use();camera(p);gl.colorMask(false,false,false,false);
-    if(relief){bind(p,terrainBuffer,true);dressed(p,terrainSkin);terrainRanges(sees);}if(staticCount){bind(p,staticBuffer,true);dressed(p,staticSkin);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){bind(p,dynamicBuffer,true);dressed(p,dynamicSkin);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}
+    if(relief){bind(p,terrainBuffer,true);dressed(p,terrainSkin);terrainRanges(sees);}if(staticCount){bind(p,staticBuffer,true);dressed(p,staticSkin);gl.drawArrays(gl.TRIANGLES,0,staticCount);}if(dynamicCount){bind(p,dynamicBuffer,true);dressed(p,dynamicSkin);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}crowdDraw(p,true,true);
     gl.colorMask(true,true,true,true);}
    {const p=P.scene;p.use();p.f1('linear',linear);domeFor(p,0);fieldForScene(p,a);p.tex('noise',noise,5);p.tex('farMap',far.t,6);p.tex('nearMap',(t.near?near:far).t,7);p.tex('matter',reliefMap,8);if(rich){p.tex('surface',surface.t,9);planar(p,10);}shades(p);
     lampsFor(p,lamps);camera(p);p.f1('rich',rich&&t.mirror?1:0);p.f1('wet',a.wet);p.f1('rain',a.rain);p.f1('flash',a.flash);p.f1('time',time);p.f1('white',a.white);p.f1('gloom',1-a.day);p.f1('baked',1);
     if(relief){bind(p,terrainBuffer,true);dressed(p,terrainSkin);drawnChunks=terrainRanges(sees);}
     if(staticCount){bind(p,staticBuffer,true);dressed(p,staticSkin,staticOwn);gl.drawArrays(gl.TRIANGLES,0,staticCount);}
-    if(dynamicCount){p.f1('baked',0);bind(p,dynamicBuffer,true);dressed(p,dynamicSkin,dynamicOwn);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}}
+    if(dynamicCount){p.f1('baked',0);bind(p,dynamicBuffer,true);dressed(p,dynamicSkin,dynamicOwn);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);}if(crowded){p.f1('baked',0);crowdDraw(p,true,true);}}
+   // Herbe : les seuls carrés dans le champ, à la portée du palier.
+   tufts=0;if(instanced&&t.grass&&P.grass!==null)try{
+    const key=origin.join()+'|'+t.grass;if(meadowOf!==key||!Inst.unmoved(meadow.info,fieldInfo)){meadow={...Inst.meadow(fieldInfo,{x:origin[0]+F.window/2,y:origin[1]+F.window/2},t.grass,t.density),info:fieldInfo};meadowOf=key;gl.bindBuffer(gl.ARRAY_BUFFER,buffer('sod'));gl.bufferData(gl.ARRAY_BUFFER,meadow.data,gl.STATIC_DRAW);}
+    if(meadow.count){P.grass||=program(Inst.GRASS_VS,Inst.GRASS(CHUNKS));const p=P.grass,blade=buffer('tuft',Inst.tuft()),n=Q.instanced.grass.blades*9;p.use();p.f1('linear',linear);domeFor(p,0);fieldForScene(p,a);p.tex('farMap',far.t,6);p.tex('nearMap',(t.near?near:far).t,7);shades(p);p.f1('penumbra',Math.min(1,t.penumbra));lampsFor(p,lamps);camera(p);
+     p.f1('reach',t.grass);p.f1('time',time);p.f1('white',a.white);p.f1('wet',a.wet);p.f1('flash',a.flash);p.f1('gloom',1-a.day);const blow=clamp(a.wind/90,-1,1);p.f2('gust',blow*.96,blow*.28);
+     const lay=p.attr('lay'),root0=p.attr('position');for(const plot of meadow.plots){if(!inView(plot,view,scene.yaw,scene.pitch,aspect)||Math.hypot(plot.x-view.x,plot.y-view.y)-plot.radius>t.grass)continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER,blade);gl.enableVertexAttribArray(root0);gl.vertexAttribPointer(root0,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(lay);gl.vertexAttribPointer(lay,4,gl.FLOAT,false,28,12);instanced(p.attr,stock.sod,FIELDS.sod,n,plot.first,plot.count);tufts+=plot.count;}}
+   }catch(error){if(settings.strict)throw error;P.grass=null;}
    if(P.water&&scene.terrain&&relief?.chunks.some(c=>c.water)){
-    if(shoreOf!==scene.terrain){const s=Water.cityTexture(scene.terrain);if(shore)gl.deleteTexture(shore);shore=texture(s.width,s.height,{data:s.data});shoreOf=scene.terrain;shoreSize=[scene.terrain.tiles,s.fine,s.coarse];}
+    if(shoreOf!==scene.terrain){const s=Water.cityTexture(scene.terrain);if(shore)gl.deleteTexture(shore);shore=texture(s.width,s.height,{data:s.data});shoreData=s.data;shoreOf=scene.terrain;shoreSize=[scene.terrain.tiles,s.fine,s.coarse];}
     waves||=texture(Water.rules.spectrum.size,Water.rules.spectrum.size,{data:Water.waves(),wrap:gl.REPEAT,mips:true});
     const p=P.water;p.use();p.f1('linear',linear);if(rich)planar(p,8);domeFor(p,0);p.tex('field',field,2);p.tex('volume',volume.t,3);p.tex('surface',surface.t,4);p.tex('waves',waves,5);p.tex('farMap',far.t,6);p.tex('shore',shore,7);
     p.f4('fieldBox',fieldInfo.origin[0],fieldInfo.origin[1],0,0);p.f2('zBox',fieldInfo.min,fieldInfo.span);p.f3('lightDir',a.light);p.f3('direct',a.direct);p.f3('axisX',farState.ax.x);p.f3('axisY',farState.ax.y);p.f3('axisZ',farState.ax.z);p.f3('farCentre',farState.centre);p.f3('shadowSize',[0,1/t.far,0]);p.f3('shoreSize',shoreSize);
@@ -467,6 +492,15 @@ precision mediump float;
     for(const q of scene.smoke){q.sun=sunAt(fieldInfo,a,q);q.lamp=lampAt(lamps,q);}
     SV.drawSmoke(gl,p.p,smokeBuffer,SV.smokeMesh(scene.smoke));
    }catch(error){if(settings.strict)throw error;P.smoke=null;}
+   // Gerbes : tirs réels, pluie, rivage, braises. Mouvement réduit : aucune.
+   grainsDrawn=0;bursts.see(still?[]:scene.impacts,g.elapsed);if(instanced&&t.grains&&!still&&P.spray!==null)try{
+    grains.reset(t.grains);const share=t.grains/F.tiers[2].grains;bursts.paint(grains,g.elapsed,view);Inst.embers(grains,scene.smoke,time,share);
+    if(shoreData&&waterChunks){if(edgesOf!==fieldInfo||edges===null){edges=Inst.shoreline(fieldInfo,scene.terrain,shoreData,view);edgesOf=fieldInfo;}if(edges.length&&!Water.frozenNow(g))Inst.surf(grains,edges,a,time,share);}
+    if(a.rain>.05)Inst.rain(grains,fieldInfo,view,a,time,share,scene.yaw);
+    if(grains.count){P.spray||=program(Inst.SPRAY_VS,Inst.SPRAY(CHUNKS));const p=P.spray,i=p.attr('corner');put('grain',buffer('grain'),grains.data,grains.count*Inst.GRAIN);p.use();p.f1('linear',linear);domeFor(p,0);fieldForScene(p,a);lampsFor(p,lamps);camera(p);p.f1('flash',a.flash);p.f1('tall',h);
+     const card=buffer('card',new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]));gl.bindBuffer(gl.ARRAY_BUFFER,card);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,2,gl.FLOAT,false,0,0);
+     gl.enable(gl.DEPTH_TEST);gl.depthMask(false);blend(true);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);instanced(p.attr,stock.grain,FIELDS.grain,6,0,grains.count);blend(false);grainsDrawn=grains.count;}
+   }catch(error){if(settings.strict)throw error;P.spray=null;blend(false);}
    // Lampes et départs de tir, puis passes de lumière. La pluie et les flocons viennent après, sur l'image finie.
    const glints=P.lamp?lampGlints(g,scene,view,ex):[];if(glints.length){const p=P.lamp;p.use();p.f1('linear',linear);camera(p);p.f1('tall',h);gl.bindBuffer(gl.ARRAY_BUFFER,lampBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(glints),gl.DYNAMIC_DRAW);for(const [name,n,at]of [['position',3,0],['color',4,12]]){const i=p.attr(name);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,28,at);}
      gl.enable(gl.DEPTH_TEST);gl.depthMask(false);blend(true);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,glints.length/7);blend(false);}
@@ -484,8 +518,8 @@ precision mediump float;
   function fieldForSurface(p,a){p.tex('field',field,0);p.tex('volume',volume.t,1);p.tex('cloud',cloud,2);common(p,a);}
   function fieldForVolume(p,a){p.tex('field',field,2);p.tex('surface',surface.t,3);common(p,a);}
   function fieldForScene(p,a){p.tex('field',field,2);p.tex('volume',volume.t,3);p.tex('cloud',cloud,4);common(p,a);}
-  return{render,dispose,nodeBoxes,get scale(){return F.tiers[tier].scale;},actorDetail:F.detail.actor,get bodies(){return F.tiers[tier].bodies;},
-   diagnostics:()=>({tier,lean,frame,terrainChunks:relief?.chunks.length||0,drawnChunks,terrainUploaded:uploaded,terrainVertices:relief?.vertices||0,waterChunks,puffs,window:F.window,hdr:linear===1,air:Boolean(linear&&post?.air),mirrored,passes})};
+  return{render,dispose,nodeBoxes,get scale(){return F.tiers[tier].scale;},actorDetail:F.detail.actor,instanced:Boolean(instanced),get bodies(){return F.tiers[tier].bodies;},
+   diagnostics:()=>({tier,lean,frame,terrainChunks:relief?.chunks.length||0,drawnChunks,terrainUploaded:uploaded,terrainVertices:relief?.vertices||0,waterChunks,puffs,window:F.window,hdr:linear===1,air:Boolean(linear&&post?.air),mirrored,passes,instanced:Boolean(instanced),crowd:crowded,tufts,grains:grainsDrawn})};
  }
  return Object.freeze({create,buildField,chunkRelief,inView,nodeBoxes,lampList,sunAt,lampAt,exposureOf,QUAD,FLAKES,fall,rules:F});
 });

@@ -115,6 +115,8 @@
   for(let i=from;i<to;i+=6)if(ahead(i)>best-.02){for(let j=0;j<3;j++)sum[j]+=d[i+j];n++;}
   return sum.map(v=>v/n);
  }
+ // Arrivée d'un tir réel : lieu, sens, nature de ce qui est touché. `key` : le tir lui-même, pour ne peindre sa gerbe qu'une fois.
+ function impact(g,t,a,b,up,floorAt,Inst,giants){const l=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)||1,floor=floorAt(b.x*R.tile,b.y*R.tile);return{key:t,x:b.x,y:b.y,z:b.z,dx:(b.x-a.x)/l,dy:(b.y-a.y)/l,floor:Math.min(floor,b.z),kind:Inst.struck(g,t.to,up,floorAt,giants)};}
  function createMotionSampler(){
   const history=new WeakMap();
   return function sample(actor,time,z=0,reducedMotion=false){
@@ -183,7 +185,7 @@
    if(position<0||color<0||[eye,angles,aspect,light].some(value=>value===null)||gl.isContextLost())throw Error('Contrat shader indisponible.');
   }catch{free();return null;}finally{for(const value of shaders)remove('deleteShader',value);}
   // Rendu avancé seulement : matières, bâtiments habillés, corps et armes (src/matter-fps219.js).
-  const Matter=advanced?root.DeadwallMatterFPS219||(typeof require==='function'?require('./matter-fps219.js'):null):null,kit=Matter?new Matter.Skin():null;
+  const Matter=advanced?root.DeadwallMatterFPS219||(typeof require==='function'?require('./matter-fps219.js'):null):null,kit=Matter?new Matter.Skin():null,Inst=advanced?root.DeadwallInstancedFPS219||(typeof require==='function'?require('./instanced-fps219.js'):null):null,crowd=Inst?new Inst.Crowd():null;
   const dynamic=new VertexBuffer(),staticMesh=createStaticMesh(),motion=createMotionSampler();let dynamicCapacity=0,staticCapacity=0,staticUploads=0,pipe=null;try{pipe=advanced?.(gl)||null;}catch{pipe=null;}
   const dropPipe=()=>{try{pipe?.dispose();}catch{/* contexte perdu */}pipe=null;staticCapacity=dynamicCapacity=0;};
   function smokeProgram(SV){
@@ -212,7 +214,7 @@
    // mêmes boîtes, mêmes valeurs, même séquence d'appels. La simulation garde ses hauteurs relatives au sol local ; seule
    // la peinture ajoute le palier (œil, boîtes, infectés, équipe, caisses, gisements) et applique D-O1 à la vue.
    const T=g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,W=g.world,links=T?T.linkFloors(W,V.network.presentation().links):null,lift=(box,dz)=>dz?{...box,z:box.z+dz}:box,add=(z,dz)=>dz?z+dz:z;
-   const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[],rich=pipe&&kit?Matter:null;out.reset();kit?.reset();if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
+   const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[],rich=pipe&&kit?Matter:null;out.reset();kit?.reset();crowd?.reset();const many=pipe?.instanced&&crowd||null;if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
    const fixed=(box,tint)=>staticBoxes.push({box,tint}),shown=[];
    if(!T)fixed({x:0,y:0,z:-.2,w:(g.local||C.LOCAL_MAP217).size/R.tile,h:(g.local||C.LOCAL_MAP217).size/R.tile,d:.2},[.27,.31,.23]);
    // Chaussées, dessertes et placettes de la carte plate (src/exploration-125.js), aux mêmes places que la vue du dessus.
@@ -244,6 +246,7 @@
     const x=e.x/R.tile,y=e.y/R.tile,H=e.kind==='crawler'?.6:1.8,away=pipe?Math.hypot(x-view.x,y-view.y):0,z=(T?p.z+T.actorFloor(W,e,p,W.buildings,links):p.z)+up,start=out.length;
     const mark=!rich?'':e.id===lead&&lead?'lead':siege&&siege.x===e.x&&siege.y===e.y?siege.kind:'';
     if(rich&&(mark||away<=pipe.actorDetail))Matter.body(out,kit,{x,y,z,H:H===.6?1.55:H,r:e.radius/R.tile,yaw:e.facing||0,swing:motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),kind:e.kind,id:e.id,full:away<nearBody&&++bodies<=60,fine:away<Math.min(nearBody,FACE.reach)&&++faces<=FACE.max,mark});
+    else if(many&&!c&&away>pipe.actorDetail){many.actor(x,y,H,e.radius/R.tile,z);continue;}
     else if(pipe&&away>pipe.actorDetail)farActor(out,x,y,H,e.radius/R.tile,z);
     else humanoid(out,x,y,H,e.radius/R.tile,e.facing||0,motion(e,g.elapsed,p.z,!!g.settings?.reducedMotion),false,z);
     if(rich)kit.fill(out,Matter.M.cloth,{x,y,z,yaw:e.facing||0});
@@ -270,14 +273,14 @@
    // Fosse, bûcher et fosses refermées (src/corpse-chain217.js).
    for(const d of root.DeadwallCorpseChain217?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
    // Marée à l'horizon (src/horde-horizon217.js) : la masse des fronts attendus, au bord de la carte ; rien au calme.
-   for(const d of root.DeadwallHordeHorizon217?.fpsBoxes?.(g,T)||[])cube(out,d.box,d.tint);
+   for(const d of root.DeadwallHordeHorizon217?.fpsBoxes?.(g,T)||[])if(many)many.add(d.box,d.tint);else cube(out,d.box,d.tint);
    // Amas, feux, brèches, fissures et dépouilles (src/siege-view219.js), sous un plafond de boîtes.
    for(const d of SV?.fpsBoxes?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw})||[])cube(out,d.box,d.tint,d.pose||null);
    const puffs=SV?.fpsSmoke?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw,pitch:q.m.pitch})||[];
    // Traits des tirs réels et arme de l'affût. Les traces sont celles de la simulation ; un tir parti d'ici fait reculer le canon.
-   let flashes=[];
+   let flashes=[],impacts=[];
    if(rich){kit.fill(out);const up=view.z-camera.z,shots=[];let kick=0,tip=null;
-    for(const t of state.traces||[]){const a={x:t.from.x,y:t.from.y,z:t.from.z+up},b={x:t.to.x,y:t.to.y,z:t.to.z+up},mine=Math.hypot(a.x-view.x,a.y-view.y,a.z-view.z)<.6;if(!(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>1))continue;if(mine)kick=.07;shots.push({a,b,mine,force:Number.isFinite(t.life)?Math.min(1,Math.max(0,t.life/R.traceLife)):1});}
+    for(const t of state.traces||[]){const a={x:t.from.x,y:t.from.y,z:t.from.z+up},b={x:t.to.x,y:t.to.y,z:t.to.z+up},mine=Math.hypot(a.x-view.x,a.y-view.y,a.z-view.z)<.6;if(!(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>1))continue;if(many)impacts.push(impact(g,t,a,b,up,T?(x,y)=>T.elevation(W,x,y):()=>0,Inst,state.giants.map(e=>({x:e.x,y:e.y,...R.siege.kinds[e.kind]}))));if(mine)kick=.07;shots.push({a,b,mine,force:Number.isFinite(t.life)?Math.min(1,Math.max(0,t.life/R.traceLife)):1});}
     const from=out.length;if(!q.def?.unarmed)Matter.weapon(out,kit,view,q.m.yaw,q.m.pitch,q.m.kind&&!/hand|sentry/i.test(q.m.kind),kick);
     // Bouche du canon tel qu'il vient d'être peint, quelle que soit l'arme : son point le plus avancé près de l'axe du regard.
     if(kick)tip=muzzleOf(out.data,from,out.length,view,q.m.yaw,q.m.pitch);
@@ -285,7 +288,7 @@
      flashes.push([...s,force*force,Math.abs(b.x*7.31+b.y*3.77+b.z*11.9)%1]);Matter.limb(out,kit,{x:s[0],y:s[1],z:s[2],c:1,s:0,seed:0,dim:.78},end.map(v=>v*Math.min(.5,(mine?1.6:.3)/l)),end,.008,.02,[1.9,1.25,.55],Matter.M.plain);}}
    const changed=staticMesh.update(staticBoxes,decor);
    if(pipe){
-    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,decor:decor?.field||null,skin:decor?.skin||null,kit:rich?kit:null,flashes,giants,dynamic:out,smoke:puffs,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
+    try{if(changed)staticUploads++;pipe.render(g,{view,yaw:q.m.yaw,pitch:q.m.pitch,width:w,height:h,statics:staticMesh.mesh,staticsChanged:changed,boxes:staticBoxes,decor:decor?.field||null,skin:decor?.skin||null,kit:rich?kit:null,flashes,impacts,crowd:many,giants,dynamic:out,smoke:puffs,relief:T?T.mesh(W):null,terrain:T?W.terrain217:null,floorAt:(x,y)=>T?T.elevation(W,x,y):0,now:root.performance?.now?.()??null});return !gl.isContextLost();}
     // Un rendu avancé en échec est retiré une fois pour toutes ; l'image suivante est tracée par la séquence d'origine.
     catch(error){dropPipe();if(gl.isContextLost()){lost=true;return false;}resetState();root.console?.warn?.('Rendu avancé retiré : '+(error?.message||error));staticMesh.update([]);return draw(g);}
    }
