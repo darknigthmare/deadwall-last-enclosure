@@ -461,7 +461,9 @@ test('Comble-fossé 217 : sans fossé, elle ne vient pas ; avec fossés, annonc�
   h.spawnZombie('walker');const twin=h.zombies[h.zombies.length-1];assert.equal(z.maxHealth,twin.maxHealth);assert.equal(z.radius,twin.radius);twin.dead=true;h.zombies=h.zombies.filter(e=>!e.dead);
   // Sa désignation ne tire rien dans le flux du jeu.
   const {g:k}=campaign(),kapi=k.abominationsSiege217;ditched(k);calm(k,wave);toAssault(k);
-  const lead=()=>k.wavePlan.total-k.spawnQueue.length-Object.values(k.pendingSpawns).reduce((a,b)=>a+b,0)>=Math.ceil(k.wavePlan.total*R.filler.lead);
+  const lead=()=>k.wavePlan.total-k.spawnQueue.length-Object.values(k.pendingSpawns).reduce((a,b)=>a+b,0)>=Math.ceil(k.wavePlan.total*R.filler.lead)
+    // L'ordre d'entrée est tiré au sort : au seuil, il peut ne pas y avoir encore d'Errante, et le jeu attend la suivante.
+    &&k.zombies.some(z=>z.kind==='walker'&&!z.dead);
   // Le moteur avance seul jusqu'au seuil (la désignation suit dans la même image) ; la relève directe ne tire rien.
   for(let i=0;i<3000&&!lead();i++)k.update(DT);
   const before=k.random.state;kapi.tick();assert.equal(k.random.state,before,'aucun tirage');assert.equal(kapi.current().status,'alive');
