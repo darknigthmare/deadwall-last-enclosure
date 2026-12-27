@@ -882,8 +882,8 @@
     },
     {
       "path": "src/game.js",
-      "bytes": 504525,
-      "sha256": "81ec995506ef0c2ffc6dd9f81eb6be3582e6c298d9a80760120690b04628fa76"
+      "bytes": 504921,
+      "sha256": "6df35d5ac454e50cbc94f820c493d1228190c12adfeaf8443570de49be96321c"
     },
     {
       "path": "src/garage219.js",
@@ -2499,8 +2499,8 @@
     },
     {
       "path": "src/game.js",
-      "bytes": 504525,
-      "sha256": "81ec995506ef0c2ffc6dd9f81eb6be3582e6c298d9a80760120690b04628fa76"
+      "bytes": 504921,
+      "sha256": "6df35d5ac454e50cbc94f820c493d1228190c12adfeaf8443570de49be96321c"
     },
     {
       "path": "src/garage219.js",
