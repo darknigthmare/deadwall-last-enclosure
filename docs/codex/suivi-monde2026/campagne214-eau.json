@@ -714,8 +714,8 @@
     },
     {
       "path": "src/essential-state.js",
-      "bytes": 7284,
-      "sha256": "f4dd795e7473db3dbe39a8758bf1664cf5affde48b82385675a497c39e880778"
+      "bytes": 7382,
+      "sha256": "c1b349ed3eb4fa557d97df61473086a42883408ee284d7ad3447422cc244705a"
     },
     {
       "path": "src/essential-ui.js",
@@ -1149,8 +1149,8 @@
     },
     {
       "path": "src/night-gear.js",
-      "bytes": 31813,
-      "sha256": "11694b96c70f97dc5a4417726203e829c555acd877125e72a10af7f787b00125"
+      "bytes": 31911,
+      "sha256": "a6528193a3715212ea24b9b6c9c2e027b7d94113ae421df90b1deaf29c3ca9d8"
     },
     {
       "path": "src/nightwatch.js",
@@ -1439,13 +1439,13 @@
     },
     {
       "path": "src/succession133.js",
-      "bytes": 30828,
-      "sha256": "78883d5a0287351a5516a300f2d1c2465822ddad264cf98a30531ab15e487ec4"
+      "bytes": 30926,
+      "sha256": "bc160dd977d7c184cff93587bdf16fa93f77782e0f1fa90253e4aea7842e1df7"
     },
     {
       "path": "src/survival-pack.js",
-      "bytes": 28065,
-      "sha256": "70eb2d812c5ee304b18d4680264e521649895272f8cca5c4bf5475f23885e135"
+      "bytes": 28163,
+      "sha256": "dad9808c88bf4c3ba93a1616abfd7237432113e5c8a99dc55abef92901ab66d0"
     },
     {
       "path": "src/tactics.js",
@@ -2491,8 +2491,8 @@
     },
     {
       "path": "src/essential-state.js",
-      "bytes": 7284,
-      "sha256": "f4dd795e7473db3dbe39a8758bf1664cf5affde48b82385675a497c39e880778"
+      "bytes": 7382,
+      "sha256": "c1b349ed3eb4fa557d97df61473086a42883408ee284d7ad3447422cc244705a"
     },
     {
       "path": "src/essential-ui.js",
@@ -2926,8 +2926,8 @@
     },
     {
       "path": "src/night-gear.js",
-      "bytes": 31813,
-      "sha256": "11694b96c70f97dc5a4417726203e829c555acd877125e72a10af7f787b00125"
+      "bytes": 31911,
+      "sha256": "a6528193a3715212ea24b9b6c9c2e027b7d94113ae421df90b1deaf29c3ca9d8"
     },
     {
       "path": "src/nightwatch.js",
@@ -3216,13 +3216,13 @@
     },
     {
       "path": "src/succession133.js",
-      "bytes": 30828,
-      "sha256": "78883d5a0287351a5516a300f2d1c2465822ddad264cf98a30531ab15e487ec4"
+      "bytes": 30926,
+      "sha256": "bc160dd977d7c184cff93587bdf16fa93f77782e0f1fa90253e4aea7842e1df7"
     },
     {
       "path": "src/survival-pack.js",
-      "bytes": 28065,
-      "sha256": "70eb2d812c5ee304b18d4680264e521649895272f8cca5c4bf5475f23885e135"
+      "bytes": 28163,
+      "sha256": "dad9808c88bf4c3ba93a1616abfd7237432113e5c8a99dc55abef92901ab66d0"
     },
     {
       "path": "src/tactics.js",
