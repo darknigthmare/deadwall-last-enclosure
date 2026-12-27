@@ -10,7 +10,7 @@ function normalize(raw,full){
  const bad=()=>{throw Error('Registre de bivouac invalide.');};
  const number=(v,min,max,integer=false)=>{if(!Number.isFinite(v)||v<min||v>max||integer&&!Number.isInteger(v))bad();return v;};
  if(!raw||raw.version!==1||!Array.isArray(raw.camps)||raw.camps.length>R.maxCamps||!raw.meal||!raw.dressing)bad();
- const W=root.DeadwallFrontierWorld||(typeof require==='function'?require('./frontier-world.js'):null),L217=limitsOf217(W,full?.frontier?.generation??(full?5:12),()=>W.sizeForGeneration(full?.frontier?.generation??(full?5:12)));
+ const W=root.DeadwallFrontierWorld||(typeof require==='function'?require('./frontier-world.js'):null),L217=limitsOf217(W,full?.frontier?.generation??(full?5:root.DEADWALL?.frontier?.position?.().generation??5),()=>W.sizeForGeneration(full?.frontier?.generation??(full?5:root.DEADWALL?.frontier?.position?.().generation??5)));
  // O5 : domaine « local » borné par la carte de la campagne (repli : 4 096 historique).
  const LS217=C.campaignLocal217?.(full)?.size??4096;
  const out=initial(),seen=new Set();out.serial=number(raw.serial,1,R.maxSerial,true);

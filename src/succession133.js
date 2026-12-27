@@ -21,7 +21,7 @@ function validate(raw,full){
  obj(raw,['version','serial','current','pending','remains']);if(raw.version!==1||typeof raw.pending!=='boolean'||!Array.isArray(raw.remains)||raw.remains.length>R.maxRemains)bad();
  obj(raw.current,['number','profile','weapons']);if(!Object.hasOwn(R.profiles,raw.current.profile))bad();
  const out={version:1,serial:n(raw.serial,1,R.maxRemains+1,true),current:{number:n(raw.current.number,1,R.maxRemains+1,true),profile:raw.current.profile,weapons:owned(raw.current.weapons)},pending:raw.pending,remains:[]},ids=new Set(),zids=new Set();
- const L217=limitsOf217(root.DeadwallFrontierWorld,full?.frontier?.generation??(full?5:12),()=>root.DeadwallFrontierWorld?.sizeForGeneration(full?.frontier?.generation??(full?5:12))||WIDE_REGION_217);
+ const L217=limitsOf217(root.DeadwallFrontierWorld,full?.frontier?.generation??(full?5:root.DEADWALL?.frontier?.position?.().generation??5),()=>root.DeadwallFrontierWorld?.sizeForGeneration(full?.frontier?.generation??(full?5:root.DEADWALL?.frontier?.position?.().generation??5))||WIDE_REGION_217);
  // O5 : domaine « local » borné par la carte de la campagne validée (repli : constante historique).
  const LS217=C.campaignLocal217?.(full)?.size??C.WORLD_SIZE;
  for(const r of raw.remains){
