@@ -112,15 +112,16 @@
   if(extra)out.set(extra,i);return{data:out,own,vertices:total};
  }
  const soilOf=(r,g,b)=>g>r*1.02?M.grass:r-b<.075?M.asphalt:r>.38&&g>.36?M.grass:M.earth;
+ // `kinds` : matière de chaque quadrilatère, quand le maillage la donne (src/region-fps219.js).
  // Relief : normale de chaque quadrilatère, matière d'après sa pente et sa teinte. L'eau garde son propre nuanceur.
- function terrainSkin(data){
+ function terrainSkin(data,kinds=null){
   const n=data.length/6,out=new Int8Array(n*4);
   for(let q=0;q+36<=data.length;q+=36){
    const a=[0,1,2].map(k=>data[q+12+k]-data[q+k]),b=[0,1,2].map(k=>data[q+30+k]-data[q+6+k]);let x=a[1]*b[2]-a[2]*b[1],y=a[2]*b[0]-a[0]*b[2],z=a[0]*b[1]-a[1]*b[0];const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l;
    let m;if(Math.abs(z)<.5){m=data[q+3]*1.0>data[q+5]*1.36?M.earth:M.rock;
     // Paroi : la teinte dit son orientation (voir `FACING` du relief), la géométrie dit son axe.
    }else{if(z<0){x=-x;y=-y;z=-z;}const r=data[q+3],g=data[q+4],bl=data[q+5];m=soilOf(r,g,bl);}
-   for(let v=0;v<6;v++)out.set([x*127,y*127,z*127,m*STEP],(q/6+v)*4);
+   if(kinds)m=kinds[q/36]||m;for(let v=0;v<6;v++)out.set([x*127,y*127,z*127,m*STEP],(q/6+v)*4);
   }
   return out;
  }

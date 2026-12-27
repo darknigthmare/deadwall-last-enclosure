@@ -135,9 +135,9 @@
   const mesh=new VertexBuffer();let previous=[],joined=null;
   // `extra` : maillage déjà prêt (src/plan-fps219.js), joint à la suite des boîtes ; le même objet n'est pas recopié.
   return {mesh,update(boxes,extra=null){
-   const values=[];for(const {box,tint}of boxes)values.push(box.x,box.y,box.z,box.w,box.h,box.d,...tint);
+   const values=[];for(const {box,tint,pose}of boxes){values.push(box.x,box.y,box.z,box.w,box.h,box.d,...tint);if(pose)values.push(pose.yaw);}
    if(extra===joined&&values.length===previous.length&&values.every((value,i)=>value===previous[i]))return false;
-   previous=values;mesh.reset();for(const {box,tint}of boxes)cube(mesh,box,tint);
+   previous=values;mesh.reset();for(const {box,tint,pose}of boxes)cube(mesh,box,tint,pose||null);
    if(extra){mesh.reserve(extra.length);mesh.data.set(extra.data,mesh.length);mesh.length+=extra.length;}joined=extra;return true;
   }};
  }
@@ -146,7 +146,7 @@
   let gl;try{gl=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:false});}catch{return null;}
   if(!gl||gl.isContextLost())return null;
   const vs=`attribute vec3 position; attribute vec3 color; uniform vec3 eye; uniform vec2 angles; uniform float aspect; varying vec3 tint; varying float distance;
-  void main(){float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.);vec3 forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p));vec3 up=cross(right,forward)*-1.;vec3 v=position-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);tint=color;distance=length(v);}`;
+  void main(){float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.);vec3 forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p));vec3 up=cross(right,forward)*-1.;vec3 v=position-eye;float z=dot(v,forward);gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.000005-.200001,z);tint=color;distance=length(v);}`;
   const fs=`precision mediump float; varying vec3 tint; varying float distance; uniform float light; void main(){vec3 fog=mix(vec3(.065,.08,.067),vec3(.31,.36,.31),light);gl_FragColor=vec4(mix(tint*(.28+light*.72),fog,clamp(distance/190.,0.,.9)),1.);}`;
   // Fumée et poussière (src/siege-view219.js), version simple : programme et tampon créés au premier volume à peindre.
   const smokeFs=`#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -209,13 +209,15 @@
   function resetState(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(const k of ['BLEND','SCISSOR_TEST'])gl.disable(gl[k]);gl.depthMask(true);}
   function draw(g){if(disposed||lost)return false;if(gl.isContextLost()){lost=true;return false;}const V=g.vertical175,state=V.presentation(),q=V.moduleRef(state.controlled);if(!q)return false;
    const rect=canvas.getBoundingClientRect(),scale=pipe?Math.min(root.devicePixelRatio||1,1.5,pipe.scale):Math.min(root.devicePixelRatio||1,1.5),w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-   const day=g.nightwatch?.isBlackout?.()?0:(g.daylight?.()??.6);if(!pipe){gl.viewport(0,0,w,h);gl.clearColor(.16*day+.04,.20*day+.04,.18*day+.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(program);}
+   let day=g.nightwatch?.isBlackout?.()?0:(g.daylight?.()??.6);if(!pipe){gl.viewport(0,0,w,h);
+   // Rase campagne sans ciel calculé : jour plus clair et fond de la couleur du voile, pour que le lointain s'y fonde.
+   if(g.region219){day*=C.EarthRules219.view.plain;gl.clearColor(.065+.245*day,.08+.28*day,.067+.243*day,1);}else gl.clearColor(.16*day+.04,.20*day+.04,.18*day+.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(program);}
    // O8b (G12, hors jeu) : relief du terrain de la cité. Sans terrain (G1–G11), aucune branche ci-dessous n'est prise :
    // mêmes boîtes, mêmes valeurs, même séquence d'appels. La simulation garde ses hauteurs relatives au sol local ; seule
    // la peinture ajoute le palier (œil, boîtes, infectés, équipe, caisses, gisements) et applique D-O1 à la vue.
    const T=g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,W=g.world,links=T?T.linkFloors(W,V.network.presentation().links):null,lift=(box,dz)=>dz?{...box,z:box.z+dz}:box,add=(z,dz)=>dz?z+dz:z;
    const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[],rich=pipe&&kit?Matter:null;out.reset();kit?.reset();crowd?.reset();const many=pipe?.instanced&&crowd||null;if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
-   const fixed=(box,tint)=>staticBoxes.push({box,tint}),shown=[];
+   const fixed=(box,tint,pose)=>staticBoxes.push(pose?{box,tint,pose}:{box,tint}),shown=[];
    if(!T)fixed({x:0,y:0,z:-.2,w:(g.local||C.LOCAL_MAP217).size/R.tile,h:(g.local||C.LOCAL_MAP217).size/R.tile,d:.2},[.27,.31,.23]);
    // Chaussées, dessertes et placettes de la carte plate (src/exploration-125.js), aux mêmes places que la vue du dessus.
    if(!T)for(const d of root.DeadwallExploration125?.fpsRoads219?.(g)||[])fixed(d.box,d.tint);
@@ -264,6 +266,8 @@
    if(!decor)for(const n of g.world.nodes)if(!n.depleted&&n.amount>0){const x=n.x/R.tile,y=n.y/R.tile,z=T?T.elevation(W,n.x,n.y):0;if(pipe){for(const d of pipe.nodeBoxes(n,x,y,z,Math.hypot(x-view.x,y-view.y)))fixed(d.box,d.tint);continue;}if(n.type==='wood'){fixed({x:x-.12,y:y-.12,z,w:.24,h:.24,d:2.5},[.35,.27,.17]);fixed({x:x-.8,y:y-.8,z:add(1.8,z),w:1.6,h:1.6,d:2.2},[.18,.28,.16]);}else fixed({x:x-.5,y:y-.5,z,w:1,h:1,d:.7},[.40,.42,.34]);}
    // Décor des quartiers de la cité de terrain (src/quarter-decor218.js) : boîtes posées sur le relief ; jamais sans terrain.
    if(T)for(const d of root.DeadwallQuarterDecor218?.boxesFor?.(g,T)||[])fixed(d.box,d.tint);
+   // Vrais bâtiments d'un lieu réel (src/earth-art219.js) : murs dans leur orientation et leur hauteur relevées.
+   for(const d of root.DeadwallEarthArt219?.fpsBoxes(g,T)||[])fixed(d.box,d.tint,d.pose);
    // Travaux de terrain (src/groundworks219.js) : fossés, douves, talus et carrières ; aucune boîte sans travaux.
    for(const d of root.DeadwallGroundworks219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
    // Grands ouvrages (src/great-works219.js) : silhouettes des emprises posées, étage par étage ; rien sans emprise.
@@ -276,6 +280,8 @@
    for(const d of root.DeadwallHordeHorizon217?.fpsBoxes?.(g,T)||[])if(many)many.add(d.box,d.tint);else cube(out,d.box,d.tint);
    // Amas, feux, brèches, fissures et dépouilles (src/siege-view219.js), sous un plafond de boîtes.
    for(const d of SV?.fpsBoxes?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw})||[])cube(out,d.box,d.tint,d.pose||null);
+   // Bêtes, dépouilles et objets posés de la région réelle (src/region-view219.js).
+   for(const d of g.region219?.movers||[])cube(out,d.box,d.tint,d.pose||null);
    const puffs=SV?.fpsSmoke?.(g,T,{x:view.x,y:view.y,z:view.z,yaw:q.m.yaw,pitch:q.m.pitch})||[];
    // Traits des tirs réels et arme de l'affût. Les traces sont celles de la simulation ; un tir parti d'ici fait reculer le canon.
    let flashes=[],impacts=[];

@@ -38,6 +38,8 @@
  // `local` : seulement l'eau sous le point (espèces terrestres, dont l'habitat ne lit pas la distance aux berges).
  function water(w,x,y,local=false){
   if(!w?.unbounded||!finite(x,y)||!w.contains(x,y))return null;
+  // Vraie Terre : l'eau relevée, à la case près (src/earth-region219.js).
+  const real=w.cantonAt(x,y);if(real?.fabric){const q=root.DeadwallEarthRegion219.waterAt(real,x,y),d=q?q.distance:Infinity;return Object.freeze({water:!!q?.water,crossing:false,movementBlocked:!!q?.water,salinity:q?.salt?'salt':0,kind:q&&d<=R.waterSearch?q.kind:null,distanceToWater:d<=R.waterSearch?d:R.waterSearch+1,distanceToShore:q?.water?q.shore:0});}
   const W=Gen().WATER,CELL=Gen().CELL,S=local?0:R.waterSearch;let best=Infinity,kind=null,salt=false,river=null;
   for(let gy=Math.floor((y-S)/CELL);gy<=Math.floor((y+S)/CELL);gy++)for(let gx=Math.floor((x-S)/CELL);gx<=Math.floor((x+S)/CELL);gx++){
    const v=cellWater(w,gx,gy);if(!still(v))continue;const d=far(Math.max(gx*CELL-x,0,x-(gx+1)*CELL),Math.max(gy*CELL-y,0,y-(gy+1)*CELL));
@@ -59,7 +61,7 @@
 
  // --- Animaux ------------------------------------------------------------------------------------
  const memos=new WeakMap();
- function memo(w,id,build){let m=memos.get(w);if(!m){m=new Map();memos.set(w,m);}if(m.has(id)){const v=m.get(id);m.delete(id);m.set(id,v);return v;}const v=build();m.set(id,v);if(m.size>B().candidateCache)m.delete(m.keys().next().value);return v;}
+ function memo(w,id,build){const own=w.reading219||w;let m=memos.get(own);if(!m){m=new Map();memos.set(own,m);}if(m.has(id)){const v=m.get(id);m.delete(id);m.set(id,v);return v;}const v=build();m.set(id,v);if(m.size>B().candidateCache)m.delete(m.keys().next().value);return v;}
  function weighted(choices,u){let n=u*choices.reduce((s,r)=>s+r[1],0),out=choices.at(-1)[0];for(const[id,v]of choices){n-=v;if(n<0){out=id;break;}}return out;}
  // Groupe candidat (canton, morceau j, groupe) : un flux propre, toujours le même nombre de tirages (un rejet ne décale rien).
  function draws(seed,kx,ky,j,group){const d=K().stream(seed,kx,ky,R.kind+'-'+j+'-'+group);return Array.from({length:6+2*P().members},()=>d());}
@@ -68,6 +70,7 @@
   const out=[],accept=p=>{if(out.length<P().aquaticAttempts&&p.x>box.x+1&&p.x<box.x+box.w-1&&p.y>box.y+1&&p.y<box.y+box.h-1&&water(w,p.x,p.y)?.water)out.push(p);};
   const k=K(),c=w.canton(Math.floor(box.x/k.SIZE),Math.floor(box.y/k.SIZE));
   for(const s of riverSegments(c)){if(s.r<box.x||s.l>box.x+box.w||s.b2<box.y||s.t>box.y+box.h)continue;const dx=s.b.x-s.a.x,dy=s.b.y-s.a.y,l=dx*dx+dy*dy;let t=l?((x-s.a.x)*dx+(y-s.a.y)*dy)/l:0;t=t<0?0:t>1?1:t;accept({x:s.a.x+dx*t,y:s.a.y+dy*t});if(out.length>=P().aquaticAttempts)break;}
+  if(c.fabric)for(let k2=0;k2<64&&out.length<P().aquaticAttempts;k2++)accept({x:box.x+box.w*(((k2*37)%64+.5)/64),y:box.y+box.h*(((k2*23+11)%64+.5)/64)});
   for(const lake of c.lakes||[])if(out.length<P().aquaticAttempts)accept({x:lake.x,y:lake.y});
   return out.length?out[Math.floor(u*out.length)]:null;
  }
@@ -151,7 +154,7 @@
   const w=f&&raw.revision===R.version&&total?worldOf(full.worldSeed):null;
   if(w&&f.reliefVersion===w.reliefVersion&&f.sitesVersion===w.sitesVersion){
    const here=k.at(f.x,f.y),list=Object.keys(out.kills).map(id=>({id,...k.parse(id)})).sort((p,q)=>Math.max(Math.abs(p.cx-here.cx),Math.abs(p.cy-here.cy))-Math.max(Math.abs(q.cx-here.cx),Math.abs(q.cy-here.cy))||p.cy-q.cy||p.cx-q.cx).slice(0,R.strictCantons);
-   for(const c of list)for(const[n,[x,y]]of Object.entries(out.kills[c.id])){const q=animal(w,c.cx,c.cy,Number(n));if(!q||far(x-q.x,y-q.y)>B().animalDrift+1e-6)bad('Animal abattu absent de cette graine.');}
+   for(const c of list)if(!w.blind(c.id))for(const[n,[x,y]]of Object.entries(out.kills[c.id])){const q=animal(w,c.cx,c.cy,Number(n));if(!q||far(x-q.x,y-q.y)>B().animalDrift+1e-6)bad('Animal abattu absent de cette graine.');}
   }
   return out;
  }

@@ -39,10 +39,14 @@ function install(g){
  function announce(text){message=text;g.notify?.(text);}
  function sites(){
   const w=g.frontier.world();if(w===worldRef&&placements)return placements;
-  worldRef=w;placements=new Map();const used=new Set();
+  // Monde sans bord : pas de liste globale. Les pistes se cherchent autour de D-17, une fois ce voisinage entièrement relevé.
+  const open=!Array.isArray(w.pois),pool=open?(root.DeadwallFactions217||(typeof require==='function'?require('./factions217.js'):null))?.around(w):w.pois;if(!pool)return new Map();
+  worldRef=w;placements=new Map();const used=new Set(),order=r=>(a,b)=>G.hash(w.seed,r.id,a.id)-G.hash(w.seed,r.id,b.id)||a.id.localeCompare(b.id);
   for(const r of D.records){if(!r.types)continue;
    // Opening new roads must not move a clue already described by an old campaign.
-   const candidates=w.pois.filter(p=>(!state.siteGeneration||(p.generation||4)<=state.siteGeneration)&&r.types.includes(p.type)&&!used.has(p.id)).sort((a,b)=>G.hash(w.seed,r.id,a.id)-G.hash(w.seed,r.id,b.id)||a.id.localeCompare(b.id));
+   const candidates=pool.filter(p=>(open||!state.siteGeneration||(p.generation||4)<=state.siteGeneration)&&r.types.includes(p.type)&&!used.has(p.id)).sort(order(r));
+   // Un vrai village n'a pas tous les genres : à défaut, un autre lieu garde la page.
+   if(open)candidates.push(...pool.filter(p=>!r.types.includes(p.type)&&!used.has(p.id)).sort(order(r)));
    for(const p of candidates){let position=null;for(const offset of R.doorOffsets){const q=G.global(p,p.w/2,offset);if(!w.blocked(q.x,q.y,R.markerRadius,0,null)&&w.line(q,p.drive.a,0,null,null,.05)){position={...q,z:0,inside:null,domain:'region',poi:p.id,name:p.name};break;}}
     if(position){placements.set(r.id,position);used.add(p.id);break;}
    }
@@ -63,7 +67,7 @@ function install(g){
   if(!r||state.collected.includes(id))return fail('Aucun document à relever.');
   if(r.index&&!state.collected.includes(r.arc+'-'+(r.index-1)))return fail('Relevez la trace précédente de ce dossier.');
   if(!can()||task||g.expansions.busy('lore131')||g.player.reload>0)return fail('Terminez votre intervention en cours.');
-  const p=location(id);if(!p)return fail('Aucun accès compatible dans cette région.');
+  const p=location(id);if(!p)return fail(worldRef===g.frontier.world()?'Aucun accès compatible dans cette région.':'Les cartes des environs sont en cours de relevé.');
   if(!known(id))return fail('Explorez les lieux indiqués dans le dossier ; cet accès n’est pas encore reconnu.');
   if(!safe(p))return fail(p.domain==='local'?'Approchez le dépôt à pied, hors de portée des infectés.':'Approchez la pochette à l’entrée, au rez-de-chaussée et hors de portée des infectés.');
   return{ok:true,point:{...p},seconds:R.readSeconds};

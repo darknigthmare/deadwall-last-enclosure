@@ -122,9 +122,11 @@
   // D-O4 : registre d'une autre révision — les lieux qu'il cite peuvent ne plus exister à cette révision ; contrôle de forme seul.
   const revised=w.reliefVersion!==s.reliefVersion||w.sitesVersion!==s.sitesVersion||SITES.detailVersion!==s.detailVersion;
   if(revised){last=Object.freeze({cited:list.length,strict:Object.freeze([]),formOnly:Object.freeze(list.map(b=>b.id)),generated:0,cantons:Object.freeze(w.streamStats()),revised:true});return s;}
+  // Vraie Terre (docs/REAL_EARTH_219.md) : canton dont les cartes ne sont pas encore relues — forme seule, il revient avec ses lieux gardés.
+  const pending=strict.filter(b=>w.canton(b.cx,b.cy).fabric?.unknown);
   // Occupants d'un nid de lieu remarquable (T7.2), donnés par l'appelant (frontier-state) quand la sauvegarde les suit.
   const nest=options.nest||(()=>0);
-  for(const b of strict){
+  for(const b of strict){if(pending.includes(b))continue;
    const site=id=>w.site(id);
    for(const id of b.seen)if(!site(id))bad('Lieu absent de cette graine.');
    if(b.inside){const p=site(s.inside);if(!p)bad('Intérieur absent de cette graine.');if(!p.levels.includes(s.z))bad('Étage non construit.');

@@ -348,7 +348,7 @@
    reset:()=>{state=pending?fresh():initial();bound=null;}});
   // Option « Sans bord » : septième argument de startNew (ou départ de génération 12) ; plan posé une fois la cité prête.
   const start=g.startNew.bind(g);
-  g.startNew=(...a)=>{const before=pending;pending=a[6]===true||a[5]?.generation===R.generation;let r;try{r=start(...a);}finally{pending=before;}if(r!==false&&state.active)activate();return r;};
+  g.startNew=(...a)=>{const before=pending;pending=a[6]===true||a[5]?.generation===R.generation;let r;try{r=start(...a);}finally{pending=before;}if(r!==false&&g.world?.terrain217?.built)state=initial();if(r!==false&&state.active)activate();return r;};
   const wrap=(name,fn)=>{const old=g[name]?.bind(g);if(old)g[name]=(...a)=>fn(old,...a);};
   const home=view=>!g.frontier?.active?.()||view?.homeProjection===true;
   wrap('drawGround',(old,ctx,view,...rest)=>{const r=old(ctx,view,...rest);const b=current();if(b&&home(view))drawGround(ctx,b.plan,g,view);return r;});

@@ -50,7 +50,7 @@ function validate(raw,full){
   num(c.amount,Number.MIN_VALUE,Products203.capacity);num(c.age,0,productLife(c.kind));
   if(c.kind==='leather'?c.age!==0:c.age>=productLife(c.kind))bad();
   if(c.stage==='held'){if(c.point!==null)bad();if(full&&(!full.frontier?.active||full.frontier.z!==0||full.frontier.car?.driving||full.player?.dead||full.player?.health<=0))bad();}
-  else{fields(c.point,['x','y']);const L217=limitsOf217(W,full?.frontier?.generation??10,()=>W.sizeForGeneration(full?.frontier?.generation??10));num(c.point.x,L217.axisMin(),L217.axisMax());num(c.point.y,L217.axisMin(),L217.axisMax());}
+  else{fields(c.point,['x','y']);const L217=limitsOf217(W,full?.frontier?.generation??(open?12:10),()=>W.sizeForGeneration(full?.frontier?.generation??(open?12:10)));num(c.point.x,L217.axisMin(),L217.axisMax());num(c.point.y,L217.axisMin(),L217.axisMax());}
  }
  const pens=new Map(raw.pens.map(p=>[p.id,p]));
  for(const a of raw.animals){fields(a,['id','source','species','pen','sex','age','health','status','parents']);id(a.id);
@@ -64,12 +64,12 @@ function validate(raw,full){
   // Monde sans bord : génération 12 exigée ; monde d'une autre révision (D-O4) : forme seule.
   if(full.frontier?.generation!==12)bad();const w=openWorld(full.worldSeed),f=full.frontier;
   if(f.reliefVersion===w.reliefVersion&&f.sitesVersion===w.sitesVersion){
-   for(const p of raw.pens){if(p.health>0&&f.active&&f.z===0&&Math.abs(f.x-p.x)<R.penSize/2+.32&&Math.abs(f.y-p.y)<R.penSize/2+.32)bad();if(distance(p,w.home)<C.BiomePopulation165Rules.homeExclusion)bad();const road=w.nearestRoad(p);if(road&&road.d<road.road.width/2+R.penSize)bad();
+   for(const p of raw.pens){if(w.blind(p))continue;if(p.health>0&&f.active&&f.z===0&&Math.abs(f.x-p.x)<R.penSize/2+.32&&Math.abs(f.y-p.y)<R.penSize/2+.32)bad();if(distance(p,w.home)<C.BiomePopulation165Rules.homeExclusion)bad();const road=w.nearestRoad(p);if(road&&road.d<road.road.width/2+R.penSize)bad();
     if(p.health>0&&f.car){const vehicle=C.WorldEvolution?.RULES?.vehicles?.[full.worldEvolution?.fleet?.active]||C.WorldEvolution?.RULES?.vehicles?.break||{w:4.6,h:1.85};if(vehicleHitsPen(p,{...f.car,w:vehicle.w,h:vehicle.h}))bad();}
     for(const dx of [-1.5,-1,-.5,0,.5,1,1.5])for(const dy of [-1.5,-1,-.5,0,.5,1,1.5])if(w.blocked(p.x+dx,p.y+dy,.35,0,null)||waterAt(w,p.x+dx,p.y+dy).water)bad();
    }
    // La fiche vivante d'un captif de canton n'est pas sauvegardée (openlife217) : son origine, à la dérive près, borde l'enclos.
-   for(const a of raw.animals)if(a.source){const q=Life217().candidate(w,a.source);if(!q||q.species!==a.species)bad();
+   for(const a of raw.animals)if(a.source&&!w.blind(a.source)){const q=Life217().candidate(w,a.source);if(!q||q.species!==a.species)bad();
     if(a.status!=='released'&&distance(q,raw.pens.find(p=>p.id===a.pen))>R.capturePenReach+C.BiomePopulation165Rules.animalDrift+.000001)bad();
     if(a.sex!==(G.hash(full.worldSeed,a.source,'sex191')%2?'female':'male'))bad();
    }

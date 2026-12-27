@@ -133,13 +133,13 @@
  function places(world){
   if(!world?.home)return Object.freeze({});
   const known=placeCache.get(world);if(known)return known;
-  // Monde sans bord (génération 12) : pas de liste globale, un voisinage borné suffit.
-  const list=Array.isArray(world.pois)?world.pois:world.sitesNear?.(world.home.x,world.home.y,P.open)||[];
-  const taken=new Set([...(need('DeadwallRemarkable217','./remarkable217.js')?.select?.(world)||[]),...Object.values(F.lairs(world)).filter(Boolean)].map(e=>e.id)),out={};
+  // Monde sans bord (génération 12) : pas de liste globale, le voisinage de D-17 suffit ; rien tant qu'il n'est pas relevé.
+  const list=F.around(world),open=!Array.isArray(world.pois);if(!list)return Object.freeze({});
+  const taken=new Set([...(need('DeadwallRemarkable217','./remarkable217.js')?.select?.(world)||[]),...(open?[]:Object.values(F.lairs(world)).filter(Boolean))].map(e=>e.id)),out={};
   for(const id of trades(defined())){
    const def=registry.get(id);let best=null;
    for(const p of list){
-    if(!p||taken.has(p.id)||p.occupation==='infected'||!def.uses.test(F.title(p)))continue;
+    if(!p||taken.has(p.id)||p.occupation==='infected'||!F.used(p,def.uses))continue;
     const d=Math.hypot(p.x-world.home.x,p.y-world.home.y);if(d<P.min||d>P.max||typeof world.threatCount==='function'&&world.threatCount(p)>0)continue;
     const far=d>P.near?1:0,rank=G.hash(world.seed,p.id,'lieu219:'+id);
     if(!best||far<best.far||far===best.far&&(rank<best.rank||rank===best.rank&&p.id<best.p.id))best={p,far,rank};

@@ -28,7 +28,7 @@
  const contactsPerCanton=()=>(K().SIZE/B().chunk)**2*B().contactCandidates,foragePerCanton=()=>(K().SIZE/F().chunk)**2*F().candidates;
  function weighted(choices,u){let n=u*choices.reduce((s,r)=>s+r[1],0),out=choices.at(-1)[0];for(const[id,v]of choices){n-=v;if(n<0){out=id;break;}}return out;}
  const memos={contact:new WeakMap(),forage:new WeakMap()};
- function memo(table,w,id,cap,build){let m=table.get(w);if(!m){m=new Map();table.set(w,m);}if(m.has(id)){const v=m.get(id);m.delete(id);m.set(id,v);return v;}const v=build();m.set(id,v);if(m.size>cap)m.delete(m.keys().next().value);return v;}
+ function memo(table,w,id,cap,build){const own=w.reading219||w;let m=table.get(own);if(!m){m=new Map();table.set(own,m);}if(m.has(id)){const v=m.get(id);m.delete(id);m.set(id,v);return v;}const v=build();m.set(id,v);if(m.size>cap)m.delete(m.keys().next().value);return v;}
  function canonical(re,id,limit){if(typeof id!=='string'||!re.test(id))return null;const e=K().parseEntity(id);return e&&e.index<limit&&K().entityId(e.cx,e.cy,e.kind,e.index)===id?e:null;}
  const ownsContact=id=>!!canonical(CONTACT,id,contactsPerCanton()),ownsForage=id=>!!canonical(FORAGE,id,foragePerCanton());
  const addressable=(w,kx,ky,index,limit)=>!!w?.unbounded&&Number.isInteger(kx)&&Number.isInteger(ky)&&Number.isInteger(index)&&index>=0&&index<limit&&Math.abs(kx)<=K().RULES.maxCoordinate&&Math.abs(ky)<=K().RULES.maxCoordinate;
@@ -124,7 +124,7 @@
   if(w&&f.reliefVersion===w.reliefVersion&&f.sitesVersion===w.sitesVersion){
    const here=k.at(f.x,f.y),by=new Map();for(const id of ids){const e=k.parseEntity(id);if(!by.has(e.canton))by.set(e.canton,{...e,list:[]});by.get(e.canton).list.push(id);}
    const d=c=>Math.max(Math.abs(c.cx-here.cx),Math.abs(c.cy-here.cy));
-   for(const c of[...by.values()].sort((p,q)=>d(p)-d(q)||p.cy-q.cy||p.cx-q.cx).slice(0,R.strictCantons))for(const id of c.list){
+   for(const c of[...by.values()].sort((p,q)=>d(p)-d(q)||p.cy-q.cy||p.cx-q.cx).slice(0,R.strictCantons))if(!w.blind(c.list[0]))for(const id of c.list){
     const q=contactCandidate(w,id);if(!q)bad('Contact naturel absent de cette graine.');if(id in out.enemies&&out.enemies[id]>q.profile.health)bad('Intégrité de contact incompatible avec son profil.');
     const t=out.tracks[id];if(t&&(far(t.x-q.x,t.y-q.y)>B().contactDrift+1e-6||far(t.gx-q.x,t.gy-q.y)>B().contactDrift+1e-6))bad('Poursuite hors de la dérive du contact.');
    }

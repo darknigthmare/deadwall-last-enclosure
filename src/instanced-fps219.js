@@ -49,15 +49,15 @@
  const SOD=8,PLOT=8,same=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;};
  // Le champ est refait dès qu'un ouvrage change ; l'herbe ne l'est que si son propre sol a changé.
  const unmoved=(a,b)=>a===b||Boolean(a)&&a.origin[0]===b.origin[0]&&a.origin[1]===b.origin[1]&&same(a.soil,b.soil)&&same(a.top,b.top);
- function meadow(info,view,reach,density){
+ function meadow(info,view,reach,density,shift=[0,0]){
   const N=Math.sqrt(info.soil.length),lots=new Map(),r=reach+4;let total=0;
   const x0=Math.max(0,Math.floor(view.x-r-info.origin[0])),x1=Math.min(N,Math.ceil(view.x+r-info.origin[0])),y0=Math.max(0,Math.floor(view.y-r-info.origin[1])),y1=Math.min(N,Math.ceil(view.y+r-info.origin[1]));
-  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*N+x;if(info.soil[i]!==SOIL.grass)continue;const X=x+info.origin[0],Y=y+info.origin[1];if(Math.hypot(X+.5-view.x,Y+.5-view.y)>r)continue;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*N+x;if(info.soil[i]!==SOIL.grass)continue;const X=x+info.origin[0],Y=y+info.origin[1];if(Math.hypot(X+.5-view.x,Y+.5-view.y)>r)continue;const U=X+shift[0],W=Y+shift[1];
    const base=[0,1,2].map(k=>(info.data[i*4+k]/255)**2);
-   for(let k=0;k<density;k++){const px=X+hash(X,Y,2200+k*7),py=Y+hash(X,Y,2201+k*7),s=sod(base,px,py);if(s.bare>.3)continue;
+   for(let k=0;k<density;k++){const px=X+hash(U,W,2200+k*7),py=Y+hash(U,W,2201+k*7),s=sod(base,px+shift[0],py+shift[1]);if(s.bare>.3)continue;
     const key=Math.floor(X/PLOT)+','+Math.floor(Y/PLOT);let lot=lots.get(key);if(!lot)lots.set(key,lot={x:(Math.floor(X/PLOT)+.5)*PLOT,y:(Math.floor(Y/PLOT)+.5)*PLOT,low:1e9,high:-1e9,list:[]});
-    const z=info.top[i],h=R.grass.height[0]+(R.grass.height[1]-R.grass.height[0])*hash(X,Y,2202+k*7)**1.6;lot.low=Math.min(lot.low,z);lot.high=Math.max(lot.high,z+h);
-    lot.list.push(px,py,z-.02,h,...s.rgb,hash(X,Y,2203+k*7));total++;}}
+    const z=info.top[i],h=R.grass.height[0]+(R.grass.height[1]-R.grass.height[0])*hash(U,W,2202+k*7)**1.6;lot.low=Math.min(lot.low,z);lot.high=Math.max(lot.high,z+h);
+    lot.list.push(px,py,z-.02,h,...s.rgb,hash(U,W,2203+k*7));total++;}}
   const data=new Float32Array(total*SOD),plots=[];let first=0;
   for(const lot of lots.values()){data.set(lot.list,first*SOD);const count=lot.list.length/SOD;plots.push({x:lot.x,y:lot.y,z:(lot.low+lot.high)/2,radius:Math.hypot(PLOT*.75,PLOT*.75,(lot.high-lot.low)/2)+.4,first,count});first+=count;}
   return{data,plots,count:total};
@@ -128,7 +128,7 @@
  }
 
  // --- Nuanceurs (les morceaux partagés viennent de `lumen-fps219.js`) ----------------------------------------------
- const f=v=>{const s=String(v);return/[.e]/.test(s)?s:s+'.';},PLACE='gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.0005-.20005,z);';
+ const f=v=>{const s=String(v);return/[.e]/.test(s)?s:s+'.';},PLACE='gl_Position=vec4(dot(v,right)*1.3/aspect,dot(v,up)*1.3,z*1.000005-.200001,z);';
  const CAMERA='float y=angles.x,p=angles.y;vec3 right=vec3(-sin(y),cos(y),0.),forward=vec3(cos(y)*cos(p),sin(y)*cos(p),sin(p)),up=cross(right,forward)*-1.;';
  const AIR='float low=exp(-max(world.z-zBox.x,0.)*.02),h=1.-exp(-dist*fog*(.55+.45*low));vec3 far=domeRaw(vec3(view.xy,.09),4.5).rgb+flash*vec3(.5,.55,.7);far/=1.+max(dot(far,vec3(.3,.5,.2))*exposure-.55,0.)*1.2;';
  // Chaque touffe se couche au vent, et rentre dans le sol à sa propre distance : la prairie s'éclaircit sans qu'une lisière se voie.

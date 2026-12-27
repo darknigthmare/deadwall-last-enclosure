@@ -326,8 +326,8 @@ function dapple(out,skin,from,jacket,look){
 // Le recul de l'hôte vient de ses traces ; celui de l'invité, de son chargeur qui baisse d'une image à l'autre.
 function mount(out,skin,view,yaw,pitch,kick){
  const g=world(),eye=[view.x,view.y,view.z];if(!g)return false;
- if(scene?.self){const s=scene.self,at=scene.elapsed,since=at-memory.at,load=s.reload>0?clamp(1-s.reload/C.CoopPlay217Rules.avatar.reload,.01,.99):null;
-  if(s.dead)return true;return held(out,skin,{eye,yaw,pitch,id:'rifle',outfit:scene.looks?.mates||null,sleeve:BASE.mate,kick:load===null&&since>=0?clamp(1-since/R.kick,0,1):0,load});}
+ if(scene?.self){const s=scene.self,at=scene.elapsed,since=at-memory.at,load=s.reload>0?clamp(1-s.reload/(s.span219||C.CoopPlay217Rules.avatar.reload),.01,.99):null;
+  if(s.dead)return true;return held(out,skin,{eye,yaw,pitch,id:Object.hasOwn(ARMS,s.arm219)?s.arm219:'rifle',look:s.weapon219||null,outfit:scene.looks?.mates||null,sleeve:s.arm219?BASE.jacket:BASE.mate,kick:load===null&&since>=0?clamp(1-since/R.kick,0,1):0,load});}
  const V=g.vertical175,q=V?.moduleRef?.(V.presentation?.().controlled),kind=q?.m?.kind;if(!kind||!MOUNTS[kind])return false;
  const id=g.arsenal134?.visualEquipment?.()?.id||null;return mounted(out,skin,{eye,yaw,pitch,kind,kick,empty:q.m.ammo<q.def.ammoPerShot,id:id&&Object.hasOwn(ARMS,id)?id:null,look:g.looks219?.weapon?.(id)||null,outfit:g.looks219?.chosen?.('outfit')||null});
 }

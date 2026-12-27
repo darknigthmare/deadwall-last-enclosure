@@ -87,6 +87,7 @@
  // Image d'un canton (une case par pixel) quand le document sait en faire ; sinon, cases peintes une à une.
  const images=new Map();
  function image(doc,seed,cx,cy,summary){
+  const real=root.DeadwallEarthArt219?.thumb(seed,cx,cy);if(real)return real;
   const key=seed+':'+cx+':'+cy+':'+(summary?'r':'m');if(images.has(key))return keep(images,key,images.get(key),R.summaries);
   const G=Gen(),N=G.CELLS,lv=levels(seed,cx,cy),colors=new Array(N*N);
   for(let i=0;i<N*N;i++){const w=summary?summary.water[i]:0;colors[i]=w?WATER_COLOR[w]||WATER_COLOR[1]:LEVEL[Math.max(0,Math.min(LEVEL.length-1,lv[i]))];}
@@ -262,6 +263,14 @@
   const drive=world.connectionFor?.(poi)||poi?.drive;if(!drive||!finite(drive.a?.x,drive.a?.y,drive.b?.x,drive.b?.y))return null;
   const k=K(),Rw=R.detailed,fits=(p,q)=>{const a=k.at(p.x,p.y),b=k.at(q.x,q.y);return(Math.abs(a.cx-b.cx)+1+2*Rw.margin)*(Math.abs(a.cy-b.cy)+1+2*Rw.margin)<=Rw.maxCantons;};
   if(fits(from,drive.a))return null;
+  // Vraie Terre : les rues ne sont connues que dans les cantons relevés. On les suit vers l'arrivée aussi loin qu'elles mènent, puis
+  // le cap prend le relais ; le tracé se refait à mesure que les cartes arrivent.
+  if(world.surveyed){
+   const dx=drive.a.x-from.x,dy=drive.a.y-from.y,l=far(dx,dy);let head=null;
+   for(const reach of [2,1.5,1,.5]){const m=reach*k.SIZE;if(m>=l)continue;head=world.route(from,{x:from.x+dx/l*m,y:from.y+dy/l*m});if(head)break;}
+   const road=head?head.path.slice(0,-1):[{x:from.x,y:from.y}],last=road.at(-1),rest=far(drive.a.x-last.x,drive.a.y-last.y)+far(drive.b.x-drive.a.x,drive.b.y-drive.a.y),done=head?head.roadMetres:0;
+   return{path:[...road,{x:drive.a.x,y:drive.a.y},{x:drive.b.x,y:drive.b.y}],metres:done+rest,roadMetres:done,connectorMetres:rest,macro:'ready',note:head?'rues relevées, puis cap direct':'cap direct : rues pas encore relevées',seams:0,detailed:!!head,evaluated:0};
+  }
   const p=macroPlan(world,from,drive.a),tail=far(drive.b.x-drive.a.x,drive.b.y-drive.a.y),straight=far(drive.b.x-from.x,drive.b.y-from.y);
   if(p.status==='preparing')return{path:[{x:from.x,y:from.y},{x:drive.b.x,y:drive.b.y}],metres:straight,roadMetres:0,connectorMetres:straight,macro:'preparing',note:'itinéraire en préparation',evaluated:p.evaluated};
   if(p.status!=='ready')return null;

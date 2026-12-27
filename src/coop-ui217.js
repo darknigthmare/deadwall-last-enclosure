@@ -41,6 +41,12 @@
  const fits=(s,w,h,steps)=>Boolean(s)&&(w===s.size[0]&&h===s.size[1]||w===s.size[1]&&h===s.size[0])&&steps>=0&&steps<=s.heights.length;
  const rows=(list,max,size)=>(Array.isArray(list)?list:[]).filter(r=>Array.isArray(r)&&r.length===size&&r.every(Number.isFinite)).slice(0,max);
  const word=(list,i)=>String((Array.isArray(list)?list[i]:'')??'').slice(0,32);
+ // Cité relevée de l'hôte, reçue par morceaux : gardée tant que la carte annoncée est la même, entière quand tous sont là.
+ function pieces(view,before,relief){
+  const Q=C?.CoopSuite219Rules?.town,old=before?.town?.key===relief?before.town:null,p=view.town;if(!relief||!Q)return null;if(old?.text)return old;
+  if(!Array.isArray(p)||p.length!==3||!Number.isInteger(p[0])||!Number.isInteger(p[1])||p[1]<1||p[1]>Q.pieces||p[0]<0||p[0]>=p[1]||typeof p[2]!=='string'||p[2].length>Q.piece)return old;
+  const parts=old&&old.parts.length===p[1]?[...old.parts]:new Array(p[1]).fill(null);parts[p[0]]=p[2];return{key:relief,parts,text:parts.every(q=>q!==null)?parts.join(''):''};
+ }
  function extras(view,before){
   const giants=rows(view.giants,SQ.maxGiants,7).map(e=>({id:e[0],kind:word(view.gk,e[1]),x:e[2],y:e[3],hp:clamp(e[4],0,100),yaw:e[5]/100,windup:e[6]?1:0})).filter(e=>Object.hasOwn(KIND,e.kind));
   const piles=rows(view.piles,SQ.maxPiles,3).filter(p=>p[1]>=0&&p[1]<=3).map(p=>({site:p[0],side:p[1],height:clamp(p[2],0,30)})),banks=new Map(rows(view.banks,SQ.maxBanks,2));
@@ -70,7 +76,7 @@
   }:{nodes:before?.nodes||[],corpses:before?.corpses||[],quarters:before?.quarters||[]};
   const marks=new Map(rows(view.marks,3,2).filter(r=>['lead','fill','drag'][r[1]]).map(r=>[r[0],['lead','fill','drag'][r[1]]]));
   const region=view.region?Sortie()?.decode?.(view,before)||{}:{};
-  return{...land(view,before,slow.nodes),...region,giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,posts,marks,pan,works,places,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
+  return{town:pieces(view,before,relief),...land(view,before,slow.nodes),...region,giants,piles,banks,hits,blazes,fires,ramps,breaches,climbers,posts,marks,pan,works,places,cars,trucks,core,relief,plan:[1,2,3,4].includes(view.plan)?view.plan:0,...slow};
  }
  // Second décor lent (K45) : terrassements, eau et garage, repris de l'image précédente quand celle-ci ne les porte pas.
  const LQ=C?.CoopSuite219Rules?.land||{},STAGE=Object.freeze(['up','dig','down']),WELL=C?.CityWater219Rules?.well?.size||2;
@@ -120,6 +126,8 @@
   for(let x=Math.floor(left/TILE)*TILE;x<=right;x+=TILE){ctx.moveTo(x,top);ctx.lineTo(x,bottom);}
   for(let y=Math.floor(top/TILE)*TILE;y<=bottom;y+=TILE){ctx.moveTo(left,y);ctx.lineTo(right,y);}ctx.stroke();
   if(cur.size>0){ctx.strokeStyle='rgba(200,80,60,.5)';ctx.lineWidth=3;ctx.strokeRect(0,0,cur.size,cur.size);}
+  // Vrais bâtiments d'un lieu réel : l'hôte y arrête l'invité.
+  if(state.built?.length){ctx.fillStyle='rgba(74,70,62,.9)';ctx.beginPath();for(const b of state.built)for(const p of b.parts){for(let i=0;i<p.length;i+=2)i?ctx.lineTo(p[i]*TILE/10,p[i+1]*TILE/10):ctx.moveTo(p[i]*TILE/10,p[i+1]*TILE/10);ctx.closePath?.();}ctx.fill('evenodd');}
   // Rayon de l'image : au-delà, seules les masses agrégées sont connues.
   ctx.strokeStyle='rgba(223,189,119,.18)';ctx.setLineDash?.([10,10]);ctx.beginPath();ctx.arc(cur.self.x,cur.self.y,cur.radius||900,0,Math.PI*2);ctx.stroke();ctx.setLineDash?.([]);
   // Suite 219 : gisements et cadavres sous les bâtiments, véhicules et géants avec les corps.
@@ -339,9 +347,9 @@
     const ctx=canvas.getContext?.('2d');
     if(ctx){ctx.setTransform?.(dpr,0,0,dpr,0,0);let done=false;
      if(st&&shown==='iso'&&Vw){try{done=Vw.iso(ctx,st,{width:w,height:h,dpr,aim});}catch(error){done=false;}if(!done){mode='top';write(viewBtn,'VUE : '+NAMES.top);viewNote='Vue 2,5D indisponible : vue de dessus.';}ctx.setTransform?.(dpr,0,0,dpr,0,0);}
-     if(!done){if(st)paint(ctx,{...st,width:w,height:h,aim,solids:Vw?.surroundings?.(st.cur)?.solids});else{ctx.fillStyle='#161b17';ctx.fillRect(0,0,w,h);}}}
+     if(!done){if(st)paint(ctx,{...st,width:w,height:h,aim,solids:Vw?.surroundings?.(st.cur)?.solids,built:Vw?.built?.(st.cur)});else{ctx.fillStyle='#161b17';ctx.fillRect(0,0,w,h);}}}
    }
-   const o=client.overview();write(hudLine,(o.status==='seated'?'':o.notice+' · ')+hud(st?.cur,o.notice)+(viewNote?' · '+viewNote:'')+(st?.cur?.relief&&mode!=='top'&&Vw?.reliefReady?.(st.cur)===false?' · Relief de l’hôte illisible : sol montré plat':''));
+   const o=client.overview();write(hudLine,(o.status==='seated'?'':o.notice+' · ')+hud(st?.cur,o.notice)+(viewNote?' · '+viewNote:'')+(st?.cur?.relief&&mode!=='top'&&Vw?.reliefReady?.(st.cur)===false?(st.cur.town&&!st.cur.town.text?' · Relevé de la cité en cours de réception : '+st.cur.town.parts.filter(q=>q!==null).length+' sur '+st.cur.town.parts.length:' · Relief de l’hôte illisible : sol montré plat'):''));
    const ds=st?.cur?.districts||[],key=ds.map(d=>d.join('|')).join(';')+'#'+(st?.cur?.self?.district||'');
    if(list.dataset.key!==key){list.dataset.key=key;list.replaceChildren(el('strong','DISTRICTS'));if(!ds.length)list.appendChild(el('div','Aucune enceinte fermée autour du centre.'));ds.slice(0,8).forEach((d,i)=>list.appendChild(el('div',(i+1)+' · '+d[1]+(d[2]?'':' (ouverte)')+(d[3]?' · infecté':'')+(st.cur.self.district===d[0]?' · TENU':''))));}
    if(typeof root.requestAnimationFrame==='function')raf=root.requestAnimationFrame(paintNow);
@@ -370,7 +378,7 @@
   root.addEventListener?.('keydown',e=>key(true,e),true);root.addEventListener?.('keyup',e=>key(false,e),true);
   root.addEventListener?.('blur',()=>{if(seated()){held.clear();client.setMove({x:0,y:0});client.intent('fire',{on:false});}});
   // FPS : la souris tourne le regard (déplacement relatif) ; le tangage n'est que d'affichage.
-  fpsCanvas.addEventListener('mousemove',e=>{const dx=Number(e.movementX)||0,dy=Number(e.movementY)||0;if(!dx&&!dy)return;aim=Math.atan2(Math.sin(aim+dx*(VF.turn||.0045)),Math.cos(aim+dx*(VF.turn||.0045)));pitch=Math.max(-(VF.pitchLimit||.6),Math.min(VF.pitchLimit||.6,pitch-dy*(VF.pitch||.004)));client.setAim(aim);if(held.size)client.setMove(walk());});
+  fpsCanvas.addEventListener('mousemove',e=>{const dx=Number(e.movementX)||0,dy=Number(e.movementY)||0;if(!dx&&!dy||Math.max(Math.abs(dx),Math.abs(dy))>(root.innerWidth||1280)/2)return;aim=Math.atan2(Math.sin(aim+dx*(VF.turn||.0045)),Math.cos(aim+dx*(VF.turn||.0045)));pitch=Math.max(-(VF.pitchLimit||.6),Math.min(VF.pitchLimit||.6,pitch-dy*(VF.pitch||.004)));client.setAim(aim);if(held.size)client.setMove(walk());});
   fpsCanvas.addEventListener('mousedown',e=>{if(e.button===0)client.intent('fire',{on:true});else if(e.button===2){e.preventDefault?.();const at=screenToWorld();if(at)client.intent('ping',{x:Math.round(at.x),y:Math.round(at.y)});}});
   fpsCanvas.addEventListener('contextmenu',e=>e.preventDefault?.());
   viewBtn.addEventListener('click',()=>cycleView());

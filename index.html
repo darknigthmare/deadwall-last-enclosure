@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="city-catalogue150.css">
   <link rel="stylesheet" href="vertical-citadel175.css">
   <link rel="stylesheet" href="player-menus194.css">
+  <link rel="stylesheet" href="earth219.css">
 </head>
 <body data-phase="menu">
   <canvas id="game" aria-label="Zone de jeu DEADWALL"></canvas>
@@ -125,7 +126,7 @@
       <h1 id="deadwallTitle">DEAD<span>WALL</span></h1><p class="subtitle">LA DERNIÈRE ENCEINTE</p>
       <p class="pitch">Récoltez. Fortifiez. Automatisez. Transformez un dépôt abandonné en mégacité avant que la région entière converge vers vos lumières.</p>
       <div class="menu-status" aria-label="Caractéristiques de la campagne"><span>SURVIE SANS LIMITE DE VAGUES</span><span>SAUVEGARDE LOCALE</span><span>JOUABLE HORS LIGNE</span></div>
-      <div class="menu-actions"><button id="newGameButton" class="primary">NOUVELLE PARTIE</button><button id="continueButton" disabled>CONTINUER</button><button id="howToButton">MANUEL DE TERRAIN</button><button id="menuSettingsButton">PARAMÈTRES</button></div>
+      <div class="menu-actions"><button id="newGameButton" class="primary">NOUVELLE PARTIE</button><button id="earthButton219" aria-haspopup="dialog">LE MONDE D’AVANT</button><button id="continueButton" disabled>CONTINUER</button><button id="howToButton">MANUEL DE TERRAIN</button><button id="menuSettingsButton">PARAMÈTRES</button></div>
       <p class="campaign-save-note" id="campaignSaveNote">Une seule campagne active sur cet appareil, sans cloud ni emplacements multiples. Exportez une copie JSON dans Paramètres pour la conserver. La destruction du centre termine la campagne et efface sa sauvegarde active ; vos fichiers exportés restent intacts.</p>
       <div class="difficulty-row">
         <span class="difficulty-label">PROTOCOLE DE MENACE</span>
@@ -489,6 +490,15 @@
   <script src="src/looks-art219.js"></script>
   <script src="src/looks219.js"></script>
   <script src="src/arms-fps219.js"></script>
+  <script src="src/earth-data219.js"></script>
+  <script src="src/earth-city219.js"></script>
+  <script src="src/earth-region219.js"></script>
+  <script src="src/earth-source219.js"></script>
+  <script src="src/earth219.js"></script>
+  <script src="src/earth-art219.js"></script>
+  <script src="src/region-fps219.js"></script>
+  <script src="src/region-view219.js"></script>
+  <script src="src/earth-map219.js"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

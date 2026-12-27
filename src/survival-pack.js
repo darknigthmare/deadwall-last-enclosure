@@ -10,7 +10,7 @@ function normalize(raw,full){
  const bad=()=>{throw Error('Registre de bivouac invalide.');};
  const number=(v,min,max,integer=false)=>{if(!Number.isFinite(v)||v<min||v>max||integer&&!Number.isInteger(v))bad();return v;};
  if(!raw||raw.version!==1||!Array.isArray(raw.camps)||raw.camps.length>R.maxCamps||!raw.meal||!raw.dressing)bad();
- const W=root.DeadwallFrontierWorld||(typeof require==='function'?require('./frontier-world.js'):null),L217=limitsOf217(W,full?.frontier?.generation??5,()=>W.sizeForGeneration(full?.frontier?.generation??5));
+ const W=root.DeadwallFrontierWorld||(typeof require==='function'?require('./frontier-world.js'):null),L217=limitsOf217(W,full?.frontier?.generation??(full?5:root.DEADWALL?.frontier?.position?.().generation??5),()=>W.sizeForGeneration(full?.frontier?.generation??(full?5:root.DEADWALL?.frontier?.position?.().generation??5)));
  // O5 : domaine « local » borné par la carte de la campagne (repli : 4 096 historique).
  const LS217=C.campaignLocal217?.(full)?.size??4096;
  const out=initial(),seen=new Set();out.serial=number(raw.serial,1,R.maxSerial,true);
@@ -56,7 +56,7 @@ function install(g){
  }
  function campPosition(p){const s=scale(p);return{domain:p.domain,x:p.x+Math.cos(p.angle)*R.placeDistance*s,y:p.y+Math.sin(p.angle)*R.placeDistance*s,z:0,inside:null};}
  function clearCamp(p){
-  const s=scale(p),bounds=p.domain==='local'?g.local.size:g.frontier.world().size;if(!outdoors(p)||p.x<R.campRadius*s||p.y<R.campRadius*s||p.x>bounds-R.campRadius*s||p.y>bounds-R.campRadius*s)return false;
+  const s=scale(p),w=p.domain==='local'?null:g.frontier.world(),pad=R.campRadius*s;if(!outdoors(p)||(w?.outside?w.outside(p.x,p.y,pad):p.x<pad||p.y<pad||p.x>(w||g.local).size-pad||p.y>(w||g.local).size-pad))return false;
   if(p.domain==='region'){if(g.frontier.world().blocked(p.x,p.y,R.campRadius,0,null))return false;}
   else for(const [dx,dy]of[[0,0],[R.campRadius,0],[-R.campRadius,0],[0,R.campRadius],[0,-R.campRadius]])if(!g.friendlyPositionClear({radius:10},p.x+dx*s,p.y+dy*s))return false;
   const car=p.domain==='local'?g.expeditions.car():frontierPosition().car;if(car&&Math.hypot(car.x-p.x,car.y-p.y)<(R.campRadius+3)*s)return false;

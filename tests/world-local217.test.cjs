@@ -213,7 +213,7 @@ test('carte locale 217 : module chargé par le jeu depuis O9 (option « Sans bor
   {const html=read('index.html'),at=x=>html.indexOf('<script src="src/'+x+'"></script>');assert.ok(at('core.js')>=0&&at('core.js')<at('world-local217.js'),'chargé après le cœur');assert.ok(read('sw.js').includes('"src/world-local217.js"'));}
   for(const file of ['scripts/server.mjs','scripts/build.mjs','scripts/public-manifest183.cjs','src/expansion-kit.js','src/expansion-ui.js'])assert.ok(!read(file).includes('world-local217')&&!read(file).includes('WorldLocal217'),file);
   // Lecteurs : la cité de génération 12 (game.js), l'ouverture et la fiche de graine.
-  for(const file of fs.readdirSync(path.join(ROOT,'src')))if(!['world-local217.js','core.js','game.js','openworld217.js','seed-card217.js'].includes(file)){const text=read('src/'+file);assert.ok(!text.includes('WorldLocal217')&&!text.includes('world-local217'),file+' ne doit pas dépendre de la carte locale');}
+  for(const file of fs.readdirSync(path.join(ROOT,'src')))if(!['world-local217.js','core.js','game.js','openworld217.js','seed-card217.js','earth-city219.js','earth219.js'].includes(file)){const text=read('src/'+file);assert.ok(!text.includes('WorldLocal217')&&!text.includes('world-local217'),file+' ne doit pas dépendre de la carte locale');}
   assert.equal((read('src/core.js').match(/WorldLocal217Rules/g)||[]).length,1);
   // Le build publié, s'il existe, ne contient ni le module ni la page d'aperçu.
   const dist=path.join(ROOT,'dist');

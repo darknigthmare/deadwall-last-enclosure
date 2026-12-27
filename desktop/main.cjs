@@ -3,7 +3,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, screen, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const { GAME_URL, CONTENT_SECURITY_POLICY, isGameDocument, isWithin, resolvePublicFile, desktopHtml, isSaveExport, windowBounds } = require('./policy.cjs');
+const { GAME_URL, CONTENT_SECURITY_POLICY, isMapRequest, isGameDocument, isWithin, resolvePublicFile, desktopHtml, isSaveExport, windowBounds } = require('./policy.cjs');
 
 app.setName('DEADWALL');
 app.enableSandbox();
@@ -147,7 +147,7 @@ else {
     session.defaultSession.setPermissionCheckHandler(() => false);
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     session.defaultSession.setDevicePermissionHandler(() => false);
-    session.defaultSession.webRequest.onBeforeRequest({ urls:['http://*/*','https://*/*','ws://*/*','wss://*/*','ftp://*/*','file://*/*'] }, (_details, callback) => callback({ cancel:true }));
+    session.defaultSession.webRequest.onBeforeRequest({ urls:['http://*/*','https://*/*','ws://*/*','wss://*/*','ftp://*/*','file://*/*'] }, (details, callback) => callback({ cancel:!isMapRequest(details.url, details.method) }));
     session.defaultSession.on('will-download', (event, item, contents) => {
       const allowed = mainWindow && contents === mainWindow.webContents && isGameDocument(contents.getURL()) && isSaveExport({ url:item.getURL(), filename:item.getFilename(), mimeType:item.getMimeType(), bytes:item.getTotalBytes() });
       if (!allowed) { event.preventDefault(); return; }

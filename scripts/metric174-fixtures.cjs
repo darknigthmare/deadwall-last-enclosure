@@ -3,7 +3,7 @@
  * and a physically tested parking pose. Purchase and migration use real owners. */
 function prepareMetricVehicle174(g,type='bus'){
  if(!g||!g.core)g=globalThis.DEADWALL;
- const C=globalThis.DeadwallCore,core=g.core();
+ const C=globalThis.DeadwallCore,core=g.core(),paused=g.paused;
  const put=name=>{const d=C.BUILDINGS[name];for(let r=7;r<35;r++)for(let y=core.gy-r;y<=core.gy+r;y++)for(let x=core.gx-r;x<=core.gx+r;x++){
   if(Math.max(Math.abs(x-core.gx),Math.abs(y-core.gy))!==r||!g.world.placement(d,x,y).valid)continue;
   const b=new(core.constructor)(g.nextId++,name,x,y,0,1);g.world.add(b);return;
@@ -29,6 +29,8 @@ function prepareMetricVehicle174(g,type='bus'){
  if(!found)throw Error('No physically clear metric parking fixture for '+type);
  Object.assign(v,found);const ready=g.expeditions.metricScaleStatus174();if(!ready.ok)throw Error(ready.reason);
  if(g.save(false)!==true)throw Error('Fixture save refused');
+ // restoreSave lève la pause : sans la rendre, un habitant peut marcher sur la place choisie avant le premier clic.
+ if(paused&&!g.paused)g.togglePause(true);
  return {type,profile:{w:profile.w,h:profile.h},radius:rr,oldParking:old,parking:found,service,prepared:['completed garage','historical age knowledge','finite material stock','clear saved parking position'],purchase:'native paid controller'};
 }
 module.exports={prepareMetricVehicle174};

@@ -21,7 +21,7 @@ function normalize(raw,data){
  const number=(v,min,max,int=false)=>{if(!Number.isFinite(v)||v<min||v>max||int&&!Number.isInteger(v))bad();return v;};
  if(!raw||raw.version!==1||!Array.isArray(raw.devices)||raw.devices.length>R.maxDevices)bad();
  let regionalWorld=null;
- const W=root.DeadwallFrontierWorld||(typeof require==='function'?require('./frontier-world.js'):null),L217=limitsOf217(W,data?.frontier?.generation??5,()=>W.sizeForGeneration(data?.frontier?.generation??5));
+ const W=root.DeadwallFrontierWorld||(typeof require==='function'?require('./frontier-world.js'):null),L217=limitsOf217(W,data?.frontier?.generation??(data?5:root.DEADWALL?.frontier?.position?.().generation??5),()=>W.sizeForGeneration(data?.frontier?.generation??(data?5:root.DEADWALL?.frontier?.position?.().generation??5)));
  // O5 : domaine « local » borné par la carte de la campagne (repli : 4 096 historique).
  const LS217=C.campaignLocal217?.(data)?.size??4096;
  const out=initial(),seen=new Set();out.serial=number(raw.serial,1,1e9,true);let held=0,lit=0,placed=0;
@@ -34,7 +34,7 @@ function normalize(raw,data){
   if(d.location==='placed'){
    placed++;if(!['local','region'].includes(d.domain))bad();
    Object.assign(item,{domain:d.domain,x:number(d.x,d.domain==='local'?0:L217.axisMin(),d.domain==='local'?LS217:L217.axisMax()),y:number(d.y,d.domain==='local'?0:L217.axisMin(),d.domain==='local'?LS217:L217.axisMax()),z:number(d.z,-1,2,true),inside:d.inside??null,angle:number(d.angle,-Math.PI*2,Math.PI*2)});
-   if(item.inside!==null&&!/^P\d{4}$/.test(item.inside)||item.domain==='local'&&(item.z!==0||item.inside!==null))bad();
+   if(item.inside!==null&&!root.DeadwallCore.PlaceId219.is(item.inside)||item.domain==='local'&&(item.z!==0||item.inside!==null))bad();
    if(data&&item.domain==='region'&&(item.z!==0||item.inside!==null)){
     const W=root.DeadwallFrontierWorld||(typeof require==='function'?require('./frontier-world.js'):null),G=root.DeadwallFrontierGeometry||(typeof require==='function'?require('./frontier-geometry.js'):null),w=regionalWorld||(regionalWorld=validationWorld(W,data.worldSeed,data.frontier.generation,data.frontier)),p=siteOf217(w,item.inside);
     if(!p||!p.levels.includes(item.z))bad();const q=G.local(p,item.x,item.y);if(q.x<0||q.y<0||q.x>p.w||q.y>p.h)bad();

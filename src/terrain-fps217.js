@@ -45,6 +45,14 @@
     // Rampes : composantes connexes de cases de rampe ; axe et sens par les arêtes franchies qui changent de palier ;
     // plan incliné du palier bas au palier haut sur toute la longueur de la composante.
     const seen = new Uint8Array(cells), ramps = [];
+    // Relief réel : les paliers suivent les courbes de niveau. Le raccord n'a pas d'axe : chaque coin prend la hauteur moyenne autour de lui.
+    if (t.gentle) {
+      const D = 3, W = N + 1, sum = new Float64Array(W * W), top = new Float32Array(W * W);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) sum[(y + 1) * W + x + 1] = L[y * N + x] * R.stepMetres + sum[y * W + x + 1] + sum[(y + 1) * W + x] - sum[y * W + x];
+      for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) { const l = Math.max(0, x - D), r = Math.min(N, x + D), a = Math.max(0, y - D), b = Math.min(N, y + D); top[y * W + x] = (sum[b * W + r] - sum[a * W + r] - sum[b * W + l] + sum[a * W + l]) / ((r - l) * (b - a)); }
+      for (let i = 0; i < cells; i++) if (t.kinds[i] === RAMP) { const x = i % N, y = (i - x) / N, k = i * 4; out[k] = top[y * W + x]; out[k + 1] = top[y * W + x + 1]; out[k + 2] = top[(y + 1) * W + x + 1]; out[k + 3] = top[(y + 1) * W + x]; }
+      return { heights: out, ramps };
+    }
     for (let s = 0; s < cells; s++) {
       if (seen[s] || t.kinds[s] !== RAMP) continue;
       const list = [s]; seen[s] = 1; let ax = 0, ay = 0, l = N, r = 0, top = N, bottom = 0, lo = 255, hi = 0;
@@ -154,17 +162,19 @@
     const t = terrainOf(world); if (!t) return null;
     let m = MESH.get(t); if (!m) { m = build(t); MESH.set(t, m); } return m;
   }
+  // Maillage fourni par un autre lecteur du monde (src/region-fps219.js) : `at(x, y)` rend la hauteur en mètres d'un point en mètres.
+  const adopt = (t, m) => { MESH.set(t, m); return m; };
 
   // --- Lectures des hauteurs (mètres) ----------------------------------------------------------------
   // Surface sous un point de la carte (unités) : interpolation dans la case (plan incliné d'une rampe, eau abaissée).
   function elevation(world, x, y) {
-    const m = mesh(world); if (!m || !Number.isFinite(x) || !Number.isFinite(y)) return 0;
+    const m = mesh(world); if (!m || !Number.isFinite(x) || !Number.isFinite(y)) return 0; if (m.at) return m.at(x / TILE, y / TILE);
     const N = m.tiles, fx = clamp(x / TILE, 0, N - 1e-6), fy = clamp(y / TILE, 0, N - 1e-6), gx = Math.floor(fx), gy = Math.floor(fy), u = fx - gx, v = fy - gy, k = (gy * N + gx) * 4, H = m.heights;
     return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + 3] * (1 - u) + H[k + 2] * u) * v;
   }
   // Palier d'un bâtiment (son emprise tient sur un seul palier : `placement` du terrain) : sol plat de la case d'origine.
   function siteFloor(world, b) {
-    const t = terrainOf(world); if (!t || !b || !Number.isFinite(b.gx) || !Number.isFinite(b.gy)) return 0;
+    const t = terrainOf(world); if (!t || !b || !Number.isFinite(b.gx) || !Number.isFinite(b.gy)) return 0; const at = MESH.get(t)?.at; if (at) return at(b.gx + (b.w || 1) / 2, b.gy + (b.h || 1) / 2);
     const N = t.tiles, gx = clamp(b.gx | 0, 0, N - 1), gy = clamp(b.gy | 0, 0, N - 1);
     return t.levels[gy * N + gx] * R.stepMetres;
   }
@@ -209,5 +219,5 @@
     const m = mesh(world); if (!m) return null;
     return { tiles: m.tiles, min: m.min, max: m.max, stepMetres: R.stepMetres, vertices: m.vertices, blocks: m.blocks, slopes: m.slopes, walls: m.walls, ramps: m.ramps.map(r => ({ ...r })) };
   }
-  return Object.freeze({ mesh, elevation, siteFloor, actorFloor, boxFloor, linkFloors, sightClear, levelOf, eye, summary, WATER_RGB, rules: R });
+  return Object.freeze({ mesh, adopt, elevation, siteFloor, actorFloor, boxFloor, linkFloors, sightClear, levelOf, eye, summary, WATER_RGB, rules: R });
 });

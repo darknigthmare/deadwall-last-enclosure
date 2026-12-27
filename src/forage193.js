@@ -40,7 +40,7 @@ function strict218(list,full,bad){
  const w=openWorlds.get(full.worldSeed);if(f.reliefVersion!==w.reliefVersion||f.sitesVersion!==w.sitesVersion)return;
  const here=K.at(f.x,f.y),d=e=>Math.max(Math.abs(e.cx-here.cx),Math.abs(e.cy-here.cy)),by=new Map();
  for(const id of list){const e=K.parseEntity(id);if(!by.has(e.canton))by.set(e.canton,{...e,ids:[]});by.get(e.canton).ids.push(id);}
- for(const c of[...by.values()].sort((a,b)=>d(a)-d(b)||a.cy-b.cy||a.cx-b.cx).slice(0,L.RULES.strictCantons))for(const id of c.ids)if(!L.Forage.candidate(w,id))bad();
+ for(const c of[...by.values()].sort((a,b)=>d(a)-d(b)||a.cy-b.cy||a.cx-b.cx).slice(0,L.RULES.strictCantons))if(!w.blind(c.ids[0]))for(const id of c.ids)if(!L.Forage.candidate(w,id))bad();
 }
 function install(g){
  if(g.forage193)return g.forage193;if(!g.expansions||!g.frontier)return null;

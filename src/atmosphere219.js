@@ -58,7 +58,7 @@
   return sums[index-from]+X.front(seed,index).wind*seconds;
  }
  function sample(input){
-  const {seed=0,elapsed=0,dayClock=.5,rain=0,fronts=false,blackout=false,reducedMotion=false,season=null}=input,s=seed>>>0,time=clamp(Number(elapsed)||0,0,1e12),wetNow=clamp(Number(rain)||0,0,1);
+  const {seed=0,elapsed=0,dayClock=.5,rain=0,fronts=false,blackout=false,reducedMotion=false,season=null,clear=1}=input,s=seed>>>0,time=clamp(Number(elapsed)||0,0,1e12),wetNow=clamp(Number(rain)||0,0,1);
   const winter=season===R.snow.season,pack=rain=>smooth(R.snow.from,R.snow.full,rain);
   let cover=R.historicCover+(hash(Math.floor(time/600),17,s)-.5)*.2,wind=W.fronts.dry.wind,travel=time*wind,recent=0,front=null,white=winter?pack(wetNow):0;
   if(fronts&&Weather()){
@@ -89,11 +89,11 @@
   const drift=[travel*R.driftScale,travel*R.driftScale*.28];
   return{seed:s,front,sun,moon,light,isSun,day,direct:tinted(direct),ambient:tinted(ambient),cover,wind,drift,rain:winter?0:wetNow,snow:winter?wetNow:0,white,wet,flash,blackout:!!blackout,
    golden:isSun?smooth(0,.1,sun[2])*(1-smooth(.16,.5,sun[2]))*(1-smooth(.6,.95,cover)):0,mist:dawn*(1-smooth(.2,.7,wetNow))*(.55+.45*smooth(.3,.7,cover)),
-   fog:R.fog.clear+R.fog.rain*wetNow+R.fog.mist*dawn,stars:blackout?0:(1-day)};
+   fog:R.fog.clear*clear+R.fog.rain*wetNow+R.fog.mist*dawn,stars:blackout?0:(1-day)};
  }
  function read(g){
   let blackout=false;try{blackout=!!g.nightwatch?.isBlackout?.();}catch{blackout=false;}
-  return sample({seed:g.world?.seed,elapsed:g.elapsed,dayClock:g.dayClock,rain:g.weather,fronts:!!g.weather193?.active?.(),blackout,reducedMotion:!!g.settings?.reducedMotion,season:g.seasons219?.current?.()?.id});
+  return sample({seed:g.world?.seed,elapsed:g.elapsed,dayClock:g.dayClock,rain:g.weather,fronts:!!g.weather193?.active?.(),blackout,reducedMotion:!!g.settings?.reducedMotion,season:g.seasons219?.current?.()?.id,clear:g.region219?.air??1});
  }
  // Point de la carte des nuages qui fait ombre sur un point du sol (mètres) : le long du rayon de lumière.
  function shadowPoint(a,x,y){const reach=R.layer.base/Math.max(.22,a.light[2]);return[x-a.drift[0]+a.light[0]*reach,y-a.drift[1]+a.light[1]*reach];}

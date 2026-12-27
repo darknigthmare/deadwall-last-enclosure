@@ -111,22 +111,34 @@
   return{...C.makeBag(),fuel:n};
  }
  const title=p=>String(p?.name||'').split(' · ')[0].split(' — ')[0];
+ // Un vrai lieu porte son enseigne : son genre compte autant que son nom.
+ const used=(p,uses)=>uses.test(title(p))||p.real===true&&uses.test(G.BY[p.type]?.name||'');
+ // Lieux où chercher un repaire : toute la région finie ; en monde sans bord, le voisinage de D-17. `null` tant que ce voisinage
+ // n'est pas entièrement relevé : un choix fait sur une partie des cartes changerait à l'arrivée des autres.
+ function around(world){
+  if(!world?.home)return null;if(Array.isArray(world.pois))return world.pois;
+  const {x,y}=world.home,r=C.Factions219Rules.place.open;if(typeof world.sitesNear!=='function'||world.cantonsIn?.(x-r,y-r,x+r,y+r).some(c=>c.fabric?.unknown))return null;
+  return world.sitesNear(x,y,r);
+ }
  // Repaires : fonction pure du monde. Mêmes lieux, mêmes repaires ; rien n'est écrit dans le monde.
  const lairCache=new WeakMap();
  function lairs(world){
-  if(!world||!Array.isArray(world.pois)||!world.home)return Object.freeze({rouleurs:null,relais:null});
+  const list=around(world);if(!list)return Object.freeze({rouleurs:null,relais:null});
   const known=lairCache.get(world);if(known)return known;
-  const Remarkable=need('DeadwallRemarkable217','./remarkable217.js');
-  const marked=new Set((Remarkable?.select?.(world)||[]).map(e=>e.id)),taken=new Set(),out={};
+  const Remarkable=need('DeadwallRemarkable217','./remarkable217.js'),open=!Array.isArray(world.pois);
+  // Monde sans bord : les voisins (src/factions219.js) y ont choisi leurs lieux les premiers ; un repaire ne leur en prend aucun.
+  const marked=new Set([...(Remarkable?.select?.(world)||[]),...(open?Object.values(need('DeadwallFactions219','./factions219.js')?.places?.(world)||{}):[])].map(e=>e.id)),taken=new Set(),out={};
   for(const id of IDS){
    let best=null;
-   for(const p of world.pois){
-    if(!p||!ID.test(p.id)||taken.has(p.id)||marked.has(p.id)||!USES[id].test(title(p)))continue;
+   for(const p of list){
+    if(!p||!(open?SITE:ID).test(p.id)||taken.has(p.id)||marked.has(p.id))continue;
+    const usual=used(p,USES[id]);if(!usual&&!(open&&R.lair.urban[id].includes(p.type)))continue;
     if(p.occupation==='infected'||id==='rouleurs'&&p.occupation==='allied')continue;
     if(typeof world.threatCount==='function'&&world.threatCount(p)>0)continue;
     const d=Math.hypot(p.x-world.home.x,p.y-world.home.y);if(d<R.lair.minDistance||d>R.lair.maxDistance)continue;
     // Les Relais s'installent d'abord dans un lieu déjà tenu par des alliés ; ensuite seulement le hachage départage.
-    const first=id==='relais'&&p.occupation==='allied'?0:1,rank=G.hash(world.seed,p.id,'lair217:'+id);
+    // En ville réelle, où fermes et casses manquent, un autre usage sert de repli.
+    const first=(id==='relais'&&p.occupation==='allied'?0:1)+(usual?0:2),rank=G.hash(world.seed,p.id,'lair217:'+id);
     if(!best||first<best.first||first===best.first&&(rank<best.rank||rank===best.rank&&p.id<best.p.id))best={p,rank,first};
    }
    if(best){taken.add(best.p.id);out[id]=Object.freeze({id:best.p.id,name:best.p.name,title:title(best.p),x:best.p.x,y:best.p.y,radius:Math.hypot(best.p.w,best.p.h)/2,faction:id});}
@@ -518,7 +530,7 @@
   }
   function lairLine(id){
    const l=lairOf(id);
-   if(!l&&present(id))return'Aucun lieu compatible dans la région.';
+   if(!l&&present(id))return around(world())?'Aucun lieu compatible dans la région.':'Inconnu : les cartes des environs sont en cours de relevé.';
    if(!state.lairs[id])return'Inconnu : il se repère en sortie, à '+metres(R.lair.spot)+'.';
    const w=world(),where=w?.home?' · cap '+wind(l.x-w.home.x,l.y-w.home.y)+' à '+metres(Math.hypot(l.x-w.home.x,l.y-w.home.y))+' de D-17':'';
    if(id==='relais')return l.title+where+'.';
@@ -644,6 +656,6 @@
   g.expansions.register({id:'factions217',title:'Factions',overview,actions,validate,snapshot:api.snapshot,restore:raw=>{state=validate(raw);forget();},reset:()=>{state=fresh();forget();}});
   return api;
  }
- const api=Object.freeze({IDS:Object.freeze([...IDS]),initial,validate,standing,ambushAt,untilAmbush,toll,tributeCost,lairs,request,requestWave,title,bagText,metres,wind,DEPOT,install});root.DeadwallFactions217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api=Object.freeze({IDS:Object.freeze([...IDS]),initial,validate,standing,ambushAt,untilAmbush,toll,tributeCost,lairs,request,requestWave,title,bagText,metres,wind,DEPOT,around,used,install});root.DeadwallFactions217=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root.DEADWALL&&root.document&&root.DEADWALL.expansions)install(root.DEADWALL,root.document);
 })(globalThis);
