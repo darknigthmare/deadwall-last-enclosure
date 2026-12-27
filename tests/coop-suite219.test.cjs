@@ -47,7 +47,7 @@ function furnish(g){
 }
 
 test('Suite 219 règles : objet gelé, révision distincte du protocole, plafonds positifs',()=>{
- assert.ok(Object.isFrozen(SU)&&Object.isFrozen(SU.frame));assert.equal(SU.revision,222,'murs frappés et bâtiments en feu (K33)');assert.equal(C.CoopSession217Rules.protocol,217);
+ assert.ok(Object.isFrozen(SU)&&Object.isFrozen(SU.frame));assert.equal(SU.revision,223,'cité de la vraie Terre');assert.equal(C.CoopSession217Rules.protocol,217);
  for(const [k,v] of Object.entries(SU.frame))assert.ok(Number.isSafeInteger(v)&&v>0&&v<=200,k);
  assert.ok(SU.staticEvery>=1&&SU.staticEvery/R.frame.hz<=1,'décor lent rafraîchi au moins une fois par seconde');
 });

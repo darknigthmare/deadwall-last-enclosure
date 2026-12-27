@@ -4057,11 +4057,13 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // piles et talus, pièces de quartier ; gens postés en hauteur, escalier et projecteurs du rempart
   // colossal, autres grands ouvrages, fosses et bûcher) ; décor lent envoyé
   // une image sur `staticEvery` ; écart entre deux signaux du chef de sortie.
-  C.CoopSuite219Rules=Object.freeze({version:1,revision:222,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
+  C.CoopSuite219Rules=Object.freeze({version:1,revision:223,staticEvery:8,pingGap:1.5,hostCarReach:1.5,
    frame:Object.freeze({maxNodes:160,maxCorpses:120,maxGiants:6,maxTrucks:8,maxPiles:64,maxBanks:120,maxPieces:120,maxPosts:24,maxStair:24,maxLamps:2,maxWorks:12,maxPlaces:16}),
    // Second décor lent (K45), envoyé à l'autre moitié du cycle pour ne jamais s'ajouter au premier : fossés et talus d'enceinte,
    // puits, citernes, ruptures et leurs bâtiments à sec, bâtiments trop loin de l'eau, véhicules au garage.
    land:Object.freeze({maxDitches:256,maxBanks:256,maxWells:8,maxTanks:32,maxLeaks:8,maxDry:24,maxThirsty:48,maxBays:36}),
+   // Cité de la vraie Terre : caractères par morceau, morceaux au plus, tours à pleine cadence, puis un second décor sur `rest`.
+   town:Object.freeze({piece:6000,pieces:80,laps:3,rest:8}),
    // En région, même cadence : travaux d'avant-poste (points par ligne), lieux singuliers, texte de la trace, obstacles d'une chicane.
    region:Object.freeze({maxPosts:3,maxPoints:160,maxSingular:6,traceChars:420,maxBarrier:96})});
   // Dépouilles des unités (bible §2.4, §7.3, §8.7 ; src/unit-remains218.js), nouvelles campagnes : toute unité morte

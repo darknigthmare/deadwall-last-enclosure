@@ -21,7 +21,7 @@ const texts=c=>(c.calls.fillText||[]).map(a=>String(a[0]));
 const quiet=fn=>{const random=Math.random;let draws=0;Math.random=()=>{draws++;return .5;};try{return fn();}finally{Math.random=random;assert.equal(draws,0,'aucun tirage');}};
 
 test('K45 règles : plafonds gelés ; clés facultatives, la révision de l’image ne change pas',()=>{
- assert.equal(SU.revision,222);assert.ok(Object.isFrozen(L)&&Object.isFrozen(Q));for(const [k,v] of [...Object.entries(L),...Object.entries(Q)])assert.ok(Number.isSafeInteger(v)&&v>0,k);
+ assert.equal(SU.revision,223);assert.ok(Object.isFrozen(L)&&Object.isFrozen(Q));for(const [k,v] of [...Object.entries(L),...Object.entries(Q)])assert.ok(Number.isSafeInteger(v)&&v>0,k);
  assert.equal(L.maxDitches,C.Earthworks217Rules.maxDitches);assert.equal(L.maxBanks,C.Earthworks217Rules.talus.maxBanks);assert.equal(L.maxWells,Math.max(...C.CityWater219Rules.well.caps)*2);
 });
 

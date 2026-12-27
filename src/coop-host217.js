@@ -222,6 +222,17 @@
    attempt(()=>{const G=g.garage219,rows=nearest([...shownB].map(id=>g.world.buildings.get(id)).filter(b=>b?.type==='expeditionGarage'),av,L.maxBays).flatMap(b=>G.shares(b).map(o=>[b.id,o.size,round(clamp(o.good,0,1)*100),o.busy?1:0,MODELS.indexOf(o.model)])).slice(0,L.maxBays);if(rows.length)out.bays=rows;});
    return out;
   }
+  // Vraie Terre : la cité relevée ne se refait pas depuis la graine. Elle part par morceaux dans le second décor, quelques tours
+  // de suite, puis de loin en loin ; un morceau qui ne tient pas dans l'image attend la suivante. Ni nom, ni coordonnées.
+  let town={key:null,text:''};
+  function survey(av,view,room){
+   const r=g.earth219?.active?.()?g.earth219.record():null,digest=g.world.terrain217?.digest;if(!r||!digest)return;
+   if(town.key!==digest)town={key:digest,text:JSON.stringify(r.state.city)};
+   const Q=SU.town,n=Math.ceil(town.text.length/Q.piece);if(!town.text||n>Q.pieces)return;
+   if(av.town219?.key!==digest)av.town219={key:digest,at:0,turn:0};const s=av.town219;s.turn++;
+   if(s.at>=n*Q.laps&&s.turn%Q.rest)return;
+   const k=s.at%n,part=town.text.slice(k*Q.piece,(k+1)*Q.piece);if(room<bytes(part)*1.2+64)return;view.town=[k,n,part];s.at++;
+  }
   // Rang d'une image dans le cycle du décor lent : premier décor, second décor, ou aucun.
   const slot=(n,at)=>n%SU.staticEvery===at,SECOND=1+(SU.staticEvery>>1);
   function viewFor(av,full=true,ground=full){
@@ -272,6 +283,7 @@
     else if(view.b.length>16)view.b=view.b.slice(0,Math.ceil(view.b.length*.7));else{const cut=view.z.length-Math.ceil(view.z.length*.7);view.z=view.z.slice(0,view.z.length-cut);view.hidden+=cut;}
     text=JSON.stringify(view);
    }
+   if(ground)attempt(()=>survey(av,view,R.relay.hostChars-400-bytes(text)));
    return view;
   }
   // C7 : image régionale du chef de sortie (src/coop-sortie218.js), avec l'état de la cité en quelques nombres.
@@ -335,6 +347,8 @@
      const r=session.resume(back,m);
      if(!r.ok){tokens.delete(back);session.leave(back);sendTo(peer,r.reply);send({type:'drop',protocol:P,peer});return false;}
      if(!seatUp(peer,back,r.reply.name,r.reply.role)){tokens.delete(back);session.leave(back);return refuse('role');}
+     // Onglet rouvert : l'invité n'a plus la cité relevée, elle repart à pleine cadence.
+     const again=avatars.get(back);if(again)again.town219=null;
      sendTo(peer,{...r.reply,resume:tokens.get(back)});tell(r.reply.name+' est revenu : siège '+back+'.','good');frameClock=1;return true;
     }
     const r=session.admit(m);

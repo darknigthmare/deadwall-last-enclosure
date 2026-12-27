@@ -113,10 +113,10 @@
  let relief={key:null,world:null};
  function reliefOf(cur,game){
   if(!cur?.relief)return null;
-  const key=cur.seed+':'+cur.relief;if(relief.key===key)return relief.world;
+  const key=cur.seed+':'+cur.relief+(cur.town?.text?':relevé':'');if(relief.key===key)return relief.world;
   let world=null;
-  try{const Map12=game?.world?.constructor,seed=Number(cur.seed)>>>0,d=root.DeadwallOpenWorld217?.describe(seed);
-   if(d?.digest===cur.relief&&typeof Map12==='function'){world=new Map12(seed,1,C.localMap217(C.LocalMap217Rules.generationTiles[12]),d);if(!world.terrain217)world=null;}
+  try{const Map12=game?.world?.constructor,seed=Number(cur.seed)>>>0,town=cur.town?.text?root.DeadwallEarth219?.guest(cur.town.text,seed,cur.relief):null,d=town?.local||root.DeadwallOpenWorld217?.describe(seed);
+   if(d?.digest===cur.relief&&typeof Map12==='function'){world=new Map12(seed,1,C.localMap217(C.LocalMap217Rules.generationTiles[12]),d);if(!world.terrain217)world=null;else if(town)world.earth219=town.record;}
   }catch(error){world=null;}
   relief={key,world};return world;
  }
@@ -245,6 +245,8 @@
   if(Siege)tries(()=>{for(const q of entries)if(q.kind===3&&q.entity&&!scene.poses?.has(q.entity.id))q.depth=Siege.depth(f,q.entity)??q.depth;entries.push(...Siege.airEntries(f,view));});
   const blazes=new Map((cur.blazes||[]).map(f=>[f.id,f]));
   const push=(depth,draw)=>entries.push({kind:9,id:0,depth,draw});
+  // Vrais bâtiments d'un lieu réel : ils s'effacent devant l'invité, non devant l'hôte.
+  if(f.world.earth219)tries(()=>{const g=Object.create(f);Object.defineProperty(g,'player',{value:scene.self});for(const q of root.DeadwallEarthArt219?.cityEntries(g,view)||[])push(q.depth,()=>q.draw(ctx));});
   for(const v of places)if(v.kind==='pyre')push(v.bottom,()=>{ctx.save();try{Chain?.paintPyre?.(ctx,v,f.settings.reducedMotion?0:scene.elapsed,f);}finally{ctx.restore();}});
   // Grands ouvrages : peintres de leurs propriétaires ; frappé, un ouvrage s'estompe comme chez l'hôte.
   for(const v of worksOf(cur)){const paint=WORKS?.[v.id]?root.DeadwallGreatWorks219?.paint:options.game?.greatWorks217?.paintSilhouette;if(paint)push(v.bottom,()=>{ctx.save();try{if(v.wear>0)ctx.globalAlpha=.6;paint(ctx,v);}finally{ctx.restore();}});}
@@ -358,7 +360,9 @@
   function dispose(){if(fps)try{fps.dispose();}catch(error){}fps=null;}
   // Relief annoncé par l'hôte : `null` sans relief, `false` s'il n'a pas pu être refait à l'identique.
   const reliefReady=cur=>cur?.relief?Boolean(reliefOf(cur,game)):null;
-  return Object.freeze({reliefReady,surroundings:planOf,iso,fps:fpsView,dispose,read:st=>scene.read(st),webgl:()=>fpsFailed?false:fps?true:null,
+  // Bâtiments relevés d'un lieu réel, pour la vue de dessus.
+  const built=cur=>cur?.town?.text&&reliefOf(cur,game)?.earth219?.survey.buildings||[];
+  return Object.freeze({reliefReady,built,surroundings:planOf,iso,fps:fpsView,dispose,read:st=>scene.read(st),webgl:()=>fpsFailed?false:fps?true:null,
    diagnostics:()=>({isoPaints,fpsPaints,webgl:fpsFailed?false:Boolean(fps),renderer:fps?.diagnostics?.()||null})});
  }
  // Direction de marche en FPS : avant/arrière et côtés tournés selon le regard (pas angulaire borné), toujours unitaire.

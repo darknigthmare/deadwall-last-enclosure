@@ -27,13 +27,18 @@
  const KEYS=Object.freeze(['version','active','place','edition','city','sites']);
  const initial=()=>({version:1,active:false,place:null,edition:'',city:null,sites:{}});
  const site=s=>Array.isArray(s)&&s.length===9&&typeof s[0]==='string'&&!!root.DeadwallFrontierGeometry?.BY[s[0]]&&typeof s[1]==='string'&&s[1].length<=60&&[2,3].every(i=>num(s[i],0,K.SIZE*10))&&num(s[4],-7,14)&&[5,6].every(i=>num(s[i],Q.least*10,Q.most*10))&&[7,8].every(i=>Number.isInteger(s[i])&&s[i]>=-1);
+ // Relevé de cité reçu d'une sauvegarde ou d'un hôte de coopération : forme bornée, puis lecture complète.
+ const shaped=c=>plain(c)&&num(c.altitude,-500,9000)&&plain(c.grids)&&!GRIDS.some(k=>typeof c.grids[k]!=='string')&&Array.isArray(c.owner)&&c.owner.length===2&&Array.isArray(c.buildings)&&c.buildings.length<=R.buildings.most&&c.buildings.every(b=>Array.isArray(b)&&num(b[0],1,R.buildings.high)&&Array.isArray(b[1])&&b[1].every(q=>Array.isArray(q)&&q.length<20000&&q.every(Number.isInteger)));
+ // Contours d'un hôte : trois points au moins, dans la cité ou à son bord ; un bâtiment géant ferait allouer sans fin.
+ const inside=c=>{let n=0;return c.buildings.every(b=>b[1].length>0&&b[1].every(q=>q.length>=6&&q.length%2===0&&(n+=q.length)<=6e4&&q.every(v=>v>=-S*10&&v<=S*20)));};
+ // Cité d'un hôte, pour l'affichage seul de son invité : carte et bâtiments, ou `null`. Ni lieu, ni coordonnées.
+ function guest(text,seed,digest){try{const c=JSON.parse(text);if(!shaped(c)||!inside(c))return null;const survey=decode(c),local=City.local(survey,seed);return local.digest===digest?{local,record:{seed,survey}}:null;}catch{return null;}}
  function validate(raw,full){
   if(raw===undefined)return initial();
   if(!plain(raw)||raw.version!==1||typeof raw.active!=='boolean'||Object.keys(raw).length!==KEYS.length||KEYS.some(k=>!(k in raw)))bad('Lieu réel invalide.');
   if(!raw.active)return initial();
   const p=raw.place,c=raw.city;if(!plain(p)||!num(p.lat,-D.MAX_LAT,D.MAX_LAT)||!num(p.lon,-180,180)||typeof p.name!=='string'||p.name.length>160||Object.keys(p).length!==3)bad('Lieu réel invalide.');
-  if(typeof raw.edition!=='string'||raw.edition.length>40||!plain(c)||!num(c.altitude,-500,9000)||!plain(c.grids)||GRIDS.some(k=>typeof c.grids[k]!=='string')||!Array.isArray(c.owner)||c.owner.length!==2||!Array.isArray(c.buildings)||c.buildings.length>R.buildings.most)bad('Relevé de cité invalide.');
-  for(const b of c.buildings)if(!Array.isArray(b)||!num(b[0],1,R.buildings.high)||!Array.isArray(b[1])||!b[1].every(q=>Array.isArray(q)&&q.length<20000&&q.every(Number.isInteger)))bad('Bâtiment relevé invalide.');
+  if(typeof raw.edition!=='string'||raw.edition.length>40||!shaped(c))bad('Relevé de cité invalide.');
   if(!plain(raw.sites))bad('Lieux relevés invalides.');for(const[id,s]of Object.entries(raw.sites)){const e=K.parseEntity(id);if(!e||e.kind!=='site'||e.index>=Q.sites*2||!site(s))bad('Lieu relevé invalide.');}
   if(full&&(full.frontier?.generation!==12||full.worldSeed!==seedOf(p.lat,p.lon)))bad('Lieu réel étranger à cette campagne.');
   if(record?.mark!==JSON.stringify(c))decode(c);// contrôle complet, une fois par relevé
@@ -134,5 +139,5 @@
   return api;
  }
  const coords=p=>Math.abs(p.lat).toFixed(4)+'° '+(p.lat<0?'S':'N')+', '+Math.abs(p.lon).toFixed(4)+'° '+(p.lon<0?'O':'E');
- return Object.freeze({RULES:R,seedOf,encode,decode,initial,validate,bind,release,record:()=>record,inspect,chart,ring,coords,install});
+ return Object.freeze({RULES:R,guest,seedOf,encode,decode,initial,validate,bind,release,record:()=>record,inspect,chart,ring,coords,install});
 });

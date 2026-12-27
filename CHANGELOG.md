@@ -1,6 +1,7 @@
 # 1.74.0 — Récupérateurs et eau de service
 
 - **Le monde d'avant** (nom provisoire) : choisissez un lieu sur la carte de la Terre et fondez-y la cité, à l'échelle 1:1, avec ses vraies rues, ses bâtiments, son relief et ses eaux. La région continue sans bord, vue du dessus ou à la première personne (H), à pied ou au volant, avec les vraies montagnes à l'horizon. Données OpenStreetMap ; connexion nécessaire pour relever un nouveau lieu. Voir `docs/REAL_EARTH_219.md`.
+- **Le monde d'avant, coopération** : l'invité voit les vrais bâtiments, rues, relief et eaux de la cité de l'hôte dans ses trois vues. Révision d'image 223 : hôte et invités doivent avoir la même version.
 - **Correction, monde ouvert** : relais de ravitaillement, verrous, barricades, éclairages posés dans un lieu, équipe, dépouilles, contrats et avant-postes acceptent les lieux des cantons. Les missions de services y sont de nouveau proposées. Un bivouac peut se monter à l'ouest et au nord du refuge.
 - **Neige** : l'hiver, les fronts de pluie tombent en flocons poussés par le vent, et le sol blanchit puis fond, en FPS comme en vue de dessus. Affichage seul, allégé en qualité légère.
 - **Dernier carré** : son motif musical s'entend en sortie, une fois, si la radio porte jusqu'au Commandant.

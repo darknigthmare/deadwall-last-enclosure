@@ -38,7 +38,7 @@
 
  // --- Cité ---
  const CITY=new WeakMap();
- function city(g){const r=g?.earth219?.record?.();if(!r||!g.world?.terrain217?.built)return null;let v=CITY.get(r);if(!v)CITY.set(r,v=r.survey.buildings.map(b=>solid(b.parts.map(p=>p.map(n=>n/10)),b.height,b.id*911+r.seed%9973)));return v;}
+ function city(g){const r=g?.world?.earth219||g?.earth219?.record?.();if(!r||!g.world?.terrain217?.built)return null;let v=CITY.get(r);if(!v)CITY.set(r,v=r.survey.buildings.map(b=>solid(b.parts.map(p=>p.map(n=>n/10)),b.height,b.id*911+r.seed%9973)));return v;}
  function cityEntries(g,view){
   const list=city(g)||[],out=[],px=g.player.x/TILE,py=g.player.y/TILE;for(const s of list){if(view&&typeof g.visible==='function'&&!g.visible((s.l+s.r)/2*TILE,(s.t+s.b-s.drawn)/2*TILE,(Math.hypot(s.r-s.l,s.b-s.t)/2+s.drawn)*TILE,view))continue;
    out.push({kind:1,id:219000000+s.key,depth:s.b*TILE,draw:c=>{c.save();c.beginPath();c.rect(0,0,S*TILE,S*TILE);c.clip();c.scale(TILE,TILE);paint(c,s,covers(s,px,py)?.4:1);c.restore();}});}
