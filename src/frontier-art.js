@@ -3,7 +3,7 @@
 const sitesById217=(w,id)=>w.site?(p=>p?[p]:[])(w.site(id)):w.pois.filter(p=>p.id===id);
 /* Monde sans bord O9 : routes des cantons de la vue (aucune liste globale) et relief peint sous les routes ; région finie inchangée. */
 const roads217=(w,view)=>w.unbounded?w.roadsIn(view):w.roads;
-const relief217=(c,w,view,options)=>{if(w.unbounded)root.DeadwallOpenWorld217?.paint(c,w,view,options);};
+const relief217=(c,w,view,options)=>{if(w.unbounded&&!root.DeadwallEarthArt219?.ground(c,w,view,options))root.DeadwallOpenWorld217?.paint(c,w,view,options);};
 const G=root.DeadwallFrontierGeometry;let mask=null,opacity=0,last=null;
 const fill=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
 // Parcel orientation rotates surfaces, never the shared world-space sunlight.
@@ -190,6 +190,7 @@ function depthEntries(g,v,view,places=v.world.nearPOI(v.x,v.y,Math.max(view.r-vi
  entries.push(...(root.DeadwallWildlifeArt165?.depthEntries?.(g,v,view)||[]));
  entries.push(...(root.DeadwallHusbandryArt191?.depthEntries?.(g,v,view)||[]));
  entries.push(...(root.DeadwallForageArt193?.depthEntries?.(g,v,view)||[]));
+ entries.push(...(root.DeadwallEarthArt219?.regionEntries(v,view)||[]));
  entries.push(...(g.regionAbominations219?.depthEntries?.(v,view)||[]));
  entries.push(...(g.singular219?.depthEntries?.(v,view)||[]));
  if(!v.car?.driving&&!g.player.dead)add('player','player',v.y,c=>{person(c,g,v,'player');root.DeadwallEssentialArt?.carried(c,g,v.x,v.y,1);g.nightGear?.drawCarried?.(c,'region',v);g.campaignPack?.draw(c,'region',v,{ground:false});});

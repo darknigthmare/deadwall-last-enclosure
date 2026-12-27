@@ -135,9 +135,9 @@
   const mesh=new VertexBuffer();let previous=[],joined=null;
   // `extra` : maillage déjà prêt (src/plan-fps219.js), joint à la suite des boîtes ; le même objet n'est pas recopié.
   return {mesh,update(boxes,extra=null){
-   const values=[];for(const {box,tint}of boxes)values.push(box.x,box.y,box.z,box.w,box.h,box.d,...tint);
+   const values=[];for(const {box,tint,pose}of boxes){values.push(box.x,box.y,box.z,box.w,box.h,box.d,...tint);if(pose)values.push(pose.yaw);}
    if(extra===joined&&values.length===previous.length&&values.every((value,i)=>value===previous[i]))return false;
-   previous=values;mesh.reset();for(const {box,tint}of boxes)cube(mesh,box,tint);
+   previous=values;mesh.reset();for(const {box,tint,pose}of boxes)cube(mesh,box,tint,pose||null);
    if(extra){mesh.reserve(extra.length);mesh.data.set(extra.data,mesh.length);mesh.length+=extra.length;}joined=extra;return true;
   }};
  }
@@ -215,7 +215,7 @@
    // la peinture ajoute le palier (œil, boîtes, infectés, équipe, caisses, gisements) et applique D-O1 à la vue.
    const T=g.world?.terrain217?root.DeadwallTerrainFPS217||null:null,W=g.world,links=T?T.linkFloors(W,V.network.presentation().links):null,lift=(box,dz)=>dz?{...box,z:box.z+dz}:box,add=(z,dz)=>dz?z+dz:z;
    const camera=V.muzzle(q),view=T?T.eye(W,camera,q.b):camera,out=dynamic,geometry=V.geometry(),staticBoxes=[],rich=pipe&&kit?Matter:null;out.reset();kit?.reset();crowd?.reset();const many=pipe?.instanced&&crowd||null;if(!pipe){gl.uniform3f(eye,view.x,view.y,view.z);gl.uniform2f(angles,q.m.yaw,q.m.pitch);gl.uniform1f(aspect,w/h);gl.uniform1f(light,day);}
-   const fixed=(box,tint)=>staticBoxes.push({box,tint}),shown=[];
+   const fixed=(box,tint,pose)=>staticBoxes.push(pose?{box,tint,pose}:{box,tint}),shown=[];
    if(!T)fixed({x:0,y:0,z:-.2,w:(g.local||C.LOCAL_MAP217).size/R.tile,h:(g.local||C.LOCAL_MAP217).size/R.tile,d:.2},[.27,.31,.23]);
    // Chaussées, dessertes et placettes de la carte plate (src/exploration-125.js), aux mêmes places que la vue du dessus.
    if(!T)for(const d of root.DeadwallExploration125?.fpsRoads219?.(g)||[])fixed(d.box,d.tint);
@@ -264,6 +264,8 @@
    if(!decor)for(const n of g.world.nodes)if(!n.depleted&&n.amount>0){const x=n.x/R.tile,y=n.y/R.tile,z=T?T.elevation(W,n.x,n.y):0;if(pipe){for(const d of pipe.nodeBoxes(n,x,y,z,Math.hypot(x-view.x,y-view.y)))fixed(d.box,d.tint);continue;}if(n.type==='wood'){fixed({x:x-.12,y:y-.12,z,w:.24,h:.24,d:2.5},[.35,.27,.17]);fixed({x:x-.8,y:y-.8,z:add(1.8,z),w:1.6,h:1.6,d:2.2},[.18,.28,.16]);}else fixed({x:x-.5,y:y-.5,z,w:1,h:1,d:.7},[.40,.42,.34]);}
    // Décor des quartiers de la cité de terrain (src/quarter-decor218.js) : boîtes posées sur le relief ; jamais sans terrain.
    if(T)for(const d of root.DeadwallQuarterDecor218?.boxesFor?.(g,T)||[])fixed(d.box,d.tint);
+   // Vrais bâtiments d'un lieu réel (src/earth-art219.js) : murs dans leur orientation et leur hauteur relevées.
+   for(const d of root.DeadwallEarthArt219?.fpsBoxes(g,T)||[])fixed(d.box,d.tint,d.pose);
    // Travaux de terrain (src/groundworks219.js) : fossés, douves, talus et carrières ; aucune boîte sans travaux.
    for(const d of root.DeadwallGroundworks219?.fpsBoxes?.(g,T)||[])fixed(d.box,d.tint);
    // Grands ouvrages (src/great-works219.js) : silhouettes des emprises posées, étage par étage ; rien sans emprise.

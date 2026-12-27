@@ -98,7 +98,7 @@
     if (saveNote?.parentNode) append(brief, disclose('campaignStorage132', 'Sauvegarde locale · une campagne active', saveNote));
     append(card, identity, brief, footer);
     const caption = menu.querySelector('.menu-scene-caption'); if (caption?.parentNode) caption.hidden = true;
-    for (const [id, kind] of Object.entries({ newGameButton: 'bastion', continueButton: 'resume', howToButton: 'book', menuSettingsButton: 'settings', randomMapSeedButton: 'compass', resumeButton: 'resume', saveButton: 'save', pauseCommandButton: 'bastion', helpPauseButton: 'book', pauseSettingsButton: 'settings', quitButton: 'exit', cityCommandButton: 'bastion', journalCommandButton: 'book', specialistCommandButton: 'people', squadCommandButton: 'people' })) adorn(get(id), kind);
+    for (const [id, kind] of Object.entries({ newGameButton: 'bastion', earthButton219: 'compass', continueButton: 'resume', howToButton: 'book', menuSettingsButton: 'settings', randomMapSeedButton: 'compass', resumeButton: 'resume', saveButton: 'save', pauseCommandButton: 'bastion', helpPauseButton: 'book', pauseSettingsButton: 'settings', quitButton: 'exit', cityCommandButton: 'bastion', journalCommandButton: 'book', specialistCommandButton: 'people', squadCommandButton: 'people' })) adorn(get(id), kind);
     // Use drawn symbols for icon-only controls: the pause Unicode glyph is missing
     // from some platform fonts. Keep the original buttons and their accessible names.
     for (const [id, kind] of Object.entries({ pauseButton: 'pause', hudSettings14: 'settings' })) {

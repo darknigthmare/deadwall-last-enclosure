@@ -484,5 +484,5 @@
  function foundation(seed){return generate(seed,0,0).foundation;}
  const forget=()=>{memo=null;};
 
- return Object.freeze({RULES:R,CELL,CELLS:N,BIOMES:BIOME_IDS,WATER,CLASSES,TOWNS,noise,altitude,levelAt:(seed,x,y)=>{const r=real(seed,x,y);return r?r.c.levels[r.i]:levelAt(seed,x,y);},biomeAt:(seed,x,y)=>{const r=real(seed,x,y);return r?BIOME_IDS[r.c.biomes[r.i]]:biomeAt(seed,x,y);},seam,drainage,town,foundation:seed=>providers.get(seed)?.(0,0)?.foundation||foundation(seed),generate:(seed,cx,cy)=>providers.get(seed)?.(cx,cy)||generate(seed,cx,cy),provide,digest,forget});
+ return Object.freeze({RULES:R,CELL,CELLS:N,BIOMES:BIOME_IDS,WATER,CLASSES,TOWNS,noise,altitude,levelAt:(seed,x,y)=>{const r=real(seed,x,y);return r?r.c.levels[r.i]:levelAt(seed,x,y);},biomeAt:(seed,x,y)=>{const r=real(seed,x,y);return r?BIOME_IDS[r.c.biomes[r.i]]:biomeAt(seed,x,y);},seam:(seed,cx,cy,side)=>providers.has(seed)?{edge:K.edge(cx,cy,side).id,water:null,road:null,blocked:null}:seam(seed,cx,cy,side),drainage,town,foundation:seed=>providers.get(seed)?.(0,0)?.foundation||foundation(seed),generate:(seed,cx,cy)=>providers.get(seed)?.(cx,cy)||generate(seed,cx,cy),provide,digest,forget});
 });

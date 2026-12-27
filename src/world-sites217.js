@@ -122,7 +122,7 @@
 
   // Lieu réel (docs/REAL_EARTH_219.md) : usage, nom, emprise et orientation relevés ; seuls les occupants sont tirés, comme ailleurs.
   function fitReal(self,s){
-   const c=self.canton,ent=K.parseEntity(s.id),def=BY[s.biome],legacy=F.BY[s.real.type],road=c.roads.find(r=>r.id===s.road);if(!def||!legacy||!road||!ent)return null;
+   const c=self.canton,ent=K.parseEntity(s.id),def=BY[s.biome],legacy=F.BY[s.real?.type],road=c.roads.find(r=>r.id===s.road);if(!def||!legacy||!road||!ent)return null;
    const q=s.real,p={id:s.id,type:q.type,x:s.x,y:s.y,a:q.a,w:q.w,h:q.h,levels:legacy.levels,codex:legacy.codex,road:road.id,generation:12},b=F.bounds(p),pad=1;
    if(c.id===home.canton&&F.overlap(b,{l:city.minX,r:city.maxX,t:city.minY,b:city.maxY}))return refuse('fondation')||null;
    if(self.places.some(o=>F.obb(p,o)))return refuse('voisin')||null;

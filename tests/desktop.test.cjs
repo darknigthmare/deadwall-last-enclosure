@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { resolvePublicFile, isGameDocument, isWithin, desktopHtml, isSaveExport, windowBounds, CONTENT_SECURITY_POLICY } = require('../desktop/policy.cjs');
+const { resolvePublicFile, isGameDocument, isWithin, desktopHtml, isSaveExport, windowBounds, CONTENT_SECURITY_POLICY, isMapRequest } = require('../desktop/policy.cjs');
 const { publicDistributionFiles } = require('../desktop/smoke.cjs');
 const root = path.resolve('desktop-test-public');
 
@@ -19,6 +19,12 @@ test('desktop QA covers every current module, stylesheet and art dependency', ()
   assert.equal(new Set(files).size, files.length);
   for (const file of files) assert.equal(resolvePublicFile(sourceRoot, 'deadwall://game/' + file), file === 'sw.js' ? null : path.join(sourceRoot, file), file);
   for (const privateFile of ['package.json', 'desktop/main.cjs', 'tests/desktop.test.cjs', 'docs/THIRD_PARTY_NOTICES.md']) assert.ok(!files.includes(privateFile), privateFile);
+});
+
+test('desktop lets out map requests only', () => {
+  for (const ok of ['https://tiles.openfreemap.org/planet', 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/1/2.png', 'https://nominatim.openstreetmap.org/search?q=Lyon']) assert.equal(isMapRequest(ok), true, ok);
+  for (const no of ['http://tiles.openfreemap.org/planet', 'https://s3.amazonaws.com/other/file.png', 'https://tiles.openfreemap.org.evil.invalid/', 'https://u:p@tiles.openfreemap.org/', 'https://example.com/', 'file:///etc/passwd', '']) assert.equal(isMapRequest(no), false, no);
+  assert.equal(isMapRequest('https://tiles.openfreemap.org/planet', 'POST'), false);
 });
 
 test('desktop rejects other origins, credentials, ports and malformed URLs', () => {

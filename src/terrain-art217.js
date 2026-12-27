@@ -33,7 +33,7 @@
   const LOW = [42, 56, 41], MID = [74, 79, 55], HIGH = [114, 108, 80];
   const ROCK_TOP = [112, 104, 88], ROCK_FOOT = [44, 42, 38];
   const WATER_RGB = { sea: [30, 54, 64], lake: [35, 60, 63], river: [44, 70, 69], stream: [58, 82, 74] };
-  const BED_RGB = [76, 68, 50], ROAD_RGB = [[74, 72, 64], [82, 78, 66], [92, 84, 66]], BRIDGE_RGB = [98, 90, 72];
+  const BED_RGB = [76, 68, 50], ROAD_RGB = [[74, 72, 64], [82, 78, 66], [92, 84, 66]], BRIDGE_RGB = [98, 90, 72], ASPHALT_RGB = [92, 100, 92];
   function tint(level, min, max) {
     const t = max > min ? (level - min) / (max - min) : .5;
     return t < .5 ? mix(LOW, MID, t * 2) : mix(MID, HIGH, (t - .5) * 2);
@@ -63,14 +63,18 @@
       }
     }
     // Couleur de chaque case : base sans grain (repli par bandes) et pixels avec grain (image adoucie).
+    // Vraie Terre : milieux relevés case par case, avec la palette et le bitume de la région autour (aucune couture au bord).
+    const G = t.gentle && t.biomes && root.DeadwallGround135, defs = G && [...C.BiomeRules135.defs, ...C.EcologyRules164.defs];
+    const soil = G && { seed: t.seed, biomeAt: (x, y) => defs[t.biomes[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)]] };
     const flat = new Uint32Array(cells), pixels = new Uint8ClampedArray(cells * 4);
     for (let i = 0; i < cells; i++) {
       const x = i % N, y = (i - x) / N, w = t.water[i], road = t.roads[i];
-      let c = tint(L[i], min, max);
-      if (t.kinds[i] === RAMP) c = mix(c, [120, 112, 90], .22);
+      let c = soil ? G.colorAt(soil, x + .5, y + .5) : tint(L[i], min, max);
+      if (t.gentle) { const at = (a, b) => L[clamp(b, 0, N - 1) * N + clamp(a, 0, N - 1)], s = clamp((at(x + 3, y) + at(x + 2, y) - at(x - 3, y) - at(x - 2, y) + at(x, y + 3) + at(x, y + 2) - at(x, y - 3) - at(x, y - 2)) * .07, -.42, .42); c = mix(c, s > 0 ? [196, 184, 140] : [18, 26, 22], Math.abs(s)); }
+      else if (t.kinds[i] === RAMP) c = mix(c, [120, 112, 90], .22);
       if (bed[i] && !w) c = mix(c, BED_RGB, .55);
       if (w) c = WATER_RGB[WATER[w]] || WATER_RGB.lake;
-      if (road) c = w ? BRIDGE_RGB : ROAD_RGB[clamp(road, 1, 3) - 1];
+      if (road) c = soil ? ASPHALT_RGB : w ? BRIDGE_RGB : ROAD_RGB[clamp(road, 1, 3) - 1];
       const r = Math.round(c[0]), g = Math.round(c[1]), b = Math.round(c[2]);
       flat[i] = (r << 16) | (g << 8) | b;
       const n = w ? 0 : (grain(x, y, t.seed) - .5) * R.grain;
@@ -101,7 +105,7 @@
     // Rampes : composantes connexes de cases de rampe ; sens de la pente par les arêtes franchies qui changent de palier.
     const ramps = [], seen = new Uint8Array(cells);
     for (let s = 0; s < cells; s++) {
-      if (seen[s] || t.kinds[s] !== RAMP) continue;
+      if (t.gentle || seen[s] || t.kinds[s] !== RAMP) continue;
       const list = [s]; seen[s] = 1; let ax = 0, ay = 0, l = N, r = 0, top = N, bottom = 0;
       for (let q = 0; q < list.length; q++) {
         const i = list[q], x = i % N, y = (i - x) / N;

@@ -6,7 +6,7 @@
 })(globalThis,function(root,D){
  'use strict';
  const HOSTS=Object.freeze({map:'https://tiles.openfreemap.org',relief:'https://s3.amazonaws.com',search:'https://nominatim.openstreetmap.org'});
- const LAYERS=Object.freeze(['building','landcover','landuse','park','place','poi','transportation','transportation_name','water','water_name','waterway','mountain_peak']);
+ const LAYERS=Object.freeze(['boundary','building','landcover','landuse','park','place','poi','transportation','transportation_name','water','water_name','waterway','mountain_peak']);
  const CREDITS=Object.freeze([
   Object.freeze({text:'© OpenStreetMap (ODbL)',url:'https://www.openstreetmap.org/copyright'}),
   Object.freeze({text:'© OpenMapTiles',url:'https://www.openmaptiles.org/'}),

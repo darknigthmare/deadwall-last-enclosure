@@ -220,7 +220,7 @@
       deep[i] = w === WATER217.sea || w === WATER217.lake || (w === WATER217.river && !road) || built?.[i] ? 1 : 0;
       ford[i] = w === WATER217.stream && !road ? 1 : 0;
     }
-    const t = { seed: local.seed, version: local.version, digest: local.digest, tiles: map.tiles, ...own, ...(built ? { built: built.slice(), gentle: true } : {}), deep, ford, sides: local.sides || null };
+    const t = { seed: local.seed, version: local.version, digest: local.digest, tiles: map.tiles, ...own, ...(built ? { built: built.slice(), gentle: true, biomes: local.biomes.slice() } : {}), deep, ford, sides: local.sides || null };
     // Préalable O9 (a) : cases atteintes depuis le centre de la cité par les arêtes franchissables (même parcours que le
     // champ de flux, bâtiments et décor exclus). Lu pour poser quartiers, haltes, points de terrain et gisements replacés.
     const N = map.tiles, c = local.centre || { x: N / 2, y: N / 2 }, start = Math.min(N - 1, Math.max(0, Math.floor(c.y))) * N + Math.min(N - 1, Math.max(0, Math.floor(c.x)));
@@ -483,6 +483,7 @@
       const N = t.tiles, L = this.local, origin = Number.isFinite(level) ? level : t.levels[L.index(L.cellOf(from.x), L.cellOf(from.y))];
       return this.walk217(from.x, from.y, to.x, to.y, (gx, gy, nx, ny) => {
         const a = t.levels[gy * N + gx], b = t.levels[ny * N + nx];
+        if (t.built?.[ny * N + nx]) return false;
         return b <= a || b <= origin || ramp217(t, gx, gy, nx, ny);
       });
     }
@@ -2157,7 +2158,8 @@
       for(const e of entries){if(left<e.width){entry=e;break;}left-=e.width;}
       const size=this.local.size,margin=18,along=clamp((entry.from+this.random.range(0,entry.width))*TILE,entry.from*TILE+4,entry.to*TILE-4);
       const x=front==='west'?margin:front==='east'?size-margin:along,y=front==='north'?margin:front==='south'?size-margin:along;
-      state.emitted[front]=(state.emitted[front]||0)+1;
+      // Un rôdeur isolé (hors file de la vague) ne fait jamais dépasser le compte annoncé : la sauvegarde le refuserait.
+      if(!this.wavePlan||Object.values(state.emitted).reduce((n,v)=>n+v,0)<this.wavePlan.total)state.emitted[front]=(state.emitted[front]||0)+1;
       this.zombies.push(new Zombie(this.nextId++,kind,x,y,this.difficulty,this.wave,this.local));return true;
     }
 

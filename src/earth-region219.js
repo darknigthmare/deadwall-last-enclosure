@@ -30,6 +30,8 @@
   const buildings=[];
   for(const f of take('building').flatMap(D.split)){if(!touches(f.parts[0]))continue;if(f.type!==3||f.tags.render_min_height>2)continue;let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(const p of f.parts)for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1]);}
    if((r-l)*(b-t)<R.buildings.least)continue;const x=(l+r)/2,y=(t+b)/2;
+   // Autour du refuge, le terrain est déblayé : même règle que dans la cité (src/earth-city219.js).
+   if(!cx&&!cy&&Math.abs(x-HALF)<200&&Math.abs(y-HALF)<200){let close=false;D.fill({x:HALF-R.site.clear,y:HALF-R.site.clear,n:2*R.site.clear},f.parts,(i,u,v)=>{if(far(u+.5-R.site.clear,v+.5-R.site.clear)<R.site.clear)close=true;});if(close)continue;}
    buildings.push({own:x>=0&&y>=0&&x<SIZE&&y<SIZE,h:Math.max(R.buildings.low,Math.min(R.buildings.high,Number(f.tags.render_height)||R.buildings.usual)),parts:f.parts});D.fill(grid,half(f.parts),i=>raster[i]|=WALL);}
   // Routes : coupées au bord du canton ; un bout sur la couture porte un nom partagé avec le canton d'en face.
   const roads=[],bridges=[];
@@ -74,7 +76,8 @@
  }
 
  // --- Canton de la génération 12 --------------------------------------------------
- function canton(p,seed){
+ // `kept` : lieux déjà repérés par la campagne, gardés tels quels même si la carte source a changé depuis.
+ function canton(p,seed,kept={}){
   if(!p||p.version!==R.version||!Number.isInteger(p.cx)||!Number.isInteger(p.cy)||!Array.isArray(p.roads)||!Array.isArray(p.sites))throw Error('Relevé de canton invalide.');
   const{cx,cy}=p,id=K.id(cx,cy),box=Object.freeze(K.bounds(cx,cy)),raster=unpack(p.raster,M*M),biomes=unpack(p.biomes,N*N),at=(x,y)=>Object.freeze({x:box.x+x/10,y:box.y+y/10});
   const levels=new Uint8Array(N*N).fill(1),zero=()=>new Uint8Array(N*N),altitudes=new Float32Array(N*N),g=SIZE/Q.relief+1;for(let y=0;y<N;y++)for(let x=0;x<N;x++)altitudes[y*N+x]=(p.heights[(y*2+1)*g+x*2+1]||0)/10;
@@ -89,10 +92,12 @@
    else if(a&&b){let k=Math.max(2,Math.floor(q.length/4)*2),pts=q;if(q.length===4)pts=[q[0],q[1],Math.round((q[0]+q[2])/2),Math.round((q[1]+q[3])/2),q[2],q[3]];if(k>=pts.length-2)k=2;add(code,width,pts.slice(0,k+2));const r=[];for(let i=pts.length-2;i>=k;i-=2)r.push(pts[i],pts[i+1]);add(code,width,r);}
    else add(code,width,q);}
   const biomeAt=(x,y)=>G.BIOMES[biomes[Math.min(N-1,Math.max(0,Math.floor(y/10/CELL)))*N+Math.min(N-1,Math.max(0,Math.floor(x/10/CELL)))]];
-  const open=new Set(p.sites.map(s=>s[8])),polygons=p.buildings.map(([own,h,parts],n)=>Object.freeze({own:!!own,h,site:open.has(n),parts:Object.freeze(parts.map(q=>{const a=new Float32Array(q.length);for(let i=0;i<q.length;i+=2){a[i]=q[i]/10;a[i+1]=q[i+1]/10;}return a;}))}));
+  const list=p.sites.slice(),near=[];for(const[n,s]of Object.entries(kept)){while(list.length<=n)list.push(null);if(JSON.stringify(list[n])===JSON.stringify(s))continue;
+   if(!near.length)for(const r of p.roads)near.push({points:r[2].map(v=>v/10)});const q=street(near,s[2]/10,s[3]/10),b=p.buildings.findIndex(o=>contains(o[2][0],s[2],s[3]));list[n]=[...s.slice(0,7),q?near.indexOf(q.road):-1,b];}
+  const open=new Set(list.filter(Boolean).map(s=>s[8])),polygons=p.buildings.map(([own,h,parts],n)=>Object.freeze({own:!!own,h,site:open.has(n),parts:Object.freeze(parts.map(q=>{const a=new Float32Array(q.length);for(let i=0;i<q.length;i+=2){a[i]=q[i]/10;a[i+1]=q[i+1]/10;}return a;}))}));
   // Un bâtiment ouvert à la fouille a ses propres murs : son volume plein sort du calque.
   for(const b of polygons)if(b.site)D.fill({x:0,y:0,n:M},b.parts.map(q=>q.map(v=>v/Q.cell)),i=>raster[i]&=~WALL);
-  const sites=p.sites.map(([type,name,x,y,a,w,h,road],n)=>Object.freeze({id:K.entityId(cx,cy,'site',n),...at(x,y),level:1,biome:biomeAt(x,y),road:map[road],town:null,real:Object.freeze({type,name,a,w:w/10,h:h/10})}));
+  const sites=list.map((s,n)=>{if(!s)return Object.freeze({id:K.entityId(cx,cy,'site',n),...at(0,0),level:1,biome:null,road:null,town:null,real:Object.freeze({type:null})});const[type,name,x,y,a,w,h,road]=s;return Object.freeze({id:K.entityId(cx,cy,'site',n),...at(x,y),level:1,biome:biomeAt(x,y),road:map[road],town:null,real:Object.freeze({type,name,a,w:w/10,h:h/10})});});
   const fabric=Object.freeze({cell:Q.cell,size:M,raster,buildings:Object.freeze(polygons),water:p.water,streams:p.streams,heights:p.heights,relief:Q.relief,names:p.names});
   const home=!cx&&!cy,foundation=home?Object.freeze({id:K.entityId(0,0,'d17',0),x:HALF,y:HALF,size:64,level:1,biome:biomeAt(HALF*10,HALF*10),interest:null,road:null,roadClass:null,plateau:Object.freeze({cells:N*N,cliffs:0,passes:0,open:0,shore:0,closed:false,enclosure:0}),cliff:null,water:null,cols:Object.freeze([])}):null;
   const c={version:G.RULES.version,generation:K.RULES.reservedGeneration,seed,cx,cy,id,bounds:box,cell:CELL,cells:N,levels,altitudes,east:new Int8Array(N*N),south:new Int8Array(N*N),passes:zero(),biomes,water:zero(),

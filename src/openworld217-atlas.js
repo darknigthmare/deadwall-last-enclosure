@@ -87,6 +87,7 @@
  // Image d'un canton (une case par pixel) quand le document sait en faire ; sinon, cases peintes une à une.
  const images=new Map();
  function image(doc,seed,cx,cy,summary){
+  const real=root.DeadwallEarthArt219?.thumb(seed,cx,cy);if(real)return real;
   const key=seed+':'+cx+':'+cy+':'+(summary?'r':'m');if(images.has(key))return keep(images,key,images.get(key),R.summaries);
   const G=Gen(),N=G.CELLS,lv=levels(seed,cx,cy),colors=new Array(N*N);
   for(let i=0;i<N*N;i++){const w=summary?summary.water[i]:0;colors[i]=w?WATER_COLOR[w]||WATER_COLOR[1]:LEVEL[Math.max(0,Math.min(LEVEL.length-1,lv[i]))];}

@@ -58,7 +58,8 @@
    // Une même emprise revient dans deux tuiles voisines ou en plusieurs volumes : la première case prise compte.
    if(near)continue;const own=cells.filter(i=>!owner[i]&&!blocked(i));if(own.length<R.buildings.least)continue;
    const id=out.length+1;if(id>R.buildings.most)break;for(const i of own)owner[i]=id;
-   out.push({id,height:Math.max(R.buildings.low,Math.min(R.buildings.high,Number(f.tags.render_height)||R.buildings.usual)),cells:own.length});}
+   out.push({id,height:Math.max(R.buildings.low,Math.min(R.buildings.high,Number(f.tags.render_height)||R.buildings.usual)),cells:own.length,
+    parts:f.parts.map(p=>Array.from(p,v=>Math.round((v+S/2)*10)))});}
   return{list:out,owner};
  }
 

@@ -3659,9 +3659,12 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   roads:f({codes:f({motorway:1,trunk:1,primary:1,secondary:2,tertiary:2,minor:3,service:3,busway:3,raceway:3,track:3}),
    metres:f({motorway:14,trunk:11,primary:10,secondary:8,tertiary:7,minor:6,service:4,busway:6,raceway:8,track:3})}),
   buildings:f({least:6,most:600,low:2.5,high:200,usual:5}),
+  // Peinture : hauteur (m) dessinée au plus vue du dessus (la vraie reste à la première personne), travée d'une fenêtre, écart des courbes (m).
+  art:f({drawn:7,bay:2.6,contour:10,walls:f([f([138,126,106]),f([124,112,96]),f([147,138,120]),f([112,106,96]),f([129,103,84]),f([116,118,112])]),roofs:f([f([92,74,62]),f([84,84,80]),f([104,82,66]),f([74,78,78]),f([98,92,80])])}),
+  // ahead : couronne de cantons relevés d'avance ; kept : cantons gardés en mémoire.
   // region : maille (m) du calque d'obstacles et du relief d'un canton ; lieux à fouiller au plus par canton, écart (m) entre deux, côtés (m)
   // admis d'un bâtiment à fouiller ; maisons ordinaires ouvertes en plus des commerces ; anonymous : cabinets, dont l'enseigne est souvent le nom d'une personne, jamais repris ; marge (m) au bord du canton.
-  region:f({cell:2,relief:16,sites:40,spacing:14,least:8,most:60,homes:14,seam:3,anonymous:f(['clinic','dental','veterinary']),classes:f(['','regional','secondary','local'])}),
+  region:f({ahead:2,kept:80,cell:2,relief:16,sites:40,spacing:14,least:8,most:60,homes:14,seam:3,anonymous:f(['clinic','dental','veterinary']),classes:f(['','regional','secondary','local'])}),
   // Vrais lieux (classe ou sous-classe OpenMapTiles) vers les plans intérieurs du jeu. Les premiers servis sont les plus utiles à la survie.
   places:f({hospital:'medicalCentre',clinic:'clinic',doctors:'clinic',pharmacy:'pharmacy',dentist:'dental',veterinary:'veterinary',police:'bunker',fire_station:'firestation',fuel:'fuel',supermarket:'market',mall:'superstore',department_store:'superstore',
    convenience:'grocer',grocery:'grocer',greengrocer:'grocer',butcher:'grocer',hardware:'hardware',doityourself:'hardware',car_repair:'garage',car_parts:'garage',car:'garage',bicycle:'smallWorkshop',school:'school',kindergarten:'school',college:'school',university:'school',
