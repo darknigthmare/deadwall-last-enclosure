@@ -3672,7 +3672,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // region : maille (m) du calque d'obstacles et du relief d'un canton ; lieux à fouiller au plus par canton, écart (m) entre deux, côtés (m)
   // admis d'un bâtiment à fouiller ; maisons ordinaires ouvertes en plus des commerces ; anonymous : cabinets, dont l'enseigne est souvent le nom d'une personne, jamais repris ; marge (m) au bord du canton.
   // Horizon : relief, lacs, mers, bois, glaciers et villes au loin, lus à petite échelle autour du joueur. `hold` : écart (m) avant un nouveau relevé.
-  horizon:f({zoom:10,reach:26000,step:256,hold:3072}),
+  // `peaks` : sommets gardés, `apart` : écart entre deux (m), `shown` : noms à l'écran, `front` : hauteur prêtée aux façades proches qui les cachent (m).
+  horizon:f({zoom:10,reach:26000,step:256,hold:3072,peaks:90,apart:700,shown:4,front:9}),
+  // Noms relevés (lieux-dits, eaux, sommets), par canton ; `most` : au plus.
+  names:f({places:f(['city','town','village','suburb','quarter','neighbourhood','hamlet','isolated_dwelling','island','islet','square']),peaks:f(['peak','volcano','saddle']),most:40}),
   region:f({ahead:2,kept:80,cell:2,relief:16,sites:40,spacing:14,least:8,most:60,homes:14,seam:3,anonymous:f(['clinic','dental','veterinary']),classes:f(['','regional','secondary','local'])}),
   // Vue à la première personne de la région (src/region-fps219.js, src/region-view219.js), présentation seule, en mètres. window : côté de la
   // fenêtre de volumes, chunk : carreau, hold : carré que le joueur parcourt avant que la fenêtre le suive ; cell, wet, road : pas du sol, du sol au

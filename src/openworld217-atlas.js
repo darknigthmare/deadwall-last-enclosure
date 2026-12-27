@@ -144,6 +144,8 @@
   if(roads.length){if(root.DeadwallRoadKit?.drawNetwork)root.DeadwallRoadKit.drawNetwork(c,roads,{view:{l:b.left,r:b.right,t:b.top,b:b.bottom},scale:cam.scale,minWidth:1,markings:false,shoulder:'#777e68',surface:'#9f9d80'});
    else{c.save();c.strokeStyle='#9f9d80';for(const r of roads){c.lineWidth=Math.max(r.width||4,1/cam.scale);c.beginPath();c.moveTo(r.a.x,r.a.y);c.lineTo(r.b.x,r.b.y);c.stroke();}c.restore();}}
   if(sketch.length){c.save();c.strokeStyle='rgba(190,186,150,.75)';c.lineWidth=Math.max(2,1.4/cam.scale);c.setLineDash?.([6/cam.scale,5/cam.scale]);c.beginPath();for(const r of sketch){c.moveTo(r.a.x,r.a.y);c.lineTo(r.b.x,r.b.y);}c.stroke();c.setLineDash?.([]);c.restore();}
+  // Vraie Terre : noms relevés des cantons vus, par-dessus les routes.
+  root.DeadwallEarthArt219?.captions?.(c,v.world.seed,[...seen].map(id=>k.parse(id)).filter(q=>q&&q.cx>=win.x0&&q.cx<=win.x1&&q.cy>=win.y0&&q.cy<=win.y1&&q.cx*S<b.right&&q.cy*S<b.bottom&&q.cx*S+S>b.left&&q.cy*S+S>b.top).map(q=>[q.cx,q.cy]),cam.scale);
   return{exact,approx,segments:roads.length,sketch:sketch.length};
  }
  // Lieux repérés relevés (lus quand leur canton était chargé), dans l'ordre du carnet.

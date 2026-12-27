@@ -84,6 +84,9 @@
    if(line){d.data[o]=116;d.data[o+1]=84;d.data[o+2]=52;d.data[o+3]=main?120:58;}else{const l=s>0?236:14;d.data[o]=l;d.data[o+1]=l;d.data[o+2]=l*.8;d.data[o+3]=Math.min(130,Math.abs(s)*190);}}
   x.putImageData(d,0,0);return v.relief=k;
  }
+ // Noms relevés : lieu-dit, eau, sommet. `size` : hauteur du texte dans l'unité du dessin.
+ const INK=['rgba(244,232,196,.92)','rgba(176,214,226,.95)','rgba(240,214,150,.95)'],caption=q=>q[0]===2?'▲ '+q[3]+(q[4]?' '+q[4].toLocaleString('fr-FR')+' m':''):q[3];
+ function label(c,q,x,y,size){c.save();c.font=(q[0]===1?'italic ':'')+'600 '+size+'px sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=size*.22;c.strokeStyle='rgba(14,20,16,.75)';const t=caption(q);c.strokeText?.(t,x,y);c.fillStyle=INK[q[0]];c.fillText?.(t,x,y);c.restore();}
  const shape=(c,f,parts)=>{for(const p of parts){for(let i=0;i<p.length;i+=2){const x=c.bounds.x+p[i]/10,y=c.bounds.y+p[i+1]/10;i?f.lineTo(x,y):f.moveTo(x,y);}}};
  function ground(ctx,world,view,{map=false}={}){
   const list=world.cantonsIn?.(view.l,view.t,view.r,view.b)||[];if(!list.length||!list[0].fabric)return false;ctx.save();ctx.beginPath();ctx.rect(view.l,view.t,view.r-view.l,view.b-view.t);ctx.clip();
@@ -99,18 +102,25 @@
  function regionEntries(v,view){
   if(v.z!==0||!v.world.unbounded)return[];const out=[];for(const c of v.world.cantonsIn?.(view.l,view.t,view.r,view.b+A.drawn)||[]){const f=c.fabric,h=v.world.home;if(!f)return out;if(f.unknown)continue;
    for(const s of region(c).solids)if(s.r>view.l&&s.l<view.r&&s.b>view.t&&s.t-s.drawn<view.b&&!(s.l>=h.minX&&s.r<=h.maxX&&s.t>=h.minY&&s.b<=h.maxY))out.push({kind:'building219',id:'terre:'+c.id+':'+s.key,depth:s.b,draw:k=>paint(k,s,covers(s,v.x,v.y)?.4:1)});
+   for(const q of f.marks){const X=c.bounds.x+q[1]/10,Y=c.bounds.y+q[2]/10;if(X>view.l&&X<view.r&&Y>view.t&&Y<view.b)out.push({kind:'street219',id:'nom:'+c.id+':'+q[0]+q[3],depth:-Infinity,draw:k=>label(k,q,X,Y,q[0]?1.7:2.4)});}
    for(const[x,y,name]of f.names){const X=c.bounds.x+x/10,Y=c.bounds.y+y/10;if(X>view.l&&X<view.r&&Y>view.t&&Y<view.b)out.push({kind:'street219',id:'rue:'+c.id+':'+name,depth:-Infinity,draw:k=>{k.save();k.font='600 1.5px sans-serif';k.textAlign='center';k.fillStyle='rgba(238,230,200,.62)';k.fillText?.(name,X,Y);k.restore();}});}}
   return out;
  }
  // Vignette d'un canton pour l'atlas : relief, eau, bâti et milieux relevés ; rien d'un lieu ordinaire.
  function thumb(seed,cx,cy){
-  const r=E.record();if(!r||r.seed!==seed)return null;const p=root.DeadwallWorldCantonGen217.generate(seed,cx,cy),f=p.fabric,v=region(p);if(v.image)return v.image;const n=256,k=canvas(n,n),colors=new Array(p.cells*p.cells).fill('#34452f');if(!k)return{canvas:null,colors};
+  const r=E.record();if(!r||r.seed!==seed)return null;const p=root.DeadwallWorldCantonGen217.generate(seed,cx,cy),f=p.fabric,v=region(p);if(v.image)return v.image;const n=512,k=canvas(n,n),colors=new Array(p.cells*p.cells).fill('#34452f');if(!k)return{canvas:null,colors};
   const x=k.getContext('2d');x.fillStyle=f.unknown?'#1b211c':'#4d5a3e';x.fillRect(0,0,n,n);
-  if(!f.unknown){const defs=thumb.defs||=new Map([...C.BiomeRules135.defs,...C.EcologyRules164.defs].map(d=>[d.id,d.palette?.base]));const m=p.cells;for(let i=0;i<m*m;i++){x.fillStyle=defs.get(root.DeadwallWorldCantonGen217.BIOMES[p.biomes[i]])||'#5a654a';x.fillRect(i%m*8,Math.floor(i/m)*8,8,8);}
+  if(!f.unknown){const defs=thumb.defs||=new Map([...C.BiomeRules135.defs,...C.EcologyRules164.defs].map(d=>[d.id,d.palette?.base]));const m=p.cells;for(let i=0;i<m*m;i++){x.fillStyle=defs.get(root.DeadwallWorldCantonGen217.BIOMES[p.biomes[i]])||'#5a654a';x.fillRect(i%m*n/m,Math.floor(i/m)*n/m,n/m,n/m);}
    x.save();x.scale(n/p.bounds.w,n/p.bounds.h);x.translate(-p.bounds.x,-p.bounds.y);const h=relief(p);if(h)x.drawImage(h,p.bounds.x,p.bounds.y,p.bounds.w,p.bounds.h);x.fillStyle='#2f4b4e';for(const w of f.water){x.beginPath();shape(p,x,w);x.fill('evenodd');}x.strokeStyle='#2f4b4e';for(const[w,q]of f.streams){x.lineWidth=Math.max(5,w);x.beginPath();shape(p,x,q);x.stroke();}
    if(f.rails.length){x.strokeStyle='#14130f';x.lineWidth=5;x.beginPath();shape(p,x,f.rails);x.stroke();}
    x.fillStyle='#2b2821';x.beginPath();for(const s of v.solids)for(const q of s.parts)ring(x,q);x.fill('evenodd');x.restore();}
   return v.image={canvas:k,colors};
+ }
+ // Noms sur l'atlas : taille constante à l'écran (`scale` : pixels par mètre), sommets d'abord, jamais l'un sur l'autre.
+ function captions(c,seed,cantons,scale){
+  const r=E.record();if(!r||r.seed!==seed)return 0;const list=[],put=[];for(const[cx,cy]of cantons){const p=root.DeadwallWorldCantonGen217.generate(seed,cx,cy);if(!p.fabric.unknown)for(const q of p.fabric.marks)list.push([q,p.bounds.x+q[1]/10,p.bounds.y+q[2]/10]);}
+  const rank=[1,2,0];list.sort((a,b)=>rank[a[0][0]]-rank[b[0][0]]);for(const[q,x,y]of list){const w=(caption(q).length*7+14)/scale,h=20/scale;if(put.some(k=>Math.abs(k[0]-x)<(k[2]+w)/2&&Math.abs(k[1]-y)<h))continue;put.push([x,y,w]);label(c,q,x,y,12/scale);}
+  return put.length;
  }
  function install(g){
   if(g.earthArt219)return g.earthArt219;const wrap=(name,fn)=>{const old=g[name]?.bind(g);if(old)g[name]=(...a)=>fn(old,...a);},home=view=>!g.frontier?.active?.()||view?.homeProjection===true;
@@ -118,5 +128,5 @@
   wrap('renderMinimap',(old,...a)=>{const r=old(...a),c=g.mctx,m=g.minimap,list=g.state==='playing'&&!g.frontier?.active?.()?city(g):null;if(!list||!c||!m)return r;c.save();c.beginPath();c.rect(0,0,m.width,m.height);c.clip();c.scale(m.width/S,m.height/S);const lines=cityRails(g);if(lines.length){c.strokeStyle='rgba(20,19,15,.9)';c.lineWidth=1.6;c.beginPath();for(const q of lines){c.moveTo(q[0]/10,q[1]/10);c.lineTo(q[2]/10,q[3]/10);}c.stroke();}c.fillStyle='rgba(26,24,20,.85)';c.beginPath();for(const s of list)for(const p of s.parts)ring(c,p);c.fill('evenodd');c.restore();return r;});
   return g.earthArt219=Object.freeze({city:()=>city(g)});
  }
- return Object.freeze({solid,paint,ground,regionEntries,thumb,fpsBoxes,cityEntries,install});
+ return Object.freeze({solid,paint,ground,regionEntries,thumb,captions,fpsBoxes,cityEntries,install});
 });

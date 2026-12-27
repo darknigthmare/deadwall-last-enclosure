@@ -115,6 +115,19 @@
   const steep=Math.hypot(z(x+s/2,y)-z(x-s/2,y),z(x,y+s/2)-z(x,y-s/2))/s;if(code===F.ice||top>h.snow&&steep<P.steep*1.6)return[P.snow,M.plain];if(top>h.snow-P.rock||steep>P.steep)return[P.stone,M.earth];if(code===F.town)return[P.town,M.earth];
   return[scale(palette.get(G.BIOMES[code-1])||[.4,.46,.32],V.soil),M.grass];
  }
+ // Sommets nommés vus d'un point (`eye` : mètres du monde, altitude réelle), du plus dressé au plus effacé : ni le relief
+ // relevé ni les façades proches ne les cachent.
+ function summits(world,h,eye){
+  const Z=C.EarthRules219.horizon,out=[];
+  // Un lieu à fouiller a ses propres murs, absents du calque : on lit son contour.
+  const wall=(c,X,Y)=>Region.hit(c,X,Y,.5,Region.WALL)||c.fabric.buildings.some(b=>b.site&&Region.contains(b.parts[0],X-c.bounds.x,Y-c.bounds.y));
+  for(const[x,y,name,ele]of h?.peaks||[]){
+   const dx=x-eye.x,dy=y-eye.y,d=Math.hypot(dx,dy);if(d<300)continue;const top=skyline(h,x,y),rise=(top-eye.z)/d;let clear=true;
+   for(let s=h.step;clear&&s<d-h.step*1.5;s+=h.step/2)if(skyline(h,eye.x+dx*s/d,eye.y+dy*s/d)>eye.z+rise*s+4)clear=false;
+   for(let s=1;clear&&s<220;s+=s<60?2:4){const X=eye.x+dx*s/d,Y=eye.y+dy*s/d,c=cantonAt(world,X,Y);if(c&&heightIn(c,X,Y)+Z.front>eye.z+rise*s&&wall(c,X,Y))clear=false;}
+   if(clear)out.push({name,ele,x,y,z:top,d,rise});}
+  return out.sort((a,b)=>b.rise-a.rise||a.d-b.d);
+ }
  // Au-delà de la fenêtre : relief seul, de plus en plus large, et la silhouette des plus hauts bâtiments.
  function distance(world,q,ox,oy,sky){
   const put=(x,y,s,hole)=>{
@@ -141,5 +154,5 @@
   const terrain=Object.freeze({tiles:SIDE,seed:world.seed,levels:zero,water:wet?water:zero,roads:zero,kinds:zero,passes:zero,gentle:true}),mesh=Object.freeze({tiles:SIDE,min:0,max:0,heights:null,at:height,range:V.range,ramps:[],data,kind,own,length:data.length,vertices:data.length/6,blocks:0,slopes:0,walls:0});
   T.adopt(terrain,mesh);return Object.freeze({world,x:ox,y:oy,base,terrain,mesh,height,missing,wet,sky});
  }
- return Object.freeze({open,near,chunk,trapezoids,clip,heightAt:(world,x,y)=>{const c=cantonAt(world,x,y);return c?heightIn(c,x,y):null;}});
+ return Object.freeze({open,near,chunk,summits,trapezoids,clip,heightAt:(world,x,y)=>{const c=cantonAt(world,x,y);return c?heightIn(c,x,y):null;}});
 });

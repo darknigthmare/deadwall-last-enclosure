@@ -111,7 +111,7 @@
  }
 
  function install(g,doc=root.document){
-  if(!g||!g.earth219||!g.frontier||g.regionView219)return g?.regionView219||null;const scene=createScene(g),look={yaw:0,pitch:0};let on=false,renderer=null,failed=false,drag=null,text='',labels=[];
+  if(!g||!g.earth219||!g.frontier||g.regionView219)return g?.regionView219||null;const scene=createScene(g),look={yaw:0,pitch:0};let on=false,renderer=null,failed=false,drag=null,text='',labels=[],heights=null;
   const available=()=>g.earth219.active()&&g.frontier.active()&&g.state==='playing'&&!g.gameOver,playable=()=>on&&available()&&!g.paused&&!g.activeOverlay&&!g.player.dead&&!doc.hidden;
   const el=(tag,id,label)=>{const n=doc.createElement(tag);if(id)n.id=id;if(label)n.textContent=label;return n;},panel=el('div','region219'),canvas=el('canvas','region219canvas'),cross=el('div'),tags=el('div','region219tags'),toggle=el('button','region219toggle','VUE 3D [H]');
   panel.hidden=true;cross.className='v175-cross';toggle.type='button';toggle.setAttribute('aria-pressed','false');canvas.setAttribute('aria-label','Région à la première personne : cliquez pour tourner la tête à la souris, clic gauche pour tirer, Échap pour rendre la souris.');panel.append(canvas,cross,tags);
@@ -139,11 +139,18 @@
   doc.addEventListener('pointerlockchange',()=>{const own=locked();doc.body?.classList?.toggle('region219-look',own);if(!own)g.input.mouseDown=false;});doc.addEventListener('visibilitychange',halt);root.addEventListener?.('blur',halt);
   canvas.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();set(false);drop();});
+  // Sommets en vue : recalculés après douze mètres de marche, jamais de nuit, sous la pluie ou à l'intérieur.
+  function summits(s){
+   const v=s.v,h=s.win.sky;if(!h?.peaks?.length||v.z||v.inside||g.daylight()<.35||g.weather>.45)return[];
+   if(heights?.sky!==h||heights.world!==v.world||Math.hypot(heights.x-v.x,heights.y-v.y)>12)heights={sky:h,world:v.world,x:v.x,y:v.y,list:F.summits(v.world,h,{x:v.x,y:v.y,z:s.eye.z+s.win.base})};return heights.list;
+  }
   // Noms des lieux proches, destination du GPS et porte de la cité, posés sur l'image.
   function captions(s){
    const w=canvas.clientWidth||g.width,h=canvas.clientHeight||g.height,list=[],v=s.v,add=(name,x,y,up)=>{const d=Math.hypot(x-v.x,y-v.y),q=project(s.eye,look,x-s.win.x,y-s.win.y,s.win.height(x-s.win.x,y-s.win.y)+up,w,h);if(q&&q.x>40&&q.x<w-40&&q.y>70&&q.y<h-60)list.push([name+(d>25?' · '+Math.round(d)+' m':''),q.x,q.y,d]);};
    if(v.z===0&&!v.inside){for(const p of v.world.nearPOI(v.x,v.y,70))if(v.seen.includes(p.id)&&p.id!==v.inside)add(p.name,p.x,p.y,4.5);const t=g.frontier.guidance?.();if(t?.target)add('▼ '+t.name,t.target.x,t.target.y,6);const o=v.world.home;if(Math.hypot(o.x-v.x,o.y-v.y)>60)add('D-17',o.x,o.y,14);}
    list.sort((a,b)=>a[3]-b[3]);const kept=[];for(const l of list)if(kept.length<7&&!kept.some(k=>Math.abs(k[1]-l[1])<150&&Math.abs(k[2]-l[2])<24))kept.push(l);
+   // Les sommets passent après les lieux proches : les plus dressés d'abord.
+   let shown=0;const Z=C.EarthRules219.horizon;for(const p of summits(s)){if(shown>=Z.shown)break;const q=project(s.eye,look,p.x-s.win.x,p.y-s.win.y,p.z-s.win.base,w,h);if(!q||q.x<60||q.x>w-60||q.y<90||q.y>h-60)continue;const l=['▲ '+p.name+' · '+p.ele.toLocaleString('fr-FR')+' m · '+(p.d<9950?(p.d/1000).toFixed(1).replace('.',','):Math.round(p.d/1000))+' km',q.x,q.y-16,p.d];if(!kept.some(k=>Math.abs(k[1]-l[1])<210&&Math.abs(k[2]-l[2])<24)){kept.push(l);shown++;}}
    while(labels.length<kept.length){const n=el('span');tags.appendChild(n);labels.push(n);}labels.forEach((n,i)=>{const k=kept[i];n.hidden=!k;if(k){if(n.textContent!==k[0])n.textContent=k[0];n.style.transform='translate(-50%,-50%) translate('+Math.round(k[1])+'px,'+Math.round(k[2])+'px)';}});
   }
   function draw(){

@@ -38,6 +38,25 @@ test('horizon : relief au bon endroit, eau, ville et neige, sans trou jusqu’à
  const a=F.open(w,700,512,h),half=V.window/2+V.rings.reduce((n,r)=>n+r[1],0);let reach=0;for(let k=0;k<a.mesh.data.length;k+=6)reach=Math.max(reach,Math.abs(a.mesh.data[k]-V.window/2));assert.equal(reach,half);assert.ok(half>20000);assert.ok(half<=R.reach-R.hold/2+512);
  let hole=V.window;for(const[k,[s,grow]]of V.rings.entries()){assert.equal(hole%s,0,'trou de la couronne '+k);assert.equal(grow%s,0);hole+=2*grow;}
 });
+test('sommets : nommés avec leur vraie altitude, au plus haut de chaque massif, jamais à travers un relief ou une façade',()=>{
+ const R=C.EarthRules219.horizon,box=Region.boxOf(0,0),peak=(x,y,name,ele,cls='peak')=>({type:1,tags:{class:cls,name,...(ele?{ele}:{})},parts:[Float64Array.of(x+box.x,y+box.y)]});
+ // Plateau de 1 500 m au nord, un autre de 900 m à l’est, plaine ailleurs ; les sommets sont au bord.
+ const alt=(x,y)=>y<box.y-4000&&y>box.y-7000?1500:y<=box.y-9000?1600:x>box.x+6000?900:60;
+ const at=list=>Region.horizon({altitude:alt,layers:{mountain_peak:list}},0,0,45);
+ const h=at([peak(6250,512,'mont de l’Est',900),peak(6500,512,'voisin',850),peak(512,-12000,'caché',1600),peak(512,-4250,'crête',1500,'volcano'),peak(8000,3000,'col',700,'saddle'),peak(8000,-2000,'sans altitude'),peak(90000,0,'hors carte',5000)]);
+ assert.deepEqual(h.peaks.map(p=>[p[2],p[3]]),[['Caché',1600],['Crête',1500],['Mont de l’Est',900]]);assert.equal(at([]).peaks.length,0);
+ const blank={cantonsIn:()=>[]},eye={x:512,y:512,z:62},seen=F.summits(blank,h,eye);assert.deepEqual(seen.map(p=>p.name),['Crête','Mont de l’Est'],'le plus dressé d’abord, le second rang caché');assert.ok(Math.abs(seen[0].d-4762)<1);assert.deepEqual(F.summits(blank,null,eye),[]);
+ // Contre une façade, tout ce qui est derrière disparaît ; en hauteur, non.
+ const c=w.cantonsIn(512,512,513,513)[0],b=c.fabric.buildings.find(q=>q.own&&!q.site),q=b.parts[0],X=Math.min(...q.filter((_,i)=>!(i%2)))+c.bounds.x,Y=(Math.min(...q.filter((_,i)=>i%2))+Math.max(...q.filter((_,i)=>i%2)))/2+c.bounds.y,ground=F.heightAt(w,X-3,Y),names=z=>F.summits(w,h,{x:X-3,y:Y,z}).map(p=>p.name);
+ assert.ok(!names(ground+1.7).includes('Mont de l’Est'));assert.ok(names(ground+80).includes('Mont de l’Est'));
+});
+test('noms relevés : lieux-dits, eaux et sommets du seul canton, français d’abord, sans doublon',()=>{
+ const pt=(cls,tags,x,y)=>({type:1,tags:{class:cls,...tags},parts:[Float64Array.of(x-512,y-512)]}),line=(tags,...p)=>({type:2,tags,parts:[Float64Array.from(p,v=>v-512)]});
+ const names=Region.survey({altitude:()=>100,layers:{place:[pt('hamlet',{name:'les Prés'},100,100),pt('city',{name:'Genf','name:fr':'Genève'},300,300),pt('state',{name:'Région'},310,310),pt('hamlet',{name:'Dehors'},1100,10)],water_name:[pt('lake',{name:'Lac Noir'},500,500)],waterway:[line({class:'river',name:'L’Arve'},0,700,400,700,900,700),line({class:'river',name:'L’Arve'},0,710,400,710),line({class:'river',name:'Souterraine',brunnel:'tunnel'},0,720,400,720)],mountain_peak:[pt('peak',{name:'mont Test',ele:1234},600,600),pt('cliff',{name:'Paroi'},610,610)]}},0,0).marks;
+ assert.deepEqual(names,[[2,6000,6000,'Mont Test',1234],[0,3000,3000,'Genève'],[0,1000,1000,'Les Prés'],[1,5000,5000,'Lac Noir'],[1,4000,7000,'L’Arve']]);
+ // Un relevé gardé d'avant les noms reste lisible.
+ const p=Region.survey({altitude:()=>100,layers:{}},0,0),old={...p};delete old.marks;assert.deepEqual([...Region.canton(old,5).fabric.marks],[]);assert.equal(Region.canton(old,5).digest,Region.canton(p,5).digest);
+});
 test('eau relevée : elle arrête, se mesure depuis la berge et porte son nom ; un lac est plan',()=>{
  const S=1024,W=Region.WET,wet=new Set();let c=null;for(let y=-1;y<=1&&!c;y++)for(let x=-1;x<=1&&!c;x++){const q=w.cantonsIn(x*S+500,y*S+500,x*S+501,y*S+501)[0];if(q?.fabric.raster.some(v=>v&W))c=q;}assert.ok(c,'la ville d’essai a une rivière');
  const f=c.fabric,i=f.raster.findIndex(v=>v&W),x=c.bounds.x+(i%f.size+.5)*f.cell,y=c.bounds.y+(Math.floor(i/f.size)+.5)*f.cell,q=Region.waterAt(c,x,y);assert.equal(q.water,true);assert.equal(q.distance,0);assert.ok(q.shore>0);assert.ok(['river','lake','sea'].includes(q.kind));assert.equal(w.waterBlocked(x,y,0),true);

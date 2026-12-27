@@ -106,7 +106,7 @@
   // Horizon : relief et eaux à petite échelle autour du joueur. Rien n'en dépend que la vue lointaine.
   function look(r,c){
    const Z=R.horizon,o=Region.boxOf(0,0),snap=v=>Math.round((v+.5)*K.SIZE/Z.hold)*Z.hold,x=snap(c.cx),y=snap(c.cy);if(r.horizon?.x===x&&r.horizon.y===y||r.asked.has('h'))return;
-   const job=(async()=>{const id=r.seed+'/'+R.version+'/h'+x+','+y;let h=await cache.get(id);if(h?.version!==1){const area=await maps().area(r.frame,{x:x-Z.reach+o.x,y:y-Z.reach+o.y,size:2*Z.reach},{zoom:Z.zoom});await pause();h=Region.horizon(area,x,y,r.frame.lat);cache.put(id,h);}r.horizon=h;})();
+   const job=(async()=>{const id=r.seed+'/'+R.version+'/h'+x+','+y;let h=await cache.get(id);if(h?.version!==1||!h.peaks){const area=await maps().area(r.frame,{x:x-Z.reach+o.x,y:y-Z.reach+o.y,size:2*Z.reach},{zoom:Z.zoom});await pause();h=Region.horizon(area,x,y,r.frame.lat);cache.put(id,h);}r.horizon=h;})();
    r.asked.set('h',job);jobs.add(job);job.catch(()=>{trouble=Date.now()+30000;}).finally(()=>{jobs.delete(job);r.asked.delete('h');});
   }
   // Lieux que la sauvegarde cite : découverts, signalés au bureau, ou détruits par une horde.
