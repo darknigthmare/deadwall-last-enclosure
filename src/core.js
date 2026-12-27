@@ -3667,7 +3667,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // region : maille (m) du calque d'obstacles et du relief d'un canton ; lieux à fouiller au plus par canton, écart (m) entre deux, côtés (m)
   // admis d'un bâtiment à fouiller ; maisons ordinaires ouvertes en plus des commerces ; anonymous : cabinets, dont l'enseigne est souvent le nom d'une personne, jamais repris ; marge (m) au bord du canton.
   // Horizon : relief, lacs, mers, bois, glaciers et villes au loin, lus à petite échelle autour du joueur. `hold` : écart (m) avant un nouveau relevé.
-  horizon:f({zoom:10,reach:26000,step:256,hold:3072,least:4}),
+  horizon:f({zoom:10,reach:26000,step:256,hold:3072}),
   region:f({ahead:2,kept:80,cell:2,relief:16,sites:40,spacing:14,least:8,most:60,homes:14,seam:3,anonymous:f(['clinic','dental','veterinary']),classes:f(['','regional','secondary','local'])}),
   // Vue à la première personne de la région (src/region-fps219.js, src/region-view219.js), présentation seule, en mètres. window : côté de la
   // fenêtre de volumes, chunk : carreau, hold : carré que le joueur parcourt avant que la fenêtre le suive ; cell, wet, road : pas du sol, du sol au
@@ -3678,7 +3678,7 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
    rings:f([f([16,128]),f([64,1024]),f([128,2176]),f([256,4096]),f([512,7168]),f([1024,8192])]),near:64,peak:f({rock:900,steep:.75,snow:f([.80,.83,.88]),stone:f([.36,.35,.33]),town:f([.40,.37,.33])}),tall:30,towers:1200,bed:1.4,calm:56,surface:.35,soil:.66,
    dirt:3,marked:7,bay:2.6,gable:f({high:13,square:.86,wide:16,pitch:.42,over:.35}),mud:f([.22,.20,.15]),asphalt:f([.20,.198,.19]),pavement:f([.33,.32,.295]),track:f([.36,.31,.23]),paint:f([.62,.60,.54]),
    bare:f(['sandyPine','limestone','rockyHills']),apron:2.5,lots:130,inner:48,trees:170,crown:1.7,treeHeight:2.1,storey:3,wall:2.75,
-   eye:f({stand:1.68,crouch:1.08,prone:.42,drive:1.42}),pitch:1.35,indoor:26,glow:14,wheel:1.7,turn:.0024,drag:.005,range2:160,
+   eye:f({stand:1.68,crouch:1.08,prone:.42,drive:1.42}),pitch:1.35,plain:1.9,indoor:26,glow:14,wheel:1.7,turn:.0024,drag:.005,range2:160,
    heights:f({shelf:1.9,hoseRack:1.8,wardrobe:1.95,fridge:1.8,machine:1.5,bed:.55,sofa:.8,desk:.76,table:.76,workbench:.9,counter:1,bench:.48,sink:.9,washer:.9,oven:1,medical:1.1,crate:.7,fuel:.9,plantTray:.8,kennel:.9})}),
   // Vrais lieux (classe ou sous-classe OpenMapTiles) vers les plans intérieurs du jeu. Les premiers servis sont les plus utiles à la survie.
   places:f({hospital:'medicalCentre',clinic:'clinic',doctors:'clinic',pharmacy:'pharmacy',dentist:'dental',veterinary:'veterinary',police:'bunker',fire_station:'firestation',fuel:'fuel',supermarket:'market',mall:'superstore',department_store:'superstore',

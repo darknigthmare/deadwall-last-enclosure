@@ -25,7 +25,7 @@
  const R=C.RegionAbominations219Rules,W=R.wreck,RUIN=R.ruin;
  const KEYS=['version','active','leader','wreck'],SHELL=C.WorldEvolution.RULES.vehicles[W.shell],LEADER_KEYS=['wave','group','status'],WRECK_KEYS=['group','status','x','y','since','done','overturned'];
  const LEADER_STATUS=['roaming','slain','arrived'],WRECK_STATUS=['roaming','slain','cleared'];
- const GROUP=/^W\d{4,9}$/,POST=/^P\d{4}$/,MAX_WAVE=1e7,MAX_COORD=1e9,CHECK_SECONDS=.5,HOME=4096;
+ const GROUP=/^W\d{4,9}$/,POST={test:id=>C.PlaceId219.is(id)},MAX_WAVE=1e7,MAX_COORD=1e9,CHECK_SECONDS=.5,HOME=4096;
  const COMPASS=Object.freeze(['à l’est','au sud-est','au sud','au sud-ouest','à l’ouest','au nord-ouest','au nord','au nord-est']);
  function initial(){return{version:1,active:false,leader:null,wreck:null};}
  function fresh(){return{version:1,active:true,leader:null,wreck:null,decor:true};}

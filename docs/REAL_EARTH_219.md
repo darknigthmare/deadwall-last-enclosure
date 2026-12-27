@@ -1,0 +1,60 @@
+# Vraie Terre — « Le monde d'avant » (nom provisoire)
+
+Nouvelle campagne posée sur un point réel du globe, à l'échelle 1:1. Le joueur choisit le lieu sur la carte du monde ; la cité, la région, la vue du dessus et la vue à la première personne utilisent le même relevé. Les autres campagnes ne changent pas : le module reste inactif et ne demande rien aux serveurs de cartes.
+
+## Parcours du joueur
+
+1. Menu principal → « Le monde d'avant » → recherche d'un nom ou glisser sur la carte.
+2. Le relevé cherche une assise sèche et dégagée à moins de 400 m. En pleine mer, il refuse avec une phrase claire.
+3. La cité (192 × 192 m) reçoit ses vraies rues, son relief, son eau et ses bâtiments. Construction, vagues et systèmes sont ceux du jeu.
+4. En sortie, la région continue mètre pour mètre, sans bord. Les cantons (1 024 m) se relèvent autour du joueur ; un canton non relevé reste fermé.
+5. **H**, ou le bouton du panneau régional, passe à la première personne : marche, fouille, tir, conduite, intérieurs et nuit.
+
+## Données
+
+| Donnée | Source | Usage |
+|---|---|---|
+| Bâtiments, rues, eaux, sols, commerces | OpenStreetMap par OpenFreeMap, tuiles z14 | cité et cantons |
+| Même source, z10 | OpenFreeMap | horizon jusqu'à 26 km |
+| Altitudes | tuiles Terrarium | relief proche et lointain |
+| Recherche d'un nom | Nominatim | menu seulement |
+
+Crédits ODbL affichés dans le jeu. OpenCycleMap n'est pas branché : il demande une clé et rend les mêmes données OpenStreetMap sous un autre dessin. Les cabinets privés ne sont jamais nommés.
+
+## Propriétaires
+
+| Fichier | Rôle |
+|---|---|
+| `src/earth-map219.js`, `earth-source219.js`, `earth-data219.js` | carte du menu, requêtes, cache, décodage des tuiles, projection locale |
+| `src/earth-city219.js`, `earth-region219.js` | relevé de la cité, des cantons, de l'eau et de l'horizon |
+| `src/earth219.js` | menu, départ, sauvegarde, relevé au fil des sorties |
+| `src/earth-art219.js` | dessin vu du dessus |
+| `src/region-fps219.js`, `region-view219.js` | volumes et vue à la première personne de la région |
+| `C.EarthRules219` (`src/core.js`) | tous les réglages |
+
+La région réutilise le monde sans bord (génération 12). La vue à la première personne réutilise le moteur de la citadelle et lit la simulation régionale : ni stock, ni dégât, ni tirage, ni seconde horloge.
+
+## Règles qui tiennent l'ensemble
+
+- **Sauvegarde** : le lieu, la cité relevée et les lieux découverts sont dans la sauvegarde ; la reprise ne demande aucune carte. Les cantons se redemandent ensuite.
+- **Eau** : rivières, lacs et mers relevés arrêtent la marche et servent à la faune, aux berges et à la pêche. Un lac ou une mer est plan ; une rivière suit sa vallée.
+- **Missions de services** : chaque mission prend le premier lieu découvert qui convient. Une découverte de plus ne la déplace jamais.
+- **Lieux de canton** : relais, verrous, barricades, lampes, équipe, dépouilles, contrats, avant-postes et missions acceptent `K…:site:…` (`C.PlaceId219`). Cela corrige aussi le monde ouvert ordinaire.
+- **Qualité** : « Économie » garde des volumes unis sans ciel calculé.
+
+## Limites connues
+
+- Bâtiments extrudés : hauteur relevée, façades et toits calculés. Une hauteur absente est estimée.
+- Seuls les lieux à fouiller ont un intérieur.
+- Le grain des matières peut sauter quand la fenêtre de rendu se recentre.
+- Repaires des Rouleurs et des Relais absents en monde ouvert, donc ici aussi.
+- Coopération non éprouvée dans ce mode ; aucune mesure sur carte graphique réelle ; aucune partie longue jouée à la main.
+- Sans connexion, on reprend et on joue la cité, mais aucun nouveau canton ne s'ouvre.
+
+## Vérifier
+
+```bash
+node --test tests/earth219.test.cjs tests/region-fps219.test.cjs tests/place-id219.test.cjs
+```
+
+Ces essais utilisent un bourg inventé (`tests/helpers/earth-town219.cjs`), sans réseau.

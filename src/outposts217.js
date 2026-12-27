@@ -38,7 +38,7 @@
  const need=(name,file)=>root[name]||(typeof require==='function'?require(file):null);
  const C=need('DeadwallCore','./core.js'),Routing=need('DeadwallFrontierRouting','./frontier-routing.js'),G=need('DeadwallFrontierGeometry','./frontier-geometry.js');
  const R=C.Outposts217Rules,CONVOY=R.convoy,LAND=R.terrain,UPKEEP=R.upkeep,RANKS=R.ranks,TOP=RANKS.length-1,FALL=R.fall;
- const ID=/^P\d{4}$/,GROUP=/^W\d{4}$/,KEYS=['version','active','posts','fallen','reinfested'],KEYS_V2=['version','active','posts'];
+ const ID={test:id=>C.PlaceId219.is(id)},GROUP=/^W\d{4}$/,KEYS=['version','active','posts','fallen','reinfested'],KEYS_V2=['version','active','posts'];
  const POST_V2=['id','garrison','founded','convoy','hauled','note','sent'],POST=[...POST_V2,'rank','work'],WORK=['rank','left'],FALLEN=['id','wave','by','rank'];
  const NOTES=['held','delivered','nofuel','full','empty','unfed','cut','ruined','water'],LANDKEYS=['ditch','bank','fill','by'],MAX_WAVE=1e6,MAX_POSTS=R.limits.posts,MAX_HAULED=R.limits.hauled,OFFERS=6;
  // Réglages techniques, sans effet sur l'équilibrage : cadence du relevé des hordes, borne des lieux réinfestés.

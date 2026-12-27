@@ -209,7 +209,9 @@
   function resetState(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(const k of ['BLEND','SCISSOR_TEST'])gl.disable(gl[k]);gl.depthMask(true);}
   function draw(g){if(disposed||lost)return false;if(gl.isContextLost()){lost=true;return false;}const V=g.vertical175,state=V.presentation(),q=V.moduleRef(state.controlled);if(!q)return false;
    const rect=canvas.getBoundingClientRect(),scale=pipe?Math.min(root.devicePixelRatio||1,1.5,pipe.scale):Math.min(root.devicePixelRatio||1,1.5),w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-   const day=g.nightwatch?.isBlackout?.()?0:(g.daylight?.()??.6);if(!pipe){gl.viewport(0,0,w,h);gl.clearColor(.16*day+.04,.20*day+.04,.18*day+.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(program);}
+   let day=g.nightwatch?.isBlackout?.()?0:(g.daylight?.()??.6);if(!pipe){gl.viewport(0,0,w,h);
+   // Rase campagne sans ciel calculé : jour plus clair et fond de la couleur du voile, pour que le lointain s'y fonde.
+   if(g.region219){day*=C.EarthRules219.view.plain;gl.clearColor(.065+.245*day,.08+.28*day,.067+.243*day,1);}else gl.clearColor(.16*day+.04,.20*day+.04,.18*day+.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(program);}
    // O8b (G12, hors jeu) : relief du terrain de la cité. Sans terrain (G1–G11), aucune branche ci-dessous n'est prise :
    // mêmes boîtes, mêmes valeurs, même séquence d'appels. La simulation garde ses hauteurs relatives au sol local ; seule
    // la peinture ajoute le palier (œil, boîtes, infectés, équipe, caisses, gisements) et applique D-O1 à la vue.
