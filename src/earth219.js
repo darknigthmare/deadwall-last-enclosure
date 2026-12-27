@@ -17,28 +17,30 @@
  function seedOf(lat,lon){let h=2166136261;for(const c of 'terre:'+lat.toFixed(5)+':'+lon.toFixed(5))h=Math.imul(h^c.charCodeAt(0),16777619);h=Math.imul(h^h>>>15,2246822519);return(h^h>>>13)>>>0;}
 
  // --- Forme écrite ---
- const encode=s=>{const low=new Uint8Array(SIZE),high=new Uint8Array(SIZE);for(let i=0;i<SIZE;i++){low[i]=s.owner[i]&255;high[i]=s.owner[i]>>8;}return{altitude:s.altitude,grids:Object.fromEntries(GRIDS.map(k=>[k,pack(s[k])])),owner:[pack(low),pack(high)],buildings:s.buildings.map(b=>[Math.round(b.height),b.parts])};};
+ const encode=s=>{const low=new Uint8Array(SIZE),high=new Uint8Array(SIZE);for(let i=0;i<SIZE;i++){low[i]=s.owner[i]&255;high[i]=s.owner[i]>>8;}return{altitude:s.altitude,grids:Object.fromEntries(GRIDS.map(k=>[k,pack(s[k])])),owner:[pack(low),pack(high)],buildings:s.buildings.map(b=>[Math.round(b.height),b.parts]),...(s.rails?.length?{rails:s.rails}:{})};};
  function decode(e){
   const s={version:R.version,altitude:e.altitude};for(const k of GRIDS)s[k]=unpack(e.grids[k],SIZE);
   const low=unpack(e.owner[0],SIZE),high=unpack(e.owner[1],SIZE);s.owner=new Uint16Array(SIZE);s.built=new Uint8Array(SIZE);
   for(let i=0;i<SIZE;i++){const id=low[i]|high[i]<<8;if(id>e.buildings.length)bad('Bâtiment relevé inconnu.');s.owner[i]=id;s.built[i]=id?1:0;if(s.levels[i]>R.relief.levels||s.water[i]>4||s.roads[i]>3||s.passes[i]>3||s.biomes[i]>=Gen.BIOMES.length)bad('Relevé de cité invalide.');}
-  s.buildings=e.buildings.map(([height,parts],n)=>({id:n+1,height,parts}));return s;
+  s.rails=e.rails||[];s.buildings=e.buildings.map(([height,parts],n)=>({id:n+1,height,parts}));return s;
  }
  const KEYS=Object.freeze(['version','active','place','edition','city','sites']);
  const initial=()=>({version:1,active:false,place:null,edition:'',city:null,sites:{}});
  const site=s=>Array.isArray(s)&&s.length===9&&typeof s[0]==='string'&&!!root.DeadwallFrontierGeometry?.BY[s[0]]&&typeof s[1]==='string'&&s[1].length<=60&&[2,3].every(i=>num(s[i],0,K.SIZE*10))&&num(s[4],-7,14)&&[5,6].every(i=>num(s[i],Q.least*10,Q.most*10))&&[7,8].every(i=>Number.isInteger(s[i])&&s[i]>=-1);
  // Relevé de cité reçu d'une sauvegarde ou d'un hôte de coopération : forme bornée, puis lecture complète.
- const shaped=c=>plain(c)&&num(c.altitude,-500,9000)&&plain(c.grids)&&!GRIDS.some(k=>typeof c.grids[k]!=='string')&&Array.isArray(c.owner)&&c.owner.length===2&&Array.isArray(c.buildings)&&c.buildings.length<=R.buildings.most&&c.buildings.every(b=>Array.isArray(b)&&num(b[0],1,R.buildings.high)&&Array.isArray(b[1])&&b[1].every(q=>Array.isArray(q)&&q.length<20000&&q.every(Number.isInteger)));
+ const shaped=c=>plain(c)&&num(c.altitude,-500,9000)&&plain(c.grids)&&!GRIDS.some(k=>typeof c.grids[k]!=='string')&&Array.isArray(c.owner)&&c.owner.length===2&&(c.rails===undefined||Array.isArray(c.rails)&&c.rails.length<=R.rails.most&&c.rails.every(q=>Array.isArray(q)&&q.length===4&&q.every(v=>Number.isInteger(v)&&v>=0&&v<=S*10)))&&Array.isArray(c.buildings)&&c.buildings.length<=R.buildings.most&&c.buildings.every(b=>Array.isArray(b)&&num(b[0],1,R.buildings.high)&&Array.isArray(b[1])&&b[1].every(q=>Array.isArray(q)&&q.length<20000&&q.every(Number.isInteger)));
  // Contours d'un hôte : trois points au moins, dans la cité ou à son bord ; un bâtiment géant ferait allouer sans fin.
  const inside=c=>{let n=0;return c.buildings.every(b=>b[1].length>0&&b[1].every(q=>q.length>=6&&q.length%2===0&&(n+=q.length)<=6e4&&q.every(v=>v>=-S*10&&v<=S*20)));};
  // Cité d'un hôte, pour l'affichage seul de son invité : carte et bâtiments, ou `null`. Ni lieu, ni coordonnées.
  function guest(text,seed,digest){try{const c=JSON.parse(text);if(!shaped(c)||!inside(c))return null;const survey=decode(c),local=City.local(survey,seed);return local.digest===digest?{local,record:{seed,survey}}:null;}catch{return null;}}
  function validate(raw,full){
   if(raw===undefined)return initial();
-  if(!plain(raw)||raw.version!==1||typeof raw.active!=='boolean'||Object.keys(raw).length!==KEYS.length||KEYS.some(k=>!(k in raw)))bad('Lieu réel invalide.');
+  // `climate` : absent d'une campagne commencée avant les climats, qui garde ses saisons et ses milieux.
+  if(!plain(raw)||raw.version!==1||typeof raw.active!=='boolean'||Object.keys(raw).length!==KEYS.length+('climate'in raw?1:0)||KEYS.some(k=>!(k in raw)))bad('Lieu réel invalide.');
   if(!raw.active)return initial();
   const p=raw.place,c=raw.city;if(!plain(p)||!num(p.lat,-D.MAX_LAT,D.MAX_LAT)||!num(p.lon,-180,180)||typeof p.name!=='string'||p.name.length>160||Object.keys(p).length!==3)bad('Lieu réel invalide.');
   if(typeof raw.edition!=='string'||raw.edition.length>40||!shaped(c))bad('Relevé de cité invalide.');
+  if('climate'in raw&&!R.climates.list.some(q=>q.id===raw.climate))bad('Climat du lieu inconnu.');
   if(!plain(raw.sites))bad('Lieux relevés invalides.');for(const[id,s]of Object.entries(raw.sites)){const e=K.parseEntity(id);if(!e||e.kind!=='site'||e.index>=Q.sites*2||!site(s))bad('Lieu relevé invalide.');}
   if(full&&(full.frontier?.generation!==12||full.worldSeed!==seedOf(p.lat,p.lon)))bad('Lieu réel étranger à cette campagne.');
   if(record?.mark!==JSON.stringify(c))decode(c);// contrôle complet, une fois par relevé
@@ -53,8 +55,8 @@
  function keep(r,sites){const old=r.kept;r.kept=sites;let stale=false;for(const id of new Set([...Object.keys(old),...Object.keys(sites)])){const e=K.parseEntity(id),key=e.cx+','+e.cy;if(r.packs.has(key)||JSON.stringify(old[id])===JSON.stringify(sites[id]))continue;r.made.delete(key);stale=true;}if(stale)Gen.renew(r.seed);}
  function bind(state){
   const seed=seedOf(state.place.lat,state.place.lon),mark=JSON.stringify(state.city);
-  if(record&&record.seed===seed&&record.mark===mark){keep(record,state.sites);return record;}
-  const survey=decode(state.city),r={seed,mark,state,survey,frame:D.frame(state.place.lat,state.place.lon),horizon:null,packs:new Map(),made:new Map(),asked:new Map(),kept:state.sites,at:{cx:0,cy:0},local:null};
+  if(record&&record.seed===seed&&record.mark===mark&&record.climate===(state.climate||null)){keep(record,state.sites);return record;}
+  const survey=decode(state.city),r={seed,mark,climate:state.climate||null,state,survey,frame:D.frame(state.place.lat,state.place.lon),horizon:null,packs:new Map(),made:new Map(),asked:new Map(),kept:state.sites,at:{cx:0,cy:0},local:null};
   r.local=City.local(survey,seed,state.place.name||'Lieu réel');
   r.give=(cx,cy)=>{const key=cx+','+cy;let c=r.made.get(key);if(c)return c;const p=r.packs.get(key);if(p){c=Region.canton(p,seed,keptIn(r,cx,cy));}else c=Region.unknown(cx,cy,seed,keptIn(r,cx,cy));r.made.set(key,c);return c;};
   hold(r);return r;
@@ -85,10 +87,10 @@
   const first=await source.area(frame,{x:-reach,y:-reach,size:2*reach},{onProgress:p=>onProgress('Lecture des cartes',p*.6)});onProgress('Recherche d’un terrain',.65);await pause();
   const moved=City.settle(first),spot=frame.toPlace(moved.x,moved.y),place={lat:round(spot.lat),lon:round(spot.lon),name:String(name||called(first,moved)).slice(0,160)};
   frame=D.frame(place.lat,place.lon);const area=await source.area(frame,{x:-S/2-24,y:-S/2-24,size:S+48},{onProgress:p=>onProgress('Relevé du terrain',.7+p*.2)});await pause();
-  const survey=City.survey(area),seed=seedOf(place.lat,place.lon),local=City.local(survey,seed,place.name||'Lieu réel');onProgress('Terrain relevé',1);
-  return{place,moved:Math.round(Math.hypot(moved.x,moved.y)),seed,survey,local,state:{version:1,active:true,place,edition:String(first.edition).slice(0,40),city:encode(survey),sites:{}}};
+  const survey=City.survey(area,place.lat),climate=City.climate(place.lat,survey.altitude),seed=seedOf(place.lat,place.lon),local=City.local(survey,seed,place.name||'Lieu réel');onProgress('Terrain relevé',1);
+  return{place,climate,moved:Math.round(Math.hypot(moved.x,moved.y)),seed,survey,local,state:{version:1,active:true,place,edition:String(first.edition).slice(0,40),climate:climate.id,city:encode(survey),sites:{}}};
  }
- async function chart(source,frame,cx,cy){const b=Region.boxOf(cx,cy),area=await source.area(frame,{x:b.x-40,y:b.y-40,size:b.size+80});await pause();return Region.survey(area,cx,cy);}
+ async function chart(source,frame,cx,cy,climate){const b=Region.boxOf(cx,cy),area=await source.area(frame,{x:b.x-40,y:b.y-40,size:b.size+80});await pause();return Region.survey(area,cx,cy,climate);}
  const ring=(cx,cy,radius)=>{const out=[];for(let r=0;r<=radius;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(Math.max(Math.abs(x),Math.abs(y))===r&&Math.max(Math.abs(cx+x),Math.abs(cy+y))<=K.RULES.maxCoordinate)out.push([cx+x,cy+y]);return out;};
 
  function install(g,{source=null,cache=store()}={}){
@@ -97,7 +99,7 @@
   // Un canton : d'abord l'appareil, sinon les cartes. Une seule demande par canton.
   function load(r,cx,cy){
    const key=cx+','+cy;if(r.packs.has(key))return Promise.resolve(true);if(r.asked.has(key))return r.asked.get(key);
-   const job=(async()=>{const id=r.seed+'/'+R.version+'/'+key;let p=await cache.get(id),fresh=false;if(!p||p.version!==R.version||p.cx!==cx||p.cy!==cy){p=await chart(maps(),r.frame,cx,cy);fresh=true;}
+   const job=(async()=>{const id=r.seed+'/'+R.version+'/'+(r.climate?r.climate+'/':'')+key;let p=await cache.get(id),fresh=false;if(!p||p.version!==R.version||p.cx!==cx||p.cy!==cy){p=await chart(maps(),r.frame,cx,cy,r.climate);fresh=true;}
     if(fresh)cache.put(id,p);if(record===r&&state.active)keep(r,seenSites(r));accept(r,p);if(record===r){arrived++;trouble='';}return true;})();
    r.asked.set(key,job);jobs.add(job);job.catch(()=>{}).finally(()=>{jobs.delete(job);r.asked.delete(key);});return job;
   }
@@ -122,9 +124,11 @@
   }
   function overview(){
    if(!state.active)return{summary:'Cette campagne n’est pas posée sur un lieu réel.',rows:[]};const p=state.place,r=record;
-   return{summary:'Cité posée sur un lieu réel, à l’échelle 1 : rues, bâtiments, eau et relief viennent des cartes du monde.',rows:[{label:'Lieu',value:(p.name||'Lieu choisi')+' · '+coords(p)},{label:'Altitude',value:Math.round(state.city.altitude)+' m'},{label:'Bâtiments d’avant',value:state.city.buildings.length+' dans la cité'},{label:'Cantons relevés',value:String(r?.packs.size||0)+(jobs.size?' · relevé en cours':'')},{label:'Sources',value:Source.CREDITS.map(c=>c.text).join(' · ')}]};
+   return{summary:'Cité posée sur un lieu réel, à l’échelle 1 : rues, bâtiments, eau et relief viennent des cartes du monde.',rows:[{label:'Lieu',value:(p.name||'Lieu choisi')+' · '+coords(p)},{label:'Altitude',value:Math.round(state.city.altitude)+' m'},...(climate()?[{label:'Climat estimé',value:climate().name}]:[]),{label:'Bâtiments d’avant',value:state.city.buildings.length+' dans la cité'},{label:'Cantons relevés',value:String(r?.packs.size||0)+(jobs.size?' · relevé en cours':'')},{label:'Sources',value:Source.CREDITS.map(c=>c.text).join(' · ')}]};
   }
-  const api=Object.freeze({active:()=>state.active,place:()=>state.place&&{...state.place},record:()=>state.active?record:null,overview,snapshot(){if(state.active&&record)state.sites=seenSites(record);return JSON.parse(JSON.stringify(state));},
+  // Climat de la campagne, ou `null` : lu par les saisons (src/seasons219.js).
+  const climate=()=>state.active&&R.climates.list.find(c=>c.id===state.climate)||null;
+  const api=Object.freeze({active:()=>state.active,climate,place:()=>state.place&&{...state.place},record:()=>state.active?record:null,overview,snapshot(){if(state.active&&record)state.sites=seenSites(record);return JSON.parse(JSON.stringify(state));},
    inspect:(at,progress)=>inspect(maps(),at,progress),source:maps,pending:()=>jobs.size,settled:async()=>{while(jobs.size)await Promise.allSettled([...jobs]);},
    // Départ : le terrain est prêt, la première couronne de cantons est lue avant l'entrée en jeu.
    async start(found,options={},onProgress=()=>{}){

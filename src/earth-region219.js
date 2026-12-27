@@ -18,7 +18,7 @@
  // `area` couvre le canton ; ses coordonnées sont en mètres du refuge, posé au centre de K0_0.
  const boxOf=(cx,cy)=>({x:cx*SIZE-HALF,y:cy*SIZE-HALF,size:SIZE});
  const clipLine=(ax,ay,bx,by)=>{let a=0,b=1;for(const[p,q]of [[ax-bx,ax],[bx-ax,SIZE-ax],[ay-by,ay],[by-ay,SIZE-ay]]){if(!p){if(q<0)return null;continue;}const t=q/p;if(p<0){if(t>a)a=t;}else if(t<b)b=t;if(a>b)return null;}return[ax+(bx-ax)*a,ay+(by-ay)*a,ax+(bx-ax)*b,ay+(by-ay)*b,a>0,b<1];};
- function survey(area,cx,cy){
+ function survey(area,cx,cy,climate=null){
   const box=boxOf(cx,cy),grid={x:0,y:0,n:M},L=area.layers,local=p=>{const q=new Float64Array(p.length);for(let i=0;i<p.length;i+=2){q[i]=p[i]-box.x;q[i+1]=p[i+1]-box.y;}return q;},touches=p=>{let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1]);}return r>0&&b>0&&l<SIZE&&t<SIZE;};
   const take=name=>(L[name]||[]).map(f=>({type:f.type,tags:f.tags,parts:f.parts.map(local)})).filter(f=>f.parts.some(touches));
   const half=parts=>parts.map(p=>p.map(v=>v/Q.cell)),raster=new Uint8Array(M*M),biomes=new Uint8Array(N*N).fill(City.biome('meadow'));
@@ -34,6 +34,7 @@
   // Milieux par maille de 32 m : celui du centre de la maille ; le cœur bâti est minéral.
   const part=City.density(raster.map(v=>v&WALL),M,Math.round(R.urban.reach/Q.cell));
   City.cover({x:0,y:0,n:N},{landuse:take('landuse').map(f=>({...f,parts:f.parts.map(p=>p.map(v=>v/CELL))})),landcover:take('landcover').map(f=>({...f,parts:f.parts.map(p=>p.map(v=>v/CELL))}))},(i,b)=>biomes[i]=b,(x,y)=>part((x+.5)*CELL/Q.cell|0,(y+.5)*CELL/Q.cell|0)>=R.urban.share);
+  City.acclimate(biomes,climate);
   // Routes : coupées au bord du canton ; un bout sur la couture porte un nom partagé avec le canton d'en face.
   const roads=[],bridges=[];
   for(const f of take('transportation')){const code=R.roads.codes[f.tags.class];if(f.type!==2||!code||!City.drawn(f.tags))continue;const width=R.roads.metres[f.tags.class];
@@ -43,6 +44,9 @@
    if(f.tags.brunnel==='bridge')bridges.push([f.parts,width]);}
   // Une rue ou un pont se traverse toujours : son emprise efface l'eau et les murs mal calés.
   for(const r of roads)D.stroke(grid,half([r.points]),r.width/Q.cell,i=>raster[i]&=~(WALL|WET));
+  // Voies ferrées (campagnes à climat seulement) : décor, sauf leurs ponts qui se passent à pied.
+  const rails=climate?take('transportation').filter(f=>City.tracks({transportation:[f]}).length):[];
+  for(const f of rails)if(f.tags.brunnel==='bridge')D.stroke(grid,half(f.parts),R.rails.ballast/Q.cell,i=>raster[i]&=~WET);
   // Parois : pentes réelles trop raides pour un marcheur, hors des routes.
   const H=City.relief(area.altitude,box,8),on=new Uint8Array(M*M),n=SIZE/Q.relief+1,heights=[];for(const r of roads)D.stroke(grid,half([r.points]),(r.width+4)/Q.cell,i=>on[i]=1);
   for(let y=0;y<M;y+=4)for(let x=0;x<M;x+=4)if(H.slope(box.x+(x+2)*Q.cell,box.y+(y+2)*Q.cell)>=R.relief.cliff)for(let b=0;b<4;b++)for(let a=0;a<4;a++){const i=(y+b)*M+x+a;if(!on[i]&&!(raster[i]&WET))raster[i]|=CLIFF;}
@@ -50,7 +54,7 @@
   const names=[];for(const f of take('transportation_name'))if(f.type===2&&f.tags.name&&names.length<200){const p=f.parts[0],k=Math.floor(p.length/4)*2;if(p[k]>=0&&p[k+1]>=0&&p[k]<SIZE&&p[k+1]<SIZE&&!names.some(o=>o[2]===f.tags.name))names.push([dm(p[k]),dm(p[k+1]),String(f.tags.name).slice(0,60)]);}
   const flat=p=>Array.from(p,dm);
   const pack0={version:R.version,cx,cy,raster:pack(raster),biomes:pack(biomes),heights,names,
-   roads:roads.map(r=>[r.code,r.width,flat(r.points)]),buildings:buildings.map(b=>[b.own?1:0,Math.round(b.h),b.parts.map(flat)]),water:water.map(f=>f.parts.map(flat)),streams:streams.map(f=>[R.water.widths[f.tags.class],f.parts.map(flat)]),sites:[]};
+   roads:roads.map(r=>[r.code,r.width,flat(r.points)]),buildings:buildings.map(b=>[b.own?1:0,Math.round(b.h),b.parts.map(flat)]),water:water.map(f=>f.parts.map(flat)),streams:streams.map(f=>[R.water.widths[f.tags.class],f.parts.map(flat)]),sites:[],...(rails.length?{rails:rails.flatMap(f=>f.parts.filter(touches).map(flat))}:{})};
   pack0.sites=places(take('poi'),buildings,roads);return pack0;
  }
 
@@ -99,7 +103,7 @@
   // Un bâtiment ouvert à la fouille a ses propres murs : son volume plein sort du calque.
   for(const b of polygons)if(b.site)D.fill({x:0,y:0,n:M},b.parts.map(q=>q.map(v=>v/Q.cell)),i=>raster[i]&=~WALL);
   const sites=list.map((s,n)=>{if(!s)return Object.freeze({id:K.entityId(cx,cy,'site',n),...at(0,0),level:1,biome:null,road:null,town:null,real:Object.freeze({type:null})});const[type,name,x,y,a,w,h,road]=s;return Object.freeze({id:K.entityId(cx,cy,'site',n),...at(x,y),level:1,biome:biomeAt(x,y),road:map[road],town:null,real:Object.freeze({type,name,a,w:w/10,h:h/10})});});
-  const fabric=Object.freeze({cell:Q.cell,size:M,raster,buildings:Object.freeze(polygons),water:p.water,streams:p.streams,heights:p.heights,relief:Q.relief,names:p.names});
+  const fabric=Object.freeze({cell:Q.cell,size:M,raster,buildings:Object.freeze(polygons),water:p.water,streams:p.streams,rails:p.rails||[],heights:p.heights,relief:Q.relief,names:p.names});
   const home=!cx&&!cy,foundation=home?Object.freeze({id:K.entityId(0,0,'d17',0),x:HALF,y:HALF,size:64,level:1,biome:biomeAt(HALF*10,HALF*10),interest:null,road:null,roadClass:null,plateau:Object.freeze({cells:N*N,cliffs:0,passes:0,open:0,shore:0,closed:false,enclosure:0}),cliff:null,water:null,cols:Object.freeze([])}):null;
   const c={version:G.RULES.version,generation:K.RULES.reservedGeneration,seed,cx,cy,id,bounds:box,cell:CELL,cells:N,levels,altitudes,east:new Int8Array(N*N),south:new Int8Array(N*N),passes:zero(),biomes,water:zero(),
    drain:Object.freeze({to:null,sink:null,flow:0,low:1}),crossings:Object.freeze(crossings),rivers:Object.freeze([]),lakes:Object.freeze([]),roads:Object.freeze(roads),hub:null,ramps:Object.freeze([]),bridges:Object.freeze([]),cols:Object.freeze([]),towns:Object.freeze([]),sites:Object.freeze(sites),foundation,fabric,

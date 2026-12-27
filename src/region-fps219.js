@@ -7,7 +7,7 @@
  if(node)module.exports=api;else root.DeadwallRegionFPS219=api;
 })(globalThis,function(root,C,G,T,Region,Art){
  'use strict';
- const V=C.EarthRules219.view,M=Object.fromEntries(Object.entries(C.MatterFps219Rules.matters).map(([k,v])=>[k,v.id])),TILE=C.TILE,SIDE=V.window,SPAN=V.chunk,WATER=T.WATER_RGB;
+ const V=C.EarthRules219.view,L=C.EarthRules219.rails,M=Object.fromEntries(Object.entries(C.MatterFps219Rules.matters).map(([k,v])=>[k,v.id])),TILE=C.TILE,SIDE=V.window,SPAN=V.chunk,WATER=T.WATER_RGB;
  const clamp=(v,a,b)=>v<a?a:v>b?b:v,scale=(c,k)=>[c[0]*k,c[1]*k,c[2]*k],unit=c=>c.map(v=>v/255*.8);
 
  // --- Relief ---
@@ -60,13 +60,15 @@
  // --- Répartition d'un canton par carreaux, une fois ---
  const INDEX=new WeakMap();
  function index(c){
-  let v=INDEX.get(c);if(v)return v;v={roads:new Map(),solids:new Map(),chunks:new Map(),lots:c.sites.filter(s=>s.real?.type).map(s=>({x:s.x,y:s.y,c:Math.cos(s.real.a),s:Math.sin(s.real.a),w:s.real.w/2+V.apron,h:s.real.h/2+V.apron,z:heightIn(c,s.x,s.y)}))};INDEX.set(c,v);
+  let v=INDEX.get(c);if(v)return v;v={roads:new Map(),rails:new Map(),solids:new Map(),chunks:new Map(),lots:c.sites.filter(s=>s.real?.type).map(s=>({x:s.x,y:s.y,c:Math.cos(s.real.a),s:Math.sin(s.real.a),w:s.real.w/2+V.apron,h:s.real.h/2+V.apron,z:heightIn(c,s.x,s.y)}))};INDEX.set(c,v);
   const put=(map,x,y,o)=>{const k=Math.floor(x/SPAN)+','+Math.floor(y/SPAN);(map.get(k)||map.set(k,[]).get(k)).push(o);};
   for(const r of c.roads){
    // Bords de la chaussée : même normale des deux côtés d'un coude, pour que les tronçons se touchent.
    const p=r.points,n=p.length,half=r.width/2,side=p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)],one=(s,e)=>{const l=Math.hypot(e.x-s.x,e.y-s.y)||1;return[-(e.y-s.y)/l,(e.x-s.x)/l];},u=i?one(a,q):one(q,b),w=i<n-1?one(q,b):u;let x=u[0]+w[0],y=u[1]+w[1];const l=Math.hypot(x,y);if(l<.2)return u;x/=l;y/=l;const k=1/Math.max(.55,x*u[0]+y*u[1]);return[x*k,y*k];});
    let run=0;for(let i=0;i+1<n;i++){const a=p[i],b=p[i+1],l=Math.hypot(b.x-a.x,b.y-a.y),k=Math.max(1,Math.ceil(l/V.road));for(let s=0;s<k;s++){const f=t=>[a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,side[i][0]+(side[i+1][0]-side[i][0])*t,side[i][1]+(side[i+1][1]-side[i][1])*t],A=f(s/k),B=f((s+1)/k);put(v.roads,(A[0]+B[0])/2,(A[1]+B[1])/2,{A,B,half,width:r.width,dash:Math.floor(run)%2===0});run+=l/k/V.road;}}
   }
+  const X=c.bounds.x,Y=c.bounds.y;for(const p of c.fabric.rails)for(let i=0;i+3<p.length;i+=2){const ax=X+p[i]/10,ay=Y+p[i+1]/10,dx=(p[i+2]-p[i])/10,dy=(p[i+3]-p[i+1])/10,l=Math.hypot(dx,dy);if(l<.05)continue;const k=Math.ceil(l/L.cut);
+   for(let s=0;s<k;s++){const mx=ax+dx*(s+.5)/k,my=ay+dy*(s+.5)/k;if(mx>=X&&my>=Y&&mx<X+c.bounds.w&&my<Y+c.bounds.h)put(v.rails,mx,my,{x:ax+dx*s/k,y:ay+dy*s/k,u:dx/l,v:dy/l,d:l/k});}}
   c.fabric.buildings.forEach((b,i)=>{if(!b.own||b.site)return;const parts=b.parts.map(p=>Array.from(p,(q,k)=>q+(k%2?c.bounds.y:c.bounds.x))),s=Art.solid(parts,b.h,i*911+c.cx*37+c.cy*101+c.seed%9973);put(v.solids,(s.l+s.r)/2,(s.t+s.b)/2,s);});
   return v;
  }
@@ -97,6 +99,11 @@
   // Rues : chaussée posée sur le relief, chemins de terre, trait d'axe des voies assez larges.
   for(const{A,B,half,width,dash}of memo.roads.get(key)||[]){const dirt=width<=V.dirt,lift=.05+width*.004,e=(P,s)=>{const x=P[0]+P[2]*half*s,y=P[1]+P[3]*half*s;return[x,y,Math.max(at(x,y),at(P[0],P[1]))+lift];};q.add(e(A,-1),e(B,-1),e(B,1),e(A,1),dirt?V.track:V.asphalt,dirt?M.earth:M.asphalt);
    if(width>=V.marked&&dash){const k=.07/half,s=(P,d)=>{const r=e(P,d*k);return[r[0],r[1],r[2]+.025];};q.add(s(A,-1),s(B,-1),s(B,1),s(A,1),V.paint,M.plain);}}
+  // Voies ferrées : ballast, traverses et deux rails, posés sur le relief ; une rue qui les croise passe dessous de quelques centimètres.
+  const lines=memo.rails.get(key)||[],fine=lines.reduce((n,r)=>n+r.d,0)<=L.sleepers;
+  for(const r of lines){const e=(t,s,h)=>{const x=r.x+r.u*t-r.v*s,y=r.y+r.v*t+r.u*s;return[x,y,Math.max(at(x,y),at(r.x+r.u*t,r.y+r.v*t))+h];},slab=(a,b,l,k,h,t,m)=>q.add(e(a,l,h),e(b,l,h),e(b,k,h),e(a,k,h),t,m);
+   slab(0,r.d,-L.ballast/2,L.ballast/2,.1,unit(L.stone),M.earth);if(fine)for(let t=0;t+.3<=r.d;t+=L.pitch)slab(t,t+.26,-L.sleeper/2,L.sleeper/2,.14,unit(L.wood),M.earth);
+   for(const s of [-1,1])slab(0,r.d,s*L.gauge/2-L.head/2,s*L.gauge/2+L.head/2,.24,unit(L.steel),M.plain);}
   for(const s of memo.solids.get(key)||[])building(q,s,at);
   v=q.end();memo.chunks.set(key,v);return v;
  }

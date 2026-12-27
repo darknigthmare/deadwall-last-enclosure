@@ -34,7 +34,9 @@
   if(g.seasons219)return g.seasons219;if(!g.expansions)throw Error('Installer les opérations avant les saisons.');
   let state=initial();
   // `from` : vagues passées avant l'ouverture des saisons dans une campagne plus ancienne ; l'année y commence au printemps.
-  const active=()=>state.active,year=wave=>Math.max(1,wave-(state.from||0)),now=()=>at(year(g.wave)),current=()=>active()?now().season:null;
+  const active=()=>state.active,year=wave=>Math.max(1,wave-(state.from||0)),
+   // Vraie Terre : le climat du lieu remplace certaines saisons, à la même place et de même durée.
+   local=index=>g.earth219?.climate?.()?.seasons[index%LIST.length]||LIST[index%LIST.length],now=()=>{const q=at(year(g.wave));return{...q,season:local(q.index),next:local(q.index+1)};},current=()=>active()?now().season:null;
   const factor=name=>factorOf(current(),name);
   const nightsLeft=()=>active()?now().left:null;
   const dayAssault=()=>active()&&state.dayWave===g.wave;
@@ -79,7 +81,7 @@
     {label:'Saison',value:q.season.name+' · assaut '+(q.slot+1)+' sur '+R.assaults},
     {label:'Ensuite',value:'Encore '+nights(q.left)+' avant '+q.next.before+'. '+q.next.prepare},
     {label:'Effets',value:effects.charAt(0).toUpperCase()+effects.slice(1)},
-    {label:'Vivres',value:Math.floor(stock)+' au dépôt pour '+(g.population||0)+' habitants'+(food>0?' : '+C.formatTime(stock/food)+' sans aucune production':'')+'. L’hiver arrête les fermes et les jardins et réduit les serres de moitié ; cuisines, halles, conserveries, élevage et cueillette continuent.'},
+    {label:'Vivres',value:Math.floor(stock)+' au dépôt pour '+(g.population||0)+' habitants'+(food>0?' : '+C.formatTime(stock/food)+' sans aucune production':'')+(LIST.some((_,i)=>local(i).factors.open===0)?'. L’hiver arrête les fermes et les jardins et réduit les serres de moitié ; cuisines, halles, conserveries, élevage et cueillette continuent.':'. Sous ce climat, le gel n’arrête jamais les fermes ni les jardins.')},
     {label:'Assauts de jour',value:'Dès l’âge Forteresse, une fois par saison, jamais deux de suite. La cité est au travail, mais la migration est moins nombreuse et se voit de loin.'}
    ]};
   }
