@@ -105,6 +105,10 @@
  function regionEntries(v,view){
   if(v.z!==0||!v.world.unbounded)return[];const out=[];for(const c of v.world.cantonsIn?.(view.l,view.t,view.r,view.b+A.drawn)||[]){const f=c.fabric,h=v.world.home;if(!f)return out;if(f.unknown)continue;
    for(const s of region(c).solids)if(s.r>view.l&&s.l<view.r&&s.b>view.t&&s.t-s.drawn<view.b&&!(s.l>=h.minX&&s.r<=h.maxX&&s.t>=h.minY&&s.b<=h.maxY))out.push({kind:'building219',id:'terre:'+c.id+':'+s.key,depth:s.b,draw:k=>paint(k,s,covers(s,v.x,v.y)?.4:1)});
+   // Ponts : ombre portée et garde-corps, de part et d'autre de la chaussée.
+   for(const q of f.decks||[]){const p=[];let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(let i=2;i<q.length;i+=4){const X=c.bounds.x+q[i]/10,Y=c.bounds.y+q[i+1]/10;p.push(X,Y);l=Math.min(l,X);r=Math.max(r,X);t=Math.min(t,Y);b=Math.max(b,Y);}if(r+9<view.l||l-9>view.r||b+9<view.t||t-9>view.b)continue;
+    out.push({kind:'street219',id:'pont:'+c.id+':'+q[2]+','+q[3]+','+q[0],depth:-Infinity,draw:k=>{const h=q[1]/20+.2,line=d=>{k.beginPath();for(let i=0;i<p.length;i+=2){const a=Math.max(0,i-2),z=Math.min(p.length-2,i+2),dx=p[z]-p[a],dy=p[z+1]-p[a+1],n=Math.hypot(dx,dy)||1,X=p[i]-dy/n*d,Y=p[i+1]+dx/n*d;i?k.lineTo(X,Y):k.moveTo(X,Y);}k.stroke();};
+     k.save();k.lineCap='butt';k.lineJoin='round';for(const s of [-1,1]){k.strokeStyle='rgba(10,14,12,.35)';k.lineWidth=.9;line(s*(h+.45));k.strokeStyle='#a39d8b';k.lineWidth=.4;line(s*h);}k.restore();}});}
    for(const q of f.marks){const X=c.bounds.x+q[1]/10,Y=c.bounds.y+q[2]/10;if(X>view.l&&X<view.r&&Y>view.t&&Y<view.b)out.push({kind:'street219',id:'nom:'+c.id+':'+q[0]+q[3],depth:-Infinity,draw:k=>label(k,q,X,Y,q[0]?1.7:2.4)});}
    for(const[x,y,name]of f.names){const X=c.bounds.x+x/10,Y=c.bounds.y+y/10;if(X>view.l&&X<view.r&&Y>view.t&&Y<view.b)out.push({kind:'street219',id:'rue:'+c.id+':'+name,depth:-Infinity,draw:k=>{k.save();k.font='600 1.5px sans-serif';k.textAlign='center';k.fillStyle='rgba(238,230,200,.62)';k.fillText?.(name,X,Y);k.restore();}});}}
   return out;

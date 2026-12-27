@@ -7,7 +7,7 @@
  if(node)module.exports=api;else root.DeadwallRegionFPS219=api;
 })(globalThis,function(root,C,G,T,Region,Art){
  'use strict';
- const V=C.EarthRules219.view,L=C.EarthRules219.rails,M=Object.fromEntries(Object.entries(C.MatterFps219Rules.matters).map(([k,v])=>[k,v.id])),TILE=C.TILE,SIDE=V.window,SPAN=V.chunk,WATER=T.WATER_RGB;
+ const V=C.EarthRules219.view,L=C.EarthRules219.rails,B=C.EarthRules219.bridges,WETTED=Region.WET|Region.UNDER,M=Object.fromEntries(Object.entries(C.MatterFps219Rules.matters).map(([k,v])=>[k,v.id])),TILE=C.TILE,SIDE=V.window,SPAN=V.chunk,WATER=T.WATER_RGB;
  const clamp=(v,a,b)=>v<a?a:v>b?b:v,scale=(c,k)=>[c[0]*k,c[1]*k,c[2]*k],unit=c=>c.map(v=>v/255*.8);
 
  // --- Relief ---
@@ -16,11 +16,11 @@
  function heightIn(c,x,y){const f=c.fabric,n=c.bounds.w/f.relief+1,u=clamp((x-c.bounds.x)/f.relief,0,n-1.0001),v=clamp((y-c.bounds.y)/f.relief,0,n-1.0001),a=Math.floor(u),b=Math.floor(v),p=u-a,q=v-b,i=b*n+a,h=f.heights;return((h[i]*(1-p)+h[i+1]*p)*(1-q)+(h[i+n]*(1-p)+h[i+n+1]*p)*q)/10;}
  // Sol d'un lieu à fouiller : de niveau sur toute son emprise, à la hauteur de son centre.
  function ground(c,x,y){for(const l of index(c).lots){const dx=x-l.x,dy=y-l.y;if(Math.abs(dx*l.c+dy*l.s)<l.w&&Math.abs(dy*l.c-dx*l.s)<l.h)return l.z;}return heightIn(c,x,y);}
- const wetIn=(c,x,y)=>{const f=c.fabric,i=clamp(Math.floor((x-c.bounds.x)/f.cell),0,f.size-1),j=clamp(Math.floor((y-c.bounds.y)/f.cell),0,f.size-1);return(f.raster[j*f.size+i]&Region.WET)>0;};
+ const wetIn=(c,x,y)=>{const f=c.fabric,i=clamp(Math.floor((x-c.bounds.x)/f.cell),0,f.size-1),j=clamp(Math.floor((y-c.bounds.y)/f.cell),0,f.size-1);return(f.raster[j*f.size+i]&WETTED)>0;};
  // Une eau dormante (lac, étang, mer) est plane : une seule hauteur par nappe d'un seul tenant, dans son canton.
  const POOLS=new WeakMap();
  function pools(c){
-  let v=POOLS.get(c);if(v)return v;const f=c.fabric,n=f.size,r=f.raster,id=new Uint16Array(n*n),z=[0],still=i=>(r[i]&Region.WET)&&!(r[i]&Region.RIVER),stack=[];
+  let v=POOLS.get(c);if(v)return v;const f=c.fabric,n=f.size,r=f.raster,id=new Uint16Array(n*n),z=[0],still=i=>(r[i]&WETTED)&&!(r[i]&Region.RIVER),stack=[];
   for(let s=0;s<n*n;s++){if(id[s]||!still(s)||z.length>65000)continue;let sum=0,k=0;const me=z.length;id[s]=me;stack.push(s);while(stack.length){const i=stack.pop(),x=i%n;if(!(k++%7))sum+=heightIn(c,c.bounds.x+(x+.5)*f.cell,c.bounds.y+((i-x)/n+.5)*f.cell);for(const[ok,j]of [[x>0,i-1],[x<n-1,i+1],[i>=n,i-n],[i<n*n-n,i+n]])if(ok&&!id[j]&&still(j)){id[j]=me;stack.push(j);}}z.push(sum/Math.ceil(k/7));}
   POOLS.set(c,v={id,z});return v;
  }
@@ -30,20 +30,30 @@
  function level(c,x,y){const f=c.fabric,P=pools(c),I=clamp(Math.floor((x-c.bounds.x)/f.cell),0,f.size-1),J=clamp(Math.floor((y-c.bounds.y)/f.cell),0,f.size-1);
   for(const[a,b]of NEAR){const k=P.id[clamp(J+b,0,f.size-1)*f.size+clamp(I+a,0,f.size-1)];if(k)return P.z[k]-V.surface;}
   let sum=0,n=0;const add=(u,v)=>{if(wetIn(c,u,v)){sum+=heightIn(c,u,v);n++;}};add(x,y);for(const[a,b]of LEVEL)add(x+a,y+b);return(n?sum/n:heightIn(c,x,y))-V.surface;}
+ // Surface de l'eau : une seule, tendue entre les nœuds d'une maille de 16 m. Le lit s'en déduit : il ne perce jamais, et deux morceaux
+ // voisins se touchent exactement. Un nœud à sec prend le niveau de l'eau la plus proche.
+ const NODES=new WeakMap();
+ function surface(c,x,y){
+  let memo=NODES.get(c);if(!memo)NODES.set(c,memo=new Map());const u=Math.floor(x/16),v=Math.floor(y/16),p=x/16-u,q=y/16-v;
+  const node=(i,j)=>{const k=i+','+j;let z=memo.get(k);if(z!==undefined)return z;const X=i*16,Y=j*16;let best=null,d=Infinity;if(wetIn(c,X,Y))best=[X,Y];else for(let b=-24;b<=24;b+=2)for(let a=-24;a<=24;a+=2){const e=a*a+b*b;if(e<d&&X+a>=c.bounds.x&&Y+b>=c.bounds.y&&X+a<c.bounds.x+c.bounds.w&&Y+b<c.bounds.y+c.bounds.h&&wetIn(c,X+a,Y+b)){d=e;best=[X+a,Y+b];}}
+   z=best?level(c,...best):heightIn(c,X,Y)-V.surface;memo.set(k,z);return z;};
+  return(node(u,v)*(1-p)+(p?node(u+1,v)*p:0))*(1-q)+(q?(node(u,v+1)*(1-p)+(p?node(u+1,v+1)*p:0))*q:0);
+ }
  const palette=new Map([...C.BiomeRules135.defs,...C.EcologyRules164.defs].filter(d=>/^#[0-9a-f]{6}$/i.test(d.palette?.base||'')).map(d=>[d.id,[1,3,5].map(i=>parseInt(d.palette.base.slice(i,i+2),16)/255)]));
  const BARE=new Set(V.bare);
  function soil(c,x,y){const s=c.cells,b=G.BIOMES[c.biomes[clamp(Math.floor((y-c.bounds.y)/c.cell),0,s-1)*s+clamp(Math.floor((x-c.bounds.x)/c.cell),0,s-1)]],p=palette.get(b)||[.4,.46,.32];if(b==='brownfield')return[V.pavement,M.asphalt];return[scale(p,V.soil),BARE.has(b)?M.earth:M.grass];}
 
  // --- Maillage : des quadrilatères (deux triangles), une matière chacun, et le repère des fenêtres d'une façade ---
  class Quads{
-  constructor(){this.data=new Float32Array(36*256);this.kind=new Uint8Array(256);this.own=new Float32Array(18*256);this.n=0;}
+  // `hung` : faces suspendues (pont), sans rien dessous jusqu'au sol.
+  constructor(){this.data=new Float32Array(36*256);this.kind=new Uint8Array(256);this.hung=new Uint8Array(256);this.hang=0;this.own=new Float32Array(18*256);this.n=0;}
   add(a,b,c,d,t,m,own=null){
-   if(this.n===this.kind.length){for(const k of ['data','kind','own']){const v=new this[k].constructor(this[k].length*2);v.set(this[k]);this[k]=v;}}
+   if(this.n===this.kind.length){for(const k of ['data','kind','own','hung']){const v=new this[k].constructor(this[k].length*2);v.set(this[k]);this[k]=v;}}
    let i=this.n*36;const D=this.data;for(const p of [a,b,c,a,c,d]){D[i++]=p[0];D[i++]=p[1];D[i++]=p[2];D[i++]=t[0];D[i++]=t[1];D[i++]=t[2];}
    if(own){let j=this.n*18;for(const p of [own[0],own[1],own[2],own[0],own[2],own[3]]){this.own[j++]=p[0];this.own[j++]=p[1];this.own[j++]=p[2];}}
-   this.kind[this.n++]=m;
+   this.hung[this.n]=this.hang;this.kind[this.n++]=m;
   }
-  end(){return{data:this.data.slice(0,this.n*36),kind:this.kind.slice(0,this.n),own:this.own.slice(0,this.n*18),n:this.n};}
+  end(){return{data:this.data.slice(0,this.n*36),kind:this.kind.slice(0,this.n),hung:this.hung.slice(0,this.n),own:this.own.slice(0,this.n*18),n:this.n};}
  }
  // Surface d'un contour (trous compris) en trapèzes : entre deux sommets successifs, chaque paire d'arêtes borne un morceau exact.
  function trapezoids(parts,emit){
@@ -69,19 +79,44 @@
   const rank=new Map([...list].sort((a,b)=>a.h-b.h||a.key-b.key).map((s,i)=>[s,i]));for(const[a,b]of pairs.map(q=>rank.get(q[0])<rank.get(q[1])?q:[q[1],q[0]]).sort((a,b)=>rank.get(a[1])-rank.get(b[1])))if(!hidden.has(a)&&!hidden.has(b))b.proud=Math.max(b.proud||0,(a.proud||0)+V.proud);
   return list.filter(s=>!hidden.has(s));
  }
+ // Bords d'une bande : même normale des deux côtés d'un coude, pour que les tronçons se touchent.
+ const rims=p=>{const n=p.length;return p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)],one=(s,e)=>{const l=Math.hypot(e.x-s.x,e.y-s.y)||1;return[-(e.y-s.y)/l,(e.x-s.x)/l];},u=i?one(a,q):one(q,b),w=i<n-1?one(q,b):u;let x=u[0]+w[0],y=u[1]+w[1];const l=Math.hypot(x,y);if(l<.2)return u;x/=l;y/=l;const k=1/Math.max(.55,x*u[0]+y*u[1]);return[x*k,y*k];});};
+ // --- Ponts : tabliers relevés d'un canton, rangés par maille de 16 m ---
+ function spansOf(c){
+  const map=new Map(),list=[];(c.fabric.decks||[]).forEach((q,id)=>{const p=[];for(let i=2;i<q.length;i+=4)p.push({x:c.bounds.x+q[i]/10,y:c.bounds.y+q[i+1]/10,z:q[i+2]/10,s:q[i+3]/10});const side=rims(p),half=q[1]/20;
+   for(let i=0;i+1<p.length;i++){const a=p[i],b=p[i+1],o={id,kind:q[0],half,a,b,na:side[i],nb:side[i+1]};list.push(o);const g=half+1;for(let v=Math.floor((Math.min(a.y,b.y)-g)/16);v<=Math.floor((Math.max(a.y,b.y)+g)/16);v++)for(let u=Math.floor((Math.min(a.x,b.x)-g)/16);u<=Math.floor((Math.max(a.x,b.x)+g)/16);u++){const k=u+','+v;(map.get(k)||map.set(k,[]).get(k)).push(o);}}});
+  return{map,list};
+ }
+ // Hauteur du tablier le plus haut au-dessus d'un point, ou `null`. `within` : écart admis à l'axe ; `but` : ouvrage à ignorer.
+ function deckAt(c,x,y,within=null,but=-1){
+  let best=null;for(const o of index(c).spans.map.get(Math.floor(x/16)+','+Math.floor(y/16))||[]){if(o.id===but)continue;const dx=o.b.x-o.a.x,dy=o.b.y-o.a.y,l=dx*dx+dy*dy,t=l?clamp(((x-o.a.x)*dx+(y-o.a.y)*dy)/l,0,1):0;if(Math.hypot(o.a.x+dx*t-x,o.a.y+dy*t-y)<=(within??o.half)){const z=o.a.z+(o.b.z-o.a.z)*t;if(best===null||z>best)best=z;}}
+  return best;
+ }
+ const overWater=(c,x,y)=>{const f=c.fabric,i=clamp(Math.floor((x-c.bounds.x)/f.cell),0,f.size-1),j=clamp(Math.floor((y-c.bounds.y)/f.cell),0,f.size-1);return(f.raster[j*f.size+i]&Region.UNDER)>0;};
+ // Un tronçon : dalle, garde-corps là où le vide commence, piles régulières hors des rues qui passent dessous.
+ function span(q,c,o,busy){
+  const M0=Art.mannerOf(c.seed),stone=M0?.id&&M0.id<3?B.tint.map((v,i)=>v*.55+M0.wall[i]/255*.8*.45):B.tint,floor=(x,y)=>overWater(c,x,y)?surface(c,x,y)-V.bed:heightIn(c,x,y),{a,b,na,nb,half}=o,pt=(p,n,d,h)=>[p.x+n[0]*d,p.y+n[1]*d,p.z+h],gap=Math.max(a.z-floor(a.x,a.y),b.z-floor(b.x,b.y));if(gap<B.low)return;
+  const w=half+B.edge,thick=Math.min(B.thick,gap),dark=scale(stone,.62);q.add(pt(a,na,-w,-thick),pt(a,na,w,-thick),pt(b,nb,w,-thick),pt(b,nb,-w,-thick),dark,M.concrete);
+  for(const s of [-1,1]){const mx=(a.x+b.x)/2+(na[0]+nb[0])/2*s*(w+.6),my=(a.y+b.y)/2+(na[1]+nb[1])/2*s*(w+.6),other=deckAt(c,mx,my,null,o.id);
+   // Une autre voie du même ouvrage touche ce bord : on n'y monte pas de garde-corps.
+   const open=other!==null&&Math.abs(other-(a.z+b.z)/2)<1.2,top=open?.02:B.rail,face=(d,l,h,t)=>q.add(pt(a,na,s*d,l),pt(b,nb,s*d,l),pt(b,nb,s*d,h),pt(a,na,s*d,h),t,M.concrete);face(w,-thick,top,stone);if(open)continue;
+   face(half,0,top,scale(stone,.9));q.add(pt(a,na,s*half,top),pt(b,nb,s*half,top),pt(b,nb,s*w,top),pt(a,na,s*w,top),scale(stone,1.08),M.concrete);}
+  for(let n=Math.floor(a.s/B.pier)+1;n*B.pier<=b.s;n++){const t=(n*B.pier-a.s)/((b.s-a.s)||1),x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t-thick,low=floor(x,y);if(z-low<B.clear||n%(z-low>B.tall*2?4:z-low>B.tall?2:1)||busy(x,y,half))continue;// plus l'ouvrage est haut, plus ses piles s'écartent
+   const l=Math.hypot(b.x-a.x,b.y-a.y)||1,u=(b.x-a.x)/l,v=(b.y-a.y)/l,k=half*.72,e=Math.max(.8,(z-low)/B.tall),P=(i,j,h)=>[x+u*i*e-v*j*k,y+v*i*e+u*j*k,h],R=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let i=0;i<4;i++){const[p,r]=[R[i],R[(i+1)%4]];q.add(P(p[0],p[1],low-1),P(r[0],r[1],low-1),P(r[0],r[1],z),P(p[0],p[1],z),i%2?stone:scale(stone,.84),M.concrete);}}
+ }
  // --- Répartition d'un canton par carreaux, une fois ---
  const INDEX=new WeakMap();
  function index(c){
-  let v=INDEX.get(c);if(v)return v;v={roads:new Map(),rails:new Map(),solids:new Map(),chunks:new Map(),lots:c.sites.filter(s=>s.real?.type).map(s=>({x:s.x,y:s.y,c:Math.cos(s.real.a),s:Math.sin(s.real.a),w:s.real.w/2+V.apron,h:s.real.h/2+V.apron,z:heightIn(c,s.x,s.y)}))};INDEX.set(c,v);
+  let v=INDEX.get(c);if(v)return v;v={spans:spansOf(c),decks:new Map(),roads:new Map(),rails:new Map(),solids:new Map(),chunks:new Map(),lots:c.sites.filter(s=>s.real?.type).map(s=>({x:s.x,y:s.y,c:Math.cos(s.real.a),s:Math.sin(s.real.a),w:s.real.w/2+V.apron,h:s.real.h/2+V.apron,z:heightIn(c,s.x,s.y)}))};INDEX.set(c,v);
   const put=(map,x,y,o)=>{const k=Math.floor(x/SPAN)+','+Math.floor(y/SPAN);(map.get(k)||map.set(k,[]).get(k)).push(o);};
   for(const r of c.roads){
-   // Bords de la chaussée : même normale des deux côtés d'un coude, pour que les tronçons se touchent.
-   const p=r.points,n=p.length,half=r.width/2,side=p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)],one=(s,e)=>{const l=Math.hypot(e.x-s.x,e.y-s.y)||1;return[-(e.y-s.y)/l,(e.x-s.x)/l];},u=i?one(a,q):one(q,b),w=i<n-1?one(q,b):u;let x=u[0]+w[0],y=u[1]+w[1];const l=Math.hypot(x,y);if(l<.2)return u;x/=l;y/=l;const k=1/Math.max(.55,x*u[0]+y*u[1]);return[x*k,y*k];});
+   const p=r.points,n=p.length,half=r.width/2,side=rims(p);
    let run=0;for(let i=0;i+1<n;i++){const a=p[i],b=p[i+1],l=Math.hypot(b.x-a.x,b.y-a.y),k=Math.max(1,Math.ceil(l/V.road));for(let s=0;s<k;s++){const f=t=>[a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,side[i][0]+(side[i+1][0]-side[i][0])*t,side[i][1]+(side[i+1][1]-side[i][1])*t],A=f(s/k),B=f((s+1)/k);put(v.roads,(A[0]+B[0])/2,(A[1]+B[1])/2,{A,B,half,width:r.width,dash:Math.floor(run)%2===0});run+=l/k/V.road;}}
   }
   const X=c.bounds.x,Y=c.bounds.y;for(const p of c.fabric.rails)for(let i=0;i+3<p.length;i+=2){const ax=X+p[i]/10,ay=Y+p[i+1]/10,dx=(p[i+2]-p[i])/10,dy=(p[i+3]-p[i+1])/10,l=Math.hypot(dx,dy);if(l<.05)continue;const k=Math.ceil(l/L.cut);
    for(let s=0;s<k;s++){const mx=ax+dx*(s+.5)/k,my=ay+dy*(s+.5)/k;if(mx>=X&&my>=Y&&mx<X+c.bounds.w&&my<Y+c.bounds.h)put(v.rails,mx,my,{x:ax+dx*s/k,y:ay+dy*s/k,u:dx/l,v:dy/l,d:l/k});}}
   const manner=Art.mannerOf(c.seed),all=[];c.fabric.buildings.forEach((b,i)=>{if(b.own&&!b.site)all.push(Art.solid(b.parts.map(p=>Array.from(p,(q,k)=>q+(k%2?c.bounds.y:c.bounds.x))),b.h,i*911+c.cx*37+c.cy*101+c.seed%9973,manner));});
+  for(const o of v.spans.list)put(v.decks,(o.a.x+o.b.x)/2,(o.a.y+o.b.y)/2,o);
   for(const s of nested(all))put(v.solids,(s.l+s.r)/2,(s.t+s.b)/2,s);
   return v;
  }
@@ -106,19 +141,22 @@
   const memo=index(c),key=cx+','+cy;let v=memo.chunks.get(key);if(v)return v;const q=new Quads(),x0=cx*SPAN,y0=cy*SPAN,x1=x0+SPAN,y1=y0+SPAN,at=(x,y)=>ground(c,x,y),f=c.fabric;
   let wet=false;for(let y=y0+1;y<y1&&!wet;y+=2)for(let x=x0+1;x<x1;x+=2)if(wetIn(c,x,y)){wet=true;break;}
   // Sol : pas de 4 m, 2 m près de l'eau dont le lit est creusé.
-  const lots=memo.lots.some(l=>Math.abs(l.x-x0-SPAN/2)<SPAN/2+40&&Math.abs(l.y-y0-SPAN/2)<SPAN/2+40),step=wet||lots?V.wet:V.cell,n=SPAN/step,H=new Float32Array((n+1)*(n+1)),bed=new Uint8Array((n+1)*(n+1));for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=x0+i*step,y=y0+j*step,w=wet&&wetIn(c,x,y);bed[j*(n+1)+i]=w?1:0;H[j*(n+1)+i]=w?level(c,x,y)-V.bed:at(x,y);}
+  const lots=memo.lots.some(l=>Math.abs(l.x-x0-SPAN/2)<SPAN/2+40&&Math.abs(l.y-y0-SPAN/2)<SPAN/2+40),step=wet||lots?V.wet:V.cell,n=SPAN/step,H=new Float32Array((n+1)*(n+1)),bed=new Uint8Array((n+1)*(n+1));for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=x0+i*step,y=y0+j*step,w=wet&&wetIn(c,x,y);bed[j*(n+1)+i]=w?1:0;H[j*(n+1)+i]=w?surface(c,x,y)-V.bed:at(x,y);}
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*(n+1)+i,x=x0+i*step,y=y0+j*step,mud=bed[k]+bed[k+1]+bed[k+n+1]+bed[k+n+2],[t,m]=mud?[V.mud,M.earth]:soil(c,x+step/2,y+step/2);q.add([x,y,H[k]],[x+step,y,H[k+1]],[x+step,y+step,H[k+n+2]],[x,y+step,H[k+n+1]],t,m);}
-  if(wet)for(const w of f.water)for(const p of w.length?[w.map(r=>r.map((d,i)=>d/10+(i%2?c.bounds.y:c.bounds.x)))]:[])for(let y=y0;y<y1;y+=16)for(let x=x0;x<x1;x+=16){const parts=p.map(r=>clip(r,x,y,x+16,y+16)).filter(Boolean);if(parts.length)trapezoids(parts,(a,b,d,e,t,u)=>{const z=(X,Y)=>level(c,X,Y);q.add([a,t,z(a,t)],[b,t,z(b,t)],[d,u,z(d,u)],[e,u,z(e,u)],WATER[2],M.plain);});}
+  if(wet)for(const w of f.water)for(const p of w.length?[w.map(r=>r.map((d,i)=>d/10+(i%2?c.bounds.y:c.bounds.x)))]:[])for(let y=y0;y<y1;y+=16)for(let x=x0;x<x1;x+=16){const parts=p.map(r=>clip(r,x,y,x+16,y+16)).filter(Boolean);if(parts.length)trapezoids(parts,(a,b,d,e,t,u)=>{const z=(X,Y)=>surface(c,X,Y);q.add([a,t,z(a,t)],[b,t,z(b,t)],[d,u,z(d,u)],[e,u,z(e,u)],WATER[2],M.plain);});}
   for(const[width,parts]of f.streams)for(const r of parts)for(let i=0;i+3<r.length;i+=2){const ax=c.bounds.x+r[i]/10,ay=c.bounds.y+r[i+1]/10,bx=c.bounds.x+r[i+2]/10,by=c.bounds.y+r[i+3]/10,l=Math.hypot(bx-ax,by-ay);if(!l||Math.max(ax,bx)<x0-width||Math.min(ax,bx)>x1+width||Math.max(ay,by)<y0-width||Math.min(ay,by)>y1+width)continue;const nx=-(by-ay)/l*width/2,ny=(bx-ax)/l*width/2,k=Math.max(1,Math.ceil(l/8));
-   for(let s=0;s<k;s++){const X=ax+(bx-ax)*(s+.5)/k,Y=ay+(by-ay)*(s+.5)/k;if(X<x0||X>=x1||Y<y0||Y>=y1)continue;const e=t=>[ax+(bx-ax)*t,ay+(by-ay)*t],A=e(s/k),B=e((s+1)/k),za=level(c,...A),zb=level(c,...B);q.add([A[0]-nx,A[1]-ny,za],[B[0]-nx,B[1]-ny,zb],[B[0]+nx,B[1]+ny,zb],[A[0]+nx,A[1]+ny,za],WATER[3],M.plain);}}
+   for(let s=0;s<k;s++){const X=ax+(bx-ax)*(s+.5)/k,Y=ay+(by-ay)*(s+.5)/k;if(X<x0||X>=x1||Y<y0||Y>=y1)continue;const e=t=>[ax+(bx-ax)*t,ay+(by-ay)*t],A=e(s/k),B=e((s+1)/k),za=surface(c,...A),zb=surface(c,...B);q.add([A[0]-nx,A[1]-ny,za],[B[0]-nx,B[1]-ny,zb],[B[0]+nx,B[1]+ny,zb],[A[0]+nx,A[1]+ny,za],WATER[3],M.plain);}}
   // Rues : chaussée posée sur le relief, chemins de terre, trait d'axe des voies assez larges.
-  for(const{A,B,half,width,dash}of memo.roads.get(key)||[]){const dirt=width<=V.dirt,lift=.05+width*.004,e=(P,s)=>{const x=P[0]+P[2]*half*s,y=P[1]+P[3]*half*s;return[x,y,Math.max(at(x,y),at(P[0],P[1]))+lift];};q.add(e(A,-1),e(B,-1),e(B,1),e(A,1),dirt?V.track:V.asphalt,dirt?M.earth:M.asphalt);
-   if(width>=V.marked&&dash){const k=.07/half,s=(P,d)=>{const r=e(P,d*k);return[r[0],r[1],r[2]+.025];};q.add(s(A,-1),s(B,-1),s(B,1),s(A,1),V.paint,M.plain);}}
+  // Sur un pont, la chaussée quitte le relief et suit le tablier.
+  const up=(x,y)=>memo.spans.list.length?deckAt(c,x,y,.6):null,busy=(x,y,half)=>{const i=Math.floor(x/SPAN),j=Math.floor(y/SPAN);for(let v=j-1;v<=j+1;v++)for(let u=i-1;u<=i+1;u++){for(const r of memo.roads.get(u+','+v)||[]){const dx=r.B[0]-r.A[0],dy=r.B[1]-r.A[1],t=clamp(((x-r.A[0])*dx+(y-r.A[1])*dy)/(dx*dx+dy*dy||1),0,1);if(Math.hypot(r.A[0]+dx*t-x,r.A[1]+dy*t-y)<r.half+half*.72+.6&&(up(r.A[0],r.A[1])===null||up(r.B[0],r.B[1])===null))return true;}for(const r of memo.rails.get(u+','+v)||[])if(Math.hypot(r.x-x,r.y-y)<half+3&&up(r.x,r.y)===null)return true;}return false;};
+  q.hang=1;for(const o of memo.decks.get(key)||[])span(q,c,o,busy);q.hang=0;
+  for(const{A,B,half,width,dash}of memo.roads.get(key)||[]){const za=up(A[0],A[1]),zb=za===null?null:up(B[0],B[1]),deck=zb!==null,dirt=width<=V.dirt,lift=.05+width*.004,e=(P,s)=>{const x=P[0]+P[2]*half*s,y=P[1]+P[3]*half*s,z=deck?P===A?za:zb:-Infinity;return[x,y,(deck&&(z-at(P[0],P[1])>1||wetIn(c,x,y))?z:Math.max(z,at(x,y),at(P[0],P[1])))+lift];};q.hang=deck?1:0;q.add(e(A,-1),e(B,-1),e(B,1),e(A,1),dirt?V.track:V.asphalt,dirt?M.earth:M.asphalt);
+   if(width>=V.marked&&dash){const k=.07/half,s=(P,d)=>{const r=e(P,d*k);return[r[0],r[1],r[2]+.025];};q.add(s(A,-1),s(B,-1),s(B,1),s(A,1),V.paint,M.plain);}}q.hang=0;
   // Voies ferrées : ballast, traverses et deux rails, posés sur le relief ; une rue qui les croise passe dessous de quelques centimètres.
   const lines=memo.rails.get(key)||[],fine=lines.reduce((n,r)=>n+r.d,0)<=L.sleepers;
-  for(const r of lines){const e=(t,s,h)=>{const x=r.x+r.u*t-r.v*s,y=r.y+r.v*t+r.u*s;return[x,y,Math.max(at(x,y),at(r.x+r.u*t,r.y+r.v*t))+h];},slab=(a,b,l,k,h,t,m)=>q.add(e(a,l,h),e(b,l,h),e(b,k,h),e(a,k,h),t,m);
-   slab(0,r.d,-L.ballast/2,L.ballast/2,.1,unit(L.stone),M.earth);if(fine)for(let t=0;t+.3<=r.d;t+=L.pitch)slab(t,t+.26,-L.sleeper/2,L.sleeper/2,.14,unit(L.wood),M.earth);
-   for(const s of [-1,1])slab(0,r.d,s*L.gauge/2-L.head/2,s*L.gauge/2+L.head/2,.24,unit(L.steel),M.plain);}
+  for(const r of lines){const za=up(r.x,r.y),zb=za===null?null:up(r.x+r.u*r.d,r.y+r.v*r.d),e=(t,s,h)=>{const x=r.x+r.u*t-r.v*s,y=r.y+r.v*t+r.u*s;return[x,y,Math.max(zb===null?-Infinity:za+(zb-za)*t/r.d,wetIn(c,x,y)&&zb!==null?-Infinity:Math.max(at(x,y),at(r.x+r.u*t,r.y+r.v*t)))+h];},slab=(a,b,l,k,h,t,m)=>q.add(e(a,l,h),e(b,l,h),e(b,k,h),e(a,k,h),t,m);
+   q.hang=zb===null?0:1;slab(0,r.d,-L.ballast/2,L.ballast/2,.1,unit(L.stone),M.earth);if(fine)for(let t=0;t+.3<=r.d;t+=L.pitch)slab(t,t+.26,-L.sleeper/2,L.sleeper/2,.14,unit(L.wood),M.earth);
+   for(const s of [-1,1])slab(0,r.d,s*L.gauge/2-L.head/2,s*L.gauge/2+L.head/2,.24,unit(L.steel),M.plain);}q.hang=0;
   for(const s of memo.solids.get(key)||[])building(q,s,at);
   v=q.end();memo.chunks.set(key,v);return v;
  }
@@ -162,12 +200,15 @@
  function open(world,x,y,sky=null){
   const ox=Math.round((x-SIDE/2)/SPAN)*SPAN,oy=Math.round((y-SIDE/2)/SPAN)*SPAN,home=cantonAt(world,world.home.x,world.home.y),base=home?heightIn(home,world.home.x,world.home.y):0,parts=[],far=new Quads(),water=new Uint8Array(SIDE*SIDE),flow=new Uint8Array(SIDE*SIDE);let wet=false,missing=0;
   for(let j=0;j<SIDE/SPAN;j++)for(let i=0;i<SIDE/SPAN;i++){const X=ox+i*SPAN,Y=oy+j*SPAN,c=cantonAt(world,X+SPAN/2,Y+SPAN/2);if(!c){missing++;continue;}parts.push(chunk(world,c,X/SPAN,Y/SPAN));
-   const f=c.fabric;for(let b=0;b<SPAN;b++)for(let a=0;a<SPAN;a++)if(f.raster[Math.floor((Y+b-c.bounds.y)/f.cell)*f.size+Math.floor((X+a-c.bounds.x)/f.cell)]&Region.WET){water[(Y+b-oy)*SIDE+X+a-ox]=2;wet=true;}}
-  distance(world,far,ox,oy,sky);parts.push(far.end());let n=0;for(const p of parts)n+=p.n;const data=new Float32Array(n*36),kind=new Uint8Array(n),own=new Float32Array(n*18);let at=0;
-  for(const p of parts){data.set(p.data,at*36);kind.set(p.kind,at);own.set(p.own,at*18);at+=p.n;}for(let i=0;i<data.length;i+=6){data[i]-=ox;data[i+1]-=oy;data[i+2]-=base;}
-  const size=SIDE*SIDE,zero=new Uint8Array(size),height=(u,v)=>{const c=cantonAt(world,u+ox,v+oy);return c?ground(c,u+ox,v+oy)-base:0;};
-  const terrain=Object.freeze({tiles:SIDE,seed:world.seed,levels:zero,water:wet?water:zero,roads:zero,kinds:zero,passes:zero,gentle:true}),mesh=Object.freeze({tiles:SIDE,min:0,max:0,heights:null,at:height,range:V.range,ramps:[],data,kind,own,length:data.length,vertices:data.length/6,blocks:0,slopes:0,walls:0});
-  T.adopt(terrain,mesh);return Object.freeze({world,x:ox,y:oy,base,terrain,mesh,height,missing,wet,sky});
+   const f=c.fabric;for(let b=0;b<SPAN;b++)for(let a=0;a<SPAN;a++)if(f.raster[Math.floor((Y+b-c.bounds.y)/f.cell)*f.size+Math.floor((X+a-c.bounds.x)/f.cell)]&WETTED){water[(Y+b-oy)*SIDE+X+a-ox]=2;wet=true;}}
+  distance(world,far,ox,oy,sky);parts.push(far.end());let n=0;for(const p of parts)n+=p.n;const data=new Float32Array(n*36),kind=new Uint8Array(n),hung=new Uint8Array(n),own=new Float32Array(n*18);let at=0;
+  for(const p of parts){data.set(p.data,at*36);kind.set(p.kind,at);hung.set(p.hung,at);own.set(p.own,at*18);at+=p.n;}for(let i=0;i<data.length;i+=6){data[i]-=ox;data[i+1]-=oy;data[i+2]-=base;}
+  const size=SIDE*SIDE,zero=new Uint8Array(size),deck=(c,x,y)=>index(c).spans.list.length?deckAt(c,x,y):null;
+  // Sous un tablier ou dessus : au-dessus de l'eau, toujours dessus ; sur terre, on y monte par une rive et on y reste jusqu'au bout.
+  let aloft=false;const near1=(c,x,y,d)=>overWater(c,x,y)||d-ground(c,x,y)<B.low,height=(u,v)=>{const x=u+ox,y=v+oy,c=cantonAt(world,x,y);if(!c)return 0;const d=deck(c,x,y),z=ground(c,x,y);return(d!==null&&(aloft||near1(c,x,y,d))?Math.max(d,z):z)-base;};
+  const stand=(u,v,was=aloft)=>{const x=u+ox,y=v+oy,c=cantonAt(world,x,y),d=c?deck(c,x,y):null;return aloft=d!==null&&(was||near1(c,x,y,d));};
+  const terrain=Object.freeze({tiles:SIDE,seed:world.seed,levels:zero,water:wet?water:zero,roads:zero,kinds:zero,passes:zero,gentle:true}),mesh=Object.freeze({tiles:SIDE,min:0,max:0,heights:null,at:height,range:V.range,ramps:[],data,kind,hung,own,length:data.length,vertices:data.length/6,blocks:0,slopes:0,walls:0});
+  T.adopt(terrain,mesh);return Object.freeze({world,x:ox,y:oy,base,terrain,mesh,height,stand,missing,wet,sky});
  }
- return Object.freeze({open,near,chunk,nested,summits,trapezoids,clip,heightAt:(world,x,y)=>{const c=cantonAt(world,x,y);return c?heightIn(c,x,y):null;}});
+ return Object.freeze({open,near,chunk,nested,summits,deckAt:(world,x,y)=>{const c=cantonAt(world,x,y);return c?deckAt(c,x,y):null;},trapezoids,clip,heightAt:(world,x,y)=>{const c=cantonAt(world,x,y);return c?heightIn(c,x,y):null;}});
 });

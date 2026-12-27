@@ -7,7 +7,7 @@
  if(node)module.exports=api;else root.DeadwallEarthRegion219=api;
 })(globalThis,function(C,K,G,D,City){
  'use strict';
- const R=C.EarthRules219,Q=R.region,SIZE=K.SIZE,CELL=G.CELL,N=G.CELLS,M=SIZE/Q.cell,HALF=SIZE/2,WALL=1,WET=2,CLIFF=4,SEA=8,RIVER=16;
+ const R=C.EarthRules219,Q=R.region,SIZE=K.SIZE,CELL=G.CELL,N=G.CELLS,M=SIZE/Q.cell,HALF=SIZE/2,WALL=1,WET=2,CLIFF=4,SEA=8,RIVER=16,UNDER=32;
  const dm=v=>Math.round(v*10),far=(x,y)=>Math.sqrt(x*x+y*y);
  // --- Suites d'octets : plages (valeur, longueur) en base64, lisibles sans connexion ---
  const B64=typeof btoa==='function'?btoa:null,A64=typeof atob==='function'?atob:null;
@@ -29,7 +29,46 @@
   for(const name of ['water_name','waterway'])for(const f of take(name))if(f.type===1||f.type===2&&City.drawn(f.tags))for(const p of f.parts)add(1,f,p,Math.floor(p.length/4)*2);
   return out;
  }
- function survey(area,cx,cy,climate=null){
+ // --- Ponts : un tablier de rive à rive, jamais au fond de la vallée ---
+ const bridge=f=>f.type===2&&f.tags.brunnel==='bridge'&&City.drawn(f.tags)&&(R.roads.codes[f.tags.class]?1:R.rails.classes.includes(f.tags.class)?2:0);
+ const long=p=>{let l=0;for(let i=0;i+3<p.length;i+=2)l+=far(p[i+2]-p[i],p[i+3]-p[i+1]);return l;};
+ // Point d'une ligne le plus proche : écart, rang du segment et place dessus.
+ function nearest(p,x,y){let best={d:Infinity,i:0,t:0};for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dy=p[i+3]-p[i+1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-p[i])*dx+(y-p[i+1])*dy)/l)):0,d=far(p[i]+dx*t-x,p[i+1]+dy*t-y);if(d<best.d)best={d,i,t};}return best;}
+ // Vrai si un pont du canton continue au-delà : il faut alors lire plus large pour connaître l'autre rive.
+ const spans=(area,cx,cy)=>{const b=boxOf(cx,cy),inside=(x,y)=>x>=b.x&&y>=b.y&&x<b.x+b.size&&y<b.y+b.size;return(area.layers.transportation||[]).some(f=>bridge(f)&&f.parts.some(p=>{let i=0,o=0;for(let k=0;k<p.length;k+=2)inside(p[k],p[k+1])?i++:o++;return i>0&&o>0;}));};
+ // Les cartes coupent un pont à chaque tuile et à chaque changement de voie : les tronçons bout à bout ne font qu'un ouvrage.
+ function chains(list){
+  const B=R.bridges,pieces=[];for(const f of list){const kind=bridge(f);if(kind)for(const p of f.parts){const l=long(p);if(l>1)pieces.push({kind,p:Array.from(p),l,width:kind===1?R.roads.metres[f.tags.class]:R.rails.ballast+1});}}
+  pieces.sort((a,b)=>b.l-a.l||a.p[0]-b.p[0]||a.p[1]-b.p[1]||b.width-a.width);
+  for(const q of pieces){q.x0=q.y0=Infinity;q.x1=q.y1=-Infinity;for(let i=0;i<q.p.length;i+=2){q.x0=Math.min(q.x0,q.p[i]-B.join);q.x1=Math.max(q.x1,q.p[i]+B.join);q.y0=Math.min(q.y0,q.p[i+1]-B.join);q.y1=Math.max(q.y1,q.p[i+1]+B.join);}}
+  const reverse=p=>{const r=[];for(let i=p.length-2;i>=0;i-=2)r.push(p[i],p[i+1]);return r;},out=[],used=new Set();
+  for(const a of pieces){if(used.has(a))continue;used.add(a);let p=a.p,width=a.width;
+   for(let turn=0;turn<2;turn++){for(let grown=true;grown;){grown=false;const n=p.length,x=p[n-2],y=p[n-1],ux=x-p[n-4],uy=y-p[n-3];
+     for(const q of pieces){if(used.has(q)||q.kind!==a.kind||x<q.x0||x>q.x1||y<q.y0||y>q.y1)continue;const k=nearest(q.p,x,y);if(k.d>B.join)continue;
+      let tail=null;for(const t of [q.p.slice(k.i+2),reverse(q.p.slice(0,k.i+2))]){if(t.length<2||far(t[0]-x,t[1]-y)<.05&&t.length<4)continue;const l=far(t[0]-x,t[1]-y)+long(t),e=far(t[0]-x,t[1]-y)<.05?2:0;if(l>B.join&&(t[e]-x)*ux+(t[e+1]-y)*uy>0&&(!tail||l>tail.l))tail={t:t.slice(e),l};}
+      if(!tail)continue;used.add(q);p=p.concat(tail.t);width=Math.max(width,q.width);grown=true;break;}}
+    p=reverse(p);}
+   // Un tronçon relevé deux fois (bord de tuile) est déjà dans l'ouvrage.
+   for(const q of pieces)if(!used.has(q)&&q.kind===a.kind&&[0,Math.floor(q.p.length/4)*2,q.p.length-2].every(i=>nearest(p,q.p[i],q.p[i+1]).d<=B.join))used.add(q);
+   out.push({kind:a.kind,width,p,l:long(p)});}
+  return out;
+ }
+ // Tabliers vus d'un canton : [genre (1 rue, 2 rail), largeur, x, y, altitude, distance au début…] en décimètres.
+ function decks(wide,box){
+  const B=R.bridges,W=wide.box,known=(x,y)=>x>=W.x&&y>=W.y&&x<=W.x+W.size&&y<=W.y+W.size,done=[],out=[],G2=Q.relief;
+  // Même sol que celui du canton, d'où qu'on le lise : maille calée sur le refuge.
+  const soil=(x,y)=>{const X=Math.floor(x/G2)*G2,Y=Math.floor(y/G2)*G2,H=City.relief(wide.altitude,{x:X,y:Y,size:G2},8),u=(x-X)/G2,v=(y-Y)/G2,h=(a,b)=>H.height(X+a*G2,Y+b*G2);return(h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v;};
+  const at=(c,k)=>{let s=0;for(let i=0;i<k.i;i+=2)s+=far(c.p[i+2]-c.p[i],c.p[i+3]-c.p[i+1]);return c.z(s+k.t*far(c.p[k.i+2]-c.p[k.i],c.p[k.i+3]-c.p[k.i+1]));};
+  for(const c of chains(wide.layers.transportation||[])){
+   const n=c.p.length,end=(x,y)=>{for(const o of done){const k=nearest(o.p,x,y);if(k.d<=B.join)return at(o,k);}return known(x,y)?soil(x,y):null;};let a=end(c.p[0],c.p[1]),b=end(c.p[n-2],c.p[n-1]);
+   if(a===null&&b===null){const k=Math.floor(n/4)*2,x=Math.max(W.x,Math.min(W.x+W.size,c.p[k])),y=Math.max(W.y,Math.min(W.y+W.size,c.p[k+1]));a=b=soil(x,y)+B.open;}a??=b;b??=a;
+   const rise=Math.min(B.rise,c.l*B.arch);c.z=s=>{const t=Math.max(0,Math.min(1,s/c.l));return a+(b-a)*t+4*rise*t*(1-t);};done.push(c);
+   let run=null,s=0;const close=()=>{if(run&&run.length>=10)out.push(run);run=null;},add=(x,y,d)=>{const X=x-box.x,Y=y-box.y;run||=[c.kind,dm(c.width)];run.push(dm(X),dm(Y),dm(c.z(d)),dm(d));},seen=(x,y)=>x>box.x-24&&y>box.y-24&&x<box.x+SIZE+24&&y<box.y+SIZE+24;
+   for(let i=0;i+3<n;i+=2){const x=c.p[i],y=c.p[i+1],dx=c.p[i+2]-x,dy=c.p[i+3]-y,l=far(dx,dy),k=Math.max(1,Math.ceil(l/B.step));for(let j=0;j<k;j++){const u=j/k,v=(j+1)/k;if(!seen(x+dx*u,y+dy*u)&&!seen(x+dx*v,y+dy*v)){close();continue;}if(!run)add(x+dx*u,y+dy*u,s+l*u);add(x+dx*v,y+dy*v,s+l*v);}s+=l;}
+   close();}
+  return out;
+ }
+ function survey(area,cx,cy,climate=null,wide=area){
   const box=boxOf(cx,cy),grid={x:0,y:0,n:M},L=area.layers,local=p=>{const q=new Float64Array(p.length);for(let i=0;i<p.length;i+=2){q[i]=p[i]-box.x;q[i+1]=p[i+1]-box.y;}return q;},touches=p=>{let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1]);}return r>0&&b>0&&l<SIZE&&t<SIZE;};
   const take=name=>(L[name]||[]).map(f=>({type:f.type,tags:f.tags,parts:f.parts.map(local)})).filter(f=>f.parts.some(touches));
   const half=parts=>parts.map(p=>p.map(v=>v/Q.cell)),raster=new Uint8Array(M*M),biomes=new Uint8Array(N*N).fill(City.biome('meadow'));
@@ -47,12 +86,13 @@
   City.cover({x:0,y:0,n:N},{landuse:take('landuse').map(f=>({...f,parts:f.parts.map(p=>p.map(v=>v/CELL))})),landcover:take('landcover').map(f=>({...f,parts:f.parts.map(p=>p.map(v=>v/CELL))}))},(i,b)=>biomes[i]=b,(x,y)=>part((x+.5)*CELL/Q.cell|0,(y+.5)*CELL/Q.cell|0)>=R.urban.share);
   City.acclimate(biomes,climate);
   // Routes : coupées au bord du canton ; un bout sur la couture porte un nom partagé avec le canton d'en face.
-  const roads=[],bridges=[];
+  const roads=[];
   for(const f of take('transportation')){const code=R.roads.codes[f.tags.class];if(f.type!==2||!code||!City.drawn(f.tags))continue;const width=R.roads.metres[f.tags.class];
    for(const p of f.parts){let run=null;const close=()=>{if(run&&run.length>=4)roads.push({code,width,points:run});run=null;};
     for(let i=0;i+3<p.length;i+=2){const c=clipLine(p[i],p[i+1],p[i+2],p[i+3]);if(!c){close();continue;}if(!run||c[4]){close();run=[c[0],c[1]];}if(far(c[2]-run[run.length-2],c[3]-run[run.length-1])>.05)run.push(c[2],c[3]);if(c[5])close();}
-    close();}
-   if(f.tags.brunnel==='bridge')bridges.push([f.parts,width]);}
+    close();}}
+  // L'eau continue sous un tablier : la case se traverse, mais garde la marque de l'eau (campagnes à climat seulement).
+  const over=climate?decks(wide,box):[];for(const q of over){const p=[];for(let i=2;i<q.length;i+=4)p.push(q[i]/10/Q.cell,q[i+1]/10/Q.cell);D.stroke(grid,[p],q[1]/10/Q.cell,i=>{if(raster[i]&WET)raster[i]|=UNDER;});}
   // Une rue ou un pont se traverse toujours : son emprise efface l'eau et les murs mal calés.
   for(const r of roads)D.stroke(grid,half([r.points]),r.width/Q.cell,i=>raster[i]&=~(WALL|WET));
   // Voies ferrées (campagnes à climat seulement) : décor, sauf leurs ponts qui se passent à pied.
@@ -65,7 +105,7 @@
   const names=[];for(const f of take('transportation_name'))if(f.type===2&&f.tags.name&&names.length<200){const p=f.parts[0],k=Math.floor(p.length/4)*2;if(p[k]>=0&&p[k+1]>=0&&p[k]<SIZE&&p[k+1]<SIZE&&!names.some(o=>o[2]===f.tags.name))names.push([dm(p[k]),dm(p[k+1]),String(f.tags.name).slice(0,60)]);}
   const flat=p=>Array.from(p,dm);
   const pack0={version:R.version,cx,cy,raster:pack(raster),biomes:pack(biomes),heights,names,
-   roads:roads.map(r=>[r.code,r.width,flat(r.points)]),buildings:buildings.map(b=>[b.own?1:0,Math.round(b.h),b.parts.map(flat)]),water:water.map(f=>f.parts.map(flat)),streams:streams.map(f=>[R.water.widths[f.tags.class],f.parts.map(flat)]),sites:[],marks:marks(take),...(rails.length?{rails:rails.flatMap(f=>f.parts.filter(touches).map(flat))}:{})};
+   roads:roads.map(r=>[r.code,r.width,flat(r.points)]),buildings:buildings.map(b=>[b.own?1:0,Math.round(b.h),b.parts.map(flat)]),water:water.map(f=>f.parts.map(flat)),streams:streams.map(f=>[R.water.widths[f.tags.class],f.parts.map(flat)]),sites:[],marks:marks(take),...(rails.length?{rails:rails.flatMap(f=>f.parts.filter(touches).map(flat))}:{}),...(over.length?{decks:over}:{})};
   pack0.sites=places(take('poi'),buildings,roads);return pack0;
  }
 
@@ -114,7 +154,7 @@
   // Un bâtiment ouvert à la fouille a ses propres murs : son volume plein sort du calque.
   for(const b of polygons)if(b.site)D.fill({x:0,y:0,n:M},b.parts.map(q=>q.map(v=>v/Q.cell)),i=>raster[i]&=~WALL);
   const sites=list.map((s,n)=>{if(!s)return Object.freeze({id:K.entityId(cx,cy,'site',n),...at(0,0),level:1,biome:null,road:null,town:null,real:Object.freeze({type:null})});const[type,name,x,y,a,w,h,road]=s;return Object.freeze({id:K.entityId(cx,cy,'site',n),...at(x,y),level:1,biome:biomeAt(x,y),road:map[road],town:null,real:Object.freeze({type,name,a,w:w/10,h:h/10})});});
-  const fabric=Object.freeze({cell:Q.cell,size:M,raster,buildings:Object.freeze(polygons),water:p.water,streams:p.streams,rails:p.rails||[],marks:p.marks||[],heights:p.heights,relief:Q.relief,names:p.names});
+  const fabric=Object.freeze({cell:Q.cell,size:M,raster,buildings:Object.freeze(polygons),water:p.water,streams:p.streams,rails:p.rails||[],decks:p.decks||[],marks:p.marks||[],heights:p.heights,relief:Q.relief,names:p.names});
   const home=!cx&&!cy,foundation=home?Object.freeze({id:K.entityId(0,0,'d17',0),x:HALF,y:HALF,size:64,level:1,biome:biomeAt(HALF*10,HALF*10),interest:null,road:null,roadClass:null,plateau:Object.freeze({cells:N*N,cliffs:0,passes:0,open:0,shore:0,closed:false,enclosure:0}),cliff:null,water:null,cols:Object.freeze([])}):null;
   const c={version:G.RULES.version,generation:K.RULES.reservedGeneration,seed,cx,cy,id,bounds:box,cell:CELL,cells:N,levels,altitudes,east:new Int8Array(N*N),south:new Int8Array(N*N),passes:zero(),biomes,water:zero(),
    drain:Object.freeze({to:null,sink:null,flow:0,low:1}),crossings:Object.freeze(crossings),rivers:Object.freeze([]),lakes:Object.freeze([]),roads:Object.freeze(roads),hub:null,ramps:Object.freeze([]),bridges:Object.freeze([]),cols:Object.freeze([]),towns:Object.freeze([]),sites:Object.freeze(sites),foundation,fabric,
@@ -161,5 +201,5 @@
   // Limite des neiges persistantes, d'après la latitude.
   return{version:1,x,y,x0,y0,step,n,heights,soil,peaks,snow:Math.max(300,5200-52*Math.abs(lat))};
  }
- return Object.freeze({FAR,horizon,waterAt,SEA,RIVER,WALL,WET,CLIFF,WALK:WALL|WET|CLIFF,SIGHT:WALL|CLIFF,boxOf,survey,canton,unknown,hit,contains,pack,unpack,oriented});
+ return Object.freeze({FAR,horizon,waterAt,SEA,RIVER,WALL,WET,CLIFF,UNDER,spans,chains,WALK:WALL|WET|CLIFF,SIGHT:WALL|CLIFF,boxOf,survey,canton,unknown,hit,contains,pack,unpack,oriented});
 });
