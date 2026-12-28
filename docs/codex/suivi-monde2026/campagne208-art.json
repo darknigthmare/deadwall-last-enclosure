@@ -573,8 +573,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 501166,
-      "sha256": "1cba4f1f25636e711771ac3e08780daad76f6409a851f9e54998920576c10296"
+      "bytes": 501371,
+      "sha256": "9f73c36fe8906ae454fc30cd548d62bc38860115d1bdd44ec43408adae973581"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -633,13 +633,13 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 18284,
-      "sha256": "52a126261dc7c919569ecdc2dceea3d331fd2deb27e5eaf4b207dbbf4e2baa2c"
+      "bytes": 19279,
+      "sha256": "8fceeabf78328c67a45cda37b32ac67ee77a4590b6a699f22d33f5d33b8568f6"
     },
     {
       "path": "src/earth-city219.js",
-      "bytes": 17477,
-      "sha256": "3da49cad19fbe8883252d38ae8f956c0a4c5f0fcc3e246b94625df22195be8ef"
+      "bytes": 18913,
+      "sha256": "99dad55f39577ec55b68e43b22d6437abbcd848dd408fd01558ced2d2543c1d7"
     },
     {
       "path": "src/earth-data219.js",
@@ -663,8 +663,8 @@
     },
     {
       "path": "src/earth219.js",
-      "bytes": 19663,
-      "sha256": "ef34036f9548ba6d40062460b9769bf24788ee5d0e775dd43df050966930248f"
+      "bytes": 19795,
+      "sha256": "52b62aa8983b05ac16d480314da8d1e2c98085b530865de8feec43c670f2c51d"
     },
     {
       "path": "src/earthworks217.js",
@@ -1443,13 +1443,13 @@
     },
     {
       "path": "src/terrain-art217.js",
-      "bytes": 24493,
-      "sha256": "19067949d61b38bec3a81fbfedfef79c598a062d68d3b4aa2513edb692aceb87"
+      "bytes": 24775,
+      "sha256": "97a9c66ae31cb57c28b629968ebe96ca435f8aa7dc93e24e7f7586b7f8deecad"
     },
     {
       "path": "src/terrain-fps217.js",
-      "bytes": 17171,
-      "sha256": "f3fcf7ac1e862c660b258d6fe25c28511208275f7549b179fe4ddb67ed4aa819"
+      "bytes": 21497,
+      "sha256": "ae4f7e6f85a38587ed680d151c2ecfc4fe6c359afce3b9eeb053104adb60bc53"
     },
     {
       "path": "src/tide219.js",
@@ -2320,8 +2320,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 501166,
-      "sha256": "1cba4f1f25636e711771ac3e08780daad76f6409a851f9e54998920576c10296"
+      "bytes": 501371,
+      "sha256": "9f73c36fe8906ae454fc30cd548d62bc38860115d1bdd44ec43408adae973581"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -2380,13 +2380,13 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 18284,
-      "sha256": "52a126261dc7c919569ecdc2dceea3d331fd2deb27e5eaf4b207dbbf4e2baa2c"
+      "bytes": 19279,
+      "sha256": "8fceeabf78328c67a45cda37b32ac67ee77a4590b6a699f22d33f5d33b8568f6"
     },
     {
       "path": "src/earth-city219.js",
-      "bytes": 17477,
-      "sha256": "3da49cad19fbe8883252d38ae8f956c0a4c5f0fcc3e246b94625df22195be8ef"
+      "bytes": 18913,
+      "sha256": "99dad55f39577ec55b68e43b22d6437abbcd848dd408fd01558ced2d2543c1d7"
     },
     {
       "path": "src/earth-data219.js",
@@ -2410,8 +2410,8 @@
     },
     {
       "path": "src/earth219.js",
-      "bytes": 19663,
-      "sha256": "ef34036f9548ba6d40062460b9769bf24788ee5d0e775dd43df050966930248f"
+      "bytes": 19795,
+      "sha256": "52b62aa8983b05ac16d480314da8d1e2c98085b530865de8feec43c670f2c51d"
     },
     {
       "path": "src/earthworks217.js",
@@ -3190,13 +3190,13 @@
     },
     {
       "path": "src/terrain-art217.js",
-      "bytes": 24493,
-      "sha256": "19067949d61b38bec3a81fbfedfef79c598a062d68d3b4aa2513edb692aceb87"
+      "bytes": 24775,
+      "sha256": "97a9c66ae31cb57c28b629968ebe96ca435f8aa7dc93e24e7f7586b7f8deecad"
     },
     {
       "path": "src/terrain-fps217.js",
-      "bytes": 17171,
-      "sha256": "f3fcf7ac1e862c660b258d6fe25c28511208275f7549b179fe4ddb67ed4aa819"
+      "bytes": 21497,
+      "sha256": "ae4f7e6f85a38587ed680d151c2ecfc4fe6c359afce3b9eeb053104adb60bc53"
     },
     {
       "path": "src/tide219.js",
@@ -4067,8 +4067,8 @@
     },
     {
       "path": "src/core.js",
-      "bytes": 501166,
-      "sha256": "1cba4f1f25636e711771ac3e08780daad76f6409a851f9e54998920576c10296"
+      "bytes": 501371,
+      "sha256": "9f73c36fe8906ae454fc30cd548d62bc38860115d1bdd44ec43408adae973581"
     },
     {
       "path": "src/corpse-chain217.js",
@@ -4127,13 +4127,13 @@
     },
     {
       "path": "src/earth-art219.js",
-      "bytes": 18284,
-      "sha256": "52a126261dc7c919569ecdc2dceea3d331fd2deb27e5eaf4b207dbbf4e2baa2c"
+      "bytes": 19279,
+      "sha256": "8fceeabf78328c67a45cda37b32ac67ee77a4590b6a699f22d33f5d33b8568f6"
     },
     {
       "path": "src/earth-city219.js",
-      "bytes": 17477,
-      "sha256": "3da49cad19fbe8883252d38ae8f956c0a4c5f0fcc3e246b94625df22195be8ef"
+      "bytes": 18913,
+      "sha256": "99dad55f39577ec55b68e43b22d6437abbcd848dd408fd01558ced2d2543c1d7"
     },
     {
       "path": "src/earth-data219.js",
@@ -4157,8 +4157,8 @@
     },
     {
       "path": "src/earth219.js",
-      "bytes": 19663,
-      "sha256": "ef34036f9548ba6d40062460b9769bf24788ee5d0e775dd43df050966930248f"
+      "bytes": 19795,
+      "sha256": "52b62aa8983b05ac16d480314da8d1e2c98085b530865de8feec43c670f2c51d"
     },
     {
       "path": "src/earthworks217.js",
@@ -4937,13 +4937,13 @@
     },
     {
       "path": "src/terrain-art217.js",
-      "bytes": 24493,
-      "sha256": "19067949d61b38bec3a81fbfedfef79c598a062d68d3b4aa2513edb692aceb87"
+      "bytes": 24775,
+      "sha256": "97a9c66ae31cb57c28b629968ebe96ca435f8aa7dc93e24e7f7586b7f8deecad"
     },
     {
       "path": "src/terrain-fps217.js",
-      "bytes": 17171,
-      "sha256": "f3fcf7ac1e862c660b258d6fe25c28511208275f7549b179fe4ddb67ed4aa819"
+      "bytes": 21497,
+      "sha256": "ae4f7e6f85a38587ed680d151c2ecfc4fe6c359afce3b9eeb053104adb60bc53"
     },
     {
       "path": "src/tide219.js",
@@ -5616,6 +5616,6 @@
     "Four actual V01 source models supply the support rectangles. Activity clocks are explicitly prepared render inputs, not executed service transactions.",
     "No human campaign, physical phone frame rate or complete200model visual qualification is claimed. Transaction and world access proofs are separate."
   ],
-  "startedUtc": "2026-12-28T00:28:55.358Z",
-  "completedUtc": "2026-12-28T00:28:57.028Z"
+  "startedUtc": "2026-12-28T04:30:51.304Z",
+  "completedUtc": "2026-12-28T04:30:52.978Z"
 }
