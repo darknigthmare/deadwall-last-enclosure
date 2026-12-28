@@ -17,18 +17,19 @@
  function seedOf(lat,lon){let h=2166136261;for(const c of 'terre:'+lat.toFixed(5)+':'+lon.toFixed(5))h=Math.imul(h^c.charCodeAt(0),16777619);h=Math.imul(h^h>>>15,2246822519);return(h^h>>>13)>>>0;}
 
  // --- Forme écrite ---
- const encode=s=>{const low=new Uint8Array(SIZE),high=new Uint8Array(SIZE);for(let i=0;i<SIZE;i++){low[i]=s.owner[i]&255;high[i]=s.owner[i]>>8;}return{altitude:s.altitude,grids:Object.fromEntries(GRIDS.map(k=>[k,pack(s[k])])),owner:[pack(low),pack(high)],buildings:s.buildings.map(b=>[Math.round(b.height),b.parts]),...(s.rails?.length?{rails:s.rails}:{})};};
+ const encode=s=>{const low=new Uint8Array(SIZE),high=new Uint8Array(SIZE);for(let i=0;i<SIZE;i++){low[i]=s.owner[i]&255;high[i]=s.owner[i]>>8;}return{altitude:s.altitude,grids:Object.fromEntries(GRIDS.map(k=>[k,pack(s[k])])),owner:[pack(low),pack(high)],buildings:s.buildings.map(b=>[Math.round(b.height),b.parts]),...(s.rails?.length?{rails:s.rails}:{}),...(s.parapets?.length?{parapets:s.parapets}:{})};};
  function decode(e){
   const s={version:R.version,altitude:e.altitude};for(const k of GRIDS)s[k]=unpack(e.grids[k],SIZE);
   const low=unpack(e.owner[0],SIZE),high=unpack(e.owner[1],SIZE);s.owner=new Uint16Array(SIZE);s.built=new Uint8Array(SIZE);
   for(let i=0;i<SIZE;i++){const id=low[i]|high[i]<<8;if(id>e.buildings.length)bad('Bâtiment relevé inconnu.');s.owner[i]=id;s.built[i]=id?1:0;if(s.levels[i]>R.relief.levels||s.water[i]>4||s.roads[i]>3||s.passes[i]>3||s.biomes[i]>=Gen.BIOMES.length)bad('Relevé de cité invalide.');}
-  s.rails=e.rails||[];s.buildings=e.buildings.map(([height,parts],n)=>({id:n+1,height,parts}));return s;
+  s.rails=e.rails||[];s.parapets=e.parapets||[];s.buildings=e.buildings.map(([height,parts],n)=>({id:n+1,height,parts}));return s;
  }
  const KEYS=Object.freeze(['version','active','place','edition','city','sites']);
  const initial=()=>({version:1,active:false,place:null,edition:'',city:null,sites:{}});
  const site=s=>Array.isArray(s)&&s.length===9&&typeof s[0]==='string'&&!!root.DeadwallFrontierGeometry?.BY[s[0]]&&typeof s[1]==='string'&&s[1].length<=60&&[2,3].every(i=>num(s[i],0,K.SIZE*10))&&num(s[4],-7,14)&&[5,6].every(i=>num(s[i],Q.least*10,Q.most*10))&&[7,8].every(i=>Number.isInteger(s[i])&&s[i]>=-1);
  // Relevé de cité reçu d'une sauvegarde ou d'un hôte de coopération : forme bornée, puis lecture complète.
- const shaped=c=>plain(c)&&num(c.altitude,-500,9000)&&plain(c.grids)&&!GRIDS.some(k=>typeof c.grids[k]!=='string')&&Array.isArray(c.owner)&&c.owner.length===2&&(c.rails===undefined||Array.isArray(c.rails)&&c.rails.length<=R.rails.most&&c.rails.every(q=>Array.isArray(q)&&q.length===4&&q.every(v=>Number.isInteger(v)&&v>=0&&v<=S*10)))&&Array.isArray(c.buildings)&&c.buildings.length<=R.buildings.most&&c.buildings.every(b=>Array.isArray(b)&&num(b[0],1,R.buildings.high)&&Array.isArray(b[1])&&b[1].every(q=>Array.isArray(q)&&q.length<20000&&q.every(Number.isInteger)));
+ const lines=(l,most)=>l===undefined||Array.isArray(l)&&l.length<=most&&l.every(q=>Array.isArray(q)&&q.length===4&&q.every(v=>Number.isInteger(v)&&v>=0&&v<=S*10));
+ const shaped=c=>plain(c)&&num(c.altitude,-500,9000)&&plain(c.grids)&&!GRIDS.some(k=>typeof c.grids[k]!=='string')&&Array.isArray(c.owner)&&c.owner.length===2&&lines(c.rails,R.rails.most)&&lines(c.parapets,R.bridges.city.most)&&Array.isArray(c.buildings)&&c.buildings.length<=R.buildings.most&&c.buildings.every(b=>Array.isArray(b)&&num(b[0],1,R.buildings.high)&&Array.isArray(b[1])&&b[1].every(q=>Array.isArray(q)&&q.length<20000&&q.every(Number.isInteger)));
  // Contours d'un hôte : trois points au moins, dans la cité ou à son bord ; un bâtiment géant ferait allouer sans fin.
  const inside=c=>{let n=0;return c.buildings.every(b=>b[1].length>0&&b[1].every(q=>q.length>=6&&q.length%2===0&&(n+=q.length)<=6e4&&q.every(v=>v>=-S*10&&v<=S*20)));};
  // Cité d'un hôte, pour l'affichage seul de son invité : carte et bâtiments, ou `null`. Ni lieu, ni coordonnées.

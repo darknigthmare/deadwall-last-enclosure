@@ -3669,7 +3669,9 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // tablier ; join : écart sous lequel deux tronçons se prolongent ; arch, rise : flèche par mètre de portée et au plus ; open : garde au-dessus du
   // sol d'un tablier dont on ne voit pas les rives ; thick, rail, edge : dalle, garde-corps et son épaisseur ; pier, clear : écart des piles, hauteur
   // libre à partir de laquelle elles existent ; low : écart au sol sous lequel tablier et sol se confondent.
-  bridges:f({reach:512,step:8,join:1,arch:.015,rise:4,open:6,thick:.8,rail:1,edge:.25,pier:26,tall:30,clear:2.5,low:1,tint:f([.42,.41,.38])}),
+  bridges:f({reach:512,step:8,join:1,arch:.015,rise:4,open:6,thick:.8,rail:1,edge:.25,pier:26,tall:30,clear:2.5,low:1,tint:f([.42,.41,.38]),
+   // Dans la cité : garde-corps (tronçon, nombre au plus), bombement (hauteur et montée, m) et dalle (m) à la première personne.
+   city:f({cut:2,most:2400,hump:1.2,run:12,slab:.3,wall:.9,side:.3})}),
   // Cœur bâti : part du sol (0 à 1) couverte de bâtiments à moins de `reach` m.
   urban:f({reach:40,share:.2}),
   buildings:f({least:6,most:600,low:2.5,high:200,usual:5}),

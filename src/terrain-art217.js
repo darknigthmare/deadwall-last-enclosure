@@ -81,11 +81,13 @@
       pixels[i * 4] = r + n; pixels[i * 4 + 1] = g + n; pixels[i * 4 + 2] = b + n * .7; pixels[i * 4 + 3] = 255;
     }
     // Arêtes de falaise (changement de palier hors rampe), regroupées en traits continus.
+    // Vraie Terre : entre un pont et l'eau qu'il franchit, il n'y a pas de paroi ; ses garde-corps sont peints par src/earth-art219.js.
+    const spanned = (i, j) => !!t.gentle && t.water[i] > 0 && t.water[j] > 0 && !t.roads[i] !== !t.roads[j];
     const faces = [], backs = [], sides = [];
     for (let y = 0; y < N - 1; y++) {
       let run = null;
       for (let x = 0; x <= N; x++) {
-        const i = y * N + x, j = i + N, ok = x < N && L[i] !== L[j] && !(t.passes[i] & 2);
+        const i = y * N + x, j = i + N, ok = x < N && L[i] !== L[j] && !(t.passes[i] & 2) && !spanned(i, j);
         const drop = ok ? L[i] - L[j] : 0, key = ok ? drop : 0;
         if (run && run.key === key && ok) { run.x1 = x + 1; continue; }
         if (run) (run.key > 0 ? faces : backs).push({ x0: run.x0, x1: run.x1, y: y + 1, drop: Math.abs(run.key) });
@@ -95,7 +97,7 @@
     for (let x = 0; x < N - 1; x++) {
       let run = null;
       for (let y = 0; y <= N; y++) {
-        const i = y * N + x, k = i + 1, ok = y < N && L[i] !== L[k] && !(t.passes[i] & 1);
+        const i = y * N + x, k = i + 1, ok = y < N && L[i] !== L[k] && !(t.passes[i] & 1) && !spanned(i, k);
         const key = ok ? L[i] - L[k] : 0;
         if (run && run.key === key && ok) { run.y1 = y + 1; continue; }
         if (run) sides.push({ x: x + 1, y0: run.y0, y1: run.y1, drop: Math.abs(run.key), highWest: run.key > 0 });

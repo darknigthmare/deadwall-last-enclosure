@@ -47,10 +47,13 @@
  // --- Cité ---
  const CITY=new WeakMap();
  function city(g){const r=g?.world?.earth219||g?.earth219?.record?.();if(!r||!g.world?.terrain217?.built)return null;let v=CITY.get(r);if(!v)CITY.set(r,v=r.survey.buildings.map(b=>solid(b.parts.map(p=>p.map(n=>n/10)),b.height,b.id*911+r.seed%9973,mannerOf(r.seed,r))));return v;}
- const cityRails=g=>(g.world.earth219||g.earth219?.record?.())?.survey.rails||[];
+ const surveyOf=g=>(g.world.earth219||g.earth219?.record?.())?.survey,cityRails=g=>surveyOf(g)?.rails||[],cityWalls=g=>surveyOf(g)?.parapets||[];
  function cityEntries(g,view){
   const list=city(g)||[],out=[],px=g.player.x/TILE,py=g.player.y/TILE,lines=list.length||city(g)?cityRails(g):[];
   if(lines.length)out.push({kind:1,id:218999999,depth:-1e9,draw:c=>{c.save();c.beginPath();c.rect(0,0,S*TILE,S*TILE);c.clip();c.scale(TILE,TILE);rails(c,k=>{for(const q of lines){k.moveTo(q[0]/10,q[1]/10);k.lineTo(q[2]/10,q[3]/10);}});c.restore();}});
+  // Ponts : ombre portée et garde-corps, comme dans la région.
+  const walls=city(g)?cityWalls(g):[];if(walls.length)out.push({kind:1,id:218999998,depth:-1e9+1,draw:c=>{c.save();c.beginPath();c.rect(0,0,S*TILE,S*TILE);c.clip();c.scale(TILE,TILE);c.lineCap='square';
+   for(const[color,w,d]of [['rgba(10,14,12,.35)',.9,.35],['#a39d8b',.4,0]]){c.strokeStyle=color;c.lineWidth=w;c.beginPath();for(const q of walls){c.moveTo(q[0]/10+d,q[1]/10+d);c.lineTo(q[2]/10+d,q[3]/10+d);}c.stroke();}c.restore();}});
   for(const s of list){if(view&&typeof g.visible==='function'&&!g.visible((s.l+s.r)/2*TILE,(s.t+s.b-s.drawn)/2*TILE,(Math.hypot(s.r-s.l,s.b-s.t)/2+s.drawn)*TILE,view))continue;
    out.push({kind:1,id:219000000+s.key,depth:s.b*TILE,draw:c=>{c.save();c.beginPath();c.rect(0,0,S*TILE,S*TILE);c.clip();c.scale(TILE,TILE);paint(c,s,covers(s,px,py)?.4:1);c.restore();}});}
   return out;
@@ -70,6 +73,8 @@
   // Voies : ballast et rails, tronçon par tronçon, sur le relief.
   const L=R.rails,stone=mark(L.stone.map(v=>v/255*.8),'earth'),steel=mark(L.steel.map(v=>v/255*.8),'plain');
   for(const q of cityRails(g)){const[ax,ay,bx,by]=q.map(v=>v/10),x=(ax+bx)/2,y=(ay+by)/2,d=Math.hypot(bx-ax,by-ay)+.1,z=T.elevation(g.world,x*TILE,y*TILE),pose={x,y,yaw:Math.atan2(by-ay,bx-ax)};out.push({box:{x:x-d/2,y:y-L.ballast/2,z:z-.2,w:d,h:L.ballast,d:.3},tint:stone,pose});for(const s of [-1,1])out.push({box:{x:x-d/2,y:y+s*L.gauge/2-L.head/2,z:z+.08,w:d,h:L.head,d:.14},tint:steel,pose});}
+  const B=R.bridges.city,rail=mark(R.bridges.tint,'concrete');
+  for(const q of cityWalls(g)){const[ax,ay,bx,by]=q.map(v=>v/10),x=(ax+bx)/2,y=(ay+by)/2,l=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/l,ny=(bx-ax)/l,z=Math.max(...[-.9,.9].map(d=>T.elevation(g.world,(x+nx*d)*TILE,(y+ny*d)*TILE)));out.push({box:{x:x-l/2-.05,y:y-B.side/2,z:z-B.slab,w:l+.1,h:B.side,d:B.slab+B.wall},tint:rail,pose:{x,y,yaw:Math.atan2(by-ay,bx-ax)}});}
   FPS.set(list,out);return out;
  }
 
