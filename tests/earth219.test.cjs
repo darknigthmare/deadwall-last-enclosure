@@ -86,3 +86,24 @@ test('à pied : ruelles et passerelles relevées, trottoirs omis, vieilles campa
  const bare={altitude:()=>0,layers:{}};assert.equal(City.foot(bare),bare);
  const Earth=globalThis.DeadwallEarth219,s=(await g.earth219.inspect({lat:44.7236,lon:4.165,name:'Bourg d’essai'})).state;assert.equal(s.ways,true);const old=JSON.parse(JSON.stringify(s));delete old.ways;assert.ok(Earth.validate(old));assert.throws(()=>Earth.validate({...s,ways:1}));
 });
+
+test('cité : un pont franchit un lac, avec garde-corps, tablier bombé et eau dessous',()=>{
+ const F=require('../src/terrain-fps217.js'),T=C.TILE,Q=C.EarthRules219.bridges.city,way=(tags,...p)=>({type:2,tags,parts:[Float64Array.from(p)]});
+ const area=(tags,kind='lake')=>({altitude:()=>50,layers:{transportation:[way({class:'minor'},20,-90,20,30),way({class:'minor',...tags},20,30,20,50),way({class:'minor'},20,50,20,90)],water:[{type:3,tags:{class:kind},parts:[Float64Array.of(-200,31,200,31,200,49,-200,49,-200,31)]}]}});
+ const at=(x,y)=>Math.floor(y+S/2)*S+Math.floor(x+S/2),far=l=>{const seen=new Set([at(0,0)]),q=[at(0,0)],shut=i=>l.water[i]===1||l.water[i]===2||l.water[i]===3&&!l.roads[i];for(let n=0;n<q.length;n++)for(const j of [q[n]-1,q[n]+1,q[n]-S,q[n]+S])if(j>=0&&j<S*S&&!seen.has(j)&&!shut(j)){seen.add(j);q.push(j);}return seen.has(at(20,60));};
+ // Sans la marque de pont, la rue reste coupée : jamais un gué inventé sur un lac.
+ const dam=City.survey(area({}),45);assert.equal(far(dam),false);assert.equal(dam.parapets.length,0);
+ for(const kind of ['lake','ocean','river'])assert.equal(far(City.survey(area({brunnel:'bridge'},kind),45)),true,kind);
+ const s=City.survey(area({brunnel:'bridge'}),45),l=City.local(s,7);assert.equal(l.sides.south.status,'passage');assert.equal(l.sides.south.passages[0].kind,'pont','la horde du sud passe par le pont');
+ const p=l.sides.south.passages[0];assert.ok(Math.abs(p.x-S/2-20)<4&&p.y-S/2>30&&p.y-S/2<50,p.x+','+p.y);assert.equal(City.local({...s,parapets:[]},7).sides.south.passages[0].kind,'goulet','une cité plus ancienne garde son relevé');
+ assert.ok(s.parapets.length>=16&&s.parapets.length<=24,String(s.parapets.length));assert.ok(s.parapets.every(q=>Math.abs(q[0]/10-S/2-20)>2&&q.every(Number.isInteger)));
+ // Sauvegarde : relu à l'identique ; absent d'une ancienne cité ; refusé s'il est abîmé.
+ const e=copy(E.encode(s));assert.deepEqual(E.decode(e).parapets,s.parapets);delete e.parapets;assert.deepEqual(E.decode(e).parapets,[]);
+ const state=v=>({...copy(found.state),city:{...copy(E.encode(s)),parapets:v}});assert.ok(E.validate(state(s.parapets)));for(const v of [{},[[1,2,3]],[[0,0,1,99999]],Array(Q.most+1).fill([1,1,2,2])])assert.throws(()=>E.validate(state(v)),/Relevé de cité/);
+ // Première personne : à fleur de rive, plus haut au milieu, faces suspendues, eau peinte sous le tablier.
+ const world={terrain217:{seed:7,tiles:S,gentle:true,levels:l.levels,water:l.water,roads:l.roads,kinds:l.kinds,passes:l.passes,built:l.built}},z=(x,y)=>F.elevation(world,(x+S/2)*T,(y+S/2)*T),bank=z(20,30.5),top=z(20,40);
+ assert.ok(Math.abs(z(20,31.01)-bank)<.05,'aucune marche à la rive');assert.ok(top-bank>.5&&top-bank<=Q.hump+.01,String(top-bank));assert.ok(z(0,40)<bank);
+ for(let y=31.05;y<49;y+=.25)assert.ok(Math.abs(z(20,y+.25)-z(20,y))<.12,'pente douce à '+y);
+ const m=F.mesh(world),quads=m.length/36;assert.equal(m.hung.length,quads);let under=0;for(let i=0;i<quads;i++){const d=m.data.subarray(i*36,i*36+36),x=(d[0]+d[12])/2-S/2,y=(d[1]+d[13])/2-S/2;if(m.hung[i])assert.ok(y>30.9&&y<49.1&&x>16&&x<24);else if(Math.abs(x-20)<1&&y>32&&y<48&&d[2]===d[14]&&d[2]<bank)under++;}assert.ok(under>=16,'eau sous le tablier : '+under);
+ const flat={terrain217:{...world.terrain217,roads:new Uint8Array(S*S)}};assert.equal(F.mesh(flat).hung,undefined);
+});

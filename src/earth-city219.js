@@ -64,6 +64,11 @@
  function sidings(layers){const out=[],L=R.rails;for(const f of tracks(layers))for(const p of f.parts)for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dy=p[i+3]-p[i+1],k=Math.max(1,Math.ceil(Math.hypot(dx,dy)/L.cut));
    for(let n=0;n<k&&out.length<L.most;n++){const q=[p[i]+dx*n/k,p[i+1]+dy*n/k,p[i]+dx*(n+1)/k,p[i+1]+dy*(n+1)/k];if(q.every(v=>Math.abs(v)<S/2)&&Math.hypot((q[0]+q[2])/2,(q[1]+q[3])/2)>R.site.flat)out.push(q.map(v=>Math.round((v+S/2)*10)));}}return out;}
 
+ // Garde-corps des ponts d'une cité : tronçons en décimètres, là où le bord du tablier donne sur l'eau.
+ function parapets(layers,open){const out=[],Q=R.bridges.city;for(const f of layers.transportation||[]){if(f.type!==2||f.tags.brunnel!=='bridge'||!roadCode(f.tags)||!drawn(f.tags))continue;const h=roadWidth(f.tags)/2;
+   for(const p of f.parts)for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dy=p[i+3]-p[i+1],l=Math.hypot(dx,dy),k=Math.max(1,Math.ceil(l/Q.cut));if(l<.1)continue;const nx=-dy/l,ny=dx/l;
+    for(let n=0;n<k;n++)for(const s of [-1,1]){const at=(t,d)=>[p[i]+dx*t/k+nx*d*s,p[i+1]+dy*t/k+ny*d*s];if(out.length>=Q.most)return out;if(!open(...at(n+.5,h+1)))continue;const q=[...at(n,h+.2),...at(n+1,h+.2)];if(q.every(v=>Math.abs(v)<S/2))out.push(q.map(v=>Math.round((v+S/2)*10)));}}}return out;}
+
  // Place du refuge : le point demandé, ou le plus proche qui soit à sec, peu pentu et dégagé, à 400 m au plus.
  function settle(area){
   const step=8,reach=R.site.reach,n=2*reach/step,box={x:-reach,y:-reach,size:2*reach},grid={x:0,y:0,n},wet=new Uint8Array(n*n),built=new Uint8Array(n*n);
@@ -95,7 +100,8 @@
  }
 
  // Côtés du siège sur un relief réel : un couloir de 24 m au moins ouvre le côté, sinon c'est un passage à tenir.
- function sidesOf(g){
+ // `spans` : à largeur égale, le passage signalé est le pont, pas la rive. Cités relevées avec leurs garde-corps ; les autres ne changent pas.
+ function sidesOf(g,spans=false){
   const{S,levels,water,roads,deep}=g,size=S*S,centre=(S/2)*S+S/2,can=L.mover(g),N=L.RULES.narrow,r0=Math.floor(N/2);
   const flow=(free,clear,least)=>{const from=new Int32Array(size).fill(-2),list=[centre];from[centre]=-1;for(let q=0;q<list.length;q++){const i=list[q],x=i%S,y=(i-x)/S;for(let k=0;k<4;k++){const a=x+DX[k],b=y+DY[k];if(a<0||b<0||a>=S||b>=S)continue;const j=b*S+a;if(from[j]===-2&&free(j)&&(!clear||clear[j]>=least)&&can(i,j,k)){from[j]=i;list.push(j);}}}return from;};
   // Dégagement : distance à la première case d'eau, ou au premier ressaut infranchissable.
@@ -104,7 +110,7 @@
   const dryFree=i=>!deep(i)&&(water[i]!==4||roads[i]>0),fordFree=i=>!deep(i),dryClear=clearance(dryFree),fordClear=clearance(fordFree);
   // Le refuge peut lui-même être à l'étroit : le couloir se mesure alors à sa propre largeur.
   const wideFrom=(free,clear)=>flow(free,clear,Math.min(r0,Math.max(1,clear[centre]))),dry=wideFrom(dryFree,dryClear),ford=wideFrom(fordFree,fordClear),all=flow(fordFree,null,0),out={};
-  const narrow=side=>{for(let least=r0;least>=0;least--){const f=flow(fordFree,fordClear,least);for(let t=0;t<S;t++){let i=L.borderCell(S,side,t);if(f[i]===-2)continue;let tight=i;for(;i>=0;i=f[i])if(fordClear[i]<fordClear[tight])tight=i;const bridge=water[tight]===3;
+  const narrow=side=>{for(let least=r0;least>=0;least--){const f=flow(fordFree,fordClear,least);for(let t=0;t<S;t++){let i=L.borderCell(S,side,t);if(f[i]===-2)continue;let tight=i;for(;i>=0;i=f[i])if(fordClear[i]<fordClear[tight]||spans&&fordClear[i]===fordClear[tight]&&water[i]===3&&water[tight]!==3)tight=i;const bridge=water[tight]===3;
     return{kind:bridge?'pont':'goulet',x:tight%S+.5,y:Math.floor(tight/S)+.5,width:Math.max(1,Math.min(N-1,2*least+1)),low:levels[tight],high:levels[tight],col:null,cut:false};}}return null;};
   for(const side of SIDES){
    const cell=t=>L.borderCell(S,side,t),spans=f=>L.segments(S,t=>f[cell(t)]!==-2),total=l=>l.reduce((n,s)=>n+s.width,0);
@@ -123,7 +129,8 @@
   const mask=new Uint8Array(size);for(const f of area.layers.building||[])if(f.type===3)D.fill(grid,f.parts,i=>mask[i]=1);const part=density(mask,S,R.urban.reach);
   cover(grid,area.layers,(i,b)=>biomes[i]=b,(x,y)=>part(x,y)>=R.urban.share);
   waters(grid,area.layers,(i,w)=>{if(!water[i]||w<water[i])water[i]=w;});
-  streets(grid,area.layers,(i,code)=>{if(water[i]!==1&&water[i]!==2&&(!roads[i]||code<roads[i]))roads[i]=code;});
+  // Un pont franchit aussi un lac, un canal large ou un bras de mer : sous lui, l'eau se passe comme une rivière.
+  streets(grid,area.layers,(i,code,tags)=>{if(tags.brunnel==='bridge'&&(water[i]===1||water[i]===2))water[i]=3;if(water[i]!==1&&water[i]!==2&&(!roads[i]||code<roads[i]))roads[i]=code;});
   const mid=(S/2)*S+S/2,base=H.height(0,0),step=R.relief.step,q=new Int16Array(size);let low=Infinity;
   // Fondation : un disque plat et sec au niveau du refuge.
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,d=Math.hypot(x+.5-S/2,y+.5-S/2);q[i]=d<R.site.flat?0:Math.round((H.height(grid.x+x+.5,grid.y+y+.5)-base)/step);if(d<R.site.flat){water[i]=0;if(d<R.site.core)roads[i]=0;}if(water[i]!==1&&q[i]<low)low=q[i];}
@@ -135,7 +142,8 @@
    if(wet?gap===1:gap===1&&(road||H.slope(grid.x+x+.5,grid.y+y+.5)<R.relief.cliff)||road&&gap<3)passes[i]|=bit;}}
   const deep=i=>water[i]===1||water[i]===2||(water[i]===3&&!roads[i]),B=buildings(grid,area.layers,i=>deep(i)||roads[i]>0);
   const altitude=round(base);if(lat!==null)acclimate(biomes,climate(lat,altitude).id);
-  return{version:R.version,rails:lat===null?[]:sidings(area.layers),altitude,levels,biomes,water,roads,passes,built:Uint8Array.from(B.owner,v=>v?1:0),owner:B.owner,buildings:B.list};
+  const open=(x,y)=>{const a=Math.floor(x+S/2),b=Math.floor(y+S/2),i=b*S+a;return a>=0&&b>=0&&a<S&&b<S&&water[i]>0&&!roads[i];};
+  return{version:R.version,rails:lat===null?[]:sidings(area.layers),parapets:parapets(area.layers,open),altitude,levels,biomes,water,roads,passes,built:Uint8Array.from(B.owner,v=>v?1:0),owner:B.owner,buildings:B.list};
  }
 
  // Carte locale jouable d'un relevé : mêmes champs, mêmes contrôles que la carte tirée.
@@ -145,7 +153,7 @@
   const depth=R.relief.ramp;for(let y=0;y<S;y++)for(let x=0;x<S;x++)for(const[bit,dx,dy]of [[1,1,0],[2,0,1]])if(passes[y*S+x]&bit)for(let d=1-depth;d<=depth;d++){const a=x+dx*d,b=y+dy*d;if(a>=0&&b>=0&&a<S&&b<S&&kinds[b*S+a]!==K.water&&Math.hypot(a+.5-S/2,b+.5-S/2)>=R.site.flat)kinds[b*S+a]=K.ramp;}
   const accesses=[];for(const side of SIDES)for(const e of L.segments(S,t=>roads[L.borderCell(S,side,t)]>0)){const at=(e.from+e.to)/2,code=roads[L.borderCell(S,side,Math.floor(at))];accesses.push(Object.freeze({kind:'route',side,x:side==='west'?0:side==='east'?S:at,y:side==='north'?0:side==='south'?S:at,at,road:side+e.from,class:['','regional','secondary','local'][code]||'local',width:e.width}));}
   const origin=512-S/2,canton=Object.freeze({id:'K0_0',seed,bounds:Object.freeze({x:0,y:0,w:1024,h:1024})}),site=Object.freeze({id:'K0_0:refuge',cliff:null,water:null,cols:[],plateau:Object.freeze({enclosure:0})});
-  const out=L.fromGrid({canton,site,S,ramp:L.RULES.ramp,ox:origin,oy:origin,levels,biomes,water,passes,kinds,roads,built,accesses,cols:[],deep},seed,sidesOf),check=L.siege(out);
+  const out=L.fromGrid({canton,site,S,ramp:L.RULES.ramp,ox:origin,oy:origin,levels,biomes,water,passes,kinds,roads,built,accesses,cols:[],deep},seed,g=>sidesOf(g,s.parapets?.length>0)),check=L.siege(out);
   if(!check.ok)throw Error(check.enclosed?name+' : lieu coupé du monde par l’eau ou les parois. Aucun siège ni sortie possible, choisissez un point voisin.':'Relevé du lieu incohérent.');
   return out;
  }
