@@ -3663,6 +3663,11 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // sur le relief ; `sleepers` : au-delà de tant de mètres de voie par carreau de 64 m, la première personne ne détaille plus les traverses.
   // `most` : tronçons gardés au plus dans une cité.
   rails:f({classes:f(['rail','transit']),ballast:3.2,sleeper:2.5,gauge:1.5,head:.12,pitch:1,cut:4,sleepers:700,most:4000,stone:f([86,87,84]),wood:f([58,46,36]),steel:f([134,128,118])}),
+  // Ponts relevés (campagnes à climat), affichage seul, en mètres. reach : carte lue au-delà du canton pour trouver l'autre rive ; step : pas du
+  // tablier ; join : écart sous lequel deux tronçons se prolongent ; arch, rise : flèche par mètre de portée et au plus ; open : garde au-dessus du
+  // sol d'un tablier dont on ne voit pas les rives ; thick, rail, edge : dalle, garde-corps et son épaisseur ; pier, clear : écart des piles, hauteur
+  // libre à partir de laquelle elles existent ; low : écart au sol sous lequel tablier et sol se confondent.
+  bridges:f({reach:512,step:8,join:1,arch:.015,rise:4,open:6,thick:.8,rail:1,edge:.25,pier:26,tall:30,clear:2.5,low:1,tint:f([.42,.41,.38])}),
   // Cœur bâti : part du sol (0 à 1) couverte de bâtiments à moins de `reach` m.
   urban:f({reach:40,share:.2}),
   buildings:f({least:6,most:600,low:2.5,high:200,usual:5}),

@@ -90,7 +90,9 @@
   const survey=City.survey(area,place.lat),climate=City.climate(place.lat,survey.altitude),seed=seedOf(place.lat,place.lon),local=City.local(survey,seed,place.name||'Lieu réel');onProgress('Terrain relevé',1);
   return{place,climate,moved:Math.round(Math.hypot(moved.x,moved.y)),seed,survey,local,state:{version:1,active:true,place,edition:String(first.edition).slice(0,40),climate:climate.id,city:encode(survey),sites:{}}};
  }
- async function chart(source,frame,cx,cy,climate){const b=Region.boxOf(cx,cy),area=await source.area(frame,{x:b.x-40,y:b.y-40,size:b.size+80});await pause();return Region.survey(area,cx,cy,climate);}
+ async function chart(source,frame,cx,cy,climate){const b=Region.boxOf(cx,cy),near=m=>source.area(frame,{x:b.x-m,y:b.y-m,size:b.size+2*m}),area=await near(40);await pause();
+  // Un pont qui sort du canton : on lit jusqu'à l'autre rive, pour que les deux cantons lui donnent la même hauteur.
+  const wide=climate&&Region.spans(area,cx,cy)?await near(R.bridges.reach):area;return Region.survey(area,cx,cy,climate,wide);}
  const ring=(cx,cy,radius)=>{const out=[];for(let r=0;r<=radius;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(Math.max(Math.abs(x),Math.abs(y))===r&&Math.max(Math.abs(cx+x),Math.abs(cy+y))<=K.RULES.maxCoordinate)out.push([cx+x,cy+y]);return out;};
 
  function install(g,{source=null,cache=store()}={}){

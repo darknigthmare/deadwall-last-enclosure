@@ -47,6 +47,8 @@ La région réutilise le monde sans bord (génération 12). La vue à la premiè
 - **Lumière des rues** : le champ de hauteur suit la vraie forme de chaque face, et l’exposition s’adapte à la part de ciel vue (`openAt`, `adaptOf`, `src/lumen-fps219.js`), en région et de jour seulement.
 - **Volumes superposés** : un immeuble caché dans un plus haut n’est pas dessiné ; sinon le plus haut avance de quelques centimètres (`nested`).
 - **Rail** : seules les voies à l’air libre sont relevées (ni tunnel, ni métro profond). Décor seul : ni obstacle, ni train ; un pont ferré se passe à pied. Le relevé du refuge évite de poser le centre sur les voies.
+- **Ponts** : `chains` raccorde les tronçons que les cartes coupent à chaque tuile, puis `decks` (`src/earth-region219.js`) tend un tablier d’une rive à l’autre. Quand un pont sort du canton, la carte est lue 512 m plus loin pour que les deux cantons lui donnent la même hauteur. L’eau garde sa marque sous l’ouvrage (`UNDER`) et la case se traverse, comme avant. En première personne, on monte par une rive, on reste dessus, et l’on passe dessous depuis la berge ou la rue : affichage seul, la simulation régionale reste à plat. Dalle, garde-corps et piles sont calculés (`C.EarthRules219.bridges`) ; leurs faces sont marquées `hung` pour ne pas remplir le champ de lumière jusqu’au sol.
+- **Surface de l’eau** : une nappe continue, tendue sur une maille de 16 m (`surface`, `src/region-fps219.js`), dont le lit se déduit.
 - **Campagnes d’avant les climats** : sans champ `climate`, elles gardent leurs saisons, leurs milieux et leurs cantons sans rail, à l’octet près.
 - **Eau** : rivières, lacs et mers relevés arrêtent la marche et servent à la faune, aux berges et à la pêche. Un lac ou une mer est plan ; une rivière suit sa vallée.
 - **Missions de services** : chaque mission prend le premier lieu découvert qui convient. Une découverte de plus ne la déplace jamais.
@@ -60,6 +62,8 @@ La région réutilise le monde sans bord (génération 12). La vue à la premiè
 - Bâtiments extrudés : hauteur relevée, façades et toits calculés. Une hauteur absente est estimée.
 - Seuls les lieux à fouiller ont un intérieur.
 - Coopération : l’invité voit la cité relevée (relief, eau, rues, bâtiments) dans ses trois vues. L’hôte la lui envoie par morceaux dans le second décor lent, sans nom ni coordonnées ; l’invité la refait, vérifie l’empreinte et refuse un relevé mal formé (sol plat, annoncé). Le chef de sortie reste réservé aux campagnes à région finie.
+- Ponts : la cité (192 m) garde ses rues à plat sur l’eau. La forme des ouvrages est estimée : ni arche, ni hauban, ni échangeur surélevé en terrain plat. Quand une rive est à plus de 512 m du canton, un décalage de hauteur est possible à la couture. Un canton déjà gardé sur l’appareil reste sans tablier.
+- Berges : en première personne, le bord de l’eau suit des mailles de 2 m.
 - Aucune mesure sur carte graphique réelle ; aucune partie longue jouée à la main.
 - Sans connexion, on reprend et on joue la cité, mais aucun nouveau canton ne s'ouvre.
 

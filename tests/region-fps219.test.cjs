@@ -87,6 +87,36 @@ test('eau relevée : elle arrête, se mesure depuis la berge et porte son nom ; 
  const live=globalThis.DeadwallOpenLife217.water(w,x,y);assert.equal(live.water,true);assert.equal(live.kind,q.kind);
  let dry=0;for(let k=0;k<f.raster.length;k+=997)if(!(f.raster[k]&W)){const u=c.bounds.x+(k%f.size+.5)*f.cell,v=c.bounds.y+(Math.floor(k/f.size)+.5)*f.cell,r=Region.waterAt(c,u,v);assert.equal(r.water,false);assert.ok(r.distance>0);dry++;}assert.ok(dry>10);wet.add(q.kind);
 });
+// Rivière de 160 m à cheval sur deux cantons (x = 512), quais à 60 et 66 m, pont relevé en trois tronçons et un doublon de bord de tuile.
+const line=(tags,...p)=>({type:2,tags,parts:[Float64Array.from(p)]}),spanned=box=>({edition:'essai',box,altitude:(x,y)=>x<420?60:x>580?66:55,pixel:2,layers:{water:[{type:3,tags:{class:'river'},parts:[Float64Array.of(420,-600,580,-600,580,600,420,600,420,-600)]}],
+ transportation:[line({class:'primary'},200,100,390,100),line({class:'primary',brunnel:'bridge'},390,100,470,100),line({class:'secondary',brunnel:'bridge'},530.3,100,610,100),line({class:'primary',brunnel:'bridge'},470,100,530,100),line({class:'primary',brunnel:'bridge'},500,100,520,100),line({class:'primary'},610,100,800,100),
+  line({class:'rail',brunnel:'bridge'},390,300,610,300),line({class:'minor'},300,-100,300,200),line({class:'primary',brunnel:'bridge'},250,0,350,0)]}});
+const bridged=(climate='temperate')=>{const wide=spanned({x:-1024,y:-1024,size:3072}),cs=[0,1].map(cx=>Region.canton(Region.survey(spanned(Region.boxOf(cx,0)),cx,0,climate,wide),7));return{cs,world:{seed:7,home:{x:512,y:512},cantonsIn:(x0,y0,x1,y1)=>cs.filter(c=>x1>c.bounds.x&&y1>c.bounds.y&&x0<c.bounds.x+c.bounds.w&&y0<c.bounds.y+c.bounds.h)}};};
+test('ponts : un ouvrage de rive à rive, raccordé à la couture des cantons, l’eau dessous',()=>{
+ const all=Region.chains(spanned({x:0,y:0,size:1}).layers.transportation);assert.equal(all.length,3,'trois tronçons et leur doublon ne font qu’un pont');assert.ok(Math.abs(Math.max(...all.filter(c=>c.kind===1).map(c=>c.l))-220)<1);
+ const{cs,world}=bridged(),[a,b]=cs,X=a.bounds.x,Y=a.bounds.y,at=(x,y)=>F.deckAt(world,X+512+x,Y+512+y);assert.equal(a.fabric.decks.length,3);assert.equal(b.fabric.decks.length,2);
+ assert.ok(Math.abs(at(392,100)-60)<1.5&&Math.abs(at(608,100)-66)<1.5,'le tablier part de chaque quai');for(let x=392;x<610;x+=4)assert.ok(at(x,100)>=59.5,'jamais dans le creux : '+x);
+ assert.ok(Math.abs(at(511.9,100)-at(512.1,100))<.15,'même hauteur de part et d’autre');assert.ok(Math.abs(at(511.9,300)-at(512.1,300))<.15,'voie ferrée comprise');assert.equal(at(450,140),null);
+ const cell=(c,x,y)=>c.fabric.raster[Math.floor((Y+512+y-c.bounds.y)/2)*c.fabric.size+Math.floor((X+512+x-c.bounds.x)/2)];
+ assert.equal(cell(a,450,100)&Region.UNDER,Region.UNDER);assert.equal(cell(a,450,100)&Region.WALK,0,'on passe le pont');assert.equal(cell(a,450,140)&Region.WALK,Region.WET,'l’eau arrête à côté');
+ // Le lit et la nappe passent sous l'ouvrage, sans digue.
+ assert.ok(at(450,100)-F.heightAt(world,X+512+450,Y+512+100)>3);
+});
+test('ponts : on passe dessus par la rive, dessous sans y être porté ; piles et garde-corps, aucune face suspendue dans le champ de lumière',()=>{
+ const{cs,world}=bridged(),X=cs[0].bounds.x+512,Y=cs[0].bounds.y+512,win=F.open(world,X+440,Y+100),h=(x,y)=>win.height(X+x-win.x,Y+y-win.y)+win.base,walk=(x,y)=>win.stand(X+x-win.x,Y+y-win.y);
+ for(let x=380;x<=450;x+=2)walk(x,100);assert.ok(Math.abs(h(450,100)-F.deckAt(world,X+450,Y+100))<.05,'sur le tablier');
+ // Pont au-dessus d'une rue sur terre ferme : de la rue on reste au sol, du pont on reste dessus.
+ const land=()=>{const p=spanned({x:-1024,y:-1024,size:3072});p.altitude=(x,y)=>Math.abs(x-300)<40?50:60;const c=Region.canton(Region.survey(p,0,0,'temperate'),7);return{seed:7,home:{x:512,y:512},cantonsIn:(x0,y0)=>x0>=c.bounds.x&&x0<c.bounds.x+1024&&y0>=c.bounds.y&&y0<c.bounds.y+1024?[c]:[]};},w2=land(),v=F.open(w2,X+300,Y),go=(x,y)=>v.stand(X+x-v.x,Y+y-v.y),z=(x,y)=>v.height(X+x-v.x,Y+y-v.y)+v.base;
+ for(let y=-40;y<=0;y+=2)go(300,y);assert.ok(z(300,0)<52,'dessous');for(let y=0;y<=40;y+=2)go(300,y);for(let x=235;x<=300;x+=2)go(x,0);assert.ok(z(300,0)>59,'dessus');
+ const m=win.mesh,M=C.MatterFps219Rules.matters;assert.equal(m.hung.length,m.kind.length);let hung=0,low=Infinity,rail=-Infinity;const deck=F.deckAt(world,X+450,Y+100);
+ for(let i=0;i<m.kind.length;i++){if(!m.hung[i])continue;hung++;for(let k=0;k<6;k++){const x=m.data[i*36+k*6]+win.x-X,y=m.data[i*36+k*6+1]+win.y-Y,z0=m.data[i*36+k*6+2]+win.base;if(m.kind[i]===M.concrete.id&&Math.abs(x-450)<20&&Math.abs(y-100)<8){low=Math.min(low,z0);rail=Math.max(rail,z0);}}}
+ assert.ok(hung>50);assert.ok(low<56,'les piles touchent le lit : '+low);assert.ok(rail>deck+.7,'garde-corps');
+ const ox=Math.round(X+440-win.x)-60,oy=Math.round(Y+100-win.y)-60,field=hung=>globalThis.DeadwallLumenFPS219.buildField([],{data:m.data,kind:m.kind,hung,length:m.data.length},[ox,oy]),flat=field(m.hung),bare=field(null);const N=Math.sqrt(flat.top.length),i=Math.round(Y+100-win.y-oy)*N+Math.round(X+440-win.x-ox);assert.ok(bare.top[i]-flat.top[i]>3,'le champ garde l’eau sous le tablier');
+});
+test('ponts : campagne sans climat inchangée, relevé reproductible',()=>{
+ const wide=spanned({x:-1024,y:-1024,size:3072}),old=Region.survey(spanned(Region.boxOf(0,0)),0,0,null,wide);assert.equal('decks'in old,false);const c=Region.canton(old,7);assert.equal(c.fabric.raster.some(v=>v&Region.UNDER),false);assert.equal(c.fabric.decks.length,0);
+ assert.deepEqual(Region.survey(wide,0,0,'temperate',wide),Region.survey(wide,0,0,'temperate',wide));assert.equal(Region.spans(wide,0,0),true);assert.equal(Region.spans(wide,-1,0),false);
+});
 test('meubles : même emprise que l’obstacle de la partie, jamais plus haut que l’étage',()=>{
  for(const kind of ['desk','shelf','bed','sofa','crate','fridge','machine','inconnu'])for(const[W,H]of [[2,1],[1,2]]){let n=0;View.furniture({id:'a',kind,x:3,y:4,w:W,h:H,left:5},(x,y,z,a,b,d)=>{n++;assert.ok(x>=3-1e-9&&y>=4-1e-9&&x+a<=3+W+1e-9&&y+b<=4+H+1e-9,kind);assert.ok(z>=0&&z+d<=V.wall,kind);assert.ok(a>0&&b>0&&d>0);});assert.ok(n>0);}
 });

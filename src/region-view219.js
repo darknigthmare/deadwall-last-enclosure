@@ -42,7 +42,7 @@
 
  // --- Scène : ce que le peintre de la citadelle lit, déplacé dans le repère de la fenêtre ---
  function createScene(g){
-  let win=null,woods=null,actors=new Map(),lots=new Map(),talls=new Map(),city=null;
+  let win=null,aloft=false,woods=null,actors=new Map(),lots=new Map(),talls=new Map(),city=null;
   const X=x=>(x-win.x)*TILE,Y=y=>(y-win.y)*TILE;
   function window219(v){
    const w=v.world,sky=g.earth219?.record()?.horizon||null,packs=w.cantonsIn(v.x-V.window,v.y-V.window,v.x+V.window,v.y+V.window).filter(c=>c.fabric&&!c.fabric.unknown).length;
@@ -90,7 +90,7 @@
    return out;
   }
   function read(look){
-   const v=g.frontier.overview();window219(v);const driving=!!v.car?.driving,pose=driving?'drive':g.worldEvolution?.posture?.().key||'stand',x=v.x-win.x,y=v.y-win.y,floor=win.height(x,y)+v.z*V.storey,eye={x,y,z:floor+(V.eye[pose]||V.eye.stand)};
+   const v=g.frontier.overview();window219(v);const driving=!!v.car?.driving,pose=driving?'drive':g.worldEvolution?.posture?.().key||'stand',x=v.x-win.x,y=v.y-win.y,floor=(aloft=win.stand(x,y,aloft),win.height(x,y))+v.z*V.storey,eye={x,y,z:floor+(V.eye[pose]||V.eye.stand)};
    const w=works(v),W={seed:v.world.seed,buildings:w.buildings,nodes:v.z===0||v.inside?trees(v):[],terrain217:win.terrain,atCell:()=>null,sightClear217:()=>true},q={m:{id:EYE,yaw:look.yaw,pitch:look.pitch},def:{range:V.range2,unarmed:driving||!!g.unitRemains218?.region?.handsFull?.()||g.player.dead},b:null,s:null,level:0};
    const car=v.car&&!driving&&g.expeditions?.car?.()?{x:X(v.car.x),y:Y(v.car.y),angle:v.car.a,health:g.expeditions.car().health,metric174:1,look219:g.looks219?.vehicle?.()||null}:null,profile=g.worldEvolution?.vehicleProfile?.()||FLEET.break,p=g.player,Arms=root.DeadwallArmsFPS219;
    const self={x:X(v.x),y:Y(v.y),facing:look.yaw,mag:p.magazine[p.weapon],reload:p.reload,dead:p.dead,arm219:g.arsenal134?.visualEquipment?.()?.id||p.weapon,span219:g.arsenal134?.weaponSpec?.()?.reload||C.WEAPONS[p.weapon]?.reload||2};self.weapon219=g.looks219?.weapon?.(self.arm219)||null;
@@ -101,7 +101,7 @@
     vertical175:{presentation:()=>presentation,moduleRef:id=>id===EYE?q:null,muzzle:()=>eye,geometry:()=>w.geometry,pressure:()=>[],sightQuery:(o,reach)=>e=>Boolean(e)&&Math.hypot(e.x/TILE-o.x,e.y/TILE-o.y)<=reach,enemyPose:e=>({z:e.up||0}),population:{pose:()=>ZERO},network:{presentation:()=>({links:[],crates:[]}),railGeometry:()=>[]}}};
    return{v,win,eye,facade,self,looks:{mates:g.looks219?.chosen?.('outfit')||null}};
   }
-  return{read,reset(){win=woods=city=null;actors.clear();lots.clear();talls.clear();}};
+  return{read,reset(){win=woods=city=null;aloft=false;actors.clear();lots.clear();talls.clear();}};
  }
 
  // Point du monde vers l'écran (même projection que le peintre) ; `null` derrière l'œil.
