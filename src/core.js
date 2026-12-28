@@ -3657,8 +3657,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   relief:f({step:4,lattice:8,cliff:.7,ramp:3,levels:60}),
   site:f({reach:400,clear:30,flat:22,core:9,walk:60,slope:14,walls:5}),
   water:f({widths:f({river:12,canal:8,stream:2,ditch:1.5,drain:1.5})}),
-  roads:f({codes:f({motorway:1,trunk:1,primary:1,secondary:2,tertiary:2,minor:3,service:3,busway:3,raceway:3,track:3}),
-   metres:f({motorway:14,trunk:11,primary:10,secondary:8,tertiary:7,minor:6,service:4,busway:6,raceway:8,track:3})}),
+  roads:f({codes:f({motorway:1,trunk:1,primary:1,secondary:2,tertiary:2,minor:3,service:3,busway:3,raceway:3,track:3,promenade:3,trail:3}),
+   metres:f({motorway:14,trunk:11,primary:10,secondary:8,tertiary:7,minor:6,service:4,busway:6,raceway:8,track:3,promenade:4,trail:2.5}),
+   // À pied (campagnes marquées `ways`) : rues piétonnes, puis sentiers et passerelles ; un trottoir relevé à moins de `near` m d'une rue est omis.
+   foot:f({pedestrian:'promenade',footway:'trail',path:'trail',steps:'trail',bridleway:'trail',cycleway:'trail'}),near:14}),
   // Voies ferrées de surface, décor seul : largeurs (m) du ballast et des traverses, écart et largeur des rails, pas des traverses, tronçon (m) posé
   // sur le relief ; `sleepers` : au-delà de tant de mètres de voie par carreau de 64 m, la première personne ne détaille plus les traverses.
   // `most` : tronçons gardés au plus dans une cité.
@@ -3685,10 +3687,10 @@ C.Husbandry191Rules=Object.freeze({version:1,maxPens:8,maxAnimals:64,penSize:3,p
   // Vue à la première personne de la région (src/region-fps219.js, src/region-view219.js), présentation seule, en mètres. window : côté de la
   // fenêtre de volumes, chunk : carreau, hold : carré que le joueur parcourt avant que la fenêtre le suive ; cell, wet, road : pas du sol, du sol au
   // bord de l'eau et d'une chaussée ; rings : au-delà, relief seul (pas, largeur) ; tall, towers : silhouettes lointaines ; bed, surface : lit et
-  // niveau de l'eau sous le sol relevé ; lots, inner, trees : portée des lieux à fouiller, de leur mobilier et de la végétation.
+  // niveau de l'eau sous le sol relevé ; shore : largeur sur laquelle la rive descend jusqu'à l'eau ; lots, inner, trees : portée des lieux à fouiller, de leur mobilier et de la végétation.
   view:f({window:512,chunk:64,hold:192,cell:4,wet:2,road:8,range:26000,air:.16,
    // Couronnes de relief lointain : pas et largeur (m). Le trou de chacune est un multiple du pas suivant.
-   rings:f([f([16,128]),f([64,1024]),f([128,2176]),f([256,4096]),f([512,7168]),f([1024,8192])]),near:64,peak:f({rock:900,steep:.75,snow:f([.80,.83,.88]),stone:f([.36,.35,.33]),town:f([.40,.37,.33])}),tall:30,towers:1200,bed:1.4,calm:56,surface:.35,soil:.66,
+   rings:f([f([16,128]),f([64,1024]),f([128,2176]),f([256,4096]),f([512,7168]),f([1024,8192])]),near:64,peak:f({rock:900,steep:.75,snow:f([.80,.83,.88]),stone:f([.36,.35,.33]),town:f([.40,.37,.33])}),tall:30,towers:1200,bed:1.4,shore:3,calm:56,surface:.35,soil:.66,
    dirt:3,marked:7,bay:2.6,proud:.12,gable:f({high:13,square:.86,wide:16,pitch:.42,over:.35}),mud:f([.22,.20,.15]),asphalt:f([.20,.198,.19]),pavement:f([.33,.32,.295]),track:f([.36,.31,.23]),paint:f([.62,.60,.54]),
    bare:f(['sandyPine','limestone','rockyHills']),apron:2.5,lots:130,inner:48,trees:170,crown:1.7,treeHeight:2.1,storey:3,wall:2.75,
    eye:f({stand:1.68,crouch:1.08,prone:.42,drive:1.42}),pitch:1.35,plain:1.9,indoor:26,glow:14,wheel:1.7,turn:.0024,drag:.005,range2:160,
