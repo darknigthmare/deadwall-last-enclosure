@@ -49,6 +49,16 @@
  function streets(grid,layers,put){for(const f of layers.transportation||[]){const code=roadCode(f.tags);if(f.type===2&&code&&drawn(f.tags))D.stroke(grid,f.parts,roadWidth(f.tags),i=>put(i,code,f.tags));}}
 
  // Voies ferrées à l'air libre : ni métro souterrain, ni tunnel.
+ // Voies à pied : la carte les range à part, sous-classe comprise. Elles deviennent des rues étroites ; les trottoirs qui doublent une rue sont
+ // omis, leurs passerelles gardées. Couches nouvelles : celles du cache des cartes ne changent pas.
+ function foot(area){
+  const Q=R.roads,G2=Q.near,busy=new Set(),list=area.layers.transportation||[],key=(x,y)=>Math.floor(x/G2)+','+Math.floor(y/G2);
+  const along=(p,visit)=>{for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dy=p[i+3]-p[i+1],k=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6));for(let s=0;s<=k;s++)visit(p[i]+dx*s/k,p[i+1]+dy*s/k);}};
+  for(const f of list)if(f.type===2&&Q.codes[f.tags.class]&&drawn(f.tags))for(const p of f.parts)along(p,(x,y)=>busy.add(key(x,y)));
+  const beside=p=>{let n=0,m=0;along(p,(x,y)=>{n++;let hit=false;for(let b=-1;b<=1&&!hit;b++)for(let a=-1;a<=1;a++)if(busy.has(key(x+a*G2,y+b*G2))){hit=true;break;}if(hit)m++;});return m*2>n;};
+  const walks=[];for(const f of list){const name=f.type===2&&f.tags.class==='path'&&drawn(f.tags)&&Q.foot[f.tags.subclass];if(!name)continue;const parts=name==='promenade'||f.tags.brunnel==='bridge'?f.parts:f.parts.filter(p=>!beside(p));if(parts.length)walks.push({...f,tags:{...f.tags,class:name},parts});}
+  return walks.length?{...area,layers:{...area.layers,transportation:list.concat(walks)}}:area;
+ }
  const tracks=layers=>(layers.transportation||[]).filter(f=>f.type===2&&R.rails.classes.includes(f.tags.class)&&drawn(f.tags));
  // Tronçons de `cut` m au plus d'une cité, en décimètres ; le disque de fondation reste libre.
  function sidings(layers){const out=[],L=R.rails;for(const f of tracks(layers))for(const p of f.parts)for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dy=p[i+3]-p[i+1],k=Math.max(1,Math.ceil(Math.hypot(dx,dy)/L.cut));
@@ -139,5 +149,5 @@
   if(!check.ok)throw Error(check.enclosed?name+' : lieu coupé du monde par l’eau ou les parois. Aucun siège ni sortie possible, choisissez un point voisin.':'Relevé du lieu incohérent.');
   return out;
  }
- return Object.freeze({RULES:R,relief,cover,tracks,climate,manner,acclimate,density,waters,streets,settle,survey,local,biome,drawn});
+ return Object.freeze({RULES:R,relief,cover,foot,tracks,climate,manner,acclimate,density,waters,streets,settle,survey,local,biome,drawn});
 });

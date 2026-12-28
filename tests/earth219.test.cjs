@@ -76,3 +76,13 @@ test('la même carte rejouée garde le lieu ; une nouvelle partie ordinaire le q
 test('l’écran de choix s’ouvre du menu, au clavier comme à la souris',()=>{
  assert.ok(doc.getElementById('earthButton219'));const M=globalThis.DeadwallEarthMap219;for(const[,lat,lon]of M.IDEAS){const p=M.project(lat,lon),q=M.locate(p.x,p.y);assert.ok(Math.abs(q.lat-lat)<1e-9&&Math.abs(q.lon-lon)<1e-9);}
 });
+
+test('à pied : ruelles et passerelles relevées, trottoirs omis, vieilles campagnes inchangées',async()=>{
+ const City=globalThis.DeadwallEarthCity219,Region=globalThis.DeadwallEarthRegion219,way=(tags,...p)=>({type:2,tags,parts:[Float64Array.from(p)]});
+ const list=[way({class:'minor'},-400,0,400,0),way({class:'path',subclass:'footway'},-400,6,400,6),way({class:'path',subclass:'pedestrian'},-400,8,400,8),way({class:'path',subclass:'path'},-400,200,400,200),way({class:'path',subclass:'footway',brunnel:'tunnel'},0,250,50,250),
+  way({class:'path',subclass:'platform'},0,300,50,300),way({class:'path',subclass:'footway',brunnel:'bridge'},100,60,100,160)],area={box:{x:-512,y:-512,size:1024},altitude:()=>50,layers:{transportation:list,water:[{type:3,tags:{class:'river'},parts:[Float64Array.of(-500,80,500,80,500,140,-500,140,-500,80)]}]}};
+ const more=City.foot(area),added=more.layers.transportation.slice(list.length).map(f=>f.tags.class+':'+f.tags.subclass+':'+(f.tags.brunnel||''));assert.deepEqual(added,['promenade:pedestrian:','trail:path:','trail:footway:bridge']);assert.equal(list.length,7);assert.equal(area.layers.transportation,list,'le cache des cartes reste intact');
+ const cell=(a,x,y)=>{const c=Region.canton(Region.survey(a,0,0,'temperate'),7);return c.fabric.raster[Math.floor((y+512)/2)*c.fabric.size+Math.floor((x+512)/2)]&Region.WALK;};assert.ok(cell(area,100,110)&Region.WET);assert.equal(cell(more,100,110),0,'le canal se passe par la passerelle');assert.ok(cell(more,130,110)&Region.WET);
+ const bare={altitude:()=>0,layers:{}};assert.equal(City.foot(bare),bare);
+ const Earth=globalThis.DeadwallEarth219,s=(await g.earth219.inspect({lat:44.7236,lon:4.165,name:'Bourg d’essai'})).state;assert.equal(s.ways,true);const old=JSON.parse(JSON.stringify(s));delete old.ways;assert.ok(Earth.validate(old));assert.throws(()=>Earth.validate({...s,ways:1}));
+});

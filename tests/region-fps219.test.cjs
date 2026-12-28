@@ -113,6 +113,12 @@ test('ponts : on passe dessus par la rive, dessous sans y être porté ; piles e
  assert.ok(hung>50);assert.ok(low<56,'les piles touchent le lit : '+low);assert.ok(rail>deck+.7,'garde-corps');
  const ox=Math.round(X+440-win.x)-60,oy=Math.round(Y+100-win.y)-60,field=hung=>globalThis.DeadwallLumenFPS219.buildField([],{data:m.data,kind:m.kind,hung,length:m.data.length},[ox,oy]),flat=field(m.hung),bare=field(null);const N=Math.sqrt(flat.top.length),i=Math.round(Y+100-win.y-oy)*N+Math.round(X+440-win.x-ox);assert.ok(bare.top[i]-flat.top[i]>3,'le champ garde l’eau sous le tablier');
 });
+test('berge : le sol rejoint l’eau au vrai bord de la carte, sans marche ni fausse rive en pleine eau',()=>{
+ const a=spanned({x:-512,y:-512,size:1024});a.layers.waterway=[line({class:'river'},500,-600,500,600)];const c=Region.canton(Region.survey(a,0,0,'temperate'),7),v={seed:7,home:{x:512,y:512},cantonsIn:(x,y)=>x>=c.bounds.x&&x<c.bounds.x+1024&&y>=c.bounds.y&&y<c.bounds.y+1024?[c]:[]},win=F.open(v,932,300),h=x=>win.height(x-win.x,300-win.y),far=h(926)-h(931.9);
+ assert.ok(far>0,'la rive descend');let last=Infinity;for(let x=928;x<=932;x+=.5){assert.ok(h(x)<=last+1e-6);assert.ok(last===Infinity||last-h(x)<1.2,'sans marche');last=h(x);}
+ const m=win.mesh,M=C.MatterFps219Rules.matters;let water=-Infinity,bed=-Infinity;for(let i=0;i<m.kind.length;i++){if(m.hung[i])continue;for(let k=0;k<6;k++){const x=m.data[i*36+k*6]+win.x,y=m.data[i*36+k*6+1]+win.y,z=m.data[i*36+k*6+2];if(x<950||x>1010||y<200||y>420)continue;if(m.kind[i]===M.plain.id)water=Math.max(water,z);else bed=Math.max(bed,z);}}
+ assert.ok(water>-Infinity&&bed<water,'rien n’affleure au milieu : '+bed+' / '+water);
+});
 test('ponts : campagne sans climat inchangée, relevé reproductible',()=>{
  const wide=spanned({x:-1024,y:-1024,size:3072}),old=Region.survey(spanned(Region.boxOf(0,0)),0,0,null,wide);assert.equal('decks'in old,false);const c=Region.canton(old,7);assert.equal(c.fabric.raster.some(v=>v&Region.UNDER),false);assert.equal(c.fabric.decks.length,0);
  assert.deepEqual(Region.survey(wide,0,0,'temperate',wide),Region.survey(wide,0,0,'temperate',wide));assert.equal(Region.spans(wide,0,0),true);assert.equal(Region.spans(wide,-1,0),false);
